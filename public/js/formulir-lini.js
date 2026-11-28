@@ -1661,7 +1661,7 @@ const FAS_OY = ['Listrik (kapasitas daya)', 'Sumber air', 'Pagar keliling', 'CCT
 const idxSewaOy = st => { const i = st.rows.findIndex(r => /sewa lahan/i.test(r.u)); return i >= 0 ? i : st.rows.findIndex(r => r.grup === 'Sewa'); };
 MESIN.oy = {
   awal() { return { spek: { nama: '', luas: '', alamat: '', kota: '', permukaan: 'Beton', maps: '', koord: '' }, fasilitas: FAS_OY.map(n => ({ nama: n, ada: false, detail: '' })), foto: [], citra: [], denah: [],
-    rows: [{ u: 'Sewa lahan', s: 'per m²', p: 'bulanan', grup: 'Sewa' }, { u: 'Listrik (sesuai pemakaian)', s: 'per bulan', p: 'bulanan', grup: 'Layanan tambahan' }, { u: 'Air (sesuai pemakaian)', s: 'per bulan', p: 'bulanan', grup: 'Layanan tambahan' }].map((p, i) => barisPreset(p, i === 0)),
+    rows: [{ u: 'Sewa lahan', s: 'per m²', p: 'bulanan', grup: 'Sewa' }, { u: 'Listrik (sesuai pemakaian)', s: 'per bulan', p: 'bulanan', grup: 'Layanan tambahan' }, { u: 'Air (sesuai pemakaian)', s: 'per bulan', p: 'bulanan', grup: 'Layanan tambahan' }].map((p, i) => ({ id: uidF('r'), ...p, modal: null, mk: null, jual: null, on: i === 0 })),
     mk: 20, minLuas: 1000, minMasa: 'Minimum 12 bulan', pembayaran: 'Di muka, per 3 bulan', luasSewa: '', deposit: 2, grupOpsi: ['Sewa', 'Layanan tambahan'] }; },
   hitung(st) { const si = idxSewaOy(st), sewa = si >= 0 ? st.rows[si] : st.rows.find(r => r.on && /m²|m2/.test(r.s)), h = sewa ? jualBaris(st, sewa, 'open_yard') : null, min = num(st.minLuas) || 0, minta = num(st.luasSewa) || 0, tagih = Math.max(min, minta), est = ada(h) ? h * tagih : null, dep = ada(est) ? est * (num(st.deposit) || 0) : null; return { h, min, tagih, est, dep }; },
   html(st) {
