@@ -2,6 +2,13 @@
 
 Setiap perubahan tampilan dicatat di sini: tanggal, halaman, apa yang berubah, dan PR-nya. Yang terbaru di atas.
 
+## 2026-11-23 (Quotation Open Yard: desain B)
+
+- **Formulir dan PDF Open Yard dirombak (desain B, dipilih dari 3 desain; HP dan desktop)**. Formulir: 1 Sewa lahan dan ketentuan (luas, tarif per m², masa sewa dan pembayaran teks bebas, deposit, ringkasan total), 2 Layanan tambahan, 3 Spesifikasi, 4 Fasilitas, 5 Galeri, 6 Citra satelit, 7 **Denah lahan (opsional, jadi lampiran)**.
+- **PDF**: harga dulu (pita "Sewa lahan", kartu tarif dengan baris Total sewa per bulan, kartu Layanan tambahan, chip ketentuan), profil lahan sesudahnya, denah sebagai halaman lampiran terakhir. Layanan tercentang tanpa harga tampil "Sesuai pemakaian". Semua teks punya terjemahan English.
+- **S&K bawaan Open Yard diganti 12 butir** pilihan pemilik; data tersimpan dimigrasi sekali (butir sunting dipertahankan). Rincian: `ATURAN-TABEL-QUOTATION.md`.
+- Teknis: `MESIN.oy` di `formulir-lini.js`, blok baru `chip` dan `lampiran` di `renderDok`; gaya `.isl-kartu--oy`, `.isl-oychip`, `.isl-lamp`, `.fl-opsi`. Uji baru `tests/asap/uji-openyard.js`.
+
 ## 2026-11-20 (Customer: tab Dokumen, folder per jenis)
 
 - **Tab baru Dokumen** (desain B, folder per jenis; HP dan desktop) menggantikan tab Kontrak dan Riwayat Quotation. Folder: **Legalitas, Kontrak, Quotation, MOM, Lainnya** dengan jumlah dan ringkasan. HP: grid folder, ketuk membuka isi (tombol kembali). Desktop: folder di kiri, isi di kanan, plus **Semua** (satu daftar urut tanggal).
@@ -538,3 +545,11 @@ Desain 1 dipilih, TKBM memakai variasi 3. Mengganti tampilan Distribusi di atas 
 - Ditambahkan: Cost pengiriman Tracking, biaya servis/perpanjangan Armada, target revenue Dashboard, nilai kontrak Legal, modal baris impor Quotation, harga per kelas Isi cepat Distribusi.
 - Sengaja tanpa pemisah: tanggal, persen, hari (TOP, target), NPWP, nomor, jarak dan rasio BBM, volume, luas.
 - Diperiksa dengan memindai 98 tampilan Quotation, Master Rate, Legal, dan Daily Job: tidak ada lagi kolom uang tanpa pemisah.
+## 21 Nov 2026: quotation Gudang, "Kartu ringan" Desain A (matriks varian)
+- S&K bawaan gudang mengikuti contoh penawaran pemilik (12 butir Dry, 13 Frozen dengan butir suhu −22 °C), 24 Nov 2026.
+- Cold storage (kat `warehouse_frozen`): 13 butir jadi bawaan; data tersimpan dimigrasi sekali (`pastikanSyaratCold`, `PENG.syaratColdVer`): butir bawaan lama diganti, butir sunting atau buatan pengguna dipertahankan.
+- Dipilih dari tiga desain (A matriks, B kartu per tipe, C daftar datar): **A**. Handling dan biaya lain satu harga untuk semua tipe.
+- **Formulir:** centang varian tipe (Dry, Cool room, Chiller, Frozen) × sistem (On floor, Racking), suhu tiap varian bisa diubah; centang kolom harga (per pallet/hari, per pallet/bulan, per m²/bulan); satu kartu harga per varian. Handling dan layanan tambahan memakai baris tarif lama (preset Handling in/out, stripping, plug reefer, overtime, repacking).
+- **PDF:** kartu Spesifikasi (nama, lokasi, luas, dimensi pallet, jam operasional), pita A. Storage (baris varian + lencana tipe, kolom harga), pita B. Handling, C. Layanan tambahan. Sel baru `pre`/`preK` (lencana di depan nama) di `taruhFL`.
+- Draf lama (tanpa `varian`) dilengkapi saat dibuka; baris Storage/Sewa lama tetap tampil. S&K bawaan baru (10 butir) hanya untuk pengaturan yang belum tersimpan; S&K tersimpan di Pengaturan dokumen tidak diubah.
+- Margin storage per varian belum dihitung (tanpa kolom modal).
