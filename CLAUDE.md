@@ -65,3 +65,17 @@ Catatan dari pemilik proyek (4 Nov 2026). Berlaku untuk semua sesi berikutnya.
 - Opus yang menentukan perlu tidaknya sub-agent per tugas. Sub-agent mulai tanpa konteks, jadi beri prompt lengkap dan ringkas; edit kecil dan pertanyaan singkat dikerjakan langsung.
 - Bagian independen dijalankan paralel. Laporan sub-agent diperiksa Opus sebelum dipakai.
 - Aturan lain di berkas ini tetap berlaku untuk semua sub-agent (data tiruan, gaya kode, tampilan, bahasa).
+
+## Fokus pengembangan dan pengingat (aturan pemilik, 28 Nov 2026)
+- **Fokus saat ini: divisi BD Marketing dan Trucking.** Divisi lain dan Finance menunggu (rencana: `RENCANA-FINANCE.md`).
+- **Pengingat Google Sheets**: connector sudah tersambung, belum dipakai. Saat pemilik mulai mengembangkan divisi lain, ingatkan dan minta tautan spreadsheet divisinya.
+- Alat yang dipakai untuk fokus ini: skill `vectorlab-ux-skills` (form, pola halaman, HP), `dataviz` (tab Performa), `xlsx` dan `pdf` (impor dan laporan per divisi), `code-review`/`security-review` (sebelum merge); MCP Playwright (cek tampilan), Firebase (rules, data, log functions), Sentry (galat pengguna), Mobbin (referensi desain), TomTom (geocode dan jarak rute untuk uang jalan Trucking).
+- **Rekomendasi alat baru**: bila cakupan pengembangan meluas dan ada kebutuhan yang belum didukung skill atau MCP terpasang, ingatkan pemilik dan rekomendasikan pemasangannya lewat pop-up (yang paling berguna di urutan pertama, sebut biaya bila ada). Aktifkan hanya yang dipakai, karena tiap MCP menambah konteks.
+
+## Alur revisi (aturan pemilik, 28 Nov 2026)
+Pemilik menceritakan hal yang dirasa tidak sesuai (desain, logika, atau data). Sesi:
+1. **Pahami**: cari kode terkait (Explore/Haiku bila luas). Bila ada dua tafsir, tanya lewat pop-up; bila jelas, langsung kerjakan.
+2. **Desain**: perubahan visual kecil langsung; perubahan besar = 3 opsi gambar HP + desktop dulu.
+3. **Kerjakan** ringkas, ikuti aturan di atas; untuk galat yang dilaporkan, cek Sentry lebih dulu.
+4. **Uji** hanya bagian yang berubah (uji asap terkait, tangkapan HP dan desktop bila tampilan).
+5. **PR → CI hijau → merge** otomatis, lalu laporkan singkat apa yang berubah dan cara mengeceknya di aplikasi.
