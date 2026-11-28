@@ -2873,3 +2873,5 @@ body.di-dasar .ke-atas.is-tampil { opacity: 0; pointer-events: none; } /* di das
 .fl-tipe{display:inline-block;font:800 11px var(--font-body,inherit);letter-spacing:.5px;text-transform:uppercase;padding:4px 10px;border-radius:999px;color:var(--mr-ink);background:color-mix(in srgb,var(--mr-muted,#7a8794) 22%,transparent)}
 .fl-tipe--cool{background:color-mix(in srgb,#2fa36b 26%,transparent)}.fl-tipe--chiller{background:color-mix(in srgb,#2f8fd1 26%,transparent)}.fl-tipe--frozen{background:color-mix(in srgb,#7b5cd6 28%,transparent)}
 .fl-var__s{flex:none}.fl-var__su{flex:1;min-width:0}.fl-var__su input{width:100%}
+/* Open Yard: penanda bagian opsional di judul bagian formulir */
+.fl-opsi{margin-left:8px;padding:2px 8px;border-radius:9px;font-size:10.5px;font-weight:700;letter-spacing:.3px;text-transform:none;color:var(--mr-muted);background:var(--mr-bg);border:1px solid var(--mr-border)}
