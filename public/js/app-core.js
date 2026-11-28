@@ -1935,6 +1935,16 @@ function pastikanSyaratTrailer() {
   SYARAT_TRAILER_BAWAAN.forEach((tx, i) => { if (!ada.has(norm(tx))) PENG.tnc.push({ id: 'trB' + (i + 1), kat: 'trucking_trailer', kategori: /pembayaran|reimbursement|Keterlambatan|transfer bank/i.test(tx) ? 'pembayaran' : /^Pembatalan/.test(tx) ? 'pembatalan' : /^Informasi order/.test(tx) ? 'order' : 'lainnya', teks: { id: tx, en: SYARAT_TRAILER_EN[i] || '' }, aktif: true }); });
   PENG.syaratTrailerVer = 1;
 }
+/* 24 Nov 2026: S&K cold storage (kat warehouse_frozen) mengikuti contoh penawaran pemilik (FL.TNC_LINI, 13 butir). Sekali untuk data tersimpan: butir bawaan lama yang belum disunting diganti; butir sunting atau buatan pengguna dipertahankan dan tetap bisa diubah di Pengaturan dokumen. */
+const COLD_LAMA = ['Tarif storage dihitung sesuai jumlah pallet, ton, revenue ton, atau CBM yang tercatat saat barang masuk gudang.', 'Handling in dan handling out dihitung per revenue ton atau per CBM sesuai realisasi barang.', 'Tarif stripping dari kontainer berlaku khusus untuk gudang ini dan terpisah dari tarif depo.', 'Gudang pendingin disewa per chamber, per pallet, atau per m² sesuai perjanjian. Suhu dijaga sesuai klasifikasi gudang.', 'Layanan tambahan (mis. repacking) dihitung sesuai kesepakatan dan ditagihkan terpisah.'];
+function pastikanSyaratCold() {
+  const FL = window.ISLFL, baru = FL && FL.TNC_LINI && FL.TNC_LINI.warehouse_frozen; if (!baru || PENG.syaratColdVer >= 1) return;
+  const idDari = t => String((t.teks && t.teks.id) || ''), lama = new Set([...COLD_LAMA, ...baru].map(norm)), en = (FL.TNC_LINI_EN || {}).warehouse_frozen || [];
+  PENG.tnc = PENG.tnc.filter(t => !(t.kat === 'warehouse_frozen' && lama.has(norm(idDari(t)))));
+  const ada = new Set(PENG.tnc.filter(t => t.kat === 'warehouse_frozen').map(t => norm(idDari(t))));
+  baru.forEach((tx, i) => { if (!ada.has(norm(tx))) PENG.tnc.push({ id: 'cold' + (i + 1), kat: 'warehouse_frozen', kategori: /pembayaran|transfer/i.test(tx) ? 'pembayaran' : 'lainnya', teks: { id: tx, en: en[i] || '' }, aktif: true }); });
+  PENG.syaratColdVer = 1;
+}
 /* lini yang syarat dan kalimatnya dibuat per quotation; isi awalnya dari contoh PDF masing-masing lini */
 /* Trucking Distribusi (4 Nov 2026): S&K bawaan dari contoh PDF pemilik. Tanpa aturan reimbursement. Harga FOT: TKBM dan asuransi tidak termasuk kecuali rute ditandai di tabel.
    Nominal pembatalan, biaya inap, dan waktu tunggu berupa teks biasa (diubah lewat daftar S&K). Blind Van ikut kelompok CDE dan CDD. */
@@ -2078,6 +2088,7 @@ function pastikanSyaratDistribusi(dariDb) {
 function pastikanSyaratCC(dariDb = false) {
   if (!Array.isArray(PENG.tnc)) PENG.tnc = [];
   pastikanSyaratDistribusi(dariDb);
+  if (dariDb) pastikanSyaratCold();
   if (dariDb) pastikanSyaratTrailer();   /* hanya data tersimpan: PENG bawaan (modul baru dimuat) tidak boleh memberi tanda sudah dimigrasi, karena tanda itu ikut tergabung ke data tersimpan */
   /* 3 Nov 2026: pasal "Penawaran ini berlaku sampai {berlaku}." dihapus dari S&K Depo karena sudah ada di kalimat penutup baku.
      Hanya pasal yang persis sama dan belum diubah yang dibuang; S&K lain (yang mungkin sudah disesuaikan) tidak disentuh. */
@@ -3320,6 +3331,8 @@ table.isl-fl{margin-top:12px}
 .isl-chip{display:inline-block;font-family:ISLInt,Arial;font-size:8.4px;font-weight:700;padding:1px 8px;border-radius:9px;letter-spacing:.2px}
 .isl-chip--rg{background:#E8F2FB;color:#1c5f9a}.isl-chip--ex{background:#FDEBD8;color:#b55d0e}.isl-chip--ok{background:#E6F4EC;color:#145C3A}
 .isl-chip--cap{margin-left:10px;vertical-align:middle}
+.isl-chip--t{margin-right:6px;text-transform:uppercase;font-size:7.6px;letter-spacing:.6px;font-weight:800;vertical-align:middle}.isl-chip--t+b{display:inline!important}
+.isl-chip--dry{background:#EDF0F4;color:#56657A}.isl-chip--cool{background:#E3F3EA;color:#1A7A4D}.isl-chip--chiller{background:#E1F0FA;color:#1E6E9E}.isl-chip--frozen{background:#EEE7FA;color:#5B3FA8}
 /* 6 sampai 7 kolom kelas (varian long dipilih): angka dan awalan Rp diperkecil supaya tidak terpotong */
 .isl-page.tema-b table.isl-t.isl-kartu--rapat:not(.isl-mx):not(.isl-kisi) td.r{font-size:9.6px;padding-left:1px;padding-right:5px}.isl-kartu--rapat td.r .rp{font-size:7px;margin-right:2px}.isl-page.tema-b table.isl-t.isl-kartu--rapat:not(.isl-mx):not(.isl-kisi) thead th{padding:0 5px 5px 0;letter-spacing:.3px;font-size:7.8px;white-space:normal}.isl-page.tema-b table.isl-t.isl-kartu--rapat:not(.isl-mx):not(.isl-kisi) thead th:first-child{padding-left:14px}.isl-kartu--rapat thead .isl-hsub{font-size:7px !important;white-space:normal !important;line-height:1.15}
 .isl-kartu--dst thead .isl-hsub{display:block;text-transform:none;letter-spacing:0;font-weight:500;font-size:7.8px;color:#8a97a5;margin-top:1px;white-space:nowrap}
@@ -3478,7 +3491,7 @@ async function renderDok(m, aset, o = {}) {
         : r.g !== undefined ? htmlTr(`<tr class="bag${r.w ? ' bag--' + esc(r.w) : ''}"><td colspan="${n}">${esc(r.g)}</td></tr>`)
         : r.sub ? htmlTr(`<tr class="sub"><td colspan="${n - 1}" style="text-align:right">${esc(r.sub[0])}</td><td class="r">${esc(r.sub[1])}</td></tr>`)
         : r.tot ? htmlTr(`<tr class="tot"><td colspan="${n - 1}" style="text-align:right">${esc(r.tot[0])}</td><td class="r">${esc(r.tot[1])}</td></tr>`)
-        : htmlTr(`<tr${r.k ? ` class="${esc(r.k.trim())}"` : ''}>${r.c.map((v, i) => { if (v === null) return ''; const o = (v && typeof v === 'object') ? v : { v }; if (o.ln) return `<td class="r">${o.ln.map(x => `<div class="ln">${x.l ? `<span class="pl pl--${esc(x.w || 'abu')}">${esc(x.l)}</span>` : ''}<span>${x.v !== '—' ? '<em class="rp">Rp</em>' : ''}${esc(x.v)}</span></div>`).join('')}</td>`; return `<td class="${[o.a || (kol[i] && kol[i].a !== 'l' ? kol[i].a : ''), o.ind ? 'ind' : ''].filter(Boolean).join(' ')}"${o.cs ? ` colspan="${o.cs}"` : ''}${o.rs ? ` rowspan="${o.rs}"` : ''}>${o.rp && String(o.v) !== '—' ? `<em class="rp${o.rpSama ? ' rp--sama' : ''}">Rp</em>` : ''}${o.chip ? `<span class="isl-chip isl-chip--${esc(o.chip)}">${esc(m.bahasa === 'en' && o.vEn ? o.vEn : o.v)}</span>` : o.b ? `<b>${esc(o.v)}</b>` : esc(o.v)}${o.sat ? `<small class="isl-sat">${esc(o.sat)}</small>` : ''}${o.tag ? `<small class="isl-sat"><span class="isl-chip isl-chip--${esc(o.tagK)}">${esc(m.bahasa === 'en' && o.tagEn ? o.tagEn : o.tag)}</span></small>` : ''}</td>`; }).join('')}</tr>`);
+        : htmlTr(`<tr${r.k ? ` class="${esc(r.k.trim())}"` : ''}>${r.c.map((v, i) => { if (v === null) return ''; const o = (v && typeof v === 'object') ? v : { v }; if (o.ln) return `<td class="r">${o.ln.map(x => `<div class="ln">${x.l ? `<span class="pl pl--${esc(x.w || 'abu')}">${esc(x.l)}</span>` : ''}<span>${x.v !== '—' ? '<em class="rp">Rp</em>' : ''}${esc(x.v)}</span></div>`).join('')}</td>`; return `<td class="${[o.a || (kol[i] && kol[i].a !== 'l' ? kol[i].a : ''), o.ind ? 'ind' : ''].filter(Boolean).join(' ')}"${o.cs ? ` colspan="${o.cs}"` : ''}${o.rs ? ` rowspan="${o.rs}"` : ''}>${o.rp && String(o.v) !== '—' ? `<em class="rp${o.rpSama ? ' rp--sama' : ''}">Rp</em>` : ''}${o.pre ? `<span class="isl-chip isl-chip--t isl-chip--${esc(o.preK)}">${esc(o.pre)}</span> ` : ''}${o.chip ? `<span class="isl-chip isl-chip--${esc(o.chip)}">${esc(m.bahasa === 'en' && o.vEn ? o.vEn : o.v)}</span>` : o.b ? `<b>${esc(o.v)}</b>` : esc(o.v)}${o.sat ? `<small class="isl-sat">${esc(o.sat)}</small>` : ''}${o.tag ? `<small class="isl-sat"><span class="isl-chip isl-chip--${esc(o.tagK)}">${esc(m.bahasa === 'en' && o.tagEn ? o.tagEn : o.tag)}</span></small>` : ''}</td>`; }).join('')}</tr>`);
       const rs = kv ? bk.baris : bk.baris, units = []; let i = 0;
       /* baris yang punya sel dengan rowspan (mis. nomor untuk baris utama + baris "Additional" di bawahnya) harus satu unit: tidak boleh terpisah antar halaman */
       const jmlGrup = k => { const c = !kv && rs[k] && rs[k].c && rs[k].c[0]; return (c && typeof c === 'object' && c.rs > 1) ? c.rs : 1; };
@@ -5993,7 +6006,7 @@ const DOK_EN = new Map(Object.entries({
   'Satuan tarif per ritase.': 'Rates are per trip.', 'Tarif per trip. Tarif impor dan ekspor sama untuk rute yang sama.': 'Rates are per trip. Import and export rates are the same for the same route.',
   'Tarif sewa container': 'Container rental rate', 'Open top, pakai terpal': 'Open top, with tarpaulin', 'Open top, tanpa terpal': 'Open top, without tarpaulin', 'Tarif periode bulanan sudah termasuk LOLO.': 'Monthly rates include LOLO.', 'Tarif periode harian dan mingguan belum termasuk LOLO.': 'Daily and weekly rates exclude LOLO.',
   'Green line, kontainer tambahan': 'Green line, additional container', 'Red line, kontainer tambahan': 'Red line, additional container', 'Customs clearance (pelabuhan)': 'Customs clearance (port)', 'A. Customs clearance (pelabuhan)': 'A. Customs clearance (port)', 'F. Lainnya': 'F. Others',
-  'Handling in gudang': 'Warehouse handling in', 'Handling out gudang': 'Warehouse handling out', 'Handling pelabuhan 20ft, kontainer pertama': 'Port handling 20ft, first container', 'Handling pelabuhan 20ft, kontainer berikutnya': 'Port handling 20ft, next container', 'Handling pelabuhan 40ft, kontainer pertama': 'Port handling 40ft, first container', 'Handling pelabuhan 40ft, kontainer berikutnya': 'Port handling 40ft, next container',
+  'Handling in gudang': 'Warehouse handling in', 'Dimensi pallet': 'Pallet dimensions', 'Jam operasional': 'Operating hours', 'Jumlah chamber': 'Number of chambers', 'Stripping dari kontainer': 'Stripping from container', 'per jam': 'per hour', '8 s.d. 15 °C': '8 to 15 °C', 'Plug container reefer': 'Reefer container plug-in', 'Overtime hari kerja': 'Weekday overtime', 'Handling out gudang': 'Warehouse handling out', 'Handling pelabuhan 20ft, kontainer pertama': 'Port handling 20ft, first container', 'Handling pelabuhan 20ft, kontainer berikutnya': 'Port handling 20ft, next container', 'Handling pelabuhan 40ft, kontainer pertama': 'Port handling 40ft, first container', 'Handling pelabuhan 40ft, kontainer berikutnya': 'Port handling 40ft, next container',
   'Storage harian': 'Daily storage', 'Storage bulanan (lebih dari 30 hari, per kelipatan 30 hari)': 'Monthly storage (over 30 days, per multiple of 30 days)', 'Overtime hari kerja': 'Weekday overtime', 'Overtime akhir pekan / libur': 'Weekend / holiday overtime', 'Sewa dedicated per m2 (minimal 2.500 m2)': 'Dedicated rental per m2 (minimum 2,500 m2)',
   'BC 1.6 (per dokumen, per BL)': 'BC 1.6 (per document, per BL)', 'BC 2.7 (per dokumen, per BL)': 'BC 2.7 (per document, per BL)',
   'Tarif dihitung luasan × tarif bulanan × jumlah bulan sewa.': 'Rates are calculated as area × monthly rate × number of rental months.',
@@ -6012,6 +6025,7 @@ const DOK_EN = new Map(Object.entries({
 }));
 const DOK_EN_POLA = [
   [/^(.+) \(Rp \/ rit\)$/, '$1 (IDR / trip)'], [/^Tarif per rit$/, 'Rate per trip'], [/^Batas wilayah pemakaian unit: (.+)\.$/, 'Unit usage area limit: $1.'],
+  [/^([-+]?\d+) s\.d\. ([-+]?\d+) °C$/, '$1 to $2 °C'], [/^([-+]?\d+) °C atau lebih rendah$/, '$1 °C or lower'],
   [/^Tipe (.+)$/, 'Type $1'], [/^Trailer (.+?): (.+)$/, (m, a, b) => `Trailer ${terjemahTeksDok(a, false)}: ${b}`], [/^Sewa container (.+) \((Harian|Mingguan|Bulanan)\)$/, (m, a, b) => `Container rental ${a} (${DOK_EN.get(b)})`], [/^Sewa unit (.+)$/, 'Unit rental $1'],
   [/^(\d+) bulan$/, '$1 months'], [/^(\d+) bulan sewa(, .+)?$/, '$1 months’ rent$2'], [/^(\d+) hari$/, '$1 days'],
   [/^Jumlah driver (.+) per unit\. Tarif driver adalah tambahan di luar tarif sewa unit\.$/, (m, a) => `Number of drivers: ${a.replace(/ atau /g, ' or ').replace(/ orang$/, '')} per unit. Driver rates are in addition to the unit rental rate.`],
@@ -6026,7 +6040,7 @@ const DOK_EN_POLA = [
 const DOK_EN_KATA = [['Import dan Export', 'Import and Export'], ['Sewa container', 'Container rental'], ['kontainer tambahan', 'additional container'], ['per ritase', 'per trip'], ['per hari', 'per day'], ['per bulan', 'per month'], ['per kontainer', 'per container'], ['dan', 'and'], ['atau', 'or'], ['Tarif', 'Rates'], ['tarif', 'rates'], ['Layanan', 'Services'], ['layanan', 'services'], ['Harian', 'Daily'], ['Mingguan', 'Weekly'], ['Bulanan', 'Monthly']];
 const kataBesar = (a, b) => /^[A-Z]/.test(a) ? b.charAt(0).toUpperCase() + b.slice(1) : b;
 function terjemahTeksDok(s, longgar = true) {
-  const t = String(s ?? '').trim(); if (!t || !/[A-Za-z]{3}/.test(t)) return s;
+  const t = String(s ?? '').trim(); if (!t || !(/[A-Za-z]{3}/.test(t) || /\d\s+s\.d\./.test(t))) return s;
   if (DOK_EN.has(t)) return DOK_EN.get(t);
   for (const [re, h] of DOK_EN_POLA) if (re.test(t)) return t.replace(re, h);
   const baku = terjemahOtomatis(t); if (baku) return baku;

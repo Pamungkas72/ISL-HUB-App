@@ -2868,3 +2868,8 @@ body.di-dasar .ke-atas.is-tampil { opacity: 0; pointer-events: none; } /* di das
 .nt-kuota__i { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; min-width: 150px; flex: 1; } .nt-kuota__i b { font-size: 18px; }
 .nt-kuota__f { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin: 10px 0 6px; }
 .nt-bar { flex-basis: 100%; height: 6px; border-radius: 999px; background: var(--mr-border); overflow: hidden; } .nt-bar i { display: block; height: 100%; background: var(--mr-ok); } .nt-bar.is-hampir i { background: #e0a100; } .nt-bar.is-penuh i { background: var(--mr-bahaya); }
+/* Gudang: varian tipe × sistem */
+.fl-var{display:flex;flex-direction:column;gap:6px;margin-top:6px}.fl-var__t{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.fl-var__t .fl-tipe{min-width:84px;text-align:center}
+.fl-tipe{display:inline-block;font:800 11px var(--font-body,inherit);letter-spacing:.5px;text-transform:uppercase;padding:4px 10px;border-radius:999px;color:var(--mr-ink);background:color-mix(in srgb,var(--mr-muted,#7a8794) 22%,transparent)}
+.fl-tipe--cool{background:color-mix(in srgb,#2fa36b 26%,transparent)}.fl-tipe--chiller{background:color-mix(in srgb,#2f8fd1 26%,transparent)}.fl-tipe--frozen{background:color-mix(in srgb,#7b5cd6 28%,transparent)}
+.fl-var__s{flex:none}.fl-var__su{flex:1;min-width:0}.fl-var__su input{width:100%}
