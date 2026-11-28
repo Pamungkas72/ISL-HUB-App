@@ -47,6 +47,7 @@ Catatan dari pemilik proyek (4 Nov 2026). Berlaku untuk semua sesi berikutnya.
 - **Semua peringatan galat, notifikasi kegagalan, dan banner (kecuali lonceng) hilang sendiri setelah 10 detik, atau 15 detik bila informasinya penting**, tanpa menekan X. Penting = banner peringatan/bahaya (`.mr-banner--peringatan`, `.mr-banner--bahaya`, `.dj-alert--bahaya`) atau atribut `data-penting`. Berlaku di semua halaman dan fitur, termasuk fitur yang akan datang.
 - Diatur terpusat oleh `js/galat-otomatis.js` (mengamati DOM; cocok dengan toast, `.mr-galat`, `.login-error`, `.ip-status.is-gagal`, `role="alert"`, `.galat-otomatis`, `data-galat`). **Fitur baru cukup memakai toast atau salah satu penanda itu untuk pesan galatnya**; jangan membuat pesan galat permanen sendiri. Pesan yang berisi tombol atau tautan aksi (mis. "Coba lagi") tidak dihilangkan karena bagian dari halaman.
 - **Setiap halaman HTML baru wajib memuat** `<script src="js/galat-otomatis.js"></script>` setelah `tema.js`. Dijaga `tests/asap/uji-galat-otomatis.js` (gagal bila ada halaman tanpa skrip itu).
+- **Pemantauan Sentry** (project `isl-hub`, 28 Nov 2026): setiap halaman HTML baru juga memuat `<script src="js/sentry.js"></script>` setelah `galat-otomatis.js`. Mati di localhost. Domain Sentry sudah masuk CSP (`firebase.json`, `public/_headers`); dijaga uji yang sama.
 
 
 ## Orkestrator Opus dan sub-agent (aturan pemilik, 27 Nov 2026)

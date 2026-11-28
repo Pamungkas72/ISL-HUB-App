@@ -10,6 +10,7 @@ fs.readdirSync(PUBLIK).filter((f) => f.endsWith('.html')).forEach((f) => {
   const h = fs.readFileSync(path.join(PUBLIK, f), 'utf8');
   if (h.includes('location.replace')) return; // halaman pengalih
   cek(`${f} memuat galat-otomatis.js`, h.includes('js/galat-otomatis.js'));
+  cek(`${f} memuat sentry.js`, h.includes('js/sentry.js')); // pemantau galat produksi
 });
 
 (async () => {
