@@ -1,0 +1,9 @@
+// Jalankan: node tests/unit/daily-job-sla.test.mjs
+import * as S from "../../public/js/daily-job-sla.js";
+let gagal = 0; const eq = (n, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) gagal++; console.log(ok ? "LULUS" : "GAGAL", n, ok ? "" : `dapat ${JSON.stringify(a)}, harus ${JSON.stringify(b)}`); };
+eq("zona bawaan", ["Jakarta Utara", "Kab. Bekasi", "Bandung", "Karawang", "Semarang", "Surabaya", "Medan", "Banjarmasin", "Batu Bara", ""].map((k) => S.zonaKota(k)), ["jabodetabek", "jabodetabek", "jabar", "jabar", "jateng", "jatim", "luar", "luar", "luar", ""]);
+eq("kota tambahan menang atas bawaan", [S.zonaKota("Cikampek", { kota: { jateng: "Cikampek" } }), S.zonaKota("Tegalega", { kota: { jatim: "tegalega" } }), S.zonaKota("Medan", { kota: { jabar: "Medan, Binjai" } })], ["jateng", "jatim", "jabar"]);
+eq("hari SLA default dan atur", [S.hariSla({}, "jabodetabek"), S.hariSla({}, "jabar"), S.hariSla({}, "jateng"), S.hariSla({}, "jatim"), S.hariSla({}, "luar"), S.hariSla({ hari: { jatim: 4, luar: 7, jabar: null } }, "jatim"), S.hariSla({ hari: { luar: 7 } }, "luar"), S.hariSla({ hari: { jabar: null } }, "jabar")], [1, 1, 2, 3, null, 4, 7, null]);
+eq("hari kerja Senin–Sabtu: Jumat+1=Sabtu, Sabtu+1=Senin, Jumat+3=Selasa", [S.tambahHariKerja("2026-11-27", 1), S.tambahHariKerja("2026-11-28", 1), S.tambahHariKerja("2026-11-27", 3), S.tambahHariKerja("2026-12-01", 0)], ["2026-11-28", "2026-11-30", "2026-12-01", "2026-12-01"]);
+eq("target tiba", [S.targetTiba("Surabaya", "2026-11-30", {}), S.targetTiba("Medan", "2026-11-30", {}), S.targetTiba("Jakarta", "", {}), S.targetTiba("Medan", "2026-11-30", { hari: { luar: 5 } })], [{ tgl: "2026-12-03", zona: "jatim", hari: 3 }, null, null, { tgl: "2026-12-05", zona: "luar", hari: 5 }]);
+process.exit(gagal ? 1 : 0);
