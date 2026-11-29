@@ -13,7 +13,7 @@ import { unggahBlob } from "./app-store.js";
 import { collection, getDocs, doc, setDoc, updateDoc, deleteDoc, query, where, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 import * as H from "./daily-job-hitung.js";
 import * as TR from "./daily-job-tracking-hitung.js";
-import { htmlFormTracking, chipPil, dataFormTracking, htmlTrailerDetail, htmlDistribusiDetail, htmlTitik, titikAwal, htmlDokRows, htmlSaranDok, ringkasDok } from "./daily-job-tracking.js";
+import { htmlFormTracking, chipPil, dataFormTracking, htmlTrailerDetail, htmlDistribusiDetail, htmlTitik, htmlRuteExtra, titikAwal, htmlDokRows, htmlSaranDok, ringkasDok } from "./daily-job-tracking.js";
 import * as TL from "./daily-job-trailer-hitung.js";
 import * as DZ from "./daily-job-distribusi-hitung.js";
 import * as LK from "./daily-job-langkah.js";
@@ -772,7 +772,7 @@ function ubahDok(a, t) {
 }
 /* ---------- Rute: ketik bebas, saran dari riwayat (customer, armada, unit), jumlah pengiriman ---------- */
 /** Titik editor dari lokasi berurutan: lokasi pertama pick up, sisanya drop. */
-function isiTitik(lok) { $("#djt-titik").innerHTML = htmlTitik(lok.map((x, i) => ({ t: i ? "D" : "P", nama: x.nama || "", kota: x.kota || "", selesai: null }))); polaTitik(); }
+function isiTitik(lok) { $("#djt-titik").innerHTML = htmlTitik(lok.map((x, i) => ({ t: x.t || (i ? "D" : "P"), nama: x.nama || "", kota: x.kota || "", selesai: null }))); polaTitik(); }
 /** Titik editor dari pengiriman contoh (riwayat): nama lokasi dan kota disalin, status selesai dikosongkan. */
 function titikDariContoh(c) { const t = (TR.rinci(c).titik || []).filter((x) => x && (x.t === "P" || x.t === "D")); if (!t.length) return false; $("#djt-titik").innerHTML = htmlTitik(t.map((x) => ({ t: x.t, nama: x.nama || "", kota: x.kota || "", selesai: null }))); polaTitik(); return true; }
 const riwayatForm = () => { const form = $("#dj-form"); return S.jobs.filter((j) => j.kelompokId === form._d.kelompokId && j.id !== form.dataset.id); };
@@ -780,10 +780,29 @@ const konteksRute = () => { const form = $("#dj-form"); return { cust: ($("#djt-
 /** Teks rute yang diketik menjadi titik: rute yang sama persis dengan riwayat memakai lokasi riwayat, selain itu kota dari teks. Hanya bila editor titik belum diubah manual dan ada minimal dua lokasi. */
 function sinkronRute() {
   const form = $("#dj-form"), box = $("#djt-rute"); if (!form || !box || form._titikManual || form.dataset.id || form.dataset.sub === "besar") return;
-  const seg = TR.bagiRute(box.value).map(awalKalimat); if (seg.length < 2) return;
-  const kunci = seg.join(">").toLowerCase(), cocok = TR.saranRute(riwayatForm(), { ...konteksRute(), cari: "" }, 200).find((o) => TR.bagiRute(o.teks).join(">").toLowerCase() === kunci);
-  if (!(cocok && titikDariContoh(cocok.contoh))) isiTitik(seg.map((k) => ({ kota: k })));
+  const seg = bacaRuteUi().map((x) => ({ t: x.t, kota: awalKalimat(x.nama) })); if (seg.length < 2) return;
+  const kunci = seg.map((x) => x.kota).join(">").toLowerCase(), cocok = TR.saranRute(riwayatForm(), { ...konteksRute(), cari: "" }, 200).find((o) => TR.bagiRute(o.teks).join(">").toLowerCase() === kunci);
+  if (!(cocok && titikDariContoh(cocok.contoh))) isiTitik(seg);
 }
+/** Kolom rute (Dari, tambahan, Ke): daftar lokasi berurutan dengan jenisnya; pick up tambahan setelah Dari, drop tambahan sebelum Ke. */
+function bacaRuteUi() {
+  const v = (s) => (($(s) || {}).value || "").trim(), ex = [...document.querySelectorAll("#djt-rx .dj-rx")].map((x) => ({ t: x.dataset.t, nama: x.querySelector("input").value.trim() }));
+  return [{ t: "P", nama: v("#djt-dari") }, ...ex.filter((x) => x.t === "P"), ...ex.filter((x) => x.t === "D"), { t: "D", nama: v("#djt-ke") }].filter((x) => x.nama);
+}
+const tulisRute = () => { const h = $("#djt-rute"); if (h) h.value = bacaRuteUi().map((x) => x.nama).join(" → "); };
+/** Isi kolom Dari, Ke, dan tambahan dari teks rute (pilihan saran): lokasi tengah menjadi drop. */
+function setRute(teks) {
+  const seg = TR.bagiRute(teks); $("#djt-dari").value = seg[0] || ""; $("#djt-ke").value = seg.length > 1 ? seg[seg.length - 1] : ""; $("#djt-rx").innerHTML = htmlRuteExtra(seg.slice(1, -1).map((nama) => ({ t: "D", nama }))); tulisRute();
+}
+function ubahRute(a, t) {
+  let l = [...document.querySelectorAll("#djt-rx .dj-rx")].map((x) => ({ t: x.dataset.t, nama: x.querySelector("input").value }));
+  if (a === "r-tambah") l.push({ t: t.dataset.v, nama: "" }); else l.splice(+t.dataset.i, 1);
+  l = [...l.filter((x) => x.t === "P"), ...l.filter((x) => x.t === "D")]; $("#djt-rx").innerHTML = htmlRuteExtra(l); tulisRute();
+  if (a === "r-tambah") { const k = [...document.querySelectorAll(`#djt-rx .dj-rx[data-t="${t.dataset.v}"] input`)]; k[k.length - 1].focus(); }
+  sinkronRute();
+}
+/** Tombol tambah: Pick up hanya Distribusi; Trailer hanya Domestik yang boleh banyak tujuan. */
+function aturTombolRute() { const f = $("#dj-form"); if (!f) return; const besar = f.dataset.sub === "besar", dom = ($("#djf-kat") || {}).value === "Trailer Domestik", rd = $("#djt-rd"), rp = $("#djt-rp"); if (rd) rd.hidden = besar && !dom; if (rp) rp.hidden = besar; }
 /** Rute yang belum ada di daftar customer dicatat sebagai sumber "tracking" tanpa harga; gagal tidak mengganggu simpan job. */
 async function catatRuteBaru(cust, jenis, rute) {
   if (!RC.baruDiDaftar(S.ruteCust, cust, rute, jenis)) return;
@@ -799,22 +818,25 @@ function pasangRute() {
   const form = $("#dj-form"), box = $("#djt-rute"), sug = $("#djt-sug"); if (!form || !box) return;
   const ket = (o) => (o.daftar ? (o.nCocok ? "Daftar rute customer" : `Daftar rute customer · armada ${o.jenisArmada}`) : o.nCocok ? `Rute langganan · ${o.nCocok}× untuk customer ini` : o.nCust ? `Customer ini ${o.nCust}×, armada atau unit berbeda` : `${o.n}× di kelompok ini`);
   const tampil = () => {
-    const l = saranGabung(box.value), q = box.value.trim(), ada = l.some((o) => o.teks.toLowerCase() === q.toLowerCase()); form._saran = l;
+    const cari = ((form._fokus || {}).value || "").trim(), l = saranGabung(cari), q = box.value.trim(), ada = l.some((o) => o.teks.toLowerCase() === q.toLowerCase()) || bacaRuteUi().length < 2; form._saran = l;
     sug.innerHTML = l.map((o, i) => `<button type="button" role="option" class="dj-sug__i" data-dj="rute-pilih" data-i="${i}"><span><b>${e(o.teks)}</b><small>${e(ket(o))}</small></span>${o.nCocok ? '<span class="dj-chip dj-chip--ok">Berulang</span>' : ""}</button>`).join("") + (q && !ada ? `<button type="button" role="option" class="dj-sug__i dj-sug__i--baru" data-dj="rute-baru"><span><b>Rute baru: "${e(q)}"</b><small>Lengkapi lokasi di Detail titik</small></span></button>` : "");
     sug.hidden = !sug.innerHTML;
   };
   form._segarSaran = () => { if (!sug.hidden) tampil(); };
   const tutup = () => { sug.hidden = true; };
-  box.addEventListener("focus", tampil); box.addEventListener("input", () => { form._ruteDipilih = null; tampil(); });
-  box.addEventListener("blur", () => setTimeout(() => { tutup(); sinkronRute(); }, 180));
+  const kolom = (ev) => ev.target.closest && ev.target.closest("#djt-dari,#djt-ke,.djt-rx");
+  form.addEventListener("focusin", (ev) => { if (kolom(ev)) { form._fokus = ev.target; tampil(); } });
+  form.addEventListener("input", (ev) => { if (kolom(ev)) { form._fokus = ev.target; tulisRute(); form._ruteDipilih = null; tampil(); } });
+  form.addEventListener("focusout", (ev) => { if (kolom(ev)) setTimeout(() => { if (!kolom({ target: document.activeElement || document.body })) tutup(); sinkronRute(); }, 180); });
+  const kat = $("#djf-kat"); if (kat) kat.addEventListener("change", aturTombolRute); aturTombolRute();
   sug.addEventListener("pointerdown", (ev) => ev.preventDefault()); // klik saran tidak menutup lewat blur
   form.addEventListener("input", (ev) => { if (ev.target.closest && ev.target.closest("#djt-titik")) form._titikManual = true; if (ev.target.id === "djt-jumlah") jmlUi(); });
   form.addEventListener("change", (ev) => { if (ev.target.id === "djt-cust" || ev.target.id === "djf-kat") form._segarSaran(); });
 }
 function pilihRute(i) {
   const form = $("#dj-form"), o = form && form._saran && form._saran[i], box = $("#djt-rute"); if (!o) return;
-  if (o.daftar) { box.value = o.teks; $("#djt-sug").hidden = true; form._ruteDipilih = o; if (form.dataset.sub !== "besar" && !form._titikManual) { isiTitik(TR.bagiRute(o.teks).map((x) => ({ kota: awalKalimat(x) }))); const d = $("#djt-titikd"); if (d) d.open = false; } const inf = $("#djt-ruteinfo"); if (inf) inf.textContent = "Rute dari daftar customer. Ubah lokasi bila beda."; return; }
-  box.value = o.teks; $("#djt-sug").hidden = true; form._ruteDipilih = o; const c = o.contoh, r = TR.rinci(c), info = $("#djt-ruteinfo");
+  if (o.daftar) { setRute(o.teks); $("#djt-sug").hidden = true; form._ruteDipilih = o; if (form.dataset.sub !== "besar" && !form._titikManual) { isiTitik(bacaRuteUi().map((x) => ({ t: x.t, kota: awalKalimat(x.nama) }))); const d = $("#djt-titikd"); if (d) d.open = false; } const inf = $("#djt-ruteinfo"); if (inf) inf.textContent = "Rute dari daftar customer. Ubah lokasi bila beda."; return; }
+  setRute(o.teks); $("#djt-sug").hidden = true; form._ruteDipilih = o; const c = o.contoh, r = TR.rinci(c), info = $("#djt-ruteinfo");
   if (form.dataset.sub !== "besar") { if (!form._titikManual) titikDariContoh(c); const d = $("#djt-titikd"); if (d) d.open = false; }
   const bak = $("#djt-bak"); if (bak && o.nCocok && !bak.value && r.bak) bak.value = r.bak;
   const cost = $("#djt-cost"); if (cost && o.nCocok && !cost.value && Number(r.cost)) { cost.value = Number(r.cost).toLocaleString("id-ID"); }
@@ -1090,6 +1112,7 @@ document.addEventListener("click", async (ev) => {
   if (a === "pod-simpan") return simpanPod(v, id);
   if (a === "t-tambah" || a === "t-hapus") return ubahTitik(a, t);
   if (a === "t-jml") return ubahJumlah(+v);
+  if (a === "r-tambah" || a === "r-hapus") return ubahRute(a, t);
   if (a === "rute-pilih") return pilihRute(+t.dataset.i);
   if (a === "rute-baru") return ruteBaru();
   if (a === "t-next") { const f = $("#dj-form"); return langkahTracking(Math.min(3, (f._lg || 1) + 1)); }
