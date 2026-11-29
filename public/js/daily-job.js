@@ -814,6 +814,17 @@ function saranGabung(cari) {
   const k = konteksRute(), dft = RC.saran(S.ruteCust, { cust: k.cust, jenis: k.kat, cari }, 8), ada = new Set(dft.map((o) => RC.kunciRute(o.teks)));
   return [...dft, ...TR.saranRute(riwayatForm(), { ...k, cari }).filter((o) => !ada.has(RC.kunciRute(o.teks)))].slice(0, 8);
 }
+/** Rute yang belum ada di daftar customer dicatat sebagai sumber "tracking" tanpa harga; gagal tidak mengganggu simpan job. */
+async function catatRuteBaru(cust, jenis, rute) {
+  if (!RC.baruDiDaftar(S.ruteCust, cust, rute, jenis)) return;
+  const id = RC.idRute(cust, rute, jenis), d = { kunciCust: RC.norm(cust), customerId: null, rute: RC.teksRute(rute), jenisArmada: jenis || "", sumber: "tracking", dibuat: Date.now() };
+  try { await setDoc(doc(db, "cu_rute", id), { ...d, diubah: serverTimestamp() }); S.ruteCust.push({ id, ...d }); } catch (err) { console.error(err); }
+}
+/** Saran: daftar rute customer (dari halaman customer) dulu, lalu riwayat pengiriman yang belum ada di daftar. */
+function saranGabung(cari) {
+  const k = konteksRute(), dft = RC.saran(S.ruteCust, { cust: k.cust, jenis: k.kat, cari }, 8), ada = new Set(dft.map((o) => RC.kunciRute(o.teks)));
+  return [...dft, ...TR.saranRute(riwayatForm(), { ...k, cari }).filter((o) => !ada.has(RC.kunciRute(o.teks)))].slice(0, 8);
+}
 function pasangRute() {
   const form = $("#dj-form"), box = $("#djt-rute"), sug = $("#djt-sug"); if (!form || !box) return;
   const ket = (o) => (o.daftar ? (o.nCocok ? "Daftar rute customer" : `Daftar rute customer · armada ${o.jenisArmada}`) : o.nCocok ? `Rute langganan · ${o.nCocok}× untuk customer ini` : o.nCust ? `Customer ini ${o.nCust}×, armada atau unit berbeda` : `${o.n}× di kelompok ini`);
