@@ -13,10 +13,13 @@ import { unggahBlob } from "./app-store.js";
 import { collection, getDocs, doc, setDoc, updateDoc, deleteDoc, query, where, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 import * as H from "./daily-job-hitung.js";
 import * as TR from "./daily-job-tracking-hitung.js";
-import { htmlFormTracking, chipPil, dataFormTracking, htmlTrailerDetail, htmlDistribusiDetail, htmlTitik, titikAwal, htmlDokRows, htmlSaranDok, ringkasDok } from "./daily-job-tracking.js";
+import { htmlFormTracking, chipPil, dataFormTracking, htmlTrailerDetail, htmlDistribusiDetail, htmlTitik, htmlRuteExtra, titikAwal, htmlDokRows, htmlSaranDok, ringkasDok } from "./daily-job-tracking.js";
 import * as TL from "./daily-job-trailer-hitung.js";
 import * as DZ from "./daily-job-distribusi-hitung.js";
 import * as LK from "./daily-job-langkah.js";
+import * as ST from "./daily-job-status.js";
+import * as RK from "./daily-job-rekening.js";
+import * as SLA from "./daily-job-sla.js";
 import * as JL from "./daily-job-jalan.js";
 import * as GT from "./daily-job-giat.js";
 import * as RC from "./rute-customer.js";
@@ -30,7 +33,7 @@ import { tampilkanPratinjau, tipeBerkas, labelTipe, ukuranTeks, temaGelap } from
 import { statusPush, aktifkanPush, matikanPush, jagaPush } from "./daily-job-push.js";
 import { bukaFormKelompok, hapusKelompok } from "./akun-divisi.js";
 
-const S = { lihatSaja: false, ajuanKat: [], u: null, kelola: false, kelompokSaya: null, kelompok: [], jobs: [], akun: [], tab: "job", periode: "bulan", dari: "", sampai: "", fKel: "", fPic: "", fKat: "", status: "aktif", antre: "aktif", masalah: "", armada: [], giat: [], ruteCust: [], gAwal: "", gPilih: "", gF: "", subArm: "tindakan", subPdz: "pengiriman", pDaftar: "semua", pDari: "", pSampai: "", urut: "baru", hal: 0, menu: "", kelAktif: "", sub: "", terbuka: "", sisi: "aksi", kelAtur: "", pilih: new Set(), modePilih: false, detail: null, tim: {}, cari: "", muat: false, galat: "", subKel: "kelompok", pilihKel: "" };
+const S = { lihatSaja: false, ajuanKat: [], u: null, kelola: false, kelompokSaya: null, kelompok: [], jobs: [], akun: [], tab: "job", periode: "bulan", dari: "", sampai: "", fKel: "", fPic: "", fKat: "", status: "aktif", antre: "aktif", masalah: "", armada: [], giat: [], ruteCust: [], rekVendor: [], gAwal: "", gPilih: "", gF: "", subArm: "tindakan", subPdz: "pengiriman", pDaftar: "semua", pDari: "", pSampai: "", urut: "baru", hal: 0, menu: "", kelAktif: "", sub: "", terbuka: "", sisi: "aksi", kelAtur: "", pilih: new Set(), modePilih: false, detail: null, tim: {}, cari: "", muat: false, galat: "", subKel: "kelompok", pilihKel: "" };
 const uid = () => "dj" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const fmtTgl = (s) => (s ? new Date(s + "T00:00:00Z").toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }) : "–");
 const namaKel = (id) => ((S.kelompokSemua || S.kelompok).find((k) => k.id === id) || {}).nama || "–";
@@ -47,7 +50,8 @@ async function muat() {
     S.jobs = q ? (await getDocs(q)).docs.map((d) => H.dariDok(d.id, d.data())) : [];
     try { const qr = S.kelola ? collection(db, "dj_armada") : S.kelompokSaya ? query(collection(db, "dj_armada"), where("kelompokId", "==", S.kelompokSaya)) : null; S.armada = qr ? (await getDocs(qr)).docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.plat).localeCompare(String(b.plat))) : []; } catch (_) { S.armada = []; } // aturan dj_armada mungkin belum dipasang
     try { const qg = S.kelola ? collection(db, "dj_kegiatan") : S.kelompokSaya ? query(collection(db, "dj_kegiatan"), where("kelompokId", "==", S.kelompokSaya)) : null; S.giat = qg ? (await getDocs(qg)).docs.map((d) => ({ id: d.id, ...d.data() })) : []; } catch (_) { S.giat = []; } // aturan dj_kegiatan mungkin belum dipasang
-    try { S.ruteCust = (await getDocs(collection(db, "cu_rute"))).docs.map((d) => ({ id: d.id, ...d.data() })); } catch (_) { S.ruteCust = []; } // daftar rute customer (tanpa harga); aturan mungkin belum dipasang
+    try { S.ruteCust = (await getDocs(collection(db, "cu_rute"))).docs.map((d) => ({ id: d.id, ...d.data() })); } catch (_) { S.ruteCust = []; }
+    try { const qv = S.kelola ? collection(db, "dj_vendor_rek") : S.kelompokSaya ? query(collection(db, "dj_vendor_rek"), where("kelompokId", "==", S.kelompokSaya)) : null; S.rekVendor = qv ? (await getDocs(qv)).docs.map((d) => ({ id: d.id, ...d.data() })) : []; } catch (_) { S.rekVendor = []; } // rekening vendor terdaftar; aturan mungkin belum dipasang // daftar rute customer (tanpa harga); aturan mungkin belum dipasang
     if (!S.kelompok.some((k) => k.id === S.kelAktif)) { let simpan = ""; try { simpan = localStorage.getItem("dj-kel") || ""; } catch (_) {} S.kelAktif = S.kelola ? (S.kelompok.some((k) => k.id === simpan) ? simpan : (S.kelompok[0] || {}).id || "") : S.kelompokSaya || ""; }
     try { const qa = S.kelola ? collection(db, "dj_kategori_ajuan") : S.kelompokSaya ? query(collection(db, "dj_kategori_ajuan"), where("kelompokId", "==", S.kelompokSaya)) : null; S.ajuanKat = qa ? (await getDocs(qa)).docs.map((d) => ({ id: d.id, ...d.data() })) : []; } catch (_) { S.ajuanKat = []; } // aturan baru belum dipasang: ajuan kosong
     if (S.kelola) S.akun = (await getDocs(collection(db, "pengguna"))).docs.map((d) => ({ id: d.id, ...d.data() })).filter((a) => a.status === "aktif").sort((a, b) => String(a.nama || a.email).localeCompare(String(b.nama || b.email), "id"));
@@ -190,12 +194,13 @@ const cocokAntre = (j, k, now) => { const f = faseTr(j), akt = H.aktif(j) && f !
 const chipJenis = (j) => { const k = TL.jenisTrailer(j) || (TR.rinci(j).jenis === "distribusi" ? "distribusi" : ""); return `<span class="dj-jn dj-jn--${k || "lain"}">${e(k === "distribusi" ? "Distribusi" : k ? TL.JENIS[k].nama : j.kategori || "–")}</span>`; };
 const armadaTr = (j) => { const r = TR.rinci(j); return e((r.vendor && !/^internal$/i.test(r.vendor) ? r.vendor : "Internal") + (r.plat ? " · " + r.plat : "")); };
 const rpTr = (j) => (Number(TR.rinci(j).cost) ? "Rp " + Number(TR.rinci(j).cost).toLocaleString("id-ID") : "–");
+const chipSt = (j) => { const k = ST.status(j, faseTr(j)); return `<span class="dj-chip dj-chip--${ST.WARNA[k]}">${ST.STATUS_KIRIM[k]}</span>`; };
 const tandaTr = (j, now) => { if (profilAktif() !== "tracking") return ""; const a = alasanTr(j, now); return JL.perjalanan(j, now).berhenti ? " dj-u dj-u--bahaya" : a ? ` dj-u dj-u--${a.k}` : ""; };
 const rute = (j) => (TR.rinci(j).berulang ? '<span class="dj-bu" title="Pengiriman berulang: customer, armada, unit, dan rute sama">↻</span> ' : "") + ruteDasar(j);
 const ruteDasar = (j) => { const t = DZ.titikDari(j); if (t.length) { const p = t.find((x) => x.t === "P"), d = [...t].reverse().find((x) => x.t === "D"), lain = t.length - 2; return [p && (p.kota || p.nama), d && (d.kota || d.nama)].filter(Boolean).map(e).join(" → ") + (lain > 0 ? ` <small>+${lain} titik</small>` : ""); } const r = TR.rinci(j), lain = (r.tujuanLain || []).length; return [r.asal, r.tujuan].filter(Boolean).map(e).join(" → ") + (lain ? ` <small>+${lain} tujuan</small>` : "") || "–"; };
 /** Isi tengah kartu HP menurut profil kelompok. */
 function isiKartu(j, now) {
-  if (profilAktif() === "tracking") { const a = alasanTr(j, now), r = TR.rinci(j); return `<div class="dj-job__isi"><span class="dj-job__a">${chipJenis(j)}<b>${e(j.customer || j.judul)}</b></span><small>${rute(j)}${r.noDo ? " · " + e(r.noDo) : ""}</small><span class="dj-job__st">${JL.htmlMini(j, now)}<span class="dj-kal dj-kal--${JL.perjalanan(j, now).jenis}">${e(JL.perjalanan(j, now).kalimat)}</span></span><span class="dj-job__pic">${a ? chip(a.k, e(a.t)) : ""}<small>${armadaTr(j)}</small>${infoJob(j)}</span></div>`; }
+  if (profilAktif() === "tracking") { const a = alasanTr(j, now), r = TR.rinci(j); return `<div class="dj-job__isi"><span class="dj-job__a">${chipJenis(j)}<b>${e(j.customer || j.judul)}</b></span><small>${rute(j)}${r.noDo ? " · " + e(r.noDo) : ""}</small><span class="dj-job__st">${JL.htmlMini(j, now)}<span class="dj-kal dj-kal--${JL.perjalanan(j, now).jenis}">${e(JL.perjalanan(j, now).kalimat)}</span></span><span class="dj-job__pic">${chipSt(j)}${a ? chip(a.k, e(a.t)) : ""}<small>${armadaTr(j)}</small>${infoJob(j)}</span></div>`; }
   return `<div class="dj-job__isi"><b>${e(j.judul)}</b><small>${[j.customer, katJob(j)].filter(Boolean).map(e).join(" · ")}</small><span class="dj-job__pic">${avatar(j.pic)}${e(j.pic || "–")}${infoJob(j)}</span></div>`;
 }
 /** Ikon tombol langkah cepat Distribusi. */
@@ -228,7 +233,7 @@ function htmlTabelTracking(l, now) {
   const ada = pilihAktif(), semua = l.length > 0 && l.every((j) => S.pilih.has(j.id));
   return `<div class="mr-kartu dj-kartu dj-tbw"><table class="dj-tb"><thead><tr>${ada ? `<th class="dj-tb__c mr-th-cek">${cbx(semua, "cb-semua")}</th>` : `<th class="dj-tb__c"></th>`}<th>Jenis</th><th>Customer · Rute</th><th>DO · Kontainer</th><th>Armada · Vendor</th><th>Tahap</th><th>Target</th><th>Perhatian · Langkah</th><th class="dj-tb__r">Cost</th><th class="dj-tb__m"></th></tr></thead><tbody>
   ${l.map((j, i) => { const r = TR.rinci(j), a = alasanTr(j, now); return `<tr class="${S.pilih.has(j.id) ? "is-pilih" : ""}${tandaTr(j, now)}" data-dj="buka" data-id="${e(j.id)}" tabindex="0">${ada ? `<td class="dj-tb__c mr-td-cek">${cbx(S.pilih.has(j.id), "cb", j.id)}</td>` : `<td class="dj-tb__c"><button type="button" class="dj-cb0" data-dj="cb0" data-id="${e(j.id)}" title="Pilih pengiriman" aria-label="Pilih pengiriman"></button></td>`}
-    <td>${chipJenis(j)}</td><td><b>${e(j.customer || j.judul)}</b><small class="dj-tb__sb">${rute(j)}${infoJob(j)}</small></td><td>${e(r.noDo || "–")}<small class="dj-tb__sb">${e([r.kontainer, r.ukuran && r.ukuran + "′"].filter(Boolean).join(" · ") || r.jenisArmada || j.kategori || "")}</small></td><td>${armadaTr(j)}</td>
+    <td>${chipJenis(j)} ${chipSt(j)}</td><td><b>${e(j.customer || j.judul)}</b><small class="dj-tb__sb">${rute(j)}${infoJob(j)}</small></td><td>${e(r.noDo || "–")}<small class="dj-tb__sb">${e([r.kontainer, r.ukuran && r.ukuran + "′"].filter(Boolean).join(" · ") || r.jenisArmada || j.kategori || "")}</small></td><td>${armadaTr(j)}</td>
     <td class="dj-tb__st">${JL.htmlRel(j, now)}<small class="dj-tb__sb dj-kal--${JL.perjalanan(j, now).jenis}">${e(JL.perjalanan(j, now).kalimat)}</small></td><td class="dj-tb__t"><span>${tglPendek(j)}</span>${badgeTarget(j, now)}</td><td class="dj-tb__lk">${a ? chip(a.k, e(a.t)) : ""}${LK.langkahTersedia(j).map((l) => `<button type="button" class="mr-btn dj-lk dj-lk--${l}" data-dj="a-lk-${l}" data-id="${e(j.id)}">${ikon(IK_LK[l], 14)} ${LK.LANGKAH[l]}</button>`).join("")}${!a && !LK.langkahTersedia(j).length ? '<span class="mr-sub">–</span>' : ""}</td><td class="dj-tb__r">${rpTr(j)}</td><td class="dj-tb__m">${ada ? "" : menuJob(j, l.length > 3 && i >= l.length - 2)}</td></tr>`; }).join("")}</tbody></table></div>`;
 }
 
@@ -396,12 +401,25 @@ function htmlProfilKel() {
   if (!S.kelompok.length) return "";
   return `<section class="mr-kartu dj-kartu"><h3>Profil kelompok</h3><p class="mr-sub">Profil menentukan formulir catat, kolom daftar, dan dashboard Performa kelompok itu.</p>${S.kelompok.map((k) => `<div class="dj-org"><span><b>${e(k.nama)}</b></span><span class="mr-ruang"></span><select data-dj="kel-profil" data-id="${e(k.id)}" aria-label="Profil ${e(k.nama)}">${opsi(Object.entries(TR.PROFIL), k.profil || "marketing")}</select></div>`).join("")}</section>`;
 }
+/** Kepala kelompok Tracking (bukan master/admin): boleh membuka Pengaturan untuk mengatur target tiba (SLA). */
+const kepalaTracking = () => { const k = S.kelompok.find((x) => x.id === S.kelompokSaya); return !S.kelola && !!k && k.profil === "tracking" && (k.kepala || []).includes(S.u.uid); };
+/** Target tiba (SLA) per zona tujuan: hari kerja dan kota tambahan. Master, admin, dan kepala kelompok Tracking. */
+function htmlSla(k) {
+  const baris = (z) => `<div class="dj-sla__r"><span class="dj-sla__z"><b>${e(z.n)}</b><small>${z.k === "luar" ? "kota yang tidak dikenali" : e(z.kota.slice(0, 5).join(", ")) + ", …"}</small></span><label class="mr-f"><span>Hari kerja</span><input type="number" min="0" max="30" inputmode="numeric" data-dj="sla-hari" data-k="${e(k.id)}" data-z="${z.k}" value="${e(SLA.hariSla(k.sla, z.k) ?? "")}" placeholder="–" aria-label="Hari kerja ${e(z.n)}"></label><label class="mr-f dj-sla__k"><span>Kota tambahan</span><input data-dj="sla-kota" data-k="${e(k.id)}" data-z="${z.k}" value="${e(((k.sla || {}).kota || {})[z.k] || "")}" placeholder="pisah dengan koma" aria-label="Kota tambahan ${e(z.n)}"></label></div>`;
+  return `<section class="mr-kartu dj-kartu"><h3>Target tiba (SLA) per zona tujuan</h3><p class="mr-sub">Target tiba pengiriman baru = tanggal kirim + hari kerja (Senin–Sabtu) menurut zona kota tujuan. Kosong = tanpa target otomatis (target sama dengan tanggal kirim). Kota yang belum dikenali ditambahkan di kolom Kota tambahan.</p><div class="dj-sla">${SLA.ZONA.map(baris).join("")}</div></section>`;
+}
+async function simpanSla(inp) {
+  const k = S.kelompok.find((x) => x.id === inp.dataset.k); if (!k) return; const z = inp.dataset.z, sla = { hari: { ...((k.sla || {}).hari || {}) }, kota: { ...((k.sla || {}).kota || {}) } };
+  if (inp.dataset.dj === "sla-hari") { const n = Math.min(30, Math.max(0, Math.round(+inp.value) || 0)); if (inp.value === "" || !n) sla.hari[z] = null; else sla.hari[z] = n; } else { const v = inp.value.trim(); if (v) sla.kota[z] = v; else delete sla.kota[z]; }
+  try { await updateDoc(doc(db, "dj_kelompok", k.id), { sla }); k.sla = sla; inp.value = inp.dataset.dj === "sla-hari" ? SLA.hariSla(sla, z) ?? "" : sla.kota[z] || ""; toast("Target SLA tersimpan."); } catch (err) { console.error(err); toast("Belum tersimpan: " + e(err.message || err), "bahaya"); }
+}
 function htmlKelompok() {
-  return (S.kelola ? htmlProfilKel() + htmlKelompokKelola() : "") + kepalaDi().map(htmlTim).join("") + (!S.kelola && !kepalaDi().length ? `<section class="mr-kartu dj-kartu"><p class="mr-sub">Hanya kepala divisi yang bisa mengurus tim.</p></section>` : "");
+  return (S.kelola ? htmlProfilKel() + htmlKelompokKelola() : kepalaTracking() ? htmlSla(S.kelompok.find((x) => x.id === S.kelompokSaya)) : "") + kepalaDi().map(htmlTim).join("") + (!S.kelola && !kepalaDi().length ? `<section class="mr-kartu dj-kartu"><p class="mr-sub">Hanya kepala divisi yang bisa mengurus tim.</p></section>` : "");
 }
 /** Master/admin: kategori (tambah, ubah nama, hapus), ajuan anggota, dan target hari kalender per kategori untuk satu kelompok. */
 function htmlTargetKategori(kid) {
   const k = S.kelompok.find((x) => x.id === (kid || S.kelAtur)) || S.kelompok[0]; if (!k) return "";
+  if (k.profil === "tracking") return `${kid ? "" : selF("kel-atur", "Kelompok", opsi(S.kelompok.map((x) => [x.id, x.nama]), k.id))}${htmlSla(k)}`;
   const tr = k.profil === "tracking", daftar = tr ? [...TR.SUBDIVISI.kecil.kategori, ...TR.SUBDIVISI.besar.kategori] : katDari(k.id);
   const baris = (kat) => `<div class="dj-tgtk__r"><span>${e(kat)}</span><input type="number" min="0" max="365" inputmode="numeric" data-dj="tgt-kat" data-k="${e(k.id)}" data-kat="${e(kat)}" value="${e((k.targetKategori || {})[kat] || "")}" placeholder="–" aria-label="Target ${e(kat)} (hari)"><small>hari</small>${tr ? "" : `<button type="button" class="mr-ikonbtn" data-dj="kat-ubah" data-k="${e(k.id)}" data-kat="${e(kat)}" aria-label="Ubah ${e(kat)}">${ikon("edit", 15)}</button><button type="button" class="mr-ikonbtn" data-dj="kat-hapus" data-k="${e(k.id)}" data-kat="${e(kat)}" aria-label="Hapus ${e(kat)}">${ikon("tong", 15)}</button>`}</div>`;
   return `${htmlAjuanKat()}<section class="mr-kartu dj-kartu"><h3>Kategori dan target</h3><p class="mr-sub">Master dan admin mengatur kategori. Anggota yang butuh kategori baru mengajukannya dari form job. Target job baru = tanggal masuk + hari kalender di bawah; kosong atau 0 = tanpa target otomatis.</p>
@@ -470,7 +488,7 @@ function htmlKelompokKelola() {
   const catatan = `<p class="mr-sub dj-catatan">Satu kepala divisi per kelompok: menilai hasil kerja dan menentukan target (deadline) yang tidak bisa diubah anggota. Admin berada di atas kepala divisi, master di atas admin: tingkat lebih tinggi bisa mengubah target tingkat di bawahnya, tidak sebaliknya.</p>`;
   const daftar = S.kelompok.map(baris).join("") || `<p class="mr-sub">Belum ada kelompok.</p>`;
   if (sempit) {
-    const sub = [["kelompok", "Kelompok"], ["akun", "Akun"], ["kpi", "Kategori" + (S.ajuanKat.length ? ` (${S.ajuanKat.length})` : "")]];
+    const sub = [["kelompok", "Kelompok"], ["akun", "Akun"], ["kpi", "Kategori dan target" + (S.ajuanKat.length ? ` (${S.ajuanKat.length})` : "")]];
     const isi = S.subKel === "akun" ? `<section class="mr-kartu dj-kartu"><h3>Kelompok tiap akun</h3>${akunList.map(akunBaris).join("")}</section>${catatan}`
       : S.subKel === "kpi" ? htmlTargetKategori()
       : `<section class="mr-kartu dj-kartu"><h3>Kelompok</h3><p class="mr-sub">Anggota hanya melihat dan mengubah job kelompoknya. Master dan admin melihat semua.</p>${daftar}${tambah}</section>`;
@@ -504,9 +522,9 @@ function htmlPerformaTracking(now) {
 function render() {
   const el = $("#dj-root"); if (!el) return;
   const now = H.hariIni(), perlu = S.kelola || S.kelompokSaya;
-  if (S.tab === "kelompok" && !S.kelola) S.tab = "job"; // Pengaturan hanya master/admin
+  if (S.tab === "kelompok" && !S.kelola && !kepalaTracking()) S.tab = "job"; // Pengaturan: master/admin, dan kepala kelompok Tracking (hanya target SLA)
   const armLewat = profilAktif() === "tracking" && DZ.tugasArmada(armadaKel(), now).some((x) => x.tingkat === "lewat");
-  const tabs = [["job", "Daftar job"], ...(profilAktif() === "tracking" ? [["giat", "Aktivitas"]] : []), ...(profilAktif() === "tracking" ? [["armada", "Armada" + (armLewat ? '<i class="dj-tdot" title="Ada urusan lewat tempo" aria-label="Ada urusan lewat tempo"></i>' : "")]] : []), ["performa", "Performa"], ...(S.kelola ? [["kelompok", "Pengaturan"]] : [])];
+  const tabs = [["job", "Daftar job"], ...(profilAktif() === "tracking" ? [["giat", "Aktivitas"]] : []), ...(profilAktif() === "tracking" ? [["armada", "Armada" + (armLewat ? '<i class="dj-tdot" title="Ada urusan lewat tempo" aria-label="Ada urusan lewat tempo"></i>' : "")]] : []), ["performa", "Performa"], ...(S.kelola || kepalaTracking() ? [["kelompok", "Pengaturan"]] : [])];
   const pushOn = statusPush(S.u.uid) === "aktif";
   const bukanBawaan = S.tab === "job" ? bukanBawaanDaftar() : periodeAktif() !== "bulan" || S.fPic || S.fKat || S.sub || (S.kelola && S.fKel);
   const ikb = (aksi, ikn, judul, kelas = "") => `<button type="button" class="mr-btn dj-ib ${kelas}" data-dj="${aksi}" title="${judul}" aria-label="${judul}">${ikn}</button>`;
@@ -616,6 +634,8 @@ const htmlLainnyaForm = (d, f) => `
       ${S.kelola ? f("Kelompok", `<select id="djf-kel">${opsi(kelompokPilihan().map((k) => [k.id, k.nama]), d.kelompokId)}</select>`) : ""}
       ${f("Tanggal masuk", `<input type="date" id="djf-masuk" value="${e(d.tglMasuk || "")}">`)}${f("Mulai dikerjakan", `<input type="date" id="djf-mulai" value="${e(d.tglMulai || "")}">`)}${f("Tanggal selesai", `<input type="date" id="djf-selesai" value="${e(d.tglSelesai || "")}">`)}
       ${f("Prioritas", `<select id="djf-prio">${opsi(Object.entries(H.PRIORITAS), d.prioritas)}</select>`)}${f("Bobot kerja", `<select id="djf-bobot">${opsi(Object.entries(H.BOBOT).map(([k, t]) => [k, `${t} (${k})`]), d.bobot)}</select>`)}</div></details>`;
+/** Status pengiriman: otomatis dari kemajuan, bisa dikoreksi manual; Tertunda dan Dibatalkan sebagai pengecualian. */
+const bagStatusTr = (d, f) => { const o = d.id ? ST.otomatis(d, faseTr(d)) : "dikirim", pil = [["", `Otomatis: ${ST.STATUS_KIRIM[o]}`], ["dikirim", "Dikirim"], ["diterima", "Diterima"], ["pod", "Menunggu POD"], ["selesai", "Selesai"], ["tunggu", "Tertunda"], ["batal", "Dibatalkan"]]; return f("Status pengiriman", `<select id="djf-status">${opsi(pil, ST.nilaiForm(d))}</select>`); };
 const bagStatus = (d, f) => f("Status", `<select id="djf-status">${opsi([["proses", "Dikerjakan"], ["tunggu", "Tertunda"], ["selesai", "Selesai"], ["batal", "Batal"]], d.status === "baru" ? "proses" : d.status)}</select>`);
 const bagTunda = (d, f) => f("Tertunda karena apa? *", `<input id="djf-tunda" maxlength="200" value="${e(d.alasanTunda || "")}">`, "dj-lebar dj-tunda").replace('class="mr-f', d.status === "tunggu" ? 'class="mr-f' : 'hidden class="mr-f');
 const daftarCustomer = () => [...new Set(S.jobs.map((j) => j.customer).filter(Boolean))].sort((a, b) => a.localeCompare(b, "id"));
@@ -629,12 +649,15 @@ function formJob(j) {
   const f = (lab, isi, kelas = "") => `<label class="mr-f ${kelas}"><span>${lab}</span>${isi}</label>`;
   bukaLayer(`<header class="mr-panel__kepala"><div><h2>${tr ? (baru ? "Catat pengiriman" : "Ubah pengiriman") : baru ? "Catat job baru" : "Ubah job"}</h2><p class="mr-sub">${baru ? "Job yang masuk hari ini, baru dikerjakan, atau masih pending." : e(namaKel(d.kelompokId))}</p></div><button class="mr-ikonbtn" data-aksi="tutup-layer" aria-label="Tutup">${ikon("tutup")}</button></header>
   <div class="mr-panel__isi"><div class="mr-form dj-form${tr ? " dj-form--tr dj-huruf" : ""}" id="dj-form" data-id="${e(d.id || "")}" data-profil="${tr ? "tracking" : "marketing"}" data-sub="${st.sub}" data-unit="${st.unit}" data-awal="baru" data-bayar="${st.bayar}" data-pod="${st.pod}" data-tagihan="${st.tagihan}">
-    ${tr ? htmlFormTracking(d, { picList: picForm(d.kelompokId), vendorList: daftarVendor(), custList: daftarCustomer(), targetLabel: `Target tiba${d.id && !bolehUbahTarget(d) ? ` <small>(ditetapkan ${LABEL_TINGKAT[d.targetTingkat]})</small>` : ""} <small id="djf-tgt-info">kosong = sama dengan tanggal kirim</small>`, targetKunci: !!d.id && !bolehUbahTarget(d), status: bagStatus(d, f), tunda: bagTunda(d, f), berkas: htmlBerkasForm(d), lain: htmlLainnyaForm(d, f) }) : isiMarketing(d, f, baru) + htmlBerkasForm(d) + htmlLainnyaForm(d, f)}
+    ${tr ? htmlFormTracking(d, { picList: picForm(d.kelompokId), vendorList: daftarVendor(), custList: daftarCustomer(), targetLabel: `Target tiba${d.id && !bolehUbahTarget(d) ? ` <small>(ditetapkan ${LABEL_TINGKAT[d.targetTingkat]})</small>` : ""} <small id="djf-tgt-info">kosong = sama dengan tanggal kirim</small>`, targetKunci: !!d.id && !bolehUbahTarget(d), status: bagStatusTr(d, f), tunda: bagTunda(d, f), berkas: htmlBerkasForm(d), lain: htmlLainnyaForm(d, f) }) : isiMarketing(d, f, baru) + htmlBerkasForm(d) + htmlLainnyaForm(d, f)}
   </div></div>
   <footer class="mr-panel__kaki dj-kaki">${baru ? "" : `<button class="mr-btn dj-ib dj-bhy" data-dj="hapus" data-id="${e(d.id)}" title="Hapus job" aria-label="Hapus job">${ikon("tong", 16)}</button>`}<span class="mr-ruang"></span>${tr ? `<button type="button" class="mr-btn dj-t-prev" data-dj="t-prev" hidden>‹ Kembali</button><button type="button" class="mr-btn mr-btn--utama dj-t-next" data-dj="t-next">Lanjut ›</button>` : ""}<button class="mr-btn dj-t-batal" data-aksi="tutup-layer">Batal</button><button class="mr-btn mr-btn--utama" data-dj="simpan" id="dj-simpan">Simpan</button></footer>`);
-  $("#dj-form")._d = d; if (tr) { langkahTracking(1); polaTitik(); pasangRute(); $("#dj-form").addEventListener("change", (ev) => { if (ev.target.id === "djf-kat") { const w = $("#djt-dok-saran"); if (w) w.innerHTML = htmlSaranDok(ev.target.value); } }); }
+  $("#dj-form")._d = d; if (tr) { langkahTracking(1); polaTitik(); pasangRute(); $("#dj-form")._isiTarget = () => isiTarget(); $("#dj-form").addEventListener("change", (ev) => { if (ev.target.id === "djf-kat") { const w = $("#djt-dok-saran"); if (w) w.innerHTML = htmlSaranDok(ev.target.value); } }); }
   let manual = false; // target otomatis dari kategori hanya untuk job baru dan selama target belum diketik sendiri
-  const isiTarget = () => { if (!baru || manual) return; const kid = S.kelola ? $("#djf-kel").value : S.kelompokSaya, kat = $("#djf-kat").value, hr = +((petaTarget(kid) || {})[kat]) || 0, t = H.targetKategori(petaTarget(kid), kat, ($("#djt-kirim") && $("#djt-kirim").value) || $("#djf-masuk").value || H.hariIni()), i = $("#djf-tgt-info");
+  const isiTarget = () => {
+    if (tr) { if (!baru) return; const kid = S.kelola ? $("#djf-kel").value : S.kelompokSaya, ke = ($("#djt-ke") || {}).value || "", kirim = ($("#djt-kirim") || {}).value || H.hariIni(), t = SLA.targetTiba(ke, kirim, (S.kelompok.find((k) => k.id === kid) || {}).sla), i = $("#djf-tgt-info");
+      $("#djf-target").value = t ? t.tgl : ""; i.textContent = t ? `${fmtTgl(t.tgl)} · ${(SLA.ZONA.find((z) => z.k === t.zona) || {}).n}, ${t.hari} hari kerja` : ke.trim() ? "Tujuan tanpa SLA zona: target sama dengan tanggal kirim." : "Otomatis dari zona tujuan (Pengaturan)."; return; }
+    if (!baru || manual) return; const kid = S.kelola ? $("#djf-kel").value : S.kelompokSaya, kat = $("#djf-kat").value, hr = +((petaTarget(kid) || {})[kat]) || 0, t = H.targetKategori(petaTarget(kid), kat, ($("#djt-kirim") && $("#djt-kirim").value) || $("#djf-masuk").value || H.hariIni()), i = $("#djf-tgt-info");
     if (t) $("#djf-target").value = t; i.textContent = t ? `otomatis ${hr} hari dari kategori, bisa diubah` : ""; };
   $("#djf-kat").onchange = (ev) => { const n = $("#djf-kat-baru"); if (n) { n.hidden = ev.target.value !== "__baru"; if (!n.hidden) n.focus(); } isiTarget(); };
   $("#djf-masuk").onchange = isiTarget; if ($("#djt-kirim")) $("#djt-kirim").onchange = isiTarget; if ($("#djf-kel")) $("#djf-kel").onchange = () => { if (tr) return isiTarget(); const sel = $("#djf-kat"), l = katForm($("#djf-kel").value, d); sel.innerHTML = opsi(l, l.includes(sel.value) ? sel.value : "") + optKatBaru(); sel.dispatchEvent(new Event("change")); };
@@ -685,18 +708,27 @@ function panelPod(jenis, id) {
   <div class="mr-panel__isi"><div class="mr-form dj-form" style="grid-template-columns:1fr">${resi
     ? `<label class="mr-f"><span>Ekspedisi</span><input id="djp-eks" value="${e(pk.ekspedisi || "")}" placeholder="mis. JNE, J&T, Indah Cargo"></label><label class="mr-f"><span>No. resi <small>atau unggah foto resi</small></span><input id="djp-resi" value="${e(pk.resi || "")}"></label><label class="mr-f"><span>Tanggal dikirim</span><input type="date" id="djp-tgl" value="${e(pk.tgl || H.hariIni())}"></label>${daftarBerkas("djp-berkas", pk.berkas)}`
     : jenis === "foto" ? `${daftarBerkas("djp-berkas", r.podBerkas)}<p class="mr-sub">Foto atau PDF surat jalan yang sudah ditandatangani penerima. Dari kamera HP langsung bisa.</p>`
-    : `<label class="mr-f"><span>Tanggal transfer</span><input type="date" id="djp-tgl" value="${e(r.tglBayar || H.hariIni())}"></label>${daftarBerkas("djp-berkas", r.buktiBayar)}<p class="mr-sub">Unggah bukti transfer agar Finance mudah memeriksa.</p>`}</div></div>
+    : `<label class="mr-f"><span>Tanggal transfer</span><input type="date" id="djp-tgl" value="${e(r.tglBayar || H.hariIni())}"></label>${RK.htmlRekening(S.rekVendor, r.vendor, r.rekeningBayar)}${daftarBerkas("djp-berkas", r.buktiBayar)}<p class="mr-sub">Unggah foto atau dokumen bukti transfer agar Finance mudah memeriksa.</p>`}</div></div>
   <footer class="mr-panel__kaki dj-kaki"><span class="mr-ruang"></span><button class="mr-btn" data-aksi="tutup-layer">Batal</button><button class="mr-btn mr-btn--utama" data-dj="pod-simpan" data-v="${jenis}" data-id="${e(id)}">Simpan</button></footer>`);
+  const pr = $("#djp-rek"); if (pr) pr.onchange = () => { const o = pr.selectedOptions[0]; $("#djp-bank").value = o.dataset.b || ""; $("#djp-norek").value = o.dataset.n || ""; $("#djp-nama").value = o.dataset.a || ""; };
+}
+/** Rekening vendor baru dicatat di dj_vendor_rek; Cloud Function memasukkannya ke profil vendor di master. Gagal tidak menghalangi pembayaran. */
+async function catatRekening(j, vendor, rek) {
+  const d = RK.dokumen(j.kelompokId, vendor, rek, S.u.nama || S.u.email), id = RK.idRek(vendor, rek.noRekening);
+  try { await setDoc(doc(db, "dj_vendor_rek", id), d); S.rekVendor.push({ id, ...d }); } catch (err) { console.error(err); }
 }
 async function simpanPod(jenis, id) {
   const j = jobId(id); if (!j) return; const resi = jenis === "resi", foto = jenis === "foto", v = (x) => (($("#" + x) || {}).value || "").trim(), tgl = foto ? "ok" : v("djp-tgl"), files = [...(($("#djp-berkas") || {}).files || [])], r = TR.rinci(j);
   if (!tgl) return toast("Isi tanggalnya.", "bahaya");
   if (resi && !v("djp-resi") && !files.length && !(r.podKirim && (r.podKirim.berkas || []).length)) return toast("Isi no. resi atau unggah foto resi.", "bahaya");
   if (foto && !files.length) return toast("Pilih foto atau berkas POD dulu.", "bahaya");
+  const bayar = !resi && !foto, rek = bayar ? { bank: v("djp-bank"), noRekening: v("djp-norek"), namaPemilik: v("djp-nama") } : null;
+  if (bayar && (!rek.bank || !RK.digit(rek.noRekening) || !rek.namaPemilik)) return toast("Isi rekening vendor: bank, nomor, dan nama pemilik.", "bahaya");
   const tombol = document.querySelector('[data-dj="pod-simpan"]'); if (tombol) { tombol.disabled = true; tombol.textContent = "Menyimpan…"; }
   try {
     const baru = await unggahLampiran(files, j);
-    const n = foto ? { ...r, podBerkas: [...(r.podBerkas || []), ...baru] } : resi ? { ...r, podKirim: { ekspedisi: v("djp-eks"), resi: v("djp-resi"), tgl, berkas: [...((r.podKirim || {}).berkas || []), ...baru] } } : { ...r, tglBayar: tgl, buktiBayar: [...(r.buktiBayar || []), ...baru] };
+    const n = foto ? { ...r, podBerkas: [...(r.podBerkas || []), ...baru] } : resi ? { ...r, podKirim: { ekspedisi: v("djp-eks"), resi: v("djp-resi"), tgl, berkas: [...((r.podKirim || {}).berkas || []), ...baru] } } : { ...r, tglBayar: tgl, buktiBayar: [...(r.buktiBayar || []), ...baru], rekeningBayar: rek };
+    if (bayar && RK.rekBaru(S.rekVendor, r.vendor, rek.noRekening)) await catatRekening(j, r.vendor, rek);
     if (await simpanRinciTr(j, n, tutupLayer)) toast(foto ? "Foto POD tersimpan." : resi ? "Resi POD tersimpan." : "Pembayaran tercatat.");
   } catch (err) { console.error(err); toast("Belum terunggah: " + pesanUnggah(err), "bahaya"); }
   finally { if (tombol && tombol.isConnected) { tombol.disabled = false; tombol.textContent = "Simpan"; } }
@@ -772,7 +804,7 @@ function ubahDok(a, t) {
 }
 /* ---------- Rute: ketik bebas, saran dari riwayat (customer, armada, unit), jumlah pengiriman ---------- */
 /** Titik editor dari lokasi berurutan: lokasi pertama pick up, sisanya drop. */
-function isiTitik(lok) { $("#djt-titik").innerHTML = htmlTitik(lok.map((x, i) => ({ t: i ? "D" : "P", nama: x.nama || "", kota: x.kota || "", selesai: null }))); polaTitik(); }
+function isiTitik(lok) { $("#djt-titik").innerHTML = htmlTitik(lok.map((x, i) => ({ t: x.t || (i ? "D" : "P"), nama: x.nama || "", kota: x.kota || "", selesai: null }))); polaTitik(); }
 /** Titik editor dari pengiriman contoh (riwayat): nama lokasi dan kota disalin, status selesai dikosongkan. */
 function titikDariContoh(c) { const t = (TR.rinci(c).titik || []).filter((x) => x && (x.t === "P" || x.t === "D")); if (!t.length) return false; $("#djt-titik").innerHTML = htmlTitik(t.map((x) => ({ t: x.t, nama: x.nama || "", kota: x.kota || "", selesai: null }))); polaTitik(); return true; }
 const riwayatForm = () => { const form = $("#dj-form"); return S.jobs.filter((j) => j.kelompokId === form._d.kelompokId && j.id !== form.dataset.id); };
@@ -780,10 +812,29 @@ const konteksRute = () => { const form = $("#dj-form"); return { cust: ($("#djt-
 /** Teks rute yang diketik menjadi titik: rute yang sama persis dengan riwayat memakai lokasi riwayat, selain itu kota dari teks. Hanya bila editor titik belum diubah manual dan ada minimal dua lokasi. */
 function sinkronRute() {
   const form = $("#dj-form"), box = $("#djt-rute"); if (!form || !box || form._titikManual || form.dataset.id || form.dataset.sub === "besar") return;
-  const seg = TR.bagiRute(box.value).map(awalKalimat); if (seg.length < 2) return;
-  const kunci = seg.join(">").toLowerCase(), cocok = TR.saranRute(riwayatForm(), { ...konteksRute(), cari: "" }, 200).find((o) => TR.bagiRute(o.teks).join(">").toLowerCase() === kunci);
-  if (!(cocok && titikDariContoh(cocok.contoh))) isiTitik(seg.map((k) => ({ kota: k })));
+  const seg = bacaRuteUi().map((x) => ({ t: x.t, kota: awalKalimat(x.nama) })); if (seg.length < 2) return;
+  const kunci = seg.map((x) => x.kota).join(">").toLowerCase(), cocok = TR.saranRute(riwayatForm(), { ...konteksRute(), cari: "" }, 200).find((o) => TR.bagiRute(o.teks).join(">").toLowerCase() === kunci);
+  if (!(cocok && titikDariContoh(cocok.contoh))) isiTitik(seg);
 }
+/** Kolom rute (Dari, tambahan, Ke): daftar lokasi berurutan dengan jenisnya; pick up tambahan setelah Dari, drop tambahan sebelum Ke. */
+function bacaRuteUi() {
+  const v = (s) => (($(s) || {}).value || "").trim(), ex = [...document.querySelectorAll("#djt-rx .dj-rx")].map((x) => ({ t: x.dataset.t, nama: x.querySelector("input").value.trim() }));
+  return [{ t: "P", nama: v("#djt-dari") }, ...ex.filter((x) => x.t === "P"), ...ex.filter((x) => x.t === "D"), { t: "D", nama: v("#djt-ke") }].filter((x) => x.nama);
+}
+const tulisRute = () => { const h = $("#djt-rute"); if (h) h.value = bacaRuteUi().map((x) => x.nama).join(" → "); const f = $("#dj-form"); if (f && f._isiTarget) f._isiTarget(); };
+/** Isi kolom Dari, Ke, dan tambahan dari teks rute (pilihan saran): lokasi tengah menjadi drop. */
+function setRute(teks) {
+  const seg = TR.bagiRute(teks); $("#djt-dari").value = seg[0] || ""; $("#djt-ke").value = seg.length > 1 ? seg[seg.length - 1] : ""; $("#djt-rx").innerHTML = htmlRuteExtra(seg.slice(1, -1).map((nama) => ({ t: "D", nama }))); tulisRute();
+}
+function ubahRute(a, t) {
+  let l = [...document.querySelectorAll("#djt-rx .dj-rx")].map((x) => ({ t: x.dataset.t, nama: x.querySelector("input").value }));
+  if (a === "r-tambah") l.push({ t: t.dataset.v, nama: "" }); else l.splice(+t.dataset.i, 1);
+  l = [...l.filter((x) => x.t === "P"), ...l.filter((x) => x.t === "D")]; $("#djt-rx").innerHTML = htmlRuteExtra(l); tulisRute();
+  if (a === "r-tambah") { const k = [...document.querySelectorAll(`#djt-rx .dj-rx[data-t="${t.dataset.v}"] input`)]; k[k.length - 1].focus(); }
+  sinkronRute();
+}
+/** Tombol tambah: Pick up hanya Distribusi; Trailer hanya Domestik yang boleh banyak tujuan. */
+function aturTombolRute() { const f = $("#dj-form"); if (!f) return; const besar = f.dataset.sub === "besar", dom = ($("#djf-kat") || {}).value === "Trailer Domestik", rd = $("#djt-rd"), rp = $("#djt-rp"); if (rd) rd.hidden = besar && !dom; if (rp) rp.hidden = besar; }
 /** Rute yang belum ada di daftar customer dicatat sebagai sumber "tracking" tanpa harga; gagal tidak mengganggu simpan job. */
 async function catatRuteBaru(cust, jenis, rute) {
   if (!RC.baruDiDaftar(S.ruteCust, cust, rute, jenis)) return;
@@ -799,22 +850,25 @@ function pasangRute() {
   const form = $("#dj-form"), box = $("#djt-rute"), sug = $("#djt-sug"); if (!form || !box) return;
   const ket = (o) => (o.daftar ? (o.nCocok ? "Daftar rute customer" : `Daftar rute customer · armada ${o.jenisArmada}`) : o.nCocok ? `Rute langganan · ${o.nCocok}× untuk customer ini` : o.nCust ? `Customer ini ${o.nCust}×, armada atau unit berbeda` : `${o.n}× di kelompok ini`);
   const tampil = () => {
-    const l = saranGabung(box.value), q = box.value.trim(), ada = l.some((o) => o.teks.toLowerCase() === q.toLowerCase()); form._saran = l;
+    const cari = ((form._fokus || {}).value || "").trim(), l = saranGabung(cari), q = box.value.trim(), ada = l.some((o) => o.teks.toLowerCase() === q.toLowerCase()) || bacaRuteUi().length < 2; form._saran = l;
     sug.innerHTML = l.map((o, i) => `<button type="button" role="option" class="dj-sug__i" data-dj="rute-pilih" data-i="${i}"><span><b>${e(o.teks)}</b><small>${e(ket(o))}</small></span>${o.nCocok ? '<span class="dj-chip dj-chip--ok">Berulang</span>' : ""}</button>`).join("") + (q && !ada ? `<button type="button" role="option" class="dj-sug__i dj-sug__i--baru" data-dj="rute-baru"><span><b>Rute baru: "${e(q)}"</b><small>Lengkapi lokasi di Detail titik</small></span></button>` : "");
     sug.hidden = !sug.innerHTML;
   };
   form._segarSaran = () => { if (!sug.hidden) tampil(); };
   const tutup = () => { sug.hidden = true; };
-  box.addEventListener("focus", tampil); box.addEventListener("input", () => { form._ruteDipilih = null; tampil(); });
-  box.addEventListener("blur", () => setTimeout(() => { tutup(); sinkronRute(); }, 180));
+  const kolom = (ev) => ev.target.closest && ev.target.closest("#djt-dari,#djt-ke,.djt-rx");
+  form.addEventListener("focusin", (ev) => { if (kolom(ev)) { form._fokus = ev.target; tampil(); } });
+  form.addEventListener("input", (ev) => { if (kolom(ev)) { form._fokus = ev.target; tulisRute(); form._ruteDipilih = null; tampil(); } });
+  form.addEventListener("focusout", (ev) => { if (kolom(ev)) setTimeout(() => { if (!kolom({ target: document.activeElement || document.body })) tutup(); sinkronRute(); }, 180); });
+  const kat = $("#djf-kat"); if (kat) kat.addEventListener("change", aturTombolRute); aturTombolRute();
   sug.addEventListener("pointerdown", (ev) => ev.preventDefault()); // klik saran tidak menutup lewat blur
   form.addEventListener("input", (ev) => { if (ev.target.closest && ev.target.closest("#djt-titik")) form._titikManual = true; if (ev.target.id === "djt-jumlah") jmlUi(); });
   form.addEventListener("change", (ev) => { if (ev.target.id === "djt-cust" || ev.target.id === "djf-kat") form._segarSaran(); });
 }
 function pilihRute(i) {
   const form = $("#dj-form"), o = form && form._saran && form._saran[i], box = $("#djt-rute"); if (!o) return;
-  if (o.daftar) { box.value = o.teks; $("#djt-sug").hidden = true; form._ruteDipilih = o; if (form.dataset.sub !== "besar" && !form._titikManual) { isiTitik(TR.bagiRute(o.teks).map((x) => ({ kota: awalKalimat(x) }))); const d = $("#djt-titikd"); if (d) d.open = false; } const inf = $("#djt-ruteinfo"); if (inf) inf.textContent = "Rute dari daftar customer. Ubah lokasi bila beda."; return; }
-  box.value = o.teks; $("#djt-sug").hidden = true; form._ruteDipilih = o; const c = o.contoh, r = TR.rinci(c), info = $("#djt-ruteinfo");
+  if (o.daftar) { setRute(o.teks); $("#djt-sug").hidden = true; form._ruteDipilih = o; if (form.dataset.sub !== "besar" && !form._titikManual) { isiTitik(bacaRuteUi().map((x) => ({ t: x.t, kota: awalKalimat(x.nama) }))); const d = $("#djt-titikd"); if (d) d.open = false; } const inf = $("#djt-ruteinfo"); if (inf) inf.textContent = "Rute dari daftar customer. Ubah lokasi bila beda."; return; }
+  setRute(o.teks); $("#djt-sug").hidden = true; form._ruteDipilih = o; const c = o.contoh, r = TR.rinci(c), info = $("#djt-ruteinfo");
   if (form.dataset.sub !== "besar") { if (!form._titikManual) titikDariContoh(c); const d = $("#djt-titikd"); if (d) d.open = false; }
   const bak = $("#djt-bak"); if (bak && o.nCocok && !bak.value && r.bak) bak.value = r.bak;
   const cost = $("#djt-cost"); if (cost && o.nCocok && !cost.value && Number(r.cost)) { cost.value = Number(r.cost).toLocaleString("id-ID"); }
@@ -848,7 +902,7 @@ function langkahTracking(n) {
 function aturChipTracking(t) {
   const form = $("#dj-form"), k = t.dataset.k, v = t.dataset.v; if (!form) return; form.dataset[k] = v;
   t.closest(".mr-seg").querySelectorAll(".mr-chip").forEach((c) => c.classList.toggle("is-aktif", c === t));
-  if (k === "sub") { document.querySelectorAll(".dj-besar").forEach((x) => x.classList.toggle("dj-sembunyi", v !== "besar")); document.querySelectorAll(".dj-kecil").forEach((x) => x.classList.toggle("dj-sembunyi", v === "besar")); const lab = $("#djt-katlab"); if (lab) lab.textContent = v === "besar" ? "Jenis shipment *" : "Jenis armada *"; const kat = $("#djf-kat"); kat.innerHTML = TR.SUBDIVISI[v].kategori.map((x) => `<option>${e(x)}</option>`).join(""); kat.dispatchEvent(new Event("change")); const rb = $("#djt-rutebox"); if (rb) rb.classList.toggle("dj-sembunyi", !!form.dataset.id && v !== "besar"); const kb = $("#djt-rute"); if (kb) kb.placeholder = "mis. Jakarta → Surabaya"; form._segarSaran && form._segarSaran(); }
+  if (k === "sub") { document.querySelectorAll(".dj-besar").forEach((x) => x.classList.toggle("dj-sembunyi", v !== "besar")); document.querySelectorAll(".dj-kecil").forEach((x) => x.classList.toggle("dj-sembunyi", v === "besar")); const lab = $("#djt-katlab"); if (lab) lab.textContent = v === "besar" ? "Jenis shipment *" : "Jenis armada *"; const tl = $("#djt-telplab"); if (tl) tl.textContent = v === "besar" ? "Telepon driver" : "Telepon driver *"; const kat = $("#djf-kat"); kat.innerHTML = TR.SUBDIVISI[v].kategori.map((x) => `<option>${e(x)}</option>`).join(""); kat.dispatchEvent(new Event("change")); const rb = $("#djt-rutebox"); if (rb) rb.classList.toggle("dj-sembunyi", !!form.dataset.id && v !== "besar"); const kb = $("#djt-rute"); if (kb) kb.placeholder = "mis. Jakarta → Surabaya"; form._segarSaran && form._segarSaran(); }
   if (k === "unit") { const vb = $("#djt-vbox"); if (vb) vb.hidden = v !== "vendor"; const ui = $("#djt-unitinfo"); if (ui) ui.textContent = v === "internal" ? "Uang jalan dibayar sebelum berangkat, POD kembali otomatis." : ""; const ci = $("#djt-costinfo"); if (ci) ci.textContent = v === "internal" ? "uang jalan" : "tarif vendor"; form._segarSaran && form._segarSaran(); }
   if (k === "pod") { const w = $(".dj-tglpod"); if (w) w.classList.toggle("dj-sembunyi", v !== "kembali"); if (v === "kembali" && !$("#djt-tglpod").value) $("#djt-tglpod").value = H.hariIni(); }
 }
@@ -856,7 +910,7 @@ function aturChipTracking(t) {
 const titikRinci = (v) => { const t = bacaTitik(), p = t.find((x) => x.t === "P"), d = [...t].reverse().find((x) => x.t === "D"), arm = v("djf-kat"); return { jenis: "distribusi", titik: t, jenisArmada: arm === "Grand Max Blind Van" ? "Blind Van" : arm, bak: v("djt-bak"), asalTitik: p && (p.nama || p.kota), tujuanTitik: d && (d.nama || d.kota) }; };
 /** Trailer: asal, tujuan, dan tujuan lain (hanya Domestik, maks. 4 tujuan) dari teks rute "Asal → Tujuan → ...". */
 const ruteTrailer = (v) => { const l = TR.bagiRute(v("djt-rute")).map(awalKalimat); return { asal: l[0] || "", tujuan: l[1] || "", tujuanLain: v("djf-kat") === "Trailer Domestik" ? l.slice(2, TL.MAKS_TUJUAN) : [] }; };
-const rinciDariForm = (form, v) => ({ ...(form._d && form._d.rinci), ...(form.dataset.sub === "besar" ? { jenis: TR.jenisDariKategori(v("djf-kat")) || undefined, kontainer: v("djt-kont").trim().toUpperCase(), ukuran: v("djt-ukuran"), ...ruteTrailer(v) } : titikRinci(v)), emailCust: !$("#djt-email") || $("#djt-email").checked, tglBayar: v("djt-tglbayar") || null, sub: form.dataset.sub || "", noDo: v("djt-do").trim(), tglKirim: v("djt-kirim") || null, vendor: form.dataset.unit === "vendor" ? v("djt-vendor").trim() : "", driver: v("djt-driver").trim(), telp: v("djt-telp").trim(), plat: v("djt-plat").trim().toUpperCase(), bayar: form.dataset.bayar || "cash", cost: Number(v("djt-cost").replace(/\D/g, "")) || 0, pod: form.dataset.pod || "belum", tglPod: form.dataset.pod === "kembali" ? v("djt-tglpod") || H.hariIni() : null, tagihan: form.dataset.tagihan || "belum" });
+const rinciDariForm = (form, v) => ({ ...(form._d && form._d.rinci), ...(form.dataset.sub === "besar" ? { jenis: TR.jenisDariKategori(v("djf-kat")) || undefined, kontainer: v("djt-kont").trim().toUpperCase(), ukuran: v("djt-ukuran"), ...ruteTrailer(v) } : titikRinci(v)), emailCust: !$("#djt-email") || $("#djt-email").checked, tglBayar: v("djt-tglbayar") || null, statusManual: ST.dariForm(v("djf-status")).statusManual, sub: form.dataset.sub || "", noDo: v("djt-do").trim(), tglKirim: v("djt-kirim") || null, vendor: form.dataset.unit === "vendor" ? v("djt-vendor").trim() : "", driver: v("djt-driver").trim(), telp: v("djt-telp").trim(), plat: v("djt-plat").trim().toUpperCase(), bayar: form.dataset.bayar || "cash", cost: Number(v("djt-cost").replace(/\D/g, "")) || 0, pod: ((form._d || {}).rinci || {}).pod || "belum", tglPod: ((form._d || {}).rinci || {}).tglPod || null, tagihan: form.dataset.tagihan || "belum" });
 const tampilBaru = () => { const w = $("#djf-file"); w.querySelectorAll(".dj-fl--baru").forEach((x) => x.remove()); berkasBaru.forEach((b, i) => w.insertAdjacentHTML("beforeend", `<div class="dj-fl dj-fl--baru"><span>${ikon("upload", 13)} ${e(b.name)} <small>(baru)</small></span><button type="button" class="mr-ikonbtn" data-dj="baru-lepas" data-i="${i}" aria-label="Batalkan">${ikon("tutup", 14)}</button></div>`)); };
 
 async function simpanJob() {
@@ -875,7 +929,7 @@ async function simpanJob() {
     for (const l of form.dataset.awal === "pod" ? ["terkirim", "pod"] : ["terkirim"]) { if (!LK.langkahTersedia(tmp).includes(l)) continue; const b = LK.blokir(tmp, l); if (b) return toast(b + (jumlah > 1 ? " (Jumlah lebih dari 1: pilih Baru dicatat, lalu tandai di daftar.)" : ""), "bahaya"); tmp = { ...tmp, rinci: LK.terapkan(tmp, l, waktu) }; }
     Object.assign(rinci, tmp.rinci);
   }
-  if (tr) { const kurang = [[1, !v("djt-cust").trim(), "customer"], [1, !form.dataset.unit, "unit: pilih Internal atau Vendor"], [1, form.dataset.unit === "vendor" && !rinci.vendor, "nama vendor"], [1, !rinci.asal || !rinci.tujuan, "rute (Asal → Tujuan)"]].find((x) => x[1]); if (kurang) { langkahTracking(1); return toast("Isi " + kurang[2] + ".", "bahaya"); } }
+  if (tr) { const kurang = [[1, !v("djt-cust").trim(), "customer"], [1, !form.dataset.unit, "unit: pilih Internal atau Vendor"], [1, form.dataset.unit === "vendor" && !rinci.vendor, "nama vendor"], [1, rinci.jenis === "distribusi" && !v("djt-telp").trim(), "telepon driver"], [1, !rinci.asal || !rinci.tujuan, "rute (Dari dan Ke)"]].find((x) => x[1]); if (kurang) { langkahTracking(1); return toast("Isi " + kurang[2] + ".", "bahaya"); } }
   const baruKat = !tr && v("djf-kat") === "__baru", kat = baruKat ? H.rapikanKategori(v("djf-kat-baru"), katDari(kel)) : v("djf-kat");
   if (!judul) return toast("Isi judul job.", "bahaya");
   if (!kat) return toast("Isi nama kategori baru.", "bahaya");
@@ -896,7 +950,7 @@ async function simpanJob() {
     const berubahTarget = !!d.id && !!d.tglTarget && d.tglTarget !== target, alasan = v("djf-alasan").trim();
     if (berubahTarget && !alasan && !adalahKepala(d)) { tombol.disabled = false; tombol.textContent = "Simpan"; return toast("Isi alasan perubahan target.", "bahaya"); }
     if (tr && rinci.jenis) rinci.berulang = TR.berulang(S.jobs, { id, customer: v("djt-cust").trim(), kategori: kat, rinci }); // customer, armada, unit, dan rute sama dengan pengiriman lain
-    const status = tr && (rinci.jenis ? TL.selesaiOtomatis({ rinci }) : TR.selesaiOtomatis(rinci)) && v("djf-status") !== "batal" ? "selesai" : v("djf-status"), data = {
+    const sv = tr ? ST.dariForm(v("djf-status")).status : v("djf-status"), status = tr && (rinci.jenis ? TL.selesaiOtomatis({ rinci }) : TR.selesaiOtomatis(rinci)) && sv !== "batal" ? "selesai" : sv, data = {
       judul, kategori: kat, kategoriAjuan: ajuanId, customer: tr ? v("djt-cust").trim() : v("djf-cust").trim(), ...(tr ? { rinci } : {}), pic: rp.pic, kelompokId: kel, deskripsi: v("djf-desk").trim(), tglMasuk: v("djf-masuk") || H.hariIni(), tglMulai: v("djf-mulai") || null, tglTarget: target,
       status, alasanTunda: status === "tunggu" ? v("djf-tunda").trim() : null, ...(!d.id || target !== d.tglTarget ? { targetTingkat: tingkatSaya(kel) } : {}), tglSelesai: status === "selesai" ? v("djf-selesai") || (tr && rinci.tglPod) || H.hariIni() : null, prioritas: v("djf-prio"), bobot: +v("djf-bobot") || 2, file, tautan: d.tautan, catatan: d.catatan || [],
       dibuatOleh: d.dibuatOleh || S.u.uid, dibuatNama: d.dibuatNama || S.u.nama || S.u.email, dibuatPada: d.dibuatPada || H.hariIni(), diubah: serverTimestamp(),
@@ -1060,7 +1114,7 @@ document.addEventListener("click", async (ev) => {
   const a = t.dataset.dj, id = t.dataset.id, v = t.dataset.v;
   if (t.tagName === "SELECT" || t.tagName === "INPUT") return;
   if (S.lihatSaja && UBAH_DJ.has(a)) return toast("Akses Daily Job akun ini lihat saja.", "bahaya"); // server juga menolak (firestore.rules)
-  if (a === "tab") { if (v === "kelompok" && !S.kelola) return; S.tab = v; S.detail = null; render(); if (v === "kelompok") kepalaDi().forEach((k) => muatTim(k.id)); return; }
+  if (a === "tab") { if (v === "kelompok" && !S.kelola && !kepalaTracking()) return; S.tab = v; S.detail = null; render(); if (v === "kelompok") kepalaDi().forEach((k) => muatTim(k.id)); return; }
   if (a === "baru") return formJob(null);
   if (a === "g-baru") return formGiat(null);
   if (a === "g-ubah") return formGiat(giatId(id));
@@ -1090,6 +1144,7 @@ document.addEventListener("click", async (ev) => {
   if (a === "pod-simpan") return simpanPod(v, id);
   if (a === "t-tambah" || a === "t-hapus") return ubahTitik(a, t);
   if (a === "t-jml") return ubahJumlah(+v);
+  if (a === "r-tambah" || a === "r-hapus") return ubahRute(a, t);
   if (a === "rute-pilih") return pilihRute(+t.dataset.i);
   if (a === "rute-baru") return ruteBaru();
   if (a === "t-next") { const f = $("#dj-form"); return langkahTracking(Math.min(3, (f._lg || 1) + 1)); }
@@ -1189,6 +1244,7 @@ document.addEventListener("change", async (ev) => {
   if (a === "cb-semua") return pilihHalaman();
   if (a === "kel-atur") { S.kelAtur = t.value; return render(); }
   if (a === "tgt-kat") return simpanTargetKat(t);
+  if (a === "sla-hari" || a === "sla-kota") return simpanSla(t);
   if (a === "kep-akun") {
     const ak = S.akun.find((x) => x.id === t.dataset.id), kel = ak && S.kelompok.find((k) => k.id === ak.kelompokDJ); if (!kel) return;
     const kepala = t.checked ? [ak.id] : []; // satu kepala divisi per kelompok

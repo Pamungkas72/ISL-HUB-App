@@ -383,3 +383,13 @@ body.jp { margin: 0; background: var(--bg); color: var(--text); font-family: var
 .dj-hari__d i { display: block; height: 6px; margin-top: 3px; } .dj-hari__d u { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); margin: 0 1px; }
 .dj-gt { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 7px; } .dj-gt__b { border: 1px solid var(--border); border-radius: 11px; background: var(--surface); padding: 8px 2px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-family: var(--font-body); color: var(--text); cursor: pointer; } .dj-gt__b small { font-size: 11px; line-height: 1.15; text-align: center; } .dj-gt__b.is-aktif { border-color: var(--accent); background: var(--accent-soft); }
 @media (min-width: 900px) { .dj-giat { grid-template-columns: 1fr 1fr; align-items: start; } .dj-giat > .dj-gf, .dj-giat > .dj-hari, .dj-giat > .dj-gg { grid-column: 1 / -1; } }
+/* Kolom rute Dari → Ke */
+.dj-rr { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; } .dj-rr__p { color: var(--muted); font-size: 18px; }
+.dj-rx { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; margin-top: 8px; } .dj-rr__tb { display: flex; gap: 6px; justify-content: flex-end; margin-top: 8px; }
+.dj-rr__t { border: 1px dashed var(--border); background: none; border-radius: 8px; color: var(--dj-tx-aksen, var(--accent)); font: 600 12.5px var(--font-body); padding: 6px 10px; cursor: pointer; } .dj-rr__t[hidden] { display: none; }
+.dj-form .dj-rr__t.dj-sembunyi { display: none !important; }
+.dj-rr__tb .dj-rr__t { border: 1px dashed var(--border); }
+.dj-rek { border: 1px solid var(--border); border-radius: var(--radius, 10px); padding: 10px 12px; margin: 0; display: grid; gap: 8px; } .dj-rek legend { font-weight: 600; font-size: 13px; padding: 0 6px; }
+/* Pengaturan target SLA */
+.dj-sla { display: grid; gap: 8px; } .dj-sla__r { display: grid; grid-template-columns: minmax(120px, 1.2fr) 90px minmax(140px, 2fr); gap: 10px; align-items: end; padding: 8px 0; border-top: 1px solid var(--border); } .dj-sla__z small, .dj-sla__r label small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; } .dj-sla__r input { width: 100%; }
+@media (max-width: 760px) { .dj-sla__r { grid-template-columns: 1fr 90px; } .dj-sla__z { grid-column: 1 / -1; } .dj-sla__k { grid-column: 1 / -1; } }
