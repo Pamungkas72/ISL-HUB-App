@@ -18,6 +18,7 @@ import * as TL from "./daily-job-trailer-hitung.js";
 import * as DZ from "./daily-job-distribusi-hitung.js";
 import * as LK from "./daily-job-langkah.js";
 import * as ST from "./daily-job-status.js";
+import * as RK from "./daily-job-rekening.js";
 import * as JL from "./daily-job-jalan.js";
 import * as GT from "./daily-job-giat.js";
 import * as RC from "./rute-customer.js";
@@ -31,7 +32,7 @@ import { tampilkanPratinjau, tipeBerkas, labelTipe, ukuranTeks, temaGelap } from
 import { statusPush, aktifkanPush, matikanPush, jagaPush } from "./daily-job-push.js";
 import { bukaFormKelompok, hapusKelompok } from "./akun-divisi.js";
 
-const S = { lihatSaja: false, ajuanKat: [], u: null, kelola: false, kelompokSaya: null, kelompok: [], jobs: [], akun: [], tab: "job", periode: "bulan", dari: "", sampai: "", fKel: "", fPic: "", fKat: "", status: "aktif", antre: "aktif", masalah: "", armada: [], giat: [], ruteCust: [], gAwal: "", gPilih: "", gF: "", subArm: "tindakan", subPdz: "pengiriman", pDaftar: "semua", pDari: "", pSampai: "", urut: "baru", hal: 0, menu: "", kelAktif: "", sub: "", terbuka: "", sisi: "aksi", kelAtur: "", pilih: new Set(), modePilih: false, detail: null, tim: {}, cari: "", muat: false, galat: "", subKel: "kelompok", pilihKel: "" };
+const S = { lihatSaja: false, ajuanKat: [], u: null, kelola: false, kelompokSaya: null, kelompok: [], jobs: [], akun: [], tab: "job", periode: "bulan", dari: "", sampai: "", fKel: "", fPic: "", fKat: "", status: "aktif", antre: "aktif", masalah: "", armada: [], giat: [], ruteCust: [], rekVendor: [], gAwal: "", gPilih: "", gF: "", subArm: "tindakan", subPdz: "pengiriman", pDaftar: "semua", pDari: "", pSampai: "", urut: "baru", hal: 0, menu: "", kelAktif: "", sub: "", terbuka: "", sisi: "aksi", kelAtur: "", pilih: new Set(), modePilih: false, detail: null, tim: {}, cari: "", muat: false, galat: "", subKel: "kelompok", pilihKel: "" };
 const uid = () => "dj" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const fmtTgl = (s) => (s ? new Date(s + "T00:00:00Z").toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }) : "–");
 const namaKel = (id) => ((S.kelompokSemua || S.kelompok).find((k) => k.id === id) || {}).nama || "–";
@@ -48,7 +49,8 @@ async function muat() {
     S.jobs = q ? (await getDocs(q)).docs.map((d) => H.dariDok(d.id, d.data())) : [];
     try { const qr = S.kelola ? collection(db, "dj_armada") : S.kelompokSaya ? query(collection(db, "dj_armada"), where("kelompokId", "==", S.kelompokSaya)) : null; S.armada = qr ? (await getDocs(qr)).docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.plat).localeCompare(String(b.plat))) : []; } catch (_) { S.armada = []; } // aturan dj_armada mungkin belum dipasang
     try { const qg = S.kelola ? collection(db, "dj_kegiatan") : S.kelompokSaya ? query(collection(db, "dj_kegiatan"), where("kelompokId", "==", S.kelompokSaya)) : null; S.giat = qg ? (await getDocs(qg)).docs.map((d) => ({ id: d.id, ...d.data() })) : []; } catch (_) { S.giat = []; } // aturan dj_kegiatan mungkin belum dipasang
-    try { S.ruteCust = (await getDocs(collection(db, "cu_rute"))).docs.map((d) => ({ id: d.id, ...d.data() })); } catch (_) { S.ruteCust = []; } // daftar rute customer (tanpa harga); aturan mungkin belum dipasang
+    try { S.ruteCust = (await getDocs(collection(db, "cu_rute"))).docs.map((d) => ({ id: d.id, ...d.data() })); } catch (_) { S.ruteCust = []; }
+    try { const qv = S.kelola ? collection(db, "dj_vendor_rek") : S.kelompokSaya ? query(collection(db, "dj_vendor_rek"), where("kelompokId", "==", S.kelompokSaya)) : null; S.rekVendor = qv ? (await getDocs(qv)).docs.map((d) => ({ id: d.id, ...d.data() })) : []; } catch (_) { S.rekVendor = []; } // rekening vendor terdaftar; aturan mungkin belum dipasang // daftar rute customer (tanpa harga); aturan mungkin belum dipasang
     if (!S.kelompok.some((k) => k.id === S.kelAktif)) { let simpan = ""; try { simpan = localStorage.getItem("dj-kel") || ""; } catch (_) {} S.kelAktif = S.kelola ? (S.kelompok.some((k) => k.id === simpan) ? simpan : (S.kelompok[0] || {}).id || "") : S.kelompokSaya || ""; }
     try { const qa = S.kelola ? collection(db, "dj_kategori_ajuan") : S.kelompokSaya ? query(collection(db, "dj_kategori_ajuan"), where("kelompokId", "==", S.kelompokSaya)) : null; S.ajuanKat = qa ? (await getDocs(qa)).docs.map((d) => ({ id: d.id, ...d.data() })) : []; } catch (_) { S.ajuanKat = []; } // aturan baru belum dipasang: ajuan kosong
     if (S.kelola) S.akun = (await getDocs(collection(db, "pengguna"))).docs.map((d) => ({ id: d.id, ...d.data() })).filter((a) => a.status === "aktif").sort((a, b) => String(a.nama || a.email).localeCompare(String(b.nama || b.email), "id"));
@@ -689,18 +691,27 @@ function panelPod(jenis, id) {
   <div class="mr-panel__isi"><div class="mr-form dj-form" style="grid-template-columns:1fr">${resi
     ? `<label class="mr-f"><span>Ekspedisi</span><input id="djp-eks" value="${e(pk.ekspedisi || "")}" placeholder="mis. JNE, J&T, Indah Cargo"></label><label class="mr-f"><span>No. resi <small>atau unggah foto resi</small></span><input id="djp-resi" value="${e(pk.resi || "")}"></label><label class="mr-f"><span>Tanggal dikirim</span><input type="date" id="djp-tgl" value="${e(pk.tgl || H.hariIni())}"></label>${daftarBerkas("djp-berkas", pk.berkas)}`
     : jenis === "foto" ? `${daftarBerkas("djp-berkas", r.podBerkas)}<p class="mr-sub">Foto atau PDF surat jalan yang sudah ditandatangani penerima. Dari kamera HP langsung bisa.</p>`
-    : `<label class="mr-f"><span>Tanggal transfer</span><input type="date" id="djp-tgl" value="${e(r.tglBayar || H.hariIni())}"></label>${daftarBerkas("djp-berkas", r.buktiBayar)}<p class="mr-sub">Unggah bukti transfer agar Finance mudah memeriksa.</p>`}</div></div>
+    : `<label class="mr-f"><span>Tanggal transfer</span><input type="date" id="djp-tgl" value="${e(r.tglBayar || H.hariIni())}"></label>${RK.htmlRekening(S.rekVendor, r.vendor, r.rekeningBayar)}${daftarBerkas("djp-berkas", r.buktiBayar)}<p class="mr-sub">Unggah foto atau dokumen bukti transfer agar Finance mudah memeriksa.</p>`}</div></div>
   <footer class="mr-panel__kaki dj-kaki"><span class="mr-ruang"></span><button class="mr-btn" data-aksi="tutup-layer">Batal</button><button class="mr-btn mr-btn--utama" data-dj="pod-simpan" data-v="${jenis}" data-id="${e(id)}">Simpan</button></footer>`);
+  const pr = $("#djp-rek"); if (pr) pr.onchange = () => { const o = pr.selectedOptions[0]; $("#djp-bank").value = o.dataset.b || ""; $("#djp-norek").value = o.dataset.n || ""; $("#djp-nama").value = o.dataset.a || ""; };
+}
+/** Rekening vendor baru dicatat di dj_vendor_rek; Cloud Function memasukkannya ke profil vendor di master. Gagal tidak menghalangi pembayaran. */
+async function catatRekening(j, vendor, rek) {
+  const d = RK.dokumen(j.kelompokId, vendor, rek, S.u.nama || S.u.email), id = RK.idRek(vendor, rek.noRekening);
+  try { await setDoc(doc(db, "dj_vendor_rek", id), d); S.rekVendor.push({ id, ...d }); } catch (err) { console.error(err); }
 }
 async function simpanPod(jenis, id) {
   const j = jobId(id); if (!j) return; const resi = jenis === "resi", foto = jenis === "foto", v = (x) => (($("#" + x) || {}).value || "").trim(), tgl = foto ? "ok" : v("djp-tgl"), files = [...(($("#djp-berkas") || {}).files || [])], r = TR.rinci(j);
   if (!tgl) return toast("Isi tanggalnya.", "bahaya");
   if (resi && !v("djp-resi") && !files.length && !(r.podKirim && (r.podKirim.berkas || []).length)) return toast("Isi no. resi atau unggah foto resi.", "bahaya");
   if (foto && !files.length) return toast("Pilih foto atau berkas POD dulu.", "bahaya");
+  const bayar = !resi && !foto, rek = bayar ? { bank: v("djp-bank"), noRekening: v("djp-norek"), namaPemilik: v("djp-nama") } : null;
+  if (bayar && (!rek.bank || !RK.digit(rek.noRekening) || !rek.namaPemilik)) return toast("Isi rekening vendor: bank, nomor, dan nama pemilik.", "bahaya");
   const tombol = document.querySelector('[data-dj="pod-simpan"]'); if (tombol) { tombol.disabled = true; tombol.textContent = "Menyimpan…"; }
   try {
     const baru = await unggahLampiran(files, j);
-    const n = foto ? { ...r, podBerkas: [...(r.podBerkas || []), ...baru] } : resi ? { ...r, podKirim: { ekspedisi: v("djp-eks"), resi: v("djp-resi"), tgl, berkas: [...((r.podKirim || {}).berkas || []), ...baru] } } : { ...r, tglBayar: tgl, buktiBayar: [...(r.buktiBayar || []), ...baru] };
+    const n = foto ? { ...r, podBerkas: [...(r.podBerkas || []), ...baru] } : resi ? { ...r, podKirim: { ekspedisi: v("djp-eks"), resi: v("djp-resi"), tgl, berkas: [...((r.podKirim || {}).berkas || []), ...baru] } } : { ...r, tglBayar: tgl, buktiBayar: [...(r.buktiBayar || []), ...baru], rekeningBayar: rek };
+    if (bayar && RK.rekBaru(S.rekVendor, r.vendor, rek.noRekening)) await catatRekening(j, r.vendor, rek);
     if (await simpanRinciTr(j, n, tutupLayer)) toast(foto ? "Foto POD tersimpan." : resi ? "Resi POD tersimpan." : "Pembayaran tercatat.");
   } catch (err) { console.error(err); toast("Belum terunggah: " + pesanUnggah(err), "bahaya"); }
   finally { if (tombol && tombol.isConnected) { tombol.disabled = false; tombol.textContent = "Simpan"; } }

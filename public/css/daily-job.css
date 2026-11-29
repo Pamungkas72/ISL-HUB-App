@@ -389,3 +389,4 @@ body.jp { margin: 0; background: var(--bg); color: var(--text); font-family: var
 .dj-rr__t { border: 1px dashed var(--border); background: none; border-radius: 8px; color: var(--dj-tx-aksen, var(--accent)); font: 600 12.5px var(--font-body); padding: 6px 10px; cursor: pointer; } .dj-rr__t[hidden] { display: none; }
 .dj-form .dj-rr__t.dj-sembunyi { display: none !important; }
 .dj-rr__tb .dj-rr__t { border: 1px dashed var(--border); }
+.dj-rek { border: 1px solid var(--border); border-radius: var(--radius, 10px); padding: 10px 12px; margin: 0; display: grid; gap: 8px; } .dj-rek legend { font-weight: 600; font-size: 13px; padding: 0 6px; }

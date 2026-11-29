@@ -515,6 +515,14 @@ service cloud.firestore {
     match /notif_pengaturan/{id} {
       allow read, write: if isKelola();
     }
+    // Rekening vendor yang dipakai bayar Cash (29 Nov 2026): anggota kelompok membaca dan menambah; Cloud Function memasukkannya ke vendor_rahasia (master).
+    match /dj_vendor_rek/{id} {
+      allow read: if baca('dj') && (isKelola() || djAnggota(resource.data.get('kelompokId', null)));
+      allow create: if kelola('dj') && (isKelola() || djAnggota(request.resource.data.get('kelompokId', null)))
+        && request.resource.data.keys().hasOnly(['kelompokId', 'kunciVendor', 'vendor', 'bank', 'noRekening', 'namaPemilik', 'dibuat', 'oleh'])
+        && request.resource.data.noRekening is string && request.resource.data.noRekening.size() > 0 && request.resource.data.noRekening.size() <= 40;
+      allow update, delete: if kelola('dj') && isKelola();
+    }
     // Aktivitas Tracking non-pengiriman (25 Nov 2026): kunjungan, survei, perbaikan, dokumen, dll. Akses seperti dj_armada.
     match /dj_kegiatan/{id} {
       allow read: if baca('dj') && (isKelola() || djAnggota(resource.data.get('kelompokId', null)));
