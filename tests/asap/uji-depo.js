@@ -262,6 +262,9 @@ async function siapkan(browser, peran, pengaturan) {
     await isi('rows.1.0.h40', '170000');
     w = await p.evaluate(() => ({ merah: document.querySelector('[data-fl="rows.1.0.h40"]').hasAttribute('data-rendah'), daftar: window.__qt._R.hargaDiBawahMin(window.__qt._Q.edit) }));
     cek(w.merah && w.daftar.length === 1 && w.daftar[0].min === 180000 && w.daftar[0].jual === 170000 && w.daftar[0].kurang === 10000, `[${peran}] 40ft 170.000 vs minimum 180.000: ${JSON.stringify(w)}`);
+    // harga referensi (bayangan abu-abu) di bawah minimum: angka placeholder ikut merah, bukan abu-abu
+    w = await p.evaluate(() => { const box = document.querySelector('#fl-root'), i = document.createElement('input'); i.className = 'fl-n'; i.placeholder = '60.000'; i.setAttribute('data-ghost', '1'); box.appendChild(i); const abu = getComputedStyle(i, '::placeholder').color; i.setAttribute('data-rendah', '1'); const merah = getComputedStyle(i, '::placeholder').color, input = getComputedStyle(i).color; box.removeChild(i); return { abu, merah, input }; });
+    cek(w.merah === w.input && w.abu !== w.merah, `[${peran}] placeholder referensi di bawah minimum harus merah: ${JSON.stringify(w)}`);
     // customer baru diisi lewat quotation
     await setv('#qt-nama', 'PT Pelanggan Baru Uji'); await setv('#qt-pic', 'Budi');
     await setv('#qt-judul', 'Penawaran Depo Uji');
