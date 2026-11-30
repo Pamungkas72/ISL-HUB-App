@@ -2,6 +2,12 @@
 
 Setiap perubahan tampilan dicatat di sini: tanggal, halaman, apa yang berubah, dan PR-nya. Yang terbaru di atas.
 
+## 2026-11-30 (Depo: harga referensi di bawah tarif minimum kini merah)
+
+- **Bug**: kolom harga Depo yang kosong menampilkan harga referensi sebagai bayangan abu-abu. Bila referensi itu di bawah tarif minimum (modal vendor + markup lini), kotaknya sudah merah tetapi **angkanya tetap abu-abu** (placeholder tidak mewarisi warna input), sementara harga itulah yang dipakai di PDF.
+- **Perbaikan**: angka bayangan yang di bawah minimum ikut merah (`.fl-n[data-ghost][data-rendah]::placeholder` di `tambahan.css`). Berlaku di HP dan desktop, tema terang dan gelap, dan semua lini yang memakai bayangan referensi (kini Depo). Harga yang diketik langsung sudah benar sebelumnya (diuji 29 sel Depo).
+- Uji: `tests/asap/uji-depo.js` memeriksa warna placeholder.
+
 ## 2026-11-23 (Quotation Open Yard: desain B)
 
 - **Formulir dan PDF Open Yard dirombak (desain B, dipilih dari 3 desain; HP dan desktop)**. Formulir: 1 Sewa lahan dan ketentuan (luas, tarif per m², masa sewa dan pembayaran teks bebas, deposit, ringkasan total), 2 Layanan tambahan, 3 Spesifikasi, 4 Fasilitas, 5 Galeri, 6 Citra satelit, 7 **Denah lahan (opsional, jadi lampiran)**.
