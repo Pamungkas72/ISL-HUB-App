@@ -7,7 +7,7 @@
 import { renderNav } from "./nav.js";
 import * as DB from "./db.js";
 import { ambilSalinan, simpanSalinan, bannerSinkron } from "./cache-lokal.js";
-import { adalahMaster, emailMasterBelumDiisi, labelAkun } from "./config-akses.js";
+import { adalahMaster, emailMasterBelumDiisi, labelAkun, NAMA_MASTER } from "./config-akses.js";
 import { adalahKelola } from "./akses.js";
 import { slug, buatKunci, parseAngka, formatRp, dimensiTampil, formatInputAngka, pasangRibuan, bedaField, perubahanBesar, dimensiKeTeks, teksKeDimensi, rapikanNama, METODE_HARGA } from "./kunci.js";
 import { bacaFile, bacaFileLengkap, buatRencana, eksporTarif } from "./excel.js";
@@ -19,6 +19,8 @@ import { bukaTambahItem } from "./form-tambah.js";
 import { bukaVendor, statusBerlaku, kurangVendor } from "./form-vendor.js";
 import { htmlTabProfil, htmlTabProfilHP, infoFilterProfil, hapusProfilLangsung, ubahStatusProfil, bukaProfil, bukaDetailProfil, kartuProfil, filterProfil, isiContohProfil, daftarProfil, profilTampil } from "./profil-fasilitas.js";
 import { bukaLaporan } from "./laporan-ui.js";
+// Catatan lama berisi email; tampilkan bagian sebelum "@" agar tetap terbaca
+const namaOleh = (x) => (String(x || "").includes("@") ? String(x).split("@")[0] : String(x || ""));
 import { vendorUntukLini, kelompokkan, kunciKelompok } from "./tampilan-data.js";
 import { hueVendor, inisial } from "./warna.js";
 import { gabungTnc, labelKategoriTnc } from "./form-vendor.js";
@@ -272,7 +274,7 @@ function baris(t, tampilLini) {
     <td class="mr-td-vendor" data-label="Vendor">${badgeVendor(t.vendorId)}</td>
     <td class="mr-td-satuan" data-label="Satuan">${e(namaSatuan(t.satuanKode))}</td>
     <td class="mr-td-modal" data-label="Modal"><div class="mr-modal-sel">${modalSel}${metode}</div>${jualSaran}</td>
-    <td class="mr-td-upd" data-label="Diperbarui">${t.diperbaruiPada ? `${e(tgl(t.diperbaruiPada))}<div class="mr-sub">${e((t.diperbaruiOleh || "").split("@")[0])}</div>` : '<span class="mr-sub">-</span>'}</td>
+    <td class="mr-td-upd" data-label="Diperbarui">${t.diperbaruiPada ? `${e(tgl(t.diperbaruiPada))}<div class="mr-sub">${e(namaOleh(t.diperbaruiOleh))}</div>` : '<span class="mr-sub">-</span>'}</td>
     <td class="mr-td-aksi"><button class="mr-ikonbtn" title="Riwayat harga" aria-label="Riwayat harga" data-aksi="riwayat" data-k="${e(t.kunci)}">${ikon("riwayat")}</button>${S.kelola ? `<button class="mr-ikonbtn" title="Edit" aria-label="Edit" data-aksi="edit" data-k="${e(t.kunci)}">${ikon("edit")}</button><button class="mr-ikonbtn mr-ikonbtn--bahaya" title="Hapus permanen" aria-label="Hapus permanen" data-aksi="hapus" data-k="${e(t.kunci)}">${ikon("tong")}</button>` : ""}</td>
   </tr>`;
 }
@@ -457,13 +459,13 @@ async function nonaktifPilihTab() {
     try {
       if (lini) {
         const l = S.lini.find((x) => x.id === id);
-        if (l) Object.assign(l, await DB.simpanLini(id, { aktif: false }, { baru: false, oleh: S.user.email }));
+        if (l) Object.assign(l, await DB.simpanLini(id, { aktif: false }, { baru: false, oleh: S.pelaku }));
       } else if (vendor) {
         const v = S.vendor.find((x) => x.id === id);
-        if (v) Object.assign(v, await DB.simpanVendor(id, { aktif: false }, { baru: false, oleh: S.user.email }));
+        if (v) Object.assign(v, await DB.simpanVendor(id, { aktif: false }, { baru: false, oleh: S.pelaku }));
       } else {
         const p = (S.ref.profil || []).find((x) => x.id === id);
-        if (p) Object.assign(p, await DB.simpanProfilFasilitas(id, { status: "tidak_tersedia" }, { baru: false, oleh: S.user.email }));
+        if (p) Object.assign(p, await DB.simpanProfilFasilitas(id, { status: "tidak_tersedia" }, { baru: false, oleh: S.pelaku }));
       }
       pilihTabAktif().delete(id);
     } catch (err) {
@@ -573,7 +575,7 @@ async function bukaSkTipe(id) {
   btn.onclick = async () => {
     const baru = { ...(l.skTipe || {}) }; $$("[data-sktipe]", panel).forEach((t) => { baru[t.dataset.sktipe] = t.value.split(/\r?\n/).map((x) => x.trim()).filter(Boolean).join("\n"); });
     btn.disabled = true; btn.textContent = "Menyimpan…";
-    try { const hasil = await DB.simpanLini(id, { skTipe: baru }, { baru: false, oleh: S.user.email }); l.skTipe = hasil.skTipe || baru; tutupLayer(); render(); toast(`${e(d.tombol)} ${e(namaLini(id))} tersimpan dan terverifikasi.`, "ok"); }
+    try { const hasil = await DB.simpanLini(id, { skTipe: baru }, { baru: false, oleh: S.pelaku }); l.skTipe = hasil.skTipe || baru; tutupLayer(); render(); toast(`${e(d.tombol)} ${e(namaLini(id))} tersimpan dan terverifikasi.`, "ok"); }
     catch (er) { const g = $("#sk-galat", panel); g.hidden = false; g.textContent = "GAGAL menyimpan: " + er.message; btn.disabled = false; btn.textContent = "Simpan"; }
   };
 }
@@ -628,7 +630,7 @@ async function hapusTarif(kunciList) {
   if (!ok) return false;
   toast(`Menghapus ${angka(n)} tarif…`, "ok");
   try {
-    const h = await DB.hapusBanyak(kunciList, { oleh: S.user.email });
+    const h = await DB.hapusBanyak(kunciList, { oleh: S.pelaku });
     const hilang = new Set(h.berhasil);
     S.tarif = S.tarif.filter((t) => !hilang.has(t.kunci));
     h.berhasil.forEach((k) => S.pilih.delete(k));
@@ -687,9 +689,9 @@ function bukaKerangka() {
     tombol.textContent = "Membuat…";
     const items = dipilih.map((x) => ({ jenis: "baru", kunci: x.kunci, baris: { liniBisnisId: liniId, vendorId: vid, lokasiId: null, layanan: x.layanan, layananNama: x.nama, dimensi: x.dim, satuanKode: x.satuan, mataUang: "IDR", modal: null, metodeHarga: "tetap", hargaJualReferensi: null, referensiSumber: null, customerId: null, berlakuDari: null, berlakuSampai: null, aktif: true, catatan: x.cat } }));
     try {
-      const h = await DB.terapkanBanyak(items, { oleh: S.user.email, sumber: "kerangka" });
+      const h = await DB.terapkanBanyak(items, { oleh: S.pelaku, sumber: "kerangka" });
       const ok = new Set(h.berhasil);
-      items.filter((x) => ok.has(x.kunci)).forEach((x) => S.tarif.push({ ...x.baris, kunci: x.kunci, id: x.kunci, diperbaruiPada: new Date().toISOString(), diperbaruiOleh: S.user.email }));
+      items.filter((x) => ok.has(x.kunci)).forEach((x) => S.tarif.push({ ...x.baris, kunci: x.kunci, id: x.kunci, diperbaruiPada: new Date().toISOString(), diperbaruiOleh: S.pelaku }));
       tutupLayer();
       render();
       if (h.gagal.length) toast(`<b>${h.berhasil.length} dibuat, ${h.gagal.length} GAGAL.</b><br>${e(h.gagal[0].alasan)}`, "bahaya");
@@ -708,12 +710,12 @@ async function daftarkanStandar() {
   try {
     for (const l of STANDAR_LINI.filter((x) => !S.lini.some((y) => y.id === x.id))) {
       const { id, ...data } = l;
-      await DB.buatJikaBelumAda("lini_bisnis", id, data, { oleh: S.user.email });
+      await DB.buatJikaBelumAda("lini_bisnis", id, data, { oleh: S.pelaku });
       S.lini.push({ id, ...data });
       hasil.push(`lini ${l.nama}`);
     }
     for (const s of STANDAR_SATUAN.filter((x) => !S.satuan.some((y) => (y.kode || y.id) === x.kode))) {
-      await DB.buatJikaBelumAda("satuan_baku", s.kode, { kode: s.kode, nama: s.nama }, { oleh: S.user.email });
+      await DB.buatJikaBelumAda("satuan_baku", s.kode, { kode: s.kode, nama: s.nama }, { oleh: S.pelaku });
       S.satuan.push({ id: s.kode, kode: s.kode, nama: s.nama });
       hasil.push(`satuan ${s.nama}`);
     }
@@ -748,12 +750,12 @@ async function simpanPerubahan(row, perubahan, sumber) {
     if (!ok) return false;
   }
   try {
-    const hasil = await DB.terapkanBanyak([{ jenis: "ubah", kunci: row.kunci, perubahan, liniBisnisId: row.liniBisnisId, vendorId: row.vendorId }], { oleh: S.user.email, sumber });
+    const hasil = await DB.terapkanBanyak([{ jenis: "ubah", kunci: row.kunci, perubahan, liniBisnisId: row.liniBisnisId, vendorId: row.vendorId }], { oleh: S.pelaku, sumber });
     if (hasil.gagal.length) throw new Error(hasil.gagal[0].alasan);
     perubahan.forEach((p) => (row[p.field] = p.baru));
     if (pm) row.diverifikasiPada = DB.hariIniLokal();
     row.diperbaruiPada = new Date().toISOString();
-    row.diperbaruiOleh = S.user.email;
+    row.diperbaruiOleh = S.pelaku;
     toast(`<b>Tersimpan dan terverifikasi di server.</b> ${e(row.layananNama)}`, "ok");
     return true;
   } catch (err) {
@@ -883,7 +885,7 @@ function bukaEdit(kunci) {
     const satPilih = resolveSatuan($("#f-satuan", panel).value, S.satuan);
     if (satPilih.kosong) return gagal("Satuan wajib diisi.");
     if (satPilih.baru) {
-      await DB.buatJikaBelumAda("satuan_baku", satPilih.kode, { kode: satPilih.kode, nama: satPilih.nama }, { oleh: S.user.email });
+      await DB.buatJikaBelumAda("satuan_baku", satPilih.kode, { kode: satPilih.kode, nama: satPilih.nama }, { oleh: S.pelaku });
       S.satuan.push({ id: satPilih.kode, kode: satPilih.kode, nama: satPilih.nama });
     }
     const lini = $("#f-lini", panel).value, vendor = $("#f-vendor", panel).value, satuan = satPilih.kode;
@@ -977,9 +979,9 @@ function bukaEdit(kunci) {
     tombol.disabled = true;
     tombol.textContent = "Menyimpan…";
     try {
-      await DB.ubahIdentitasTarif(row.kunci, baris, modal, { oleh: S.user.email, perubahan: perubahanSemua });
+      await DB.ubahIdentitasTarif(row.kunci, baris, modal, { oleh: S.pelaku, perubahan: perubahanSemua });
       const i = S.tarif.findIndex((t) => t.kunci === row.kunci);
-      const hasil = { ...baris, modal, id: kunciBaru, kunci: kunciBaru, diperbaruiPada: new Date().toISOString(), diperbaruiOleh: S.user.email };
+      const hasil = { ...baris, modal, id: kunciBaru, kunci: kunciBaru, diperbaruiPada: new Date().toISOString(), diperbaruiOleh: S.pelaku };
       if (i >= 0) S.tarif.splice(i, 1, hasil);
       else S.tarif.push(hasil);
       if (S.pilih.has(row.kunci)) { S.pilih.delete(row.kunci); S.pilih.add(kunciBaru); }
@@ -1017,9 +1019,9 @@ async function duplikatTarif(kunciList) {
     return { kunci, baris: { ...sisa, catatan: `Duplikat dari ${t.kunci}.` } };
   });
   try {
-    const h = await DB.terapkanBanyak(items.map((x) => ({ jenis: "baru", kunci: x.kunci, baris: x.baris })), { oleh: S.user.email, sumber: "duplikat" });
+    const h = await DB.terapkanBanyak(items.map((x) => ({ jenis: "baru", kunci: x.kunci, baris: x.baris })), { oleh: S.pelaku, sumber: "duplikat" });
     const ok = new Set(h.berhasil);
-    items.filter((x) => ok.has(x.kunci)).forEach((x) => S.tarif.push({ ...x.baris, kunci: x.kunci, id: x.kunci, diperbaruiPada: new Date().toISOString(), diperbaruiOleh: S.user.email }));
+    items.filter((x) => ok.has(x.kunci)).forEach((x) => S.tarif.push({ ...x.baris, kunci: x.kunci, id: x.kunci, diperbaruiPada: new Date().toISOString(), diperbaruiOleh: S.pelaku }));
     S.pilih.clear();
     render();
     if (h.gagal.length) toast(`<b>${angka(h.berhasil.length)} diduplikat, ${angka(h.gagal.length)} GAGAL.</b><br>${e(h.gagal[0].alasan)}`, "bahaya");
@@ -1081,11 +1083,11 @@ function bukaSalinVendor(kunciList) {
     try {
       const v = S.vendor.find((x) => x.id === vid);
       const kurang = [...new Set(r.map((x) => x.baris.liniBisnisId))].filter((l) => !(v.liniBisnis || []).includes(l));
-      if (v && kurang.length) Object.assign(v, await DB.simpanVendor(vid, { liniBisnis: [...(v.liniBisnis || []), ...kurang] }, { baru: false, oleh: S.user.email }));
+      if (v && kurang.length) Object.assign(v, await DB.simpanVendor(vid, { liniBisnis: [...(v.liniBisnis || []), ...kurang] }, { baru: false, oleh: S.pelaku }));
       const items = r.map((x) => ({ jenis: "baru", kunci: x.kunci, baris: x.baris }));
-      const h = await DB.terapkanBanyak(items, { oleh: S.user.email, sumber: "salin" });
+      const h = await DB.terapkanBanyak(items, { oleh: S.pelaku, sumber: "salin" });
       const ok = new Set(h.berhasil);
-      items.filter((x) => ok.has(x.kunci)).forEach((x) => S.tarif.push({ ...x.baris, kunci: x.kunci, id: x.kunci, diverifikasiPada: DB.hariIniLokal(), diperbaruiPada: new Date().toISOString(), diperbaruiOleh: S.user.email }));
+      items.filter((x) => ok.has(x.kunci)).forEach((x) => S.tarif.push({ ...x.baris, kunci: x.kunci, id: x.kunci, diverifikasiPada: DB.hariIniLokal(), diperbaruiPada: new Date().toISOString(), diperbaruiOleh: S.pelaku }));
       S.pilih.clear();
       tutupLayer();
       render();
@@ -1175,8 +1177,8 @@ function bukaVerifikasi(fokusVendor) {
     btn.disabled = true;
     btn.textContent = "Menyimpan…";
     try {
-      const h = await DB.terapkanBanyak(items, { oleh: S.user.email, sumber: "tidak-valid" });
-      h.berhasil.forEach((k) => { const t = peta().get(k); if (t) { t.perluUpdate = true; t.diverifikasiPada = acuanVerifikasi(t); t.diperbaruiPada = new Date().toISOString(); t.diperbaruiOleh = S.user.email; } dipilih.delete(k); });
+      const h = await DB.terapkanBanyak(items, { oleh: S.pelaku, sumber: "tidak-valid" });
+      h.berhasil.forEach((k) => { const t = peta().get(k); if (t) { t.perluUpdate = true; t.diverifikasiPada = acuanVerifikasi(t); t.diperbaruiPada = new Date().toISOString(); t.diperbaruiOleh = S.pelaku; } dipilih.delete(k); });
       render();
       gambar();
       if (h.gagal.length) toast(`<b>${angka(h.berhasil.length)} ditandai, ${angka(h.gagal.length)} GAGAL.</b><br>${e(h.gagal[0].alasan)}`, "bahaya");
@@ -1197,8 +1199,8 @@ function bukaVerifikasi(fokusVendor) {
     const hari = DB.hariIniLokal();
     const items = kunci.map((k) => peta().get(k)).filter(Boolean).map((t) => ({ jenis: "ubah", kunci: t.kunci, perubahan: [{ field: "diverifikasiPada", lama: t.diverifikasiPada || null, baru: hari }, ...(t.perluUpdate ? [{ field: "perluUpdate", lama: true, baru: false }] : [])], liniBisnisId: t.liniBisnisId, vendorId: t.vendorId }));
     try {
-      const h = await DB.terapkanBanyak(items, { oleh: S.user.email, sumber: "verifikasi" });
-      h.berhasil.forEach((k) => { const t = peta().get(k); if (t) { t.diverifikasiPada = hari; t.perluUpdate = false; t.diperbaruiPada = new Date().toISOString(); t.diperbaruiOleh = S.user.email; } dipilih.delete(k); });
+      const h = await DB.terapkanBanyak(items, { oleh: S.pelaku, sumber: "verifikasi" });
+      h.berhasil.forEach((k) => { const t = peta().get(k); if (t) { t.diverifikasiPada = hari; t.perluUpdate = false; t.diperbaruiPada = new Date().toISOString(); t.diperbaruiOleh = S.pelaku; } dipilih.delete(k); });
       render();
       if (h.gagal.length) toast(`<b>${angka(h.berhasil.length)} ditandai, ${angka(h.gagal.length)} GAGAL.</b><br>${e(h.gagal[0].alasan)}`, "bahaya");
       else toast(`<b>${angka(h.berhasil.length)} tarif ditandai sudah dicek dan terverifikasi di server.</b>`, "ok");
@@ -1236,7 +1238,7 @@ async function bukaRiwayat(kunci) {
       ? `<ol class="mr-riwayat">${riw
           .map(
             (r) => `<li><span class="mr-riwayat__titik"></span><div class="mr-riwayat__kepala"><b>${e(tgl(r.tanggal))}</b><span class="mr-tag">${e(LABEL_SUMBER[r.sumber] || r.sumber || "")}</span></div>
-            <div class="mr-sub">${e((r.oleh || "").split("@")[0] || "—")}${r.jenis === "dibuat" ? " · item dibuat" : r.jenis === "dihapus" ? " · item dihapus" : ""}</div>
+            <div class="mr-sub">${e(namaOleh(r.oleh) || "—")}${r.jenis === "dibuat" ? " · item dibuat" : r.jenis === "dihapus" ? " · item dihapus" : ""}</div>
             ${(r.perubahan || []).map((p) => `<div class="mr-riwayat__baris"><span>${e(LABEL_FIELD[p.field] || p.field)}</span><span>${nilaiRiwayat(p.field, p.lama)} <em>→</em> ${nilaiRiwayat(p.field, p.baru)}</span></div>`).join("")}</li>`
           )
           .join("")}</ol>`
@@ -1315,7 +1317,7 @@ function bukaLini(id, { kelompok = "", kategoriBaru = false, pilihSetelah = fals
     tombol.disabled = true;
     tombol.textContent = "Menyimpan…";
     try {
-      const tersimpan = await DB.simpanLini(lid, data, { baru: !lama, oleh: S.user.email });
+      const tersimpan = await DB.simpanLini(lid, data, { baru: !lama, oleh: S.pelaku });
       const i = S.lini.findIndex((l) => l.id === lid);
       if (i >= 0) S.lini[i] = { ...S.lini[i], ...tersimpan };
       else S.lini.push(tersimpan);
@@ -1455,13 +1457,13 @@ function tampilPratinjau(panel, rencana, paket = { vendor: null, tnc: [], vendor
           kontak: v.kontak, terminBayar: v.terminBayar, warnaHue: null, liniBisnis: v.liniBisnisId ? [v.liniBisnisId] : [], aktif: true, status: "draf",
           catatan: `Dibuat otomatis dari impor penawaran ${v.penawaran || ""}`.trim(), pic: v.pic, legalitas: [], tnc: paket.tnc,
         };
-        const t = await DB.simpanVendor(v.id, data, { baru: true, oleh: S.user.email });
+        const t = await DB.simpanVendor(v.id, data, { baru: true, oleh: S.pelaku });
         S.vendor.push(t);
         tambahan.push(`vendor ${v.nama} (Draf)`);
       } else if (v && paket.vendorAda && paket.tnc.length) {
         const lama = S.vendor.find((x) => x.id === paket.vendorAda.id);
         const liniB = v.liniBisnisId && !(lama.liniBisnis || []).includes(v.liniBisnisId) ? [...(lama.liniBisnis || []), v.liniBisnisId] : lama.liniBisnis || [];
-        const t = await DB.simpanVendor(lama.id, { tnc: gabungTnc(lama.tnc || [], paket.tnc), liniBisnis: liniB }, { baru: false, oleh: S.user.email });
+        const t = await DB.simpanVendor(lama.id, { tnc: gabungTnc(lama.tnc || [], paket.tnc), liniBisnis: liniB }, { baru: false, oleh: S.pelaku });
         Object.assign(lama, t);
       }
       if (v && paket.vendorAda && paket.tnc.length) tambahan.push(`${paket.tnc.length} klausul T&C`);
@@ -1476,7 +1478,7 @@ function tampilPratinjau(panel, rencana, paket = { vendor: null, tnc: [], vendor
     let hasil;
     try {
       hasil = await DB.terapkanBanyak(items, {
-        oleh: S.user.email,
+        oleh: S.pelaku,
         sumber: "import_excel",
         onProgress: (n, total) => {
           $("#imp-bar", panel).style.width = `${Math.round((n / total) * 100)}%`;
@@ -1489,13 +1491,13 @@ function tampilPratinjau(panel, rencana, paket = { vendor: null, tnc: [], vendor
     const sukses = new Set(hasil.berhasil);
     layak.forEach((r) => {
       if (!sukses.has(r.kunci)) return;
-      if (r.status === "baru") S.tarif.push({ ...r.baris, kunci: r.kunci, id: r.kunci, diperbaruiPada: new Date().toISOString(), diperbaruiOleh: S.user.email });
+      if (r.status === "baru") S.tarif.push({ ...r.baris, kunci: r.kunci, id: r.kunci, diperbaruiPada: new Date().toISOString(), diperbaruiOleh: S.pelaku });
       else {
         const row = peta().get(r.kunci);
         r.perubahan.forEach((p) => (row[p.field] = p.baru));
         if (r.perubahan.some((p) => p.field === "modal")) row.diverifikasiPada = DB.hariIniLokal();
         row.diperbaruiPada = new Date().toISOString();
-        row.diperbaruiOleh = S.user.email;
+        row.diperbaruiOleh = S.pelaku;
       }
     });
     render();
@@ -1934,8 +1936,8 @@ async function ubahAktif(jenis, id, aktif) {
   const nama = jenis === "lini" ? namaLini(id) : namaVendor(id);
   if (!aktif && !(await konfirmasi(`Nonaktifkan ${jenis === "lini" ? "lini bisnis" : "vendor"} ${nama}?`, jenis === "lini" ? "Lini yang nonaktif tidak muncul di pilihan baru. Tarif dan riwayatnya tetap tersimpan." : "Vendor yang nonaktif tidak muncul di pencarian Quotation. Tarifnya tetap tersimpan.", "Nonaktifkan"))) return;
   try {
-    if (jenis === "lini") { const l = S.lini.find((x) => x.id === id); if (l) Object.assign(l, await DB.simpanLini(id, { aktif }, { baru: false, oleh: S.user.email })); }
-    else { const v = S.vendor.find((x) => x.id === id); if (v) Object.assign(v, await DB.simpanVendor(id, { aktif }, { baru: false, oleh: S.user.email })); }
+    if (jenis === "lini") { const l = S.lini.find((x) => x.id === id); if (l) Object.assign(l, await DB.simpanLini(id, { aktif }, { baru: false, oleh: S.pelaku })); }
+    else { const v = S.vendor.find((x) => x.id === id); if (v) Object.assign(v, await DB.simpanVendor(id, { aktif }, { baru: false, oleh: S.pelaku })); }
     render();
     toast(`<b>${e(nama)} ${aktif ? "diaktifkan lagi" : "dinonaktifkan"}.</b>`, "ok");
   } catch (err) { toast(`<b>GAGAL menyimpan.</b><br>${e(err.message)}`, "bahaya"); }
@@ -1983,7 +1985,7 @@ async function hapusBesertaTarif(jenis, id) {
   if (!ok) return;
   toast(`Menghapus ${angka(n)} tarif…`, "ok");
   try {
-    const h = await DB.hapusBanyak(daftar.map((t) => t.kunci), { oleh: S.user.email });
+    const h = await DB.hapusBanyak(daftar.map((t) => t.kunci), { oleh: S.pelaku });
     const hilang = new Set(h.berhasil); S.tarif = S.tarif.filter((t) => !hilang.has(t.kunci)); h.berhasil.forEach((x) => S.pilih.delete(x));
     if (h.gagal.length) { render(); return toast(`<b>${angka(h.berhasil.length)} tarif terhapus, ${angka(h.gagal.length)} GAGAL.</b> ${lini ? "Lini" : "Vendor"} tidak dihapus.<br>${e(h.gagal[0].alasan)}`, "bahaya"); }
     if (lini) { await DB.hapusDokumen("lini_bisnis", id); S.lini = S.lini.filter((x) => x.id !== id); }
@@ -2142,13 +2144,13 @@ async function muatData() {
     // vendor internal dibuat sekali (otomatis) bila belum ada
     if (S.kelola && !S.vendor.some((v) => v.id === VENDOR_INTERNAL)) {
       const data = { nama: "Internal", namaLengkap: "Internal perusahaan", liniBisnis: [], terminBayar: "", kontak: "", aktif: true, catatan: "Tarif yang disediakan perusahaan sendiri (kendaraan, gudang, biaya internal)." };
-      DB.simpanVendor(VENDOR_INTERNAL, data, { baru: true, oleh: S.user.email }).then(() => { S.vendor.push({ id: VENDOR_INTERNAL, ...data }); render(); }).catch(() => {});
+      DB.simpanVendor(VENDOR_INTERNAL, data, { baru: true, oleh: S.pelaku }).then(() => { S.vendor.push({ id: VENDOR_INTERNAL, ...data }); render(); }).catch(() => {});
     }
     S.lini = d.lini;
     // salah ketik "Werehouse" pada nama lini diperbaiki sekali (hanya akun pengelola)
     if (S.kelola) S.lini.filter((x) => /^werehouse\b/i.test(x.nama || "") || /^werehouse\b/i.test(x.namaLengkap || "")).forEach((x) => {
       const data = {}; ["nama", "namaLengkap"].forEach((f) => { if (/^werehouse\b/i.test(x[f] || "")) data[f] = x[f].replace(/^werehouse/i, "Warehouse"); });
-      DB.simpanLini(x.id, data, { baru: false, oleh: S.user.email }).then(() => { Object.assign(x, data); render(); }).catch(() => {});
+      DB.simpanLini(x.id, data, { baru: false, oleh: S.pelaku }).then(() => { Object.assign(x, data); render(); }).catch(() => {});
     });
     S.satuan = d.satuan;
     S.lini.sort(urutLini);
@@ -2190,6 +2192,7 @@ export function mulaiMR(user, profil) {
   S.user = user;
   if (window.__islMR && window.__islMR.satuan) S.satuan = window.__islMR.satuan; // satuan dikelola di Quotation: pakai daftar yang sama
   S.master = adalahMaster(user.email);
+  S.pelaku = (profil && profil.nama) || user.displayName || (S.master ? NAMA_MASTER : "") || user.email; // nama, bukan email, dicatat di log
   S.kelola = S.master || adalahKelola(profil);
   window.__ISL_KELOLA = S.kelola;
   pasangUJ({ S, DB, HP, render });
