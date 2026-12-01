@@ -42,6 +42,9 @@ jobs:
           node tests/unit/daily-job.test.mjs
           node tests/unit/daily-job-pdf.test.mjs
           node tests/unit/daily-job-giat.test.mjs
+          node tests/unit/nama-akun-tulis.test.js
+          node tests/unit/berlaku-tarif.test.mjs
+          node tests/unit/rekomendasi-vendor.test.mjs
           node tests/unit/daily-job-sla.test.mjs
           node tests/unit/daily-job-rekening.test.mjs
           node tests/unit/daily-job-vendor.test.js
@@ -68,6 +71,8 @@ jobs:
           node tests/unit/halaman-akses.test.mjs
           node tests/unit/uang-jalan-master.test.mjs
           node tests/unit/uang-jalan-impor.test.mjs
+          node tests/unit/login-cari.test.js
+          node tests/unit/kategori-layanan.test.mjs
 
       - name: Pasang Playwright dan Chromium
         run: |
@@ -123,6 +128,8 @@ jobs:
           node tests/asap/uji-uj-master.js desktop
           node tests/asap/uji-uj-impor.js hp
           node tests/asap/uji-uj-impor.js desktop
+          node tests/asap/uji-uj-kalkulator.js hp
+          node tests/asap/uji-uj-kalkulator.js desktop
       - name: Uji menu Uang Jalan
         env:
           NODE_PATH: ${{ runner.temp }}/tes/node_modules

@@ -32,6 +32,8 @@ import { hitungPerforma } from "./daily-job-performa-hitung.js";
 import { tampilkanPratinjau, tipeBerkas, labelTipe, ukuranTeks, temaGelap } from "./daily-job-viewer.js";
 import { statusPush, aktifkanPush, matikanPush, jagaPush } from "./daily-job-push.js";
 import { bukaFormKelompok, hapusKelompok } from "./akun-divisi.js";
+import { namaDari, padaNamaAkun } from "./nama-akun.js";
+const nmx = (x) => namaDari({ uid: x.uid, nama: x.oleh }); // nama terbaru akun penulis catatan (uid dari aktivitas)
 
 const S = { lihatSaja: false, ajuanKat: [], u: null, kelola: false, kelompokSaya: null, kelompok: [], jobs: [], akun: [], tab: "job", periode: "bulan", dari: "", sampai: "", fKel: "", fPic: "", fKat: "", status: "aktif", antre: "aktif", masalah: "", armada: [], giat: [], ruteCust: [], rekVendor: [], gAwal: "", gPilih: "", gF: "", subArm: "tindakan", subPdz: "pengiriman", pDaftar: "semua", pDari: "", pSampai: "", urut: "baru", hal: 0, menu: "", kelAktif: "", sub: "", terbuka: "", sisi: "aksi", kelAtur: "", pilih: new Set(), modePilih: false, detail: null, tim: {}, cari: "", muat: false, galat: "", subKel: "kelompok", pilihKel: "" };
 const uid = () => "dj" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -295,8 +297,8 @@ function htmlThread(j) {
   const l = entriThread(j); if (S.detail.muat) return `<p class="mr-sub">Memuat komentar…</p>`;
   const peran = { kepala: "Kepala divisi", anggota: "Anggota" };
   return (S.detail.galat ? `<p class="mr-sub">${e(S.detail.galat)}</p>` : "") + (l.length ? l.map((x) => x.jenis === "target"
-    ? `<div class="dj-lg-t">Target diubah <b>${e(fmtTgl(x.dari))} → ${e(fmtTgl(x.ke))}</b> oleh ${e(x.oleh)}${x.alasan ? ` · alasan: ${e(x.alasan)}` : ""} <small>${e(waktuTeks(x.waktu))}</small></div>`
-    : `<div class="dj-cm${x.peran === "kepala" ? " dj-cm--k" : ""}">${avatar(x.oleh)}<div class="dj-cm__b"><small><b>${e(x.oleh || "")}</b>${x.peran ? ` · ${peran[x.peran] || ""}` : x.lama ? " · catatan progres" : ""} · ${e(waktuTeks(x.waktu))}${x.nilai ? ` <span class="dj-chip dj-chip--${x.nilai === "setuju" ? "ok" : "bahaya"}">${x.nilai === "setuju" ? "Disetujui" : "Perlu revisi"}</span>` : ""}</small><span class="dj-cm__t">${e(x.teks)}</span></div></div>`).join("") : `<p class="mr-sub">Belum ada komentar. Kepala divisi dapat menilai hasil kerja di sini.</p>`);
+    ? `<div class="dj-lg-t">Target diubah <b>${e(fmtTgl(x.dari))} → ${e(fmtTgl(x.ke))}</b> oleh ${e(nmx(x))}${x.alasan ? ` · alasan: ${e(x.alasan)}` : ""} <small>${e(waktuTeks(x.waktu))}</small></div>`
+    : `<div class="dj-cm${x.peran === "kepala" ? " dj-cm--k" : ""}">${avatar(nmx(x))}<div class="dj-cm__b"><small><b>${e(nmx(x))}</b>${x.peran ? ` · ${peran[x.peran] || ""}` : x.lama ? " · catatan progres" : ""} · ${e(waktuTeks(x.waktu))}${x.nilai ? ` <span class="dj-chip dj-chip--${x.nilai === "setuju" ? "ok" : "bahaya"}">${x.nilai === "setuju" ? "Disetujui" : "Perlu revisi"}</span>` : ""}</small><span class="dj-cm__t">${e(x.teks)}</span></div></div>`).join("") : `<p class="mr-sub">Belum ada komentar. Kepala divisi dapat menilai hasil kerja di sini.</p>`);
 }
 function htmlKomposer(j) {
   const kep = adalahKepala(j), n = S.detail.nilai;
@@ -326,7 +328,7 @@ async function bukaDetail(id) {
 async function kirimKomentar() {
   const j = jobDetail(), d = S.detail; if (!j) return;
   const teks = (($("#djc-teks") || {}).value || "").trim(), nilai = adalahKepala(j) ? d.nilai : ""; if (!teks && !nilai) return toast("Tulis komentar atau pilih penilaian.", "bahaya");
-  const x = { uid: S.u.uid, oleh: S.u.nama || S.u.email, peran: adalahKepala(j) ? "kepala" : "anggota", jenis: "komentar", teks, nilai, waktu: Date.now() };
+  const x = { uid: S.u.uid, oleh: S.u.nama || "", peran: adalahKepala(j) ? "kepala" : "anggota", jenis: "komentar", teks, nilai, waktu: Date.now() };
   try {
     await setDoc(doc(db, "dj_job", j.id, "aktivitas", uid()), x);
     if (nilai) { const review = { nilai, oleh: x.oleh, waktu: x.waktu }; await updateDoc(doc(db, "dj_job", j.id), { review, diubah: serverTimestamp() }); j.review = review; }
@@ -339,7 +341,7 @@ async function unggahBerkas(files) {
   const j = jobDetail(); if (!j || !files.length) return; toast(`Mengunggah ${files.length} berkas…`, "info");
   try {
     const baru = [];
-    for (const f of files) { const path = `dailyjob/${j.kelompokId}/${j.id}/${Date.now()}-${f.name.replace(/[^\w.\-]+/g, "_")}`; baru.push({ nama: f.name, path, url: await unggahBlob(path, f, f.type || "application/octet-stream"), ukuran: f.size, tipe: f.type || "", oleh: S.u.nama || S.u.email, tgl: H.hariIni() }); }
+    for (const f of files) { const path = `dailyjob/${j.kelompokId}/${j.id}/${Date.now()}-${f.name.replace(/[^\w.\-]+/g, "_")}`; baru.push({ nama: f.name, path, url: await unggahBlob(path, f, f.type || "application/octet-stream"), ukuran: f.size, tipe: f.type || "", oleh: S.u.nama || "", tgl: H.hariIni() }); }
     const file = [...(j.file || []), ...baru]; await updateDoc(doc(db, "dj_job", j.id), { file, diubah: serverTimestamp() }); j.file = file; S.detail.berkas = file.length - 1; segarkanTautan(j); render(); toast("Berkas tersimpan.");
   } catch (err) { console.error(err); toast("Belum terunggah: " + pesanUnggah(err), "bahaya"); }
 }
@@ -354,7 +356,7 @@ function panelTarget(id) {
 async function simpanTarget(id) {
   const j = jobId(id), baru = ($("#djt-tgl") || {}).value, alasan = (($("#djt-alasan") || {}).value || "").trim(); if (!j || !baru) return toast("Isi tanggal target.", "bahaya");
   if (baru === j.tglTarget) return tutupLayer(); if (!adalahKepala(j) && !alasan) return toast("Isi alasan perubahan target.", "bahaya");
-  const x = { uid: S.u.uid, oleh: S.u.nama || S.u.email, peran: adalahKepala(j) ? "kepala" : "anggota", jenis: "target", dari: j.tglTarget || "", ke: baru, alasan, waktu: Date.now() };
+  const x = { uid: S.u.uid, oleh: S.u.nama || "", peran: adalahKepala(j) ? "kepala" : "anggota", jenis: "target", dari: j.tglTarget || "", ke: baru, alasan, waktu: Date.now() };
   try { await setDoc(doc(db, "dj_job", id, "aktivitas", uid()), x); const tk = tingkatSaya(j.kelompokId); await updateDoc(doc(db, "dj_job", id), { tglTarget: baru, targetTingkat: tk, diubah: serverTimestamp() }); j.tglTarget = baru; j.targetTingkat = tk; if (S.detail && S.detail.id === id) S.detail.aktivitas.push(x); segarkanTautan(j); tutupLayer(); segarkanKop(); segarkanKanan(); render_tanpaDetail(); toast("Target diperbarui dan tercatat di riwayat."); }
   catch (err) { console.error(err); toast("Belum tersimpan: " + e(err.message || err), "bahaya"); }
 }
@@ -429,7 +431,7 @@ function htmlTargetKategori(kid) {
 }
 function htmlAjuanKat() {
   if (!S.ajuanKat.length) return "";
-  return `<section class="mr-kartu dj-kartu"><h3>Ajuan kategori <span class="dj-bdg">${S.ajuanKat.length}</span></h3><p class="mr-sub">Job yang mengajukan tetap tersimpan; kategorinya resmi setelah disetujui. Bila ditolak, job pindah ke Lainnya.</p>${S.ajuanKat.map((a) => `<div class="dj-org"><span><b>${e(a.nama)}</b><small> ${e((kelById(a.kelompokId) || {}).nama || "")} · ${e(a.olehNama || "")}</small></span><span class="mr-ruang"></span><button type="button" class="mr-btn mr-btn--kecil" data-dj="ajuan-tolak" data-id="${e(a.id)}">Tolak</button><button type="button" class="mr-btn mr-btn--kecil mr-btn--utama" data-dj="ajuan-ok" data-id="${e(a.id)}">Setujui</button></div>`).join("")}</section>`;
+  return `<section class="mr-kartu dj-kartu"><h3>Ajuan kategori <span class="dj-bdg">${S.ajuanKat.length}</span></h3><p class="mr-sub">Job yang mengajukan tetap tersimpan; kategorinya resmi setelah disetujui. Bila ditolak, job pindah ke Lainnya.</p>${S.ajuanKat.map((a) => `<div class="dj-org"><span><b>${e(a.nama)}</b><small> ${e((kelById(a.kelompokId) || {}).nama || "")} · ${e(namaDari({ uid: a.oleh, nama: a.olehNama }))}</small></span><span class="mr-ruang"></span><button type="button" class="mr-btn mr-btn--kecil" data-dj="ajuan-tolak" data-id="${e(a.id)}">Tolak</button><button type="button" class="mr-btn mr-btn--kecil mr-btn--utama" data-dj="ajuan-ok" data-id="${e(a.id)}">Setujui</button></div>`).join("")}</section>`;
 }
 const simpanKat = async (k, daftar, peta) => { const x = { kategori: daftar, ...(peta ? { targetKategori: peta } : {}) }; await updateDoc(doc(db, "dj_kelompok", k.id), x); Object.assign(k, x); };
 const ubahJobKat = (js, x) => Promise.all(js.map((j) => updateDoc(doc(db, "dj_job", j.id), x).then(() => Object.assign(j, x))));
@@ -700,7 +702,7 @@ async function simpanRinciTr(j, r, sesudah, diam) {
   catch (err) { console.error(err); toast("Belum tersimpan: " + pesanUnggah(err), "bahaya"); return false; }
 }
 /** Unggah lampiran POD/bukti bayar ke dailyjob/{kelompok}/{job}/; mengembalikan daftar { nama, path, url, ... }. */
-const unggahLampiran = async (files, j) => { const l = []; for (const f of files) { const path = `dailyjob/${j.kelompokId}/${j.id}/${Date.now()}-${f.name.replace(/[^\w.\-]+/g, "_")}`; l.push({ nama: f.name, path, url: await unggahBlob(path, f, f.type || "application/octet-stream"), ukuran: f.size, tipe: f.type || "", oleh: S.u.nama || S.u.email, tgl: H.hariIni() }); } return l; };
+const unggahLampiran = async (files, j) => { const l = []; for (const f of files) { const path = `dailyjob/${j.kelompokId}/${j.id}/${Date.now()}-${f.name.replace(/[^\w.\-]+/g, "_")}`; l.push({ nama: f.name, path, url: await unggahBlob(path, f, f.type || "application/octet-stream"), ukuran: f.size, tipe: f.type || "", oleh: S.u.nama || "", tgl: H.hariIni() }); } return l; };
 const daftarBerkas = (id, lama) => `<div class="mr-f dj-lebar"><span>Foto atau berkas <small>gambar, PDF; maks. 4 MB</small></span><input type="file" id="${id}" accept="image/*,.pdf" multiple>${(lama || []).length ? `<small class="mr-sub">Sudah ada ${lama.length} berkas; berkas baru ditambahkan.</small>` : ""}</div>`;
 function panelPod(jenis, id) {
   const j = jobId(id); if (!j) return; const r = TR.rinci(j), resi = jenis === "resi", pk = r.podKirim || {};
@@ -714,7 +716,7 @@ function panelPod(jenis, id) {
 }
 /** Rekening vendor baru dicatat di dj_vendor_rek; Cloud Function memasukkannya ke profil vendor di master. Gagal tidak menghalangi pembayaran. */
 async function catatRekening(j, vendor, rek) {
-  const d = RK.dokumen(j.kelompokId, vendor, rek, S.u.nama || S.u.email), id = RK.idRek(vendor, rek.noRekening);
+  const d = RK.dokumen(j.kelompokId, vendor, rek, S.u.nama || ""), id = RK.idRek(vendor, rek.noRekening);
   try { await setDoc(doc(db, "dj_vendor_rek", id), d); S.rekVendor.push({ id, ...d }); } catch (err) { console.error(err); }
 }
 async function simpanPod(jenis, id) {
@@ -746,7 +748,7 @@ function formGiat(g) {
 async function simpanGiat(id) {
   const v = (x) => ($("#" + x) || {}).value || "", lama = id ? giatId(id) : null, kel = lama ? lama.kelompokId : S.kelAktif || S.kelompokSaya, jenis = $("#g-form").dataset.jenis, judul = v("g-judul").trim();
   if (!judul) return toast("Isi apa yang dikerjakan.", "bahaya"); if (!kel) return toast("Pilih kelompok dulu.", "bahaya");
-  const dok = jenis === "dokumen", data = { kelompokId: kel, jenis, judul, tgl: v("g-tgl") || H.hariIni(), jam: v("g-jam"), plat: ["dokumen", "servis", "gps", "storing"].includes(jenis) ? v("g-plat") : "", tempat: v("g-tempat").trim(), biaya: angka(v("g-biaya")) || null, status: v("g-status") || "rencana", ingatkan: +v("g-ingat") || 0, pic: v("g-pic").trim(), isu: $("#g-isu").checked, catatan: v("g-cat").trim(), oleh: (lama || {}).oleh || S.u.nama || S.u.email, diubah: serverTimestamp() };
+  const dok = jenis === "dokumen", data = { kelompokId: kel, jenis, judul, tgl: v("g-tgl") || H.hariIni(), jam: v("g-jam"), plat: ["dokumen", "servis", "gps", "storing"].includes(jenis) ? v("g-plat") : "", tempat: v("g-tempat").trim(), biaya: angka(v("g-biaya")) || null, status: v("g-status") || "rencana", ingatkan: +v("g-ingat") || 0, pic: v("g-pic").trim(), isu: $("#g-isu").checked, catatan: v("g-cat").trim(), oleh: (lama || {}).oleh || S.u.nama || "", diubah: serverTimestamp() };
   if (dok) { data.dok = v("g-dok"); data.berlakuBaru = v("g-baru") || null; }
   const k = data.plat ? S.armada.find((x) => x.plat === data.plat && x.kelompokId === kel) : null, da = k && !(lama && lama.status === "selesai") ? GT.dataArmada(k, data) : null; // sekali saja, saat baru menjadi selesai
   if (dok && data.status === "selesai" && !data.berlakuBaru) return toast("Isi tanggal berlaku baru dokumen.", "bahaya");
@@ -789,7 +791,7 @@ function panelTugas(id, tipe) {
 }
 async function simpanTugas(id, tipe) {
   const k = armadaId(id), v = (x) => ($("#" + x) || {}).value || ""; if (!k) return; const h = H.hariIni(), tgl = v("tg-tgl") || h, sv = k.servis || {};
-  const log = { tipe, judul: judulTugas(tipe), tgl, biaya: angka(v("tg-biaya")) || null, catatan: v("tg-cat").trim(), oleh: S.u.nama || S.u.email, waktu: Date.now() }; let data;
+  const log = { tipe, judul: judulTugas(tipe), tgl, biaya: angka(v("tg-biaya")) || null, catatan: v("tg-cat").trim(), oleh: S.u.nama || "", waktu: Date.now() }; let data;
   if (tipe === "servis") { const odo = angka(v("tg-odo")) || sv.odo || null; data = { servis: { ...sv, odo, terakhir: tgl, tglBerikut: v("tg-next-tgl") || (sv.intervalBln ? DZ.tambahBulan(tgl, sv.intervalBln) : null), kmBerikut: angka(v("tg-next-km")) || (sv.intervalKm && odo ? odo + sv.intervalKm : null) } }; }
   else if (tipe === "visit") { const odo = angka(v("tg-odo")) || sv.odo || null; data = { sewa: { ...(k.sewa || {}), visitTerakhir: tgl }, servis: { ...sv, odo } }; }
   else { const baru = v("tg-baru"); if (!baru) return toast("Isi tanggal berlaku yang baru.", "bahaya"); data = { [tipe]: baru }; log.baru = baru; }
@@ -944,20 +946,20 @@ async function simpanJob() {
   const ajuanId = kategoriBaru && !S.kelola ? (ajuanAda ? ajuanAda.id : uid()) : kat === d.kategori ? d.kategoriAjuan || null : null; // anggota: kategori baru = ajuan, job tetap tersimpan
   try {
     if (kategoriBaru && S.kelola && kelObj) await simpanKat(kelObj, [...katDari(kel), kat]);
-    if (kategoriBaru && !S.kelola && !ajuanAda) { const a = { kelompokId: kel, nama: kat, oleh: S.u.uid, olehNama: S.u.nama || S.u.email, dibuat: H.hariIni() }; await setDoc(doc(db, "dj_kategori_ajuan", ajuanId), a); S.ajuanKat.push({ id: ajuanId, ...a }); }
+    if (kategoriBaru && !S.kelola && !ajuanAda) { const a = { kelompokId: kel, nama: kat, oleh: S.u.uid, olehNama: S.u.nama || "", dibuat: H.hariIni() }; await setDoc(doc(db, "dj_kategori_ajuan", ajuanId), a); S.ajuanKat.push({ id: ajuanId, ...a }); }
     const id = form.dataset.id || uid(), file = [...d.file];
-    for (const b of berkasBaru) { const path = `dailyjob/${kel}/${id}/${Date.now()}-${b.name.replace(/[^\w.\-]+/g, "_")}`; file.push({ nama: b.name, path, url: await unggahBlob(path, b, b.type || "application/octet-stream"), ukuran: b.size, tipe: b.type || "", oleh: S.u.nama || S.u.email, tgl: H.hariIni() }); }
+    for (const b of berkasBaru) { const path = `dailyjob/${kel}/${id}/${Date.now()}-${b.name.replace(/[^\w.\-]+/g, "_")}`; file.push({ nama: b.name, path, url: await unggahBlob(path, b, b.type || "application/octet-stream"), ukuran: b.size, tipe: b.type || "", oleh: S.u.nama || "", tgl: H.hariIni() }); }
     const berubahTarget = !!d.id && !!d.tglTarget && d.tglTarget !== target, alasan = v("djf-alasan").trim();
     if (berubahTarget && !alasan && !adalahKepala(d)) { tombol.disabled = false; tombol.textContent = "Simpan"; return toast("Isi alasan perubahan target.", "bahaya"); }
     if (tr && rinci.jenis) rinci.berulang = TR.berulang(S.jobs, { id, customer: v("djt-cust").trim(), kategori: kat, rinci }); // customer, armada, unit, dan rute sama dengan pengiriman lain
     const sv = tr ? ST.dariForm(v("djf-status")).status : v("djf-status"), status = tr && (rinci.jenis ? TL.selesaiOtomatis({ rinci }) : TR.selesaiOtomatis(rinci)) && sv !== "batal" ? "selesai" : sv, data = {
       judul, kategori: kat, kategoriAjuan: ajuanId, customer: tr ? v("djt-cust").trim() : v("djf-cust").trim(), ...(tr ? { rinci } : {}), pic: rp.pic, kelompokId: kel, deskripsi: v("djf-desk").trim(), tglMasuk: v("djf-masuk") || H.hariIni(), tglMulai: v("djf-mulai") || null, tglTarget: target,
       status, alasanTunda: status === "tunggu" ? v("djf-tunda").trim() : null, ...(!d.id || target !== d.tglTarget ? { targetTingkat: tingkatSaya(kel) } : {}), tglSelesai: status === "selesai" ? v("djf-selesai") || (tr && rinci.tglPod) || H.hariIni() : null, prioritas: v("djf-prio"), bobot: +v("djf-bobot") || 2, file, tautan: d.tautan, catatan: d.catatan || [],
-      dibuatOleh: d.dibuatOleh || S.u.uid, dibuatNama: d.dibuatNama || S.u.nama || S.u.email, dibuatPada: d.dibuatPada || H.hariIni(), diubah: serverTimestamp(),
+      dibuatOleh: d.dibuatOleh || S.u.uid, dibuatNama: d.dibuatNama || S.u.nama || "", dibuatPada: d.dibuatPada || H.hariIni(), diubah: serverTimestamp(),
     };
     if (form.dataset.id) await updateDoc(doc(db, "dj_job", id), data); else await setDoc(doc(db, "dj_job", id), data); // ubah tidak boleh membuat dokumen baru
     for (let n = 1; n < jumlah; n++) { const nid = uid(), x = { ...data, rinci: { ...rinci } }; await setDoc(doc(db, "dj_job", nid), x); S.jobs.push({ id: nid, ...x, diubah: null }); } // pengiriman tambahan dengan rute sama
-    if (berubahTarget) { const x = { uid: S.u.uid, oleh: S.u.nama || S.u.email, peran: adalahKepala(d) ? "kepala" : "anggota", jenis: "target", dari: d.tglTarget, ke: target, alasan, waktu: Date.now() }; await setDoc(doc(db, "dj_job", id, "aktivitas", uid()), x).catch((err) => console.warn(err)); if (S.detail && S.detail.id === id) S.detail.aktivitas.push(x); }
+    if (berubahTarget) { const x = { uid: S.u.uid, oleh: S.u.nama || "", peran: adalahKepala(d) ? "kepala" : "anggota", jenis: "target", dari: d.tglTarget, ke: target, alasan, waktu: Date.now() }; await setDoc(doc(db, "dj_job", id, "aktivitas", uid()), x).catch((err) => console.warn(err)); if (S.detail && S.detail.id === id) S.detail.aktivitas.push(x); }
     const ada = S.jobs.findIndex((x) => x.id === id), baru = { ...(ada >= 0 ? S.jobs[ada] : {}), id, ...data, diubah: null };
     if (ada >= 0) S.jobs[ada] = baru; else S.jobs.push(baru); segarkanTautan(baru);
     if (tr && rinci.jenis) catatRuteBaru(baru.customer, kat, TR.ruteTeks(baru)); // rute baru otomatis masuk daftar customer (tagihan diisi master/admin)
@@ -986,9 +988,9 @@ async function unduhPdf() {
     const { buatLaporanPdf } = await import("./daily-job-pdf.js"), r = rentangAktif(), p = periodeAktif();
     const kel = S.fKel ? namaKel(S.fKel) : S.kelola ? "Semua kelompok" : namaKel(S.kelompokSaya);
     const filter = [S.fPic && "PIC: " + S.fPic, S.fKat && "Kategori: " + S.fKat].filter(Boolean).join(", ");
-    if (profilAktif() === "tracking" && S.sub === "kecil") { const { buatLaporanDistribusiPdf } = await import("./daily-job-pdf-distribusi.js"), js = tampak(), ar = armadaKel(), pdf = buatLaporanDistribusiPdf({ jsPDF: window.jspdf.jsPDF, r, periode: p, now: H.hariIni(), pembuat: S.u.nama || S.u.email, filter, k: DZ.hitungDistribusi(js, r, H.hariIni()), arm: ar, rr: DZ.ringkasRiwayat(ar, r) }); return pdf.save(`laporan-truk-distribusi-${p === "bulan" ? r[0].slice(0, 7) : r[0] + "_" + r[1]}.pdf`); }
-    if (profilAktif() === "tracking" && S.sub === "besar") { const { buatLaporanTrailerPdf } = await import("./daily-job-pdf-trailer.js"); const js = tampak(), pdf = buatLaporanTrailerPdf({ jsPDF: window.jspdf.jsPDF, jobs: js, r, periode: p, now: H.hariIni(), pembuat: S.u.nama || S.u.email, filter, k: TL.hitungTrailer(js, r, H.hariIni()), banding: TL.bandingTarif(js, r) }); return pdf.save(`laporan-tracking-trailer-${p === "bulan" ? r[0].slice(0, 7) : r[0] + "_" + r[1]}.pdf`); }
-    const pdf = buatLaporanPdf({ jsPDF: window.jspdf.jsPDF, jobs: tampak(), r, periode: p, kelompok: kel, filter, now: H.hariIni(), pembuat: S.u.nama || S.u.email });
+    if (profilAktif() === "tracking" && S.sub === "kecil") { const { buatLaporanDistribusiPdf } = await import("./daily-job-pdf-distribusi.js"), js = tampak(), ar = armadaKel(), pdf = buatLaporanDistribusiPdf({ jsPDF: window.jspdf.jsPDF, r, periode: p, now: H.hariIni(), pembuat: S.u.nama || "", filter, k: DZ.hitungDistribusi(js, r, H.hariIni()), arm: ar, rr: DZ.ringkasRiwayat(ar, r) }); return pdf.save(`laporan-truk-distribusi-${p === "bulan" ? r[0].slice(0, 7) : r[0] + "_" + r[1]}.pdf`); }
+    if (profilAktif() === "tracking" && S.sub === "besar") { const { buatLaporanTrailerPdf } = await import("./daily-job-pdf-trailer.js"); const js = tampak(), pdf = buatLaporanTrailerPdf({ jsPDF: window.jspdf.jsPDF, jobs: js, r, periode: p, now: H.hariIni(), pembuat: S.u.nama || "", filter, k: TL.hitungTrailer(js, r, H.hariIni()), banding: TL.bandingTarif(js, r) }); return pdf.save(`laporan-tracking-trailer-${p === "bulan" ? r[0].slice(0, 7) : r[0] + "_" + r[1]}.pdf`); }
+    const pdf = buatLaporanPdf({ jsPDF: window.jspdf.jsPDF, jobs: tampak(), r, periode: p, kelompok: kel, filter, now: H.hariIni(), pembuat: S.u.nama || "" });
     pdf.save(`laporan-kinerja-daily-job-${p === "bulan" ? r[0].slice(0, 7) : r[0] + "_" + r[1]}.pdf`);
   } catch (err) { console.error(err); toast("PDF belum jadi: " + e(err.message || err), "bahaya"); }
   finally { if (tombol) tombol.disabled = false; }
@@ -1257,6 +1259,7 @@ document.addEventListener("input", (ev) => { if (window.__rute === "dailyjob" &&
 /* ---------- pintu masuk ---------- */
 export async function mulaiDailyJob(user, profil) {
   S.u = { uid: user.uid, email: user.email, nama: namaAkun(profil, user) };
+  if (!S.namaPasang && (S.namaPasang = true)) padaNamaAkun(() => { S.u.nama = namaAkun(profil, user); render(); }); // nama akun berubah: komentar, PIC, dan ajuan ikut
   S.kelola = !!window.__ISL_KELOLA; S.kelompokSaya = (profil && profil.kelompokDJ) || null; S.lihatSaja = !S.kelola && !!profil && !!profil.akses && profil.akses.dj === 1;
   $("#user-email").textContent = labelAkun(user.email, user.displayName, profil); renderNav("dailyjob");
   const el = $("#dj-root"); if (el && !el.dataset.siap) el.dataset.siap = "1";

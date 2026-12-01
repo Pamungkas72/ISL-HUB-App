@@ -4,7 +4,7 @@
 // sementara (sessionStorage: kembali muncul saat login ulang / tab baru), dan mengarahkan ke sumber masalah.
 // Untuk menambah jenis peringatan baru: tambahkan satu fungsi di KUMPULKAN.
 // ===========================================================
-import { quotationGantung, tarifPerluVerifikasi, riwayatPerluTindak, labelUmur, pembaruanTerakhir, hariIni } from "./pengingat.js";
+import { quotationGantung, tarifPerluVerifikasi, riwayatPerluTindak, labelUmur, pembaruanTerakhir, hariIni, berlakuSampai } from "./pengingat.js";
 import { muatSemua as muatMaster, muatReferensi } from "./db.js";
 import { muatSemua as muatApp } from "./app-store.js";
 import { adalahMaster } from "./config-akses.js";
@@ -13,6 +13,7 @@ import { statusKontrak, BATAS_HARI } from "./legal-hitung.js";
 import { auth, db } from "./firebase-config.js";
 import { bukaPendaftarAksi } from "./pendaftar-aksi.js";
 import { collection, doc, getDoc, getDocs, onSnapshot, query, setDoc, where } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
+import { namaDari } from "./nama-akun.js";
 
 // Aturan tampilan: peringatan di layar (Beranda, banner) hanya muncul paling lama LAMA_LAYAR_MS sejak login, atau
 // sampai ditutup dengan X. Setelahnya tetap ada di lonceng, yang menyimpan semua pemberitahuan yang masih perlu perhatian.
@@ -74,6 +75,8 @@ async function dariMaster(m, ref) {
   const tarif = (id, level, n, teks, ket) => n && out.push({ id: "mr:" + id, jenis: "tarif", grup: "tarif", level, judul: `${n} tarif ${teks}`, ket, tujuan: { jenis: "tarif", filter: id } });
   tarif("tanpalini", "warn", aktif.filter((t) => !t.liniBisnisId).length, "belum punya lini bisnis", "Tarif tetap bisa dipakai · buat lini bisnis lalu lengkapi lewat Edit tarif");
   tarif("tanpavendor", "warn", aktif.filter((t) => !t.vendorId).length, "belum ditentukan vendornya", "Pilih vendor atau Internal lewat Edit tarif");
+  const vd = new Map((m.vendor || []).map((v) => [v.id, v])), habis = aktif.map((t) => berlakuSampai(t, vd.get(t.vendorId))).filter((x) => x.status !== "ok");
+  tarif("berlaku", habis.some((x) => x.status === "kedaluwarsa") ? "bahaya" : "warn", habis.length, "kedaluwarsa / segera habis masa berlakunya", "Minta penawaran terbaru ke vendor, lalu perbarui tarif dan tandai valid");
   tarif("kosong", "warn", aktif.filter((t) => t.modal === null || t.modal === undefined).length, "belum ada modal", "Isi modal agar margin dan harga jual saran bisa dihitung");
   const { kurangVendor } = await import("./form-vendor.js");
   (m.vendor || []).forEach((v) => {
@@ -93,7 +96,7 @@ function dariHargaMin(quotations) {
   return (quotations || []).filter((q) => q.hargaDiBawahMin && q.status !== "draf" && q.status !== "tidak_dipakai" && !q.digantikanOleh).map((q) => {
     const h = q.hargaDiBawahMin;
     return { id: "hm:" + q.id, jenis: "quotation", grup: "quotation", level: h.maksPersen >= 10 ? "bahaya" : "warn", judul: `${q.nomor || "Quotation"} terbit di bawah harga minimum`,
-      ket: `${perihalTeks(q.judul)}${q.customerNama || "Tanpa customer"} · ${h.n} layanan, sampai ${h.maksPersen}% di bawah minimum${q.pemilikNama ? " · " + q.pemilikNama : ""}`, tujuan: { jenis: "quotation", id: q.id } };
+      ket: `${perihalTeks(q.judul)}${q.customerNama || "Tanpa customer"} · ${h.n} layanan, sampai ${h.maksPersen}% di bawah minimum${namaDari({ uid: q.pemilikUid, email: q.pemilikEmail, nama: q.pemilikNama }) !== "—" ? " · " + namaDari({ uid: q.pemilikUid, email: q.pemilikEmail, nama: q.pemilikNama }) : ""}`, tujuan: { jenis: "quotation", id: q.id } };
   });
 }
 // Draf quotation yang sudah lewat sehari tapi belum punya customer atau perihal

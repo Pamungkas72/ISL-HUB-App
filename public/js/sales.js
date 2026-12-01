@@ -14,6 +14,7 @@
   const FS = 'https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js';
   const S = { bulan: '', bulanAkhir: '', sales: '', fs: null, db: null, ranking: [], publik: [], ajuan: [], sistem: {}, siap: false, muat: false, galat: '' };
   const ISL = () => window.__ISL || {};
+  const NM = (o) => (window.__islNama ? window.__islNama.namaDari(o) : (o && o.nama) || "—"); // nama terbaru dari direktori nama_akun
   const CU = () => window.__islCU || {};
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const rp = (n) => 'Rp' + Math.round(Number(n) || 0).toLocaleString('id-ID');
@@ -51,8 +52,8 @@
   const milik = (uid) => semuaQ().filter((q) => q.pemilikUid === uid);
   const daftarSales = () => {
     const m = new Map();
-    S.publik.forEach((p) => m.set(p.uid, { uid: p.uid, nama: p.nama || p.uid, kode: p.kode || '', target: Number(p.targetBulanan) || null }));
-    if (!kelola()) m.set(ISL().uid,{ ...(m.get(ISL().uid) || {}), uid: ISL().uid, nama: ISL().nama || ISL().email, kode: ISL().kodeSales || '' });
+    S.publik.forEach((p) => m.set(p.uid, { uid: p.uid, nama: NM({ uid: p.uid, nama: p.nama }), kode: p.kode || '', target: Number(p.targetBulanan) || null }));
+    if (!kelola()) m.set(ISL().uid,{ ...(m.get(ISL().uid) || {}), uid: ISL().uid, nama: NM({ uid: ISL().uid, nama: ISL().nama }), kode: ISL().kodeSales || '' });
     return [...m.values()];
   };
   const targetDari = (s) => (s && s.target) || Number(S.sistem.targetDefault) || ATURAN.targetBawaan;
@@ -81,7 +82,7 @@
   async function simpanRingkasan() {
     try {
       await siapkan(); const { doc, setDoc } = S.fs;
-      const daftar = kelola() ? daftarSales() : [{ uid: ISL().uid, nama: ISL().nama || ISL().email }];
+      const daftar = kelola() ? daftarSales() : [{ uid: ISL().uid, nama: NM({ uid: ISL().uid, nama: ISL().nama }) }];
       for (const s of daftar) {
         const h = hitung(milik(s.uid), S.bulan);
         if (!kelola() && s.uid !== ISL().uid) continue;
@@ -113,7 +114,7 @@
     if (!baris.length) return '<p class="cu-kosong">Belum ada data peringkat bulan ini.</p>';
     const saya = ISL().uid, lihat = kelola() ? baris.length : ATURAN.topTerlihat;
     const tampil = baris.map((r, i) => ({ r, i })).filter(({ r, i }) => kelola() || i < lihat || r.uid === saya);
-    return `<div class="pf-rank">${tampil.map(({ r, i }) => `<div class="pf-rank__r ${r.uid === saya ? 'is-saya' : ''}"><em class="lp-rank">${i + 1}</em><span>${esc(r.nama || r.uid)}${r.uid === saya ? ' <small>(kamu)</small>' : ''}</span><b>${r.poin} poin</b><small>${r.disetujui} disetujui · ${rp(r.nilaiDisetujui)}</small></div>`).join('')}</div>`;
+    return `<div class="pf-rank">${tampil.map(({ r, i }) => `<div class="pf-rank__r ${r.uid === saya ? 'is-saya' : ''}"><em class="lp-rank">${i + 1}</em><span>${esc(NM(r))}${r.uid === saya ? ' <small>(kamu)</small>' : ''}</span><b>${r.poin} poin</b><small>${r.disetujui} disetujui · ${rp(r.nilaiDisetujui)}</small></div>`).join('')}</div>`;
   }
 
   function htmlProfil() {

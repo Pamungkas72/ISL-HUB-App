@@ -10,6 +10,8 @@
 import { auth, db } from "./firebase-config.js";
 import { collection, getDocs, doc, getDoc, updateDoc, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 import { e, toast, konfirmasi } from "./ui.js";
+import { namaDari } from "./nama-akun.js";
+const nm = (q) => namaDari({ uid: q.pemilikUid, email: q.pemilikEmail, nama: q.pemilikNama }); // nama terbaru dari direktori akun
 
 const HARI_DRAF_LAMA = 14; // draf yang belum berubah selama ini dianggap terlantar
 const HARI_SEGERA = 7; // terbit yang berakhir dalam jangka ini ditandai "segera"
@@ -37,7 +39,7 @@ function kelompok(q, hi) {
 }
 
 function pesanPengingat(q, kel) {
-  const nama = q.pemilikNama || "Kak";
+  const nama = nm(q) !== "—" ? nm(q) : "Kak";
   if (kel === "draf") return `Halo ${nama}, draf quotation ${q.nomor || q.labelDraf || ""} untuk ${q.customerNama || "customer"} sudah lama belum diselesaikan. Mohon dilanjutkan atau dibatalkan. Terima kasih.`;
   const kapan = kel === "lewat" ? "sudah lewat masa berlakunya" : `berlaku sampai ${tampilTgl(q.berlakuSampai)}`;
   return `Halo ${nama}, quotation ${q.nomor || ""} untuk ${q.customerNama || "customer"} ${kapan}. Mohon segera diperbarui, atau tandai tidak dipakai jika sudah tidak berlaku. Terima kasih.`;
@@ -69,7 +71,7 @@ function baris(q, kel) {
   const tgl = kel === "lewat" || kel === "segera" ? `Berlaku s/d ${tampilTgl(q.berlakuSampai)}` : `Dibuat ${tampilTgl(q.dibuat)}`;
   const label = { lewat: "Lewat masa berlaku", segera: "Segera berakhir", draf: "Draf terlantar", tutup: q.status === "ditolak" ? "Ditolak" : "Tidak dipakai" }[kel];
   return `<tr><td><b>${e(q.nomor || q.labelDraf || "(belum bernomor)")}</b><div class="mr-sub">${e(q.customerNama || "-")}</div></td>
-    <td>${e(q.pemilikNama || q.pemilikEmail || "-")}</td><td class="mr-sub">${e(tgl)}</td>
+    <td>${e(nm(q))}</td><td class="mr-sub">${e(tgl)}</td>
     <td><span class="st-badge">${e(label)}</span></td><td class="st-aksi">${aksi.join("")}</td></tr>`;
 }
 
@@ -120,7 +122,7 @@ document.addEventListener("click", async (ev) => {
       if (!q.pemilikUid) return toast("Quotation ini tidak punya pemilik yang tercatat.", "bahaya");
       let no = telepon.get(q.pemilikUid);
       if (no === undefined) { const p = await getDoc(doc(db, "pengguna", q.pemilikUid)); no = nomorWa(p.exists() ? p.data().telepon : ""); telepon.set(q.pemilikUid, no); }
-      if (!no) return toast(`<b>${e(q.pemilikNama || "Sales")}</b> belum mengisi nomor WhatsApp di profilnya.`, "bahaya");
+      if (!no) return toast(`<b>${e(nm(q) !== "—" ? nm(q) : "Sales")}</b> belum mengisi nomor WhatsApp di profilnya.`, "bahaya");
       window.open(`https://wa.me/${no}?text=${encodeURIComponent(pesanPengingat(q, kel))}`, "_blank", "noopener");
       return;
     }

@@ -48,7 +48,7 @@ jobs:
         id: fungsi
         continue-on-error: true
         run: |
-          (cd functions && npm install --omit=dev --no-audit --no-fund)
+          (cd functions && npm ci --omit=dev --no-audit --no-fund)
           firebase deploy --only functions --non-interactive --project system-marketing-bd-isl-2026
 
       # Gagal tidak membatalkan deploy, tetapi harus terlihat: tanpa fungsi, notifikasi push dan pembuatan akun tim Daily Job mati.

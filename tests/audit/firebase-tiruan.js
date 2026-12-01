@@ -6,7 +6,7 @@ export const getAuth = () => window.__AUTH || (window.__AUTH = { currentUser: wi
 export const setPersistence = async () => {};
 export const browserSessionPersistence = {}; export const inMemoryPersistence = {};
 export const onAuthStateChanged = (a, cb) => { setTimeout(() => cb(window.__USER || null), 0); return () => {}; };
-export const signOut = async () => {}; export const signInWithEmailAndPassword = async () => ({ user: window.__USER });
+export const signOut = async () => {}; export const signInWithEmailAndPassword = async (a, e) => { if (e === 'tidak-ada@dj.isl-hub.app') throw Object.assign(new Error('x'), { code: 'auth/invalid-credential' }); return { user: window.__USER }; };
 export const createUserWithEmailAndPassword = async () => ({ user: window.__USER }); export const updateProfile = async () => {}; export const sendPasswordResetEmail = async () => {};
 `;
 const APP = `export const initializeApp = c => ({ c });`;

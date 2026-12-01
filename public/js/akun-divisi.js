@@ -153,7 +153,7 @@ function cekUsername() {
   if (u === A.edit.awal.username) { i.textContent = ""; A.userOk = true; return hitung(); }
   if (!H.usernameValid(u)) { i.textContent = "3–30 karakter: huruf kecil, angka, titik, garis bawah, strip"; i.className = "ad-cek ad-cek--x"; A.userOk = false; return hitung(); }
   A.userOk = false; i.textContent = "Memeriksa…"; i.className = "ad-cek"; hitung();
-  tundaUser = setTimeout(async () => { try { const s = await getDoc(doc(db, "dj_login", "u_" + u)); A.userOk = !s.exists(); i.textContent = s.exists() ? "Sudah dipakai" : "Tersedia ✓"; i.className = "ad-cek " + (s.exists() ? "ad-cek--x" : "ad-cek--ok"); } catch (_) { A.userOk = true; i.textContent = ""; } hitung(); }, 350);
+  tundaUser = setTimeout(async () => { try { const { getFunctions, httpsCallable } = await import("https://www.gstatic.com/firebasejs/10.13.0/firebase-functions.js"); const ada = (await httpsCallable(getFunctions(app, "asia-southeast2"), "cekUsernameDj")({ username: u })).data.ada; A.userOk = !ada; i.textContent = ada ? "Sudah dipakai" : "Tersedia ✓"; i.className = "ad-cek " + (ada ? "ad-cek--x" : "ad-cek--ok"); } catch (_) { A.userOk = true; i.textContent = ""; } hitung(); }, 350);
 }
 async function muatInfo(a) {
   let jml = "–", masuk = "–", dibuat = WAKTU(a.dibuat);
