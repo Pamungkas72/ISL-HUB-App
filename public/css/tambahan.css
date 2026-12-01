@@ -1013,12 +1013,18 @@ html, body { overflow-x: hidden; overflow-x: clip; overscroll-behavior-x: none; 
 .mr-vbar__filter .mr-select { width: 100%; max-width: none; min-width: 0; }
 .mr-vbar__info { font-size: 12.5px; color: var(--mr-muted); }
 .mr-vbar__tambah { display: none; }
+.mr-chips-bar--info { align-items: center; margin-top: -2px; }
+.mr-chips-bar__isi { display: contents; }
 @media (min-width: 761px) {
   .mr-vbar { grid-template-columns: minmax(200px, 320px) auto auto 1fr auto; align-items: center; }
   .mr-vbar__filter { display: flex; gap: 8px; }
   .mr-vbar__filter .mr-select { width: auto; flex: 0 0 auto; }
   .mr-vbar__info { text-align: right; }
   .mr-vbar__tambah { display: inline-flex; }
+  .mr-fab.fab--hp { display: none; }
+  .mr-bar > .mr-vbar__tambah { flex: 0 0 auto; }
+  .mr-alat--filter .mr-alat__isi .mr-prh > summary { width: 100%; justify-content: space-between; }
+  .mr-alat--filter .mr-alat__isi .mr-prh > .mr-alat__isi { position: static; box-shadow: none; border: 0; padding: 6px 0 0; min-width: 0; }
 }
 
 /* ---------- tab Lokasi (profil fasilitas): tata letak ringkas ----------
