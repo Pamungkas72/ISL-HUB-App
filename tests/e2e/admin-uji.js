@@ -168,8 +168,10 @@ const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
     const n0 = await bacaNomorBerikut();
     cek('nomor berikutnya terbaca sebelum unggah PDF', n0 !== null, n0 === null ? '' : 'berikutnya ' + n0);
     if (n0 !== null) {
-      // Bentuk dengan "-" setelah urutan, seperti 021-QL-ISL-M/X/2026 yang ada di daftar.
-      const nomorPdf = String(n0).padStart(3, '0') + '-QL-ISL-M/X/2026';
+      // Bentuk dengan "-" setelah urutan, seperti 021-QL-ISL-M/X/2026 yang ada di daftar. Bulan dan tahun = periode berjalan (WIB):
+      // penomoran direset bulanan, jadi nomor bulan lain menaikkan hitungan bulan itu, bukan "Nomor berikutnya" bulan ini.
+      const [th, bl] = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' }).split('-');
+      const nomorPdf = String(n0).padStart(3, '0') + '-QL-ISL-M/' + ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'][+bl - 1] + '/' + th;
       const berkas = out + '/uji.pdf';
       fs.writeFileSync(berkas, '%PDF-1.4\n1 0 obj << >> endobj\ntrailer << >>\n%%EOF\n');
       await p.goto(BASE + '/app.html#quotation', { waitUntil: 'load' });

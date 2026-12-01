@@ -108,7 +108,8 @@ const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
       cek('pilih satu lokasi: bar menampilkan 1 dipilih', (await jumlahDipilih()) === 1);
       await p.click('[data-aksi="tab-nonaktif"]');
       await konfirmasiOk();
-      const tidakTersedia = await p.evaluate((id) => (document.querySelector(`[data-id="${id}"]`)?.textContent || '').includes('Tidak tersedia'), idLokasi);
+      // Bila layar masih dari salinan lokal, aplikasi menunggu data server dulu sebelum menyimpan; beri waktu.
+      const tidakTersedia = await p.waitForFunction((id) => (document.querySelector(`[data-id="${id}"]`)?.textContent || '').includes('Tidak tersedia'), idLokasi, { timeout: 30000 }).then(() => true, () => false);
       cek('Nonaktifkan menandai lokasi uji Tidak tersedia', tidakTersedia);
       await p.click('[data-aksi="tab-batal"]').catch(() => {});
     }

@@ -446,13 +446,22 @@ function terpakaiTab(id) {
   const kunci = new Set([id, p && p.lokasiRefId].filter(Boolean));
   return S.tarif.some((t) => kunci.has(t.lokasiId)) || quotation((x) => kunci.has(x.lokasiId));
 }
+// Layar dari salinan lokal memblokir simpan (pastikanSegar); aksi massal menunggu data server dulu, bukan gagal diam-diam
+async function tungguSegar(batas = 20000) {
+  if (window.__islSegar !== false) return true;
+  toast("Menunggu data terbaru dari server…", "info");
+  for (let t = 0; t < batas && window.__islSegar === false; t += 300) await new Promise((ok) => setTimeout(ok, 300));
+  return window.__islSegar !== false;
+}
 async function nonaktifPilihTab() {
   const ids = [...pilihTabAktif()];
   if (!ids.length) return;
   const vendor = S.tab === "vendor", lini = S.tab === "lini";
   const ok = await konfirmasi(`Nonaktifkan ${angka(ids.length)} ${vendor ? "vendor" : lini ? "lini bisnis" : "lokasi"}?`, vendor ? "Vendor yang nonaktif tidak muncul di pencarian Quotation. Tarifnya tetap tersimpan." : lini ? "Lini yang nonaktif tidak muncul di pilihan baru. Tarif dan riwayatnya tetap tersimpan." : "Lokasi yang nonaktif ditandai Tidak tersedia. Profilnya tetap tersimpan.", "Nonaktifkan");
   if (!ok) return;
+  if (!(await tungguSegar())) return toast("<b>Belum dinonaktifkan.</b> Data terbaru belum tiba dari server. Muat ulang halaman lalu coba lagi.", "peringatan");
   const gagal = [];
+  let pesan = "";
   for (const id of ids) {
     try {
       if (lini) {
@@ -468,10 +477,11 @@ async function nonaktifPilihTab() {
       pilihTabAktif().delete(id);
     } catch (err) {
       gagal.push(id);
+      pesan = pesan || err.message;
     }
   }
   render();
-  toast(gagal.length ? `<b>${angka(ids.length - gagal.length)} dinonaktifkan, ${angka(gagal.length)} gagal.</b>` : `<b>${angka(ids.length)} dinonaktifkan.</b>`, gagal.length ? "peringatan" : "ok");
+  toast(gagal.length ? `<b>${angka(ids.length - gagal.length)} dinonaktifkan, ${angka(gagal.length)} gagal.</b> ${e(pesan)}` : `<b>${angka(ids.length)} dinonaktifkan.</b>`, gagal.length ? "peringatan" : "ok");
 }
 async function hapusPilihTab() {
   if (!S.master) return;
