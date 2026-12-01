@@ -32,7 +32,7 @@ import { htmlFasilitas, isiOpsiFasilitas, pasangFasilitas, pilihFasilitasBaru, J
 import { LINI_ASING, htmlNilaiAsing, pasangNilaiAsing, bacaNilaiAsing, teksNilaiAsing } from "./asing.js";
 import { tarifPerluVerifikasi, acuanVerifikasi, labelUmur, ATURAN_PENGINGAT, berlakuSampai } from "./pengingat.js";
 import { ambilTujuan } from "./notifikasi.js";
-import { pasangUJ, muatUJ, htmlUJ, htmlUJHP, cariDesk, cariHPUJ, aksiUJ } from "./uang-jalan-master.js";
+import { pasangUJ, muatUJ, htmlUJ, htmlUJHP, cariDesk, cariHPUJ, aksiUJ, subUJ } from "./uang-jalan-master.js";
 
 const DEMO = DB.MODE === "demo";
 const PER_HALAMAN = 50;
@@ -258,7 +258,7 @@ function render() {
     ${S.kelola && S.tab === "tarif" ? `<button type="button" class="mr-fab fab-d fab--tarif" data-aksi="tambah" aria-label="Tambah item">${ikon("koin", 24)}<span class="fab-teks">Tambah item</span></button>` : ""}
     ${S.kelola && S.tab === "vendor" ? `<button type="button" class="mr-fab fab-d fab--tarif fab--hp" data-aksi="vendor-tambah" aria-label="Tambah vendor">${ikon("vendor", 24)}<span class="fab-teks">Tambah vendor</span></button>` : ""}
     ${S.kelola && S.tab === "lokasi" ? `<button type="button" class="mr-fab fab-d fab--tarif fab--hp" data-aksi="lokasi-tambah" aria-label="Tambah fasilitas">${ikon("pin", 24)}<span class="fab-teks">Tambah fasilitas</span></button>` : ""}
-    ${S.kelola && S.tab === "uj" && !HP() ? `<button type="button" class="mr-fab fab-d fab--tarif" data-aksi="uj-tambah" aria-label="Tambah uang jalan">${ikon("truk", 24)}<span class="fab-teks">Tambah uang jalan</span></button>` : ""}
+    ${S.kelola && S.tab === "uj" && subUJ() === "master" && !HP() ? `<button type="button" class="mr-fab fab-d fab--tarif" data-aksi="uj-tambah" aria-label="Tambah uang jalan">${ikon("truk", 24)}<span class="fab-teks">Tambah uang jalan</span></button>` : ""}
     ${S.kelola && S.tab === "lini" ? `<button type="button" class="mr-fab fab-d fab--tarif" data-aksi="lini-tambah" aria-label="Tambah lini bisnis">${ikon("lini", 24)}<span class="fab-teks">Tambah lini bisnis</span></button>` : ""}
     <div id="mr-isi">${S.tab === "tarif" ? htmlTarif() : S.tab === "vendor" ? htmlVendor() : S.tab === "lini" ? htmlLini() : S.tab === "uj" ? htmlUJ() : barPilihTab(S.pilihLok.size, profilTampil(S, namaVendor).filter((p) => !p.lama).length) + htmlTabProfil(S, namaVendor)}</div>`;
   if (window.ISLMorph) window.ISLMorph(root, isiHtml); else root.innerHTML = isiHtml;
@@ -875,7 +875,7 @@ function mulaiEditCepat(kunci, nilaiAwal) {
 // Lini berbasis lokasi wajib punya lokasi (depo, warehouse, open yard). Lini lain boleh kosong.
 const lokasiWajib = (lini) => ["pilih", "open_yard"].includes(konfigLini(lini).lokasi);
 
-function bukaEdit(kunci) {
+function bukaEdit(kunci, kembali) {
   const row = peta().get(kunci);
   if (!row) return;
   // dokumen penawaran yang diunggah di detail vendor, untuk ditautkan sebagai sumber harga tarif ini
@@ -916,7 +916,7 @@ function bukaEdit(kunci) {
       </div>
       <p class="mr-galat" id="f-galat" hidden></p>
     </div>
-    <footer class="mr-panel__kaki"><button class="mr-btn mr-btn--hapus" id="f-hapus">${ikon("tong", 16)}Hapus</button><span class="mr-ruang"></span><button class="mr-btn" data-aksi="tutup-layer">Batal</button><button class="mr-btn mr-btn--utama" id="f-simpan">Simpan perubahan</button></footer>`);
+    <footer class="mr-panel__kaki"><button class="mr-btn mr-btn--hapus" id="f-hapus">${ikon("tong", 16)}Hapus</button><span class="mr-ruang"></span><button class="mr-btn" data-aksi="tutup-layer">Batal</button><button class="mr-btn mr-btn--utama" id="f-simpan">Simpan perubahan</button></footer>`, { onTutup: kembali || null });
   pasangRibuan($("#f-modal", panel));
   pasangRibuan($("#f-hjr", panel));
   pasangRibuan($("#f-jsaran", panel));
@@ -1676,7 +1676,7 @@ function pasangEvent() {
     const a = el.dataset.aksi;
     const k = el.dataset.k;
     const v = el.dataset.v;
-    if (a === "tutup-layer") return tutupLayer();
+    if (a === "tutup-layer") return tutupLayer({ pengguna: true });
     if (a.indexOf("uj-") === 0) return aksiUJ(a, el);
     if (a === "tab") (ganti(false), (S.tab = v), render(), v === "uj" && muatUJ());
     else if (a === "view") ((S.view = v), (S.hal = 1), render());
@@ -1821,7 +1821,7 @@ function pasangEvent() {
   });
   document.addEventListener("keydown", (ev) => {
     if (window.__rute !== "master-rate") return; // hanya saat halaman ini sedang tampil
-    if (ev.key === "Escape" && $("#mr-layer.is-open") && !$(".mr-konfirm")) tutupLayer();
+    if (ev.key === "Escape" && $("#mr-layer.is-open") && !$(".mr-konfirm")) tutupLayer({ pengguna: true });
   });
 }
 
@@ -1851,7 +1851,7 @@ const pilihBarHP = (n, total, tipe) => {
       : `<button type="button" class="mr-btn" data-aksi="tab-nonaktif">${ikon("tutup", 15)}Nonaktifkan</button>${S.master ? `<button type="button" class="mr-btn mr-btn--hapus" data-aksi="tab-hapus">${ikon("tong", 15)}Hapus permanen</button>` : ""}`}</div>` : `<p class="mr-m-pb__h">Ketuk untuk memilih. Tombol aksi muncul di sini.</p>`}</div>`;
 };
 const fabHP = () => {
-  if (!S.kelola || pilihAktif()) return "";
+  if (!S.kelola || pilihAktif() || (S.tab === "uj" && subUJ() !== "master")) return "";
   const [aksi, label, ik] = { tarif: ["tambah", "Tambah item", "koin"], vendor: ["vendor-tambah", "Tambah vendor", "vendor"], lokasi: ["lokasi-tambah", "Tambah fasilitas", "pin"], lini: ["lini-tambah", "Tambah lini bisnis", "lini"], uj: ["uj-tambah", "Tambah uang jalan", "truk"] }[S.tab];
   return `<button type="button" class="mr-fab fab-d fab--tarif mr-fab--m" data-aksi="${aksi}" aria-label="${label}">${ikon(ik, 24)}</button>`;
 };

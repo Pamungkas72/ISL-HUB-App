@@ -1,5 +1,5 @@
 // Jalankan: node tests/unit/uang-jalan-impor.test.mjs
-import { buatRencana, cariArmada, petakanKolom } from "../../public/js/uang-jalan-impor.js";
+import { buatRencana, buatRencanaAuto, buatRencanaRute, petakanRute, cariArmada, petakanKolom } from "../../public/js/uang-jalan-impor.js";
 import { hitung, kunciUJ } from "../../public/js/uang-jalan-hitung.js";
 let gagal = 0; const eq = (n, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) gagal++; console.log(ok ? "LULUS" : "GAGAL", n, ok ? "" : `dapat ${JSON.stringify(a)}, harus ${JSON.stringify(b)}`); };
 const peng = { solar: 6800, rasio: {} }, ref = (m = []) => ({ master: new Map(m.map((r) => [kunciUJ(r.pickup, r.tujuan, r.armada), r])), peng });
@@ -40,4 +40,17 @@ eq("sheet impor total saja tidak mengubah jarak lama bila kolom jarak kosong", u
 
 const h = hitung({ ...d.data, opsi: d.data.opsi, manual: d.data.manual });
 eq("baris impor dipakai hitung(): total = angka manual", [h.total, h.manual], [700000, true]);
+// template baru: satu baris per rute, kolom unit
+const W = (o) => ({ "Kode project": "prj-ind01", Rute: "Cikarang → Tg. Priok", "Jarak PP (km)": 120, "Jenis tarif": "Murni", "CDD Standar": 798000, Fuso: 950000, ...o });
+const rw = (b, m) => buatRencanaAuto(petakanRute(b), ref2(m)), ref2 = (m = []) => ({ master: new Map(m.map((r) => [kunciUJ(r.pickup, r.tujuan, r.armada, r.kodeProject), r])), peng });
+const w = rw([W({})]);
+eq("wide: satu baris Excel jadi dua baris master (unit terisi), kode huruf besar masuk kunci", [w.length, w.map((r) => r.status), w.map((r) => r.kunci), w[0].data.kodeProject, w[0].data.sumber, w[0].data.rincian, w[0].data.total, w[0].data.jenis], [2, ["baru", "baru"], ["cikarang__tg_priok__cdd__prj_ind01", "cikarang__tg_priok__fu__prj_ind01"], "PRJ-IND01", "impor", false, 798000, "murni"]);
+const wa = rw([W({ "Jenis tarif": "Additional", "TKBM (Ya/Tidak)": "Ya", "Asuransi (Ya/Tidak)": "ya", "Insentif driver (Ya/Tidak)": "Tidak", "CDD Standar": "", Fuso: "", "Trailer Engkel": "4.500.000" })]);
+eq("wide: additional menyimpan penanda, nominal berformat titik, trailer engkel dikenali", [wa.length, wa[0].data.armada, wa[0].data.total, wa[0].data.tambahan, wa[0].data.jenis, wa[0].data.digaji], [1, "te", 4500000, { tkbm: true, asuransi: true, insentif: false }, "additional", true]);
+eq("wide: murni mengabaikan penanda Ya (dengan peringatan)", [rw([W({ "TKBM (Ya/Tidak)": "Ya" })])[0].data.tambahan.tkbm, !!rw([W({ "TKBM (Ya/Tidak)": "Ya" })])[0].peringatan], [false, true]);
+const salah = (o) => (rw([W(o)])[0] || {}).alasan || "";
+eq("wide: validasi berpesan Indonesia", [/Kode project wajib/.test(salah({ "Kode project": "" })), /Rute wajib/.test(salah({ Rute: "Cikarang" })), /minimal satu unit/.test(salah({ "CDD Standar": "", Fuso: "" })), /bukan nominal/.test(salah({ Fuso: "banyak" })), /bukan nominal/.test(salah({ Fuso: -5 })), /Ya atau Tidak/.test(salah({ "TKBM (Ya/Tidak)": "mungkin" })), /Murni atau Additional/.test(salah({ "Jenis tarif": "Truck only" }))], [true, true, true, true, true, true, true]);
+const ada = { pickup: "Cikarang", tujuan: "Tg. Priok", armada: "cdd", kodeProject: "PRJ-IND01", jenis: "murni", total: 798000, jarak: 120, opsi: {}, lain: [], rincian: false, catatan: "" };
+eq("wide: sudah ada & sama = sama, total beda = ubah, kode lain = baru", [rw([W({ Fuso: "" })], [ada])[0].status, rw([W({ Fuso: "", "CDD Standar": 800000 })], [ada])[0].status, rw([W({ Fuso: "", "Kode project": "PRJ-LAIN" })], [ada])[0].status], ["sama", "ubah", "baru"]);
+eq("wide: unit dobel di file lewat dua baris = kembar; bentuk lama tetap terbaca", [rw([W({ Fuso: "" }), W({ Fuso: "" })]).map((r) => r.status), buatRencanaAuto(petakanKolom([{ "Pick up": "A", Tujuan: "B", Armada: "CDD", "Uang jalan": 1000 }]), ref2())[0].status], [["baru", "kembar"], "baru"]);
 process.exit(gagal ? 1 : 0);

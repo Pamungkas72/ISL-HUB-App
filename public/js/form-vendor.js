@@ -504,7 +504,7 @@ export async function bukaVendor({ S, DB, id, namaLini, render, bukaEdit, tahap 
       return;
     }
     const edTarif = ev.target.closest("[data-vt-edit]");
-    if (edTarif) { bukaEdit(edTarif.dataset.vtEdit); return; }
+    if (edTarif) { bukaEdit(edTarif.dataset.vtEdit, () => bukaVendor({ S, DB, id: lama.id, namaLini, render, bukaEdit, tahap: "tarif" })); return; }
     const langkah = ev.target.closest("[data-vtahap]");
     if (langkah) { pindahTahap(0, langkah.dataset.vtahap); return; }
     const hapusSyarat = ev.target.closest("[data-hapus-tnc]");

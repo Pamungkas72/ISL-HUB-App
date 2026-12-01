@@ -430,6 +430,12 @@ describe("Master Uang Jalan (uj_master, uj_riwayat): master dan admin tulis, han
   it("riwayat: admin menambah, tidak bisa mengubah atau menghapus", async () => { await assertSucceeds(setDoc(doc(admin(), "uj_riwayat/r1"), { kunci: "u1", lama: 1 })); await assertFails(updateDoc(doc(admin(), "uj_riwayat/r1"), { lama: 2 })); await assertFails(deleteDoc(doc(admin(), "uj_riwayat/r1"))); });
 });
 
+describe("Template project Uang Jalan (uj_project): sama seperti uj_master", () => {
+  const t = { kode: "PRJ-IND01", rasio: { cdd: 5 } };
+  it("master dan admin menulis dan membaca; hapus hanya master", async () => { await assertSucceeds(setDoc(doc(master(), "uj_project/PRJ-IND01"), t)); await assertSucceeds(setDoc(doc(admin(), "uj_project/PRJ-X"), t)); await assertSucceeds(getDoc(doc(admin(), "uj_project/PRJ-IND01"))); await assertFails(deleteDoc(doc(admin(), "uj_project/PRJ-X"))); await assertSucceeds(deleteDoc(doc(master(), "uj_project/PRJ-X"))); });
+  it("sales dan lihat saja ditolak", async () => { await assertFails(getDoc(doc(sales(), "uj_project/PRJ-IND01"))); await assertFails(setDoc(doc(lihat(), "uj_project/Z"), t)); });
+});
+
 describe("Notifikasi email: pengaturan dan antrean", () => {
   const sedia = (st) => env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), "dj_email/n1"), { kelompokId: "k1", status: st, kirimPada: 1 }));
   it("pengaturan: master dan admin tulis dan baca; sales, lihat, dj ditolak", async () => {

@@ -177,6 +177,30 @@ function petaTarif(liniKey) {
   return peta;
 }
 
+/* ---------- rekomendasi vendor (modul dimuat malas; app-core bukan modul) ---------- */
+let REKM = null, hueV = null, inisV = null;
+Promise.all([import('./rekomendasi-vendor.js'), import('./warna.js')]).then(([r, w]) => { REKM = r.rekomendasiVendor; hueV = w.hueVendor; inisV = w.inisial; }).catch(() => {});
+// kotak "Vendor yang direkomendasikan" (maks. 3); modal hanya untuk master/admin, akun lain melihat jual saran
+function rekHtml(box, liniKey, item, kunciPakai) {
+  const m = MR(), h = (REKM && m && liniKey && String(item || '').trim()) ? REKM({ tarif: m.tarif || [], vendor: m.vendor || [], lini: liniKey, item, lokasiAtauRute: item, kategori: ((m.lini || []).find(l => l.id === liniKey) || {}).kategoriLayanan || [] }) : [];
+  box._rek = h; const lihatModal = masterAtauAdmin(), banyak = h.length > 1;
+  const html = h.length ? `<div class="rv-kotak" role="group" aria-label="Vendor yang direkomendasikan"><div class="rv-h">${ik('star', 14)} Vendor yang direkomendasikan</div>${h.map((x, i) => {
+    const v = (m.vendor || []).find(y => y.id === x.vendorId) || { id: x.vendorId }, ang = lihatModal ? x.modal : x.jual, pakai = kunciPakai && kunciPakai === (x.tarif.kunci || x.tarif.id);
+    return `<div class="rv-baris" title="${esc(x.alasan)}"><span class="mr-vbadge" style="--vh:${hueV(v)}"><i>${esc(inisV(x.nama))}</i>${esc(x.nama)}</span>
+      <span class="rv-tag">${x.terbaik ? '<em class="rv-tag__t rv-tag--ok">Paling cocok</em>' : ''}${banyak && x.termurah ? '<em class="rv-tag__t rv-tag--mrh">Termurah</em>' : ''}${banyak && !x.termurah && x.selisihPct > 0 ? `<em class="rv-tag__t rv-tag--sel">+${x.selisihPct}%</em>` : ''}${x.kedaluwarsa ? '<em class="rv-tag__t rv-tag--lwt">Kedaluwarsa</em>' : ''}</span>
+      <b class="rv-hrg" title="${lihatModal ? 'Modal' : 'Jual saran'}">${ang != null ? rp(ang) : '—'}</b><button type="button" class="mr-btn mr-btn--kecil ${pakai ? '' : 'mr-btn--utama'} rv-pakai" data-rek="${i}" ${pakai ? 'disabled' : ''}>${pakai ? 'Dipakai' : 'Pakai'}</button></div>`;
+  }).join('')}</div>` : '';
+  if (box._rekH !== html) { box._rekH = html; box.innerHTML = html; }
+}
+window.__rekHtml = rekHtml; // dipakai juga oleh bagian quotation (IIFE kedua)
+// tombol "Pakai" di form rate: isi lewat #rf-tarif (jalur autoTarifTunggal). Di baris quotation ditangani bagian quotation.
+document.addEventListener('click', ev => {
+  const bt = ev.target.closest && ev.target.closest('#rf-rek [data-rek]'); if (!bt) return;
+  const box = bt.closest('#rf-rek'), t = box._rek && box._rek[+bt.dataset.rek] && box._rek[+bt.dataset.rek].tarif; if (!t) return;
+  const lbl = [...FORM.petaTunggal].find(([, v]) => (v.kunci || v.id) === (t.kunci || t.id)); if (!lbl) return;
+  setV($('#rf-tarif'), lbl[0]); autoTarifTunggal(); hitungTunggal();
+});
+
 /* ---------- margin = persen dari MODAL (markup) ---------- */
 const mg = (jual, modal) => (modal === null || modal === undefined || jual === null || jual === undefined) ? { rp: null, pct: null } : { rp: jual - modal, pct: modal > 0 ? (jual - modal) / modal * 100 : null };
 const marginRp = r => mg(r.jual, r.modal).rp;
@@ -870,6 +894,7 @@ const blokTunggal = () => `<div class="mr-form">
     <small class="cu-hint" id="rf-tarif-h">Memilih satu tarif mengisi vendor, satuan, dan modal otomatis. Boleh dilewati dan diisi manual.</small></label>
   <label class="mr-f mr-f--lebar"><span>Item / rute / kegiatan *</span><input id="rf-item" list="rf-dl" placeholder="Bebas diketik, mis. REPO Tanjung Priok → Cikarang atau sewa lahan 2.000 m2" autocomplete="off"><datalist id="rf-dl"></datalist>
     <small>Pakai nama yang sama persis dengan rate sebelumnya supaya tercatat sebagai versi baru.</small></label>
+  <div class="mr-f mr-f--lebar rv-wadah" id="rf-rek"></div>
   <label class="mr-f mr-f--lebar"><span>Vendor <em class="cu-opsional">(opsional)</em></span><input id="rf-vendor" list="dl-vendor" placeholder="Pilih vendor atau ketik" autocomplete="off"><small>Terisi otomatis kalau memilih tarif Master Rate. Dipakai untuk menelusuri asal modal.</small></label>
   <div class="mr-f mr-f--lebar" id="rf-info" hidden style="display:none"></div>
   <label class="mr-f"><span>Harga jual disetujui (Rp) *</span><input id="rf-jual" inputmode="numeric" placeholder="0"><small>Harga final di quotation yang sudah ditandatangani.</small></label>
@@ -902,6 +927,7 @@ function hitungTunggal() {
   }
   $('#rf-dl').innerHTML = [...new Set(rateCust(cid).filter(r => !res || r.lini === res.key).map(r => r.item))].map(i => `<option value="${esc(i)}">`).join('');
   const ada = !FORM.edit && res && sat && item ? S.rates.find(r => kunciGrup(r) === [cid, res.key, norm(item), sat].join('|') && statusRate(r) === 'aktif') : null;
+  { const tp = FORM.petaTunggal.get($('#rf-tarif').value.trim()); rekHtml($('#rf-rek'), key, item, tp && (tp.kunci || tp.id)); }
   const info = $('#rf-info'); tampilkan(info, !!ada);
   if (ada) info.innerHTML = `<div class="mr-banner mr-banner--peringatan" style="margin:0">${ik('peringatan')}<div>Rute ini sudah punya rate aktif <b>v${ada.ver}</b> (${rp(ada.jual)}, berlaku s/d ${ada.sampai ? tgl(ada.sampai) : 'tanpa batas'}). Menyimpan akan membuat <b>v${ada.ver + 1}</b>; v${ada.ver} berubah menjadi “Digantikan” dan tetap tersimpan sebagai riwayat.</div></div>`;
   tampilkan($('#rf-alasan-w'), !!ada || !!FORM.edit);
@@ -4445,7 +4471,8 @@ function rowGrid(b, no, e) {
       ${en ? `<label class="mr-f"><span>Uraian bahasa Inggris <em class="cu-opsional">(kosong = pakai uraian di kiri)</em></span><input data-r="itemen" value="${esc(b.itemEn || '')}" autocomplete="off"></label>` : ''}
       <label class="mr-f qg-ext__w"><span>Keterangan <em class="cu-opsional">(tampil di bawah uraian pada PDF)</em></span><input data-r="desk" value="${esc(b.deskripsi || '')}" placeholder="Mis. Termasuk BBM dan tol" autocomplete="off"></label>
     </div>
-    <div class="qg-info" data-h="info"></div></div>`;
+    <div class="qg-info" data-h="info"></div>
+    ${tamb ? '' : '<div class="qg-rek" data-h="rek"></div>'}</div>`;
 }
 function selBaris(b) {
   if (!R.adaModal(b) || !(Number(b.jual) > 0)) return '<span class="cu-kosong">—</span>';
@@ -4808,7 +4835,7 @@ function segarTurunan() {
     const bcc = e.baris.find(x => x.id === el.dataset.id); if (bcc) el.classList.toggle('qg-cc', bcc.jenis !== 'tambahan' && bcc.liniKey === 'customs_clearance');
     const b = e.baris.find(x => x.id === el.dataset.id); if (!b) return;
     const inf = $('[data-h=info]', el), sub = $('[data-h=sub]', el), m = $('[data-h=mg]', el);
-    { const lm = $('[data-h=lampu]', el); if (lm) lm.innerHTML = lampuHargaMin(b); const ji = $('[data-r=jual]', el); if (ji) ji.classList.toggle('qt-jual-rendah', R.dibawahMin(b)); } if (inf) inf.innerHTML = infoBaris(b, e); if (sub) sub.textContent = rp(R.sub(b)); if (m) m.innerHTML = selBaris(b);
+    { const lm = $('[data-h=lampu]', el); if (lm) lm.innerHTML = lampuHargaMin(b); const ji = $('[data-r=jual]', el); if (ji) ji.classList.toggle('qt-jual-rendah', R.dibawahMin(b)); } if (inf) inf.innerHTML = infoBaris(b, e); { const rk = $('[data-h=rek]', el); if (rk) window.__rekHtml(rk, b.liniKey, b.item, b.tarifKunci); } if (sub) sub.textContent = rp(R.sub(b)); if (m) m.innerHTML = selBaris(b);
     const ri = ringIsi(b, e), set = (k, v, h) => { const x = $(`[data-h=${k}]`, el); if (x) { if (h) x.innerHTML = v; else x.textContent = v; } }; set('rt', ri.judul); set('rl', ri.lini); set('rh', ri.harga); set('rm', ri.mg, true);
   });
   const s = $('#qt-sum'); if (s) s.innerHTML = isiRingkasan(e, rg, true);
@@ -7767,7 +7794,10 @@ function acTampil(el, ctx) {
 function acPilih(i) {
   const t = AC.hasil[i], el = AC.el, ctx = AC.ctx; if (!t || !el) return acTutup(); acTutup();
   if (ctx === 'tr') return trPilihTarif(el, t);
-  const row = el.closest('.qg-row'); if (!row) return; bacaForm(); const b = Q.edit.baris.find(x => x.id === row.dataset.id); if (!b) return;
+  const row = el.closest('.qg-row'); if (row) pakaiTarifBaris(row, t);
+}
+function pakaiTarifBaris(row, t) {
+  bacaForm(); const b = Q.edit.baris.find(x => x.id === row.dataset.id); if (!b) return;
   b.liniKey = t.liniBisnisId; b.liniNama = namaLini(t.liniBisnisId); b.vendorId = t.vendorId && t.vendorId !== 'belum_ditentukan' ? t.vendorId : undefined; b.vendorNama = undefined; b.tarifKunci = t.kunci || t.id || undefined; b.dariMR = true;
   b.modalMR = t.modal != null ? t.modal : null; b.refJual = t.hargaJualReferensi != null ? t.hargaJualReferensi : undefined; b.jualTarif = t.hargaJualSaran != null ? Number(t.hargaJualSaran) : null; b.dioverride = false;
   const set = (k, v) => { const x = $(`[data-r=${k}]`, row); if (x) x.value = v ?? ''; };
@@ -7775,6 +7805,11 @@ function acPilih(i) {
   Q.kotor = true; bacaForm({ el: row, field: 'modal' }); gambar();
   const nr = $$('.qg-row').find(r => r.dataset.id === b.id); if (nr) { const j = $('[data-r=jual]', nr); if (j) { j.focus(); j.select(); } }
 }
+// tombol "Pakai" di kotak rekomendasi baris quotation: jalur yang sama dengan memilih tarif dari daftar Master Rate
+document.addEventListener('click', ev => {
+  const bt = ev.target.closest && ev.target.closest('.qg-rek [data-rek]'); if (!bt) return;
+  const box = bt.closest('.qg-rek'), t = box._rek && box._rek[+bt.dataset.rek] && box._rek[+bt.dataset.rek].tarif; if (t) pakaiTarifBaris(box.closest('.qg-row'), t);
+});
 document.addEventListener('mousedown', ev => { const i = ev.target.closest && ev.target.closest('.qt-ac__i'); if (i) { ev.preventDefault(); acPilih(+i.dataset.i); } else if (!ev.target.closest || !ev.target.closest('#qt-ac')) acTutup(); });
 document.addEventListener('keydown', ev => {
   const p = $('#qt-ac'); if (!p || p.hidden || !AC.hasil.length) return;

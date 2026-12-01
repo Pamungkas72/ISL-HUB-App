@@ -200,6 +200,10 @@ service cloud.firestore {
     match /uj_master/{id}     { allow read: if baca('mr') && (isKelola());
       allow create, update: if kelola('mr') && (isKelola());
       allow delete: if kelola('mr') && (isMaster()); }
+    // Template komponen per kode project (Kalkulator Uang Jalan), aturan sama dengan uj_master.
+    match /uj_project/{id}    { allow read: if baca('mr') && (isKelola());
+      allow create, update: if kelola('mr') && (isKelola());
+      allow delete: if kelola('mr') && (isMaster()); }
     match /uj_riwayat/{id}    { allow read: if baca('mr') && (isKelola());
       allow create: if kelola('mr') && (isKelola()); }
 

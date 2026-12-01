@@ -1,0 +1,27 @@
+// Jalankan: node tests/unit/rekomendasi-vendor.test.mjs (rekomendasi vendor: skor layanan, wilayah, harga, profil, masa berlaku)
+import { rekomendasiVendor, profilVendor, BOBOT } from "../../public/js/rekomendasi-vendor.js";
+let gagal = 0; const cek = (n, ok, c = "") => { if (!ok) gagal++; console.log(ok ? "LULUS" : "GAGAL", n, ok ? "" : c); };
+const S = "2026-12-01", lengkap = { pic: [{ telepon: "08" }], legalitas: [{ file: {} }], wilayah: ["Jawa"], keahlian: ["Depo Container"] };
+const vendor = [{ id: "a", nama: "Bahari Depo", ...lengkap }, { id: "b", nama: "Depo Sentosa", ...lengkap, pic: [], legalitas: [] }, { id: "c", nama: "Mitra Container", ...lengkap }, { id: "d", nama: "Mati", aktif: false, ...lengkap }, { id: "internal", nama: "Internal" }];
+const t = (id, vendorId, nama, modal, x = {}) => ({ id, vendorId, liniBisnisId: "depo", layananNama: nama, modal, aktif: true, dimensi: {}, ...x });
+const tarif = [t("1", "a", "LOLO FULL", 115000, { dimensi: { ukuran: "20ft" }, lokasiId: "tanjung_priok" }), t("2", "b", "LOLO FULL", 100000, { dimensi: { ukuran: "20ft" } }), t("3", "c", "LOLO FULL", 128000), t("4", "d", "LOLO FULL", 90000), t("5", "internal", "LOLO FULL", 80000), t("6", "a", "Storage Dry", 30000), t("7", "c", "PIB Green Line", 1)];
+const r = (o = {}) => rekomendasiVendor({ tarif, vendor, lini: "depo", item: "LOLO FULL 20ft", lokasiAtauRute: "Tanjung Priok", ...o }, { sekarang: S });
+let h = r();
+cek("bobot berjumlah 100", Object.values(BOBOT).reduce((a, b) => a + b) === 100);
+cek("nonaktif dan internal tidak ikut", !h.some((x) => ["d", "internal"].includes(x.vendorId)) && h.length === 3);
+cek("urut skor menurun", h[0].skor >= h[1].skor && h[1].skor >= h[2].skor, JSON.stringify(h.map((x) => x.skor)));
+cek("wilayah cocok + profil lengkap menang walau lebih mahal", h[0].vendorId === "a" && h[0].terbaik, JSON.stringify(h.map((x) => [x.vendorId, x.skor])));
+cek("termurah ditandai dan selisih %", h.find((x) => x.vendorId === "b").termurah && h.find((x) => x.vendorId === "c").selisihPct === 28);
+cek("layanan lain tidak ikut (PIB)", !h.some((x) => x.tarif.id === "7"));
+cek("alasan terisi", /Layanan 100% cocok/.test(h[0].alasan) && /profil/.test(h[0].alasan));
+cek("item kosong: tidak ada rekomendasi", r({ item: " " }).length === 0);
+cek("layanan tak dikenal: tidak ada", r({ item: "Sewa crane raksasa" }).length === 0);
+cek("pilih tarif ukuran sesuai", rekomendasiVendor({ tarif: [t("x", "a", "LOLO FULL", 200000, { dimensi: { ukuran: "40ft" } }), tarif[0]], vendor, lini: "depo", item: "LOLO FULL 20ft" }, { sekarang: S })[0].tarif.id === "1");
+const kad = tarif.map((x) => x.id === "2" ? { ...x, kunci: "2" } : x), vKad = vendor.map((v) => v.id === "b" ? { ...v, penawaran: [{ tanggal: "2026-01-01", berlakuSampai: "2026-06-30" }] } : v);
+const hk = rekomendasiVendor({ tarif: kad, vendor: vKad, lini: "depo", item: "LOLO FULL", lokasiAtauRute: "" }, { sekarang: S });
+cek("kedaluwarsa menurunkan skor dan ditandai", hk.find((x) => x.vendorId === "b").kedaluwarsa && hk.find((x) => x.vendorId === "b").skor < hk.find((x) => x.vendorId === "a").skor);
+const kat = [{ id: "lolo", nama: "LOLO Full" }], hkat = rekomendasiVendor({ tarif: [t("k1", "a", "Angkat kontainer", 1, { kategoriId: "lolo" }), t("k2", "b", "LOLO FULL", 1, { kategoriId: "lain" })], vendor, lini: "depo", item: "LOLO FULL 20ft", kategori: kat }, { sekarang: S });
+cek("kategoriId sama diutamakan, beda kategori dibuang", hkat.length === 1 && hkat[0].vendorId === "a");
+cek("profil: 4 unsur", profilVendor(vendor[0]) === 1 && profilVendor({}) === 0);
+cek("tanpa harga: tetap muncul", rekomendasiVendor({ tarif: [t("n", "a", "LOLO FULL", null)], vendor, lini: "depo", item: "LOLO FULL" }, { sekarang: S })[0].nilai === null);
+process.exit(gagal ? 1 : 0);

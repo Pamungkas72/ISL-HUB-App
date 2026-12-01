@@ -28,13 +28,16 @@ const gagal = []; const cek = (k, m) => { if (!k) gagal.push(`[${LAYAR}] ${m}`);
   cek(await klik('[data-aksi="uj-tambah"]'), 'tombol tambah tidak ada'); await w(500);
 
   // 2. isi formulir: CDD Standar, Cikarang -> Subang, 210 km, rasio otomatis 5, solar 6.800
-  await isi('[data-uj="pickup"]', 'Cikarang'); await isi('[data-uj="tujuan"]', 'Subang'); await isi('[data-uj="jarak"]', '210');
+  await isi('[data-uj="kode"]', 'UMUM'); await isi('[data-uj="pickup"]', 'Cikarang'); await isi('[data-uj="tujuan"]', 'Subang'); await isi('[data-uj="jarak"]', '210');
   if (hp) { await p.selectOption('select[data-uj="armada"]', 'cdd'); } else await klik('[data-ujt="armada"][data-v="cdd"]');
   await w(200);
   cek(await p.inputValue('[data-uj="rasio"]') === '5', 'rasio CDD bukan 5 otomatis');
   cek(await p.inputValue('[data-uj="solar"]').catch(() => '6.800') === '6.800', 'solar bawaan bukan 6.800');
   await isi('[data-uj="tol"]', '135.000'); await isi('[data-uj="mel"]', '50.000');
   cek(/285\.600/.test(await teks('#ujm-komp')), 'BBM 210/5 x 6.800 harus 285.600');
+  // jenis Murni (bawaan): komponen additional tersembunyi; pindah ke Additional
+  cek(!await p.$('[data-ujt="sw"][data-v="helper"]'), 'jenis Murni tidak boleh menampilkan komponen additional');
+  await klik('[data-ujt="jenis"][data-v="additional"]'); await w(150);
   // opsional: helper dan asuransi aktif; insentif tidak berlaku (driver digaji)
   await klik('[data-ujt="sw"][data-v="helper"]'); await w(100); await isi('[data-ujo="helper"]', '150.000');
   await klik('[data-ujt="sw"][data-v="asuransi"]'); await w(100); await isi('[data-ujo="asuransi"]', '25.000');
@@ -59,11 +62,11 @@ const gagal = []; const cek = (k, m) => { if (!k) gagal.push(`[${LAYAR}] ${m}`);
 
   // 4. rute + armada yang sama: peringatan "sudah ada"; rute lain memakai angka manual
   await klik('[data-aksi="uj-tambah"]'); await w(400);
-  await isi('[data-uj="pickup"]', 'cikarang'); await isi('[data-uj="tujuan"]', 'SUBANG '); await w(100);
+  await isi('[data-uj="kode"]', 'umum'); await isi('[data-uj="pickup"]', 'cikarang'); await isi('[data-uj="tujuan"]', 'SUBANG '); await w(100);
   cek(/Sudah ada di master/.test(await teks('#ujm-ada')), 'peringatan sudah ada tidak tampil');
   await isi('[data-uj="tujuan"]', 'Garut'); await isi('[data-uj="jarak"]', '520'); await isi('[data-uj="tol"]', '190.000'); await isi('[data-uj="mel"]', '50.000'); await w(100);
   cek(!/Sudah ada/.test(await teks('#ujm-ada')), 'peringatan harus hilang untuk rute lain');
-  await klik('[data-ujt="manual"]'); await w(100); await isi('[data-uj="manual"]', '1.200.000');
+  await klik('[data-ujt="jenis"][data-v="additional"]'); await klik('[data-ujt="manual"]'); await w(100); await isi('[data-uj="manual"]', '1.200.000');
   cek((await teks('#ujm-tot')).replace(/\s/g, '') === 'Rp1.200.000', 'angka manual harus menimpa total');
   await klik('#ujm-simpan'); await w(1500);
   const g = (await fs('uj_master')).find(r => r.tujuan === 'Garut'); cek(g && g.manual === 1200000 && g.sumber === 'manual' && g.total === 1200000, 'baris manual salah');
@@ -71,6 +74,8 @@ const gagal = []; const cek = (k, m) => { if (!k) gagal.push(`[${LAYAR}] ${m}`);
 
   // 5. ubah baris pertama: tol naik, riwayat dan tarif ikut
   await klik('[data-aksi="uj-buka"][data-k="cikarang__subang__cdd"]'); await w(500);
+  cek(/Rincian uang jalan/.test(await teks('.mr-panel')) && /42 liter/.test(await teks('.mr-panel')), 'panel rincian harus menampilkan komposisi BBM');
+  await klik('[data-aksi="uj-ubah"]'); await w(500);
   cek(await p.inputValue('[data-uj="tol"]') === '135.000', 'form ubah tidak terisi dari baris');
   await isi('[data-uj="tol"]', '145.000'); await w(100); await klik('#ujm-simpan'); await w(1500);
   cek((await fsId('uj_master', 'cikarang__subang__cdd') || {}).total === 656000, 'total setelah ubah harus 656000');
@@ -89,7 +94,7 @@ const gagal = []; const cek = (k, m) => { if (!k) gagal.push(`[${LAYAR}] ${m}`);
   await isi(hp ? '#uj-cari-bar' : '#uj-cari', ''); await w(200);
 
   // 7. hapus (master): baris dan tarifnya hilang
-  await klik('[data-aksi="uj-buka"][data-k="cikarang__garut__cdd"]'); await w(500); await klik('[data-ujt="hapus"]'); await w(500);
+  await klik('[data-aksi="uj-buka"][data-k="cikarang__garut__cdd"]'); await w(500); await klik('[data-aksi="uj-ubah"]'); await w(500); await klik('[data-ujt="hapus"]'); await w(500);
   cek(await klik('.mr-konfirm__aksi .mr-btn--bahaya, .mr-konfirm__aksi .mr-btn--utama, [data-ya]'), 'dialog konfirmasi hapus tidak muncul'); await w(1500);
   cek((await fs('uj_master')).length === 1, 'baris Garut harus terhapus');
 

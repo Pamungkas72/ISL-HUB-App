@@ -299,10 +299,12 @@ export const simpanLini = (id, data, opsi) => simpanDokumen(KOLEKSI.lini, id, da
 
 // ---------- Uang Jalan (tab Master Rate): uj_master = satu baris per rute x armada, uj_riwayat = angka lama, uj_pengaturan/umum = solar, pembulatan, rasio ----------
 export const muatUangJalan = async () => {
-  const [master, peng] = await Promise.all([bacaKoleksi("uj_master"), getDocFromServer(doc(db, "uj_pengaturan", "umum")).then((d) => (d.exists() ? normalisasi(d.data()) : null)).catch(() => null)]);
-  return { master, peng };
+  const [master, proyek, peng] = await Promise.all([bacaKoleksi("uj_master"), bacaKoleksi("uj_project"), getDocFromServer(doc(db, "uj_pengaturan", "umum")).then((d) => (d.exists() ? normalisasi(d.data()) : null)).catch(() => null)]);
+  return { master, proyek, peng };
 };
 export const simpanUJ = (id, data, opsi) => simpanDokumen("uj_master", id, data, opsi);
+// uj_project/{kode}: template komponen per kode project (rasio, mel, insentif, tol, kolom tambahan)
+export const simpanProjectUJ = (kode, data, opsi) => simpanDokumen("uj_project", kode, data, opsi);
 export const simpanPengUJ = (data, { oleh }) => simpanDokumen("uj_pengaturan", "umum", data, { baru: false, oleh });
 export const catatRiwayatUJ = (data, { oleh }) => simpanDokumen("uj_riwayat", "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), { ...data, tanggal: new Date().toISOString() }, { baru: true, oleh });
 export async function muatRiwayatUJ(kunci) {

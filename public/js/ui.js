@@ -30,22 +30,27 @@ export function toast(pesan, jenis = "ok", opsi = {}) {
   if (jenis === "ok") setTimeout(() => el.remove(), opsi.durasi || 4200);
 }
 
-export function bukaLayer(html, { lebar = "drawer" } = {}) {
+// onTutup: dipanggil hanya saat pengguna menutup (X, scrim, Esc, Batal lewat tutupLayer({ pengguna: true })), bukan saat layer diganti atau disimpan.
+export function bukaLayer(html, { lebar = "drawer", onTutup = null } = {}) {
   tutupLayer();
   const layer = $("#mr-layer");
   layer.innerHTML = `<div class="mr-scrim" data-aksi="tutup-layer"></div><aside class="mr-panel mr-panel--${lebar}" role="dialog" aria-modal="true">${html}</aside>`;
   layer.classList.add("is-open");
+  layer._onTutup = onTutup;
   document.body.classList.add("mr-kunci-scroll");
   if (window.ISLNav) window.ISLNav.selaraskan();
   return $(".mr-panel", layer);
 }
 
-export function tutupLayer() {
+export function tutupLayer({ pengguna = false } = {}) {
   const layer = $("#mr-layer");
   if (!layer) return;
+  const kembali = pengguna ? layer._onTutup : null;
+  layer._onTutup = null;
   layer.classList.remove("is-open");
   layer.innerHTML = "";
   document.body.classList.remove("mr-kunci-scroll");
+  if (kembali) kembali();
 }
 
 export function konfirmasi(judul, pesan, labelOk = "Lanjutkan") {

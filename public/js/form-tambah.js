@@ -72,7 +72,7 @@ export function bukaTambahItem({ S, DB, peta, namaLini, render, vendorKunci, kem
       <section class="mr-langkah" data-n="3"><h3>3 · Harga</h3><div id="t-harga"></div></section>
       <p class="mr-galat" id="t-galat-l" hidden></p>
     </div>
-    <footer class="mr-panel__kaki"><button class="mr-btn" ${vk ? "" : 'data-aksi="tutup-layer"'} id="t-batal">Batal</button><button class="mr-btn" id="t-kembali">Kembali</button><button class="mr-btn mr-btn--utama" id="t-lanjut">Lanjut</button><button class="mr-btn mr-btn--utama" id="t-simpan" disabled>Tambah item</button></footer>`);
+    <footer class="mr-panel__kaki"><button class="mr-btn" ${vk ? "" : 'data-aksi="tutup-layer"'} id="t-batal">Batal</button><button class="mr-btn" id="t-kembali">Kembali</button><button class="mr-btn mr-btn--utama" id="t-lanjut">Lanjut</button><button class="mr-btn mr-btn--utama" id="t-simpan" disabled>Tambah item</button></footer>`, { onTutup: vk && kembali ? kembali : null }); // X dan klik di luar juga kembali ke profil vendor
 
   const val = (id) => ($(`#t-${id}`, panel) ? $(`#t-${id}`, panel).value : "");
   const tampilLangkah = (n) => { langkah = n; panel.dataset.langkah = n; $$("#t-nav li", panel).forEach((li) => li.classList.toggle("is-aktif", +li.dataset.n === n)); };
