@@ -80,7 +80,7 @@ async function muatDJ(profil, kelola) {
 
 export async function mulaiBeranda(u, profil) {
   user = u; root = document.getElementById("bd-root");
-  const nm = document.getElementById("user-email"); if (nm) nm.textContent = labelAkun(u.email, u.displayName);
+  const nm = document.getElementById("user-email"); if (nm) nm.textContent = labelAkun(u.email, u.displayName, profil);
   St.navItems = semuaNav.filter((i) => !itemTersembunyi(profil, i) && !(MODUL_NAV[i.id] && profil && levelAkses(profil, MODUL_NAV[i.id]) === 0)); // modul yang dimatikan tidak tampil (sama dengan menu)
   St.nama = (profil && profil.nama) || u.displayName || "";
   if (!root.dataset.pasang) {

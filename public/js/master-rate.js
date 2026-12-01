@@ -2195,7 +2195,7 @@ export function mulaiMR(user, profil) {
   pasangUJ({ S, DB, HP, render });
   renderNav("master-rate"); // menu menyesuaikan peran setelah profil diketahui
   const el = $("#user-email");
-  if (el) el.textContent = labelAkun(user.email, user.displayName);
+  if (el) el.textContent = labelAkun(user.email, user.displayName, profil);
   if (!mulai) {
     mulai = true;
     muatData();

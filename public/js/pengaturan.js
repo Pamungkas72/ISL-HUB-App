@@ -499,7 +499,7 @@ export async function mulaiPengaturan(user, profil) {
   S.admin = !!profil && profil.peran === "admin" && profil.status === "aktif";
   S.kelola = S.master || S.admin;
   window.__ISL_KELOLA = S.kelola;
-  $("#user-email").textContent = labelAkun(user.email, user.displayName); renderNav("pengaturan");
+  $("#user-email").textContent = labelAkun(user.email, user.displayName, profil); renderNav("pengaturan");
   if (window.ISLSales && (S.kelola || S.sales)) { window.ISLSales.saatUbah = render; window.ISLSales.muatAjuan().then(render); } // profil sales dan ajuan hapus pindah ke sini dari Dashboard Performa
   if (!sudahMuat) { sudahMuat = true; await muatLokal(); } else render();
 }
