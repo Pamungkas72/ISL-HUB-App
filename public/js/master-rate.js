@@ -112,7 +112,7 @@ const vendorObj = (id) => S.vendor.find((x) => x.id === id) || { id, nama: namaV
 const hueDari = (id) => hueVendor(vendorObj(id));
 const badgeVendor = (id) => `<span class="mr-vbadge" style="--vh:${hueDari(id)}"><i>${e(inisial(namaVendor(id)))}</i>${e(namaVendor(id))}</span>`;
 // Peringatan sementara: tampil LAMA_BANNER_MS sejak pertama muncul (per muat halaman), lalu hilang sendiri
-const LAMA_BANNER_MS = 10000;
+const LAMA_BANNER_MS = 30000; // banner peringatan bertombol: sama dengan galat-otomatis.js (30 dtk)
 const mulaiBanner = new Map();
 const sisaBanner = (k) => {
   if (!mulaiBanner.has(k)) { mulaiBanner.set(k, Date.now()); setTimeout(() => render(), LAMA_BANNER_MS + 50); }

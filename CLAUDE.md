@@ -14,6 +14,7 @@ Catatan dari pemilik proyek (4 Nov 2026). Berlaku untuk semua sesi berikutnya.
 - Pertanyaan dan pilihan kepada pemilik lewat pop-up pilihan, dengan jawaban yang direkomendasikan di urutan pertama. Untuk perubahan visual besar, tunjukkan 3 desain dalam bentuk gambar dulu.
 
 ## Bertanya bila ragu (aturan pemilik, 4 Nov 2026)
+- **Sebelum mengubah kode untuk revisi yang bisa ditafsirkan berbeda, tanyakan dulu** dengan rekomendasi jawaban (dicatat ulang 1 Des 2026), supaya kode tidak diubah berulang karena beda persepsi.
 - **Selalu tanyakan** hal yang masih membingungkan atau butuh keputusan pemilik, jangan ditebak. Contoh: data asli yang tidak bisa diakses, dua tafsir yang sama masuk akal, urutan penggabungan PR.
 - Tanyakan **lewat pop-up pilihan** (`AskUserQuestion`), bukan di teks biasa, dan **taruh jawaban yang direkomendasikan di urutan pertama** dengan label "(Recommended)".
 - Hal yang sudah jelas dari permintaan, kode, atau aturan di berkas ini tidak perlu ditanyakan.
@@ -43,9 +44,9 @@ Catatan dari pemilik proyek (4 Nov 2026). Berlaku untuk semua sesi berikutnya.
 - Satu tombol global (`js/ke-atas.js`, gaya `.ke-atas` di `tambahan.css`): **tengah bawah, melayang, transparan, muncul hanya setelah halaman digulir**. Berlaku di semua halaman; halaman atau fitur baru yang punya daftar/gulir otomatis memakainya. Jangan membuat tombol ke atas sendiri atau memindahkan posisinya per halaman.
 - Di dasar halaman (`body.di-dasar`, ditandai `ke-atas.js`) tombol Ke atas dan tombol + (FAB) memudar, dan ruang bawah halaman tipis (menu bawah + 16 px, lewat `app-main`): **scroll harus berakhir tepat di baris terakhir tanpa ruang kosong** (aturan pemilik, 19 Nov 2026). Halaman baru tidak boleh menambah `padding-bottom` besar untuk menghindari tombol melayang.
 
-## Peringatan, banner, dan notifikasi hilang otomatis (aturan pemilik, 25 dan 26 Nov 2026)
-- **Semua peringatan galat, notifikasi kegagalan, dan banner (kecuali lonceng) hilang sendiri setelah 10 detik, atau 15 detik bila informasinya penting**, tanpa menekan X. Penting = banner peringatan/bahaya (`.mr-banner--peringatan`, `.mr-banner--bahaya`, `.dj-alert--bahaya`) atau atribut `data-penting`. Berlaku di semua halaman dan fitur, termasuk fitur yang akan datang.
-- Diatur terpusat oleh `js/galat-otomatis.js` (mengamati DOM; cocok dengan toast, `.mr-galat`, `.login-error`, `.ip-status.is-gagal`, `role="alert"`, `.galat-otomatis`, `data-galat`). **Fitur baru cukup memakai toast atau salah satu penanda itu untuk pesan galatnya**; jangan membuat pesan galat permanen sendiri. Pesan yang berisi tombol atau tautan aksi (mis. "Coba lagi") tidak dihilangkan karena bagian dari halaman.
+## Peringatan, banner, dan notifikasi hilang otomatis (aturan pemilik, 25/26 Nov dan 1 Des 2026)
+- **Semua peringatan galat, notifikasi kegagalan, dan banner (kecuali lonceng) hilang sendiri, maksimal 30 detik**, tanpa menekan X: **10 detik** biasa, **15 detik** penting, **30 detik** bila berisi tombol/tautan aksi (mis. "Daftarkan sekarang", pengingat Daily Job). Penting = banner peringatan/bahaya (`.mr-banner--peringatan`, `.mr-banner--bahaya`, `.dj-alert--bahaya`) atau atribut `data-penting`. Berlaku di semua halaman dan fitur, termasuk fitur yang akan datang.
+- Diatur terpusat oleh `js/galat-otomatis.js` (mengamati DOM; cocok dengan toast, `.mr-galat`, `.login-error`, `.ip-status.is-gagal`, `role="alert"`, `.galat-otomatis`, `data-galat`). **Fitur baru cukup memakai toast atau salah satu penanda itu untuk pesan galatnya**; jangan membuat pesan galat permanen sendiri. Pesan bertombol aksi ikut hilang setelah 30 detik dan muncul lagi saat halaman digambar/dibuka ulang. Jangan membuat durasi sendiri di atas 30 detik.
 - **Setiap halaman HTML baru wajib memuat** `<script src="js/galat-otomatis.js"></script>` setelah `tema.js`. Dijaga `tests/asap/uji-galat-otomatis.js` (gagal bila ada halaman tanpa skrip itu).
 - **Pemantauan Sentry** (project `isl-hub`, 28 Nov 2026): setiap halaman HTML baru juga memuat `<script src="js/sentry.js"></script>` setelah `galat-otomatis.js`. Mati di localhost. Domain Sentry sudah masuk CSP (`firebase.json`, `public/_headers`); dijaga uji yang sama.
 
@@ -62,6 +63,7 @@ Catatan dari pemilik proyek (4 Nov 2026). Berlaku untuk semua sesi berikutnya.
 
 - **Versi dikunci di 5.5** (`.claude/settings.json`: `model` dan `ANTHROPIC_DEFAULT_*_MODEL`), jadi alias opus/sonnet/haiku tidak ikut naik sendiri. Bila Claude merilis versi baru, jangan ganti otomatis: periksa harga per token, kecepatan, dan kemampuannya (skill `claude-api`), lalu usulkan ke pemilik lewat pop-up. Pilih yang paling hemat token dengan kemampuan cukup untuk subtugasnya.
 
+- **Terapkan di setiap sesi** (ditegaskan 1 Des 2026): pencarian lintas banyak berkas → Explore/Haiku; penulisan dan pengujian kode yang besar → general-purpose/Sonnet; Opus merancang, bertanya ke pemilik, meninjau, dan menggabung.
 - Opus yang menentukan perlu tidaknya sub-agent per tugas. Sub-agent mulai tanpa konteks, jadi beri prompt lengkap dan ringkas; edit kecil dan pertanyaan singkat dikerjakan langsung.
 - Bagian independen dijalankan paralel. Laporan sub-agent diperiksa Opus sebelum dipakai.
 - Aturan lain di berkas ini tetap berlaku untuk semua sub-agent (data tiruan, gaya kode, tampilan, bahasa).
