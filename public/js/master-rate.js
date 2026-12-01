@@ -32,7 +32,7 @@ import { htmlFasilitas, isiOpsiFasilitas, pasangFasilitas, pilihFasilitasBaru, J
 import { LINI_ASING, htmlNilaiAsing, pasangNilaiAsing, bacaNilaiAsing, teksNilaiAsing } from "./asing.js";
 import { tarifPerluVerifikasi, acuanVerifikasi, labelUmur, ATURAN_PENGINGAT, berlakuSampai } from "./pengingat.js";
 import { ambilTujuan } from "./notifikasi.js";
-import { pasangUJ, muatUJ, htmlUJ, htmlUJHP, cariDesk, cariHPUJ, aksiUJ, subUJ } from "./uang-jalan-master.js";
+import { pasangUJ, muatUJ, htmlUJ, htmlUJHP, cariDesk, cariHPUJ, aksiUJ, subUJ, ujFilter, ujReset, sheetUJ, sheetMenuUJ } from "./uang-jalan-master.js";
 
 const DEMO = DB.MODE === "demo";
 const PER_HALAMAN = 50;
@@ -2030,7 +2030,8 @@ function sheetFilter() {
       <div class="mr-m-fs"><h4>Status</h4><div class="mr-m-pils">${[["semua", "Semua"], ["aktif", "Aktif"], ["mitra", "Mitra"], ["draf", "Draf"], ["nonaktif", "Nonaktif"], ["lengkapi", "Perlu dilengkapi"]].map(([v, t]) => pilMR("m-vstatus", v, t, S.fv.status === v)).join("")}</div></div>
       <div class="mr-m-fs"><h4>Lini bisnis</h4><button type="button" class="mr-m-sel" data-aksi="m-pick" data-v="vlini"><span>${S.fv.lini === "semua" ? "Semua lini" : e(namaLini(S.fv.lini))}</span>${ikon("maju", 16)}</button></div>
       <div class="mr-m-fs__aksi"><button type="button" class="mr-btn" data-aksi="m-freset">Hapus filter</button><button type="button" class="mr-btn mr-btn--utama" data-aksi="m-tutup">Tampilkan ${angka(n)} vendor</button></div>` });
-  } else if (S.tab === "lokasi") {
+  } else if (S.tab === "uj") bukaSheetMR(sheetUJ());
+  else if (S.tab === "lokasi") {
     const f = infoFilterProfil();
     bukaSheetMR({ judul: "Filter lokasi", sub: `Menampilkan ${angka(profilTampil(S, namaVendor).length)} dari ${angka(daftarProfil(S).length)} fasilitas`, isi: `
       <div class="mr-m-fs"><h4>Status</h4><div class="mr-m-pils">${[["semua", "Semua"], ["tersedia", "Tersedia"], ["draf", "Draf"], ["tidak_tersedia", "Tidak tersedia"]].map(([v, t]) => pilMR("m-lstatus", v, t, f.status === v)).join("")}</div></div>
@@ -2055,6 +2056,7 @@ function sheetPick(jenis) {
 }
 function sheetMenu() {
   MH.sheet = "menu";
+  if (S.tab === "uj") return bukaSheetMR({ judul: "Menu uang jalan", isi: sheetMenuUJ().map(([aksi, ik, j, ket, on]) => on ? itemMR(aksi, ik, j, ket, 'data-tutup="1"') : `<div class="mr-sheet__i is-off">${ikon(ik, 20)}<span><b>${j}</b><small>${ket}</small></span></div>`).join("") });
   const adaKerangka = !!KERANGKA[S.f.lini], nVf = S.kelola ? tarifPerluVerifikasi(S.tarif, S.vendor).length : 0;
   const vf = S.kelola ? itemMR("verifikasi", "tameng", "Verifikasi vendor", "Cek ulang tarif yang lama tidak dikonfirmasi", "", "") .replace("</span></button>", `</span>${nVf ? `<em class="mr-sheet__bdg">${angka(nVf)}</em>` : ""}</button>`) : "";
   if (S.tab === "vendor") { const pv = S.kelola && vendorTampil().length ? itemMR("m-pilih-mode", "cek", pilihAktif() ? "Selesai memilih" : "Pilih beberapa vendor", "Centang vendor untuk aksi massal", 'data-tutup="1"') : ""; return bukaSheetMR({ judul: "Menu vendor", isi: pv + vf || '<p class="mr-m-sm">Tidak ada menu untuk akun ini.</p>' }); }
@@ -2218,8 +2220,10 @@ function pasangEventHP() {
       else if (a === "m-lstatus") { filterProfil("status", d.v); ulang(); }
       else if (a === "m-ljenis") { filterProfil("jenis", d.v); ulang(); }
       else if (a === "m-lmode") { filterProfil("mode", d.v); ulang(); }
+      else if (a === "m-ujf") { ujFilter(d.g, d.v); ulang(); }
       else if (a === "m-freset") {
-        if (S.tab === "tarif") { S.f = { lini: "semua", vendor: "semua", cari: "", kosong: false }; ganti(); }
+        if (S.tab === "uj") ujReset();
+        else if (S.tab === "tarif") { S.f = { lini: "semua", vendor: "semua", cari: "", kosong: false }; ganti(); }
         else if (S.tab === "vendor") S.fv = { cari: "", status: "semua", lini: "semua" };
         else if (S.tab === "lokasi") { filterProfil("status", "semua"); filterProfil("jenis", "semua"); filterProfil("q", ""); }
         ulang();

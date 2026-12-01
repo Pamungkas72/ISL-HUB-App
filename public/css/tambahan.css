@@ -3073,3 +3073,34 @@ button.bd-btn:hover b { text-decoration: underline; }
 @media (max-width: 760px) { .qg-rek { grid-column: 1 / -1; } .rv-pakai { min-height: 40px; min-width: 72px; }
   .rv-baris { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 10px; }
   .rv-baris .rv-hrg { grid-column: 2; grid-row: 1; margin: 0; } .rv-baris .rv-tag { grid-column: 1; grid-row: 2; } .rv-baris .rv-pakai { grid-column: 2; grid-row: 2; } }
+
+/* Master Uang Jalan: matriks rute x armada (kolom pertama + header sticky, gulir di dalam kartu) */
+.ujm-solar { margin: 8px 0 12px; }
+.ujm-mx { padding: 0; overflow: auto; max-height: 70vh; }
+.ujm-mtx { border-collapse: separate; border-spacing: 0; width: 100%; min-width: max-content; }
+.ujm-mtx th, .ujm-mtx td { padding: 8px 12px; border-bottom: 1px solid var(--mr-border); white-space: nowrap; line-height: 18px; }
+.ujm-mtx thead th { position: sticky; top: 0; z-index: 2; box-sizing: border-box; height: 35px; background: var(--mr-surface); color: var(--mr-muted); font-size: 11.5px; letter-spacing: .04em; text-transform: uppercase; }
+.ujm-mtx thead tr:nth-child(2) th { top: 35px; }
+.ujm-mtx .ujm-r { text-align: right; }
+.ujm-mtx .ujm-gh { text-align: center; border-left: 1px solid var(--mr-border); }
+.ujm-mtx .ujm-k { position: sticky; left: 0; z-index: 1; min-width: 230px; max-width: 280px; white-space: normal; text-align: left; background: var(--mr-surface); border-right: 1px solid var(--mr-border); }
+.ujm-mtx thead .ujm-k { z-index: 3; }
+.ujm-mtx tbody tr:nth-child(even) .ujm-k { background: linear-gradient(var(--mr-zebra), var(--mr-zebra)), var(--mr-surface); }
+.ujm-mtx .ujm-k b { display: block; margin-top: 3px; color: var(--mr-ink); }
+.ujm-mtx .ujm-k small { display: block; color: var(--mr-muted); font-size: 12px; }
+.ujm-mtx .ujm-c { min-width: 128px; padding: 4px 6px; }
+.ujm-sel { display: grid; justify-items: end; gap: 3px; width: 100%; padding: 6px 8px; border: 0; border-radius: 8px; background: none; color: var(--mr-ink); font: inherit; cursor: pointer; }
+.ujm-mtx .ujm-r:not(.ujm-gh) { padding-right: 14px; }
+.ujm-sel b { font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.ujm-sel:hover { background: var(--mr-navy-soft); }
+.ujm-plus { width: 100%; min-height: 44px; border: 0; border-radius: 8px; background: none; color: var(--mr-muted); font: inherit; font-size: 18px; text-align: right; padding: 0 8px; opacity: .45; cursor: pointer; }
+.ujm-plus:hover, .ujm-plus:focus-visible { opacity: 1; background: var(--mr-navy-soft); }
+.ujm-kl { display: grid; gap: 10px; margin-top: 4px; }
+.ujm-kt { display: grid; padding: 10px 14px 12px; border: 1px solid var(--mr-border); border-radius: 14px; background: var(--mr-surface); }
+.ujm-kt__h { display: grid; justify-items: start; gap: 3px; padding-bottom: 8px; border-bottom: 1px solid var(--mr-border); }
+.ujm-kt__h b { font-size: 15px; color: var(--mr-ink); } .ujm-kt__h small { color: var(--mr-muted); font-size: 12px; }
+.ujm-ar { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 46px; padding: 8px 0; border: 0; border-bottom: 1px dashed var(--mr-border); background: none; color: var(--mr-ink); font: inherit; cursor: pointer; }
+.ujm-ar > span:first-child { flex: 1; text-align: left; font-size: 13.5px; color: var(--mr-muted); } .ujm-ar b { font-variant-numeric: tabular-nums; }
+.ujm-plus--hp { justify-self: start; width: auto; margin-top: 8px; padding: 0 14px; border: 1px dashed var(--mr-muted); border-radius: 999px; color: var(--mr-ink); font-size: 13px; font-weight: 600; opacity: 1; }
+.mr-alat__dua.ujm-dua3 { grid-template-columns: repeat(3, 1fr); } .ujm-dua3 .mr-btn { padding-inline: 6px; justify-content: center; }
+.ujm-dua3 .mr-btn:nth-child(3) { grid-column: auto; }

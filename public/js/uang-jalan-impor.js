@@ -162,3 +162,17 @@ export function unduhTemplateRute(namaFile) {
     ["3. Jenis tarif: Murni (hanya BBM, tol, mel) atau Additional (ditambah TKBM, asuransi, insentif driver, dst.). Penanda Ya/Tidak hanya dipakai untuk Additional."], ["4. Satu baris Excel menjadi beberapa baris master, satu per unit yang terisi."], ["5. Rincian angka per komponen tidak ada di file ini; baris hasil impor bertanda Impor dan bisa dirinci lewat Kalkulator."], ["6. Rute + unit + kode project yang sudah ada tampil sebagai Ubah di pratinjau; file tidak dipakai untuk menghapus."]]);
   petunjuk["!cols"] = [{ wch: 110 }]; X.utils.book_append_sheet(wb, ws, "Uang Jalan"); X.utils.book_append_sheet(wb, petunjuk, "Petunjuk"); X.writeFile(wb, namaFile);
 }
+
+// Ekspor = bentuk template baru (satu baris per rute, kolom per armada) supaya hasilnya bisa diimpor ulang. Beda jenis/penanda/keterangan = baris Excel terpisah.
+export function eksporMatriks(rows, namaFile) {
+  const X = xlsx(), grup = new Map(), nama = (a) => (a.k === "bv" ? "Blind Van" : a.nama);
+  rows.forEach((r) => {
+    const jenis = jenisDari(r), tb = jenis === "murni" ? [] : namaTambahan(r), yt = (n) => (tb.includes(n) ? "Ya" : "Tidak");
+    const kode = normKode(r.kodeProject) || "UMUM", kunci = [kode, r.rute, jenis, TAMBAHAN_IMPOR.map(([, n]) => yt(n)).join(), r.catatan || ""].join("|");
+    if (!grup.has(kunci)) grup.set(kunci, { "Kode project": kode, Rute: r.rute, "Jarak PP (km)": r.jarak || "", "Jenis tarif": jenis === "murni" ? "Murni" : "Additional", "TKBM (Ya/Tidak)": yt("TKBM"), "Asuransi (Ya/Tidak)": yt("Asuransi"), "Insentif driver (Ya/Tidak)": yt("Insentif driver"), Keterangan: r.catatan || "" });
+    const g = grup.get(kunci), a = armadaDari(r.armada); if (a) g[nama(a)] = r.total; if (!g["Jarak PP (km)"] && r.jarak) g["Jarak PP (km)"] = r.jarak;
+  });
+  const ws = X.utils.json_to_sheet([...grup.values()], { header: KOLOM_RUTE }), wb = X.utils.book_new();
+  ws["!cols"] = KOLOM_RUTE.map((k, i) => ({ wch: i === 1 ? 26 : i === KOLOM_RUTE.length - 1 ? 30 : Math.max(12, k.length + 2) })); ws["!freeze"] = { xSplit: 0, ySplit: 1 };
+  X.utils.book_append_sheet(wb, ws, "Uang Jalan"); X.writeFile(wb, namaFile);
+}

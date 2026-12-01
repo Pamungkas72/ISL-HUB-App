@@ -70,7 +70,7 @@ const gagal = []; const cek = (k, m) => { if (!k) gagal.push(`[${LAYAR}] ${m}`);
   cek((await teks('#ujm-tot')).replace(/\s/g, '') === 'Rp1.200.000', 'angka manual harus menimpa total');
   await klik('#ujm-simpan'); await w(1500);
   const g = (await fs('uj_master')).find(r => r.tujuan === 'Garut'); cek(g && g.manual === 1200000 && g.sumber === 'manual' && g.total === 1200000, 'baris manual salah');
-  cek(/Manual/.test(await teks('#mr-isi')), 'tanda Manual tidak tampil di daftar');
+  cek(/1\.200\.000/.test(await teks('#mr-isi')) && /\+Add/.test(await teks('#mr-isi')), 'sel Garut (1.200.000, +Add) tidak tampil di matriks');
 
   // 5. ubah baris pertama: tol naik, riwayat dan tarif ikut
   await klik('[data-aksi="uj-buka"][data-k="cikarang__subang__cdd"]'); await w(500);
@@ -92,6 +92,15 @@ const gagal = []; const cek = (k, m) => { if (!k) gagal.push(`[${LAYAR}] ${m}`);
   // 6. filter dan pencarian
   await isi(hp ? '#uj-cari-bar' : '#uj-cari', 'garut'); await w(300); cek(!/Subang/.test(await teks('#mr-isi')) && /Garut/.test(await teks('#mr-isi')), 'pencarian rute tidak menyaring');
   await isi(hp ? '#uj-cari-bar' : '#uj-cari', ''); await w(200);
+
+  // 6b. matriks: satu baris per rute, sel kosong "+" membuka Kalkulator terisi, filter jenis
+  cek((await p.$$('.ujm-sel, .ujm-ar')).length === 2 && (await p.$$('[data-aksi="uj-baru"]')).length >= 2, 'matriks harus 2 sel nilai dan sel "+" untuk armada lain');
+  await klik('[data-aksi="uj-baru"][data-rute*="Garut"]'); await w(600);
+  cek(await p.evaluate(() => [...document.querySelectorAll('[data-kc="rute"]')].some(i => / → Garut$/.test(i.value)) && [...document.querySelectorAll('[data-kc="kode"]')].some(i => i.value === 'UMUM')), 'sel "+" harus membuka Kalkulator dengan kode dan rute terisi');
+  await klik('[data-aksi="uj-sub"][data-v="master"]'); await w(400);
+  if (hp) { await klik('[data-aksi="m-filter"]'); await w(400); await klik('[data-aksi="m-ujf"][data-g="jenis"][data-v="murni"]'); await w(300); cek(/Tidak ada uang jalan/.test(await teks('#mr-isi')), 'filter Murni harus mengosongkan (semua Additional)'); await klik('[data-aksi="m-freset"]'); await w(300); await klik('[data-aksi="m-tutup"]'); }
+  else { await klik('[data-aksi="uj-filter"][data-g="jenis"][data-v="murni"]'); await w(300); cek(/Tidak ada uang jalan/.test(await teks('#mr-isi')), 'filter Murni harus mengosongkan (semua Additional)'); await klik('[data-aksi="uj-chip"][data-v="jenis"]'); }
+  await w(300); cek((await p.$$('.ujm-sel, .ujm-ar')).length === 2, 'hapus filter harus mengembalikan 2 sel');
 
   // 7. hapus (master): baris dan tarifnya hilang
   await klik('[data-aksi="uj-buka"][data-k="cikarang__garut__cdd"]'); await w(500); await klik('[data-aksi="uj-ubah"]'); await w(500); await klik('[data-ujt="hapus"]'); await w(500);

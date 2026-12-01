@@ -29,7 +29,8 @@ const gagal = []; const cek = (k, m) => { if (!k) gagal.push(`[${LAYAR}] ${m}`);
   const konfirm = async () => { cek(await klik('.mr-konfirm__aksi .mr-btn--bahaya, .mr-konfirm__aksi .mr-btn--utama, [data-ya]'), 'dialog konfirmasi tidak muncul'); await w(2500); };
 
   await klik('[data-aksi="tab"][data-v="uj"]'); await w(600);
-  cek(await klik('[data-aksi="uj-menu"]'), 'menu titik tidak ada'); await w(200);
+  const menu = () => (hp ? klik('[data-aksi="m-menu"]') : true); // HP: menu ⋯ = sheet; desktop: item sudah ada di DOM
+  cek(await menu(), 'menu titik tidak ada'); await w(200);
   cek(await klik('[data-aksi="uj-impor"]'), 'menu Impor tidak ada'); await w(500);
 
   // 1. template diunduh
@@ -61,7 +62,7 @@ const gagal = []; const cek = (k, m) => { if (!k) gagal.push(`[${LAYAR}] ${m}`);
   cek(!await fsId('uj_master', 'cikarang__garut__tr'), 'baris yang dilepas tidak boleh tersimpan');
   cek((await fsId('master_modal', 'uang_jalan__internal__x__cikarang_subang__armada_cdd_standar__per_trip__x') || {}).modal === 200000, 'tarif impor tidak tersinkron');
   await klik('[data-aksi="tutup-layer"]'); await w(300);
-  const daftar = await teks('#mr-isi'); cek(/Impor/.test(daftar) && /Nominal langsung/.test(daftar), 'tag Impor / Nominal langsung tidak tampil di daftar');
+  const daftar = await teks('#mr-isi'); cek((await p.$$('.ujm-sel, .ujm-ar')).length === 2 && /200\.000/.test(daftar), 'matriks harus punya 2 sel nilai (Subang CDD 200.000 dan Jakarta Fuso)');
 
   // 4. formulir baris impor: total-saja = angka manual; rincian = BBM nominal yang bisa dihitung dari jarak
   await klik('[data-aksi="uj-buka"][data-k="cikarang__subang__cdd"]'); await w(500);
@@ -75,7 +76,7 @@ const gagal = []; const cek = (k, m) => { if (!k) gagal.push(`[${LAYAR}] ${m}`);
   await klik('[data-aksi="tutup-layer"]'); await w(300);
 
   // 5. ekspor lalu impor ulang = semua Sama
-  await klik('[data-aksi="uj-menu"]'); await w(150); await klik('[data-aksi="uj-impor"]'); await w(400);
+  await menu(); await w(150); await klik('[data-aksi="uj-impor"]'); await w(400);
   const [ek] = await Promise.all([p.waitForEvent('download'), klik('#ujx-ekspor')]); const file = await ek.path();
   cek(/^uang-jalan_\d{4}-\d{2}-\d{2}\.xlsx$/.test(ek.suggestedFilename()), 'nama ekspor salah');
   await unggah(file); c = await cacah(); cek(c.sama === 2 && c.baru === 0 && c.ubah === 0 && c.error === 0, 'ekspor lalu impor ulang harus semua Sama: ' + JSON.stringify(c));
@@ -90,9 +91,9 @@ const gagal = []; const cek = (k, m) => { if (!k) gagal.push(`[${LAYAR}] ${m}`);
   cek((await fs('uj_riwayat')).filter(r => r.kunci === 'cikarang__subang__cdd' && r.jenis === 'impor').length === 2, 'riwayat impor harus 2 catatan');
 
   // 7. template baru (satu baris per rute): unduh dari menu, impor, pratinjau, simpan, rincian
-  await klik('[data-aksi="uj-menu"]'); await w(150);
+  await menu(); await w(150);
   const [tl] = await Promise.all([p.waitForEvent('download'), klik('[data-aksi="uj-templat"]')]); cek(tl.suggestedFilename() === 'template-uang-jalan.xlsx', 'template dari menu salah');
-  await klik('[data-aksi="uj-menu"]'); await w(150); await klik('[data-aksi="uj-impor"]'); await w(400);
+  await menu(); await w(150); await klik('[data-aksi="uj-impor"]'); await w(400);
   await unggah(await buatXlsx([
     { 'Kode project': 'prj-ind01', Rute: 'Cikarang → Tg. Priok', 'Jarak PP (km)': 120, 'Jenis tarif': 'Murni', 'CDD Standar': 798000, Fuso: 950000 },
     { 'Kode project': 'PRJ-SMG02', Rute: 'Cikarang → Semarang', 'Jarak PP (km)': 980, 'Jenis tarif': 'Additional', 'TKBM (Ya/Tidak)': 'Ya', 'Asuransi (Ya/Tidak)': 'Ya', 'Trailer Engkel': 4500000 },
@@ -105,7 +106,7 @@ const gagal = []; const cek = (k, m) => { if (!k) gagal.push(`[${LAYAR}] ${m}`);
   cek(W1 && W1.kodeProject === 'PRJ-IND01' && W1.jenis === 'murni' && W1.total === 798000 && W1.sumber === 'impor', 'baris wide murni salah: ' + JSON.stringify(W1 && { j: W1.jenis, t: W1.total }));
   cek(W2 && W2.jenis === 'additional' && W2.tambahan.tkbm === true && W2.tambahan.asuransi === true && W2.tambahan.insentif === false, 'penanda additional salah');
   await klik('[data-aksi="tutup-layer"]'); await w(300);
-  cek(/Murni/.test(await teks('#mr-isi')) && /TKBM, Asuransi/.test(await teks('#mr-isi')), 'lencana jenis tidak tampil di daftar');
+  cek(/Murni/.test(await teks('#mr-isi')) && /\+Add/.test(await teks('#mr-isi')), 'lencana jenis tidak tampil di daftar');
   await p.screenshot({ path: SS + `ujk-master-${LAYAR}.png` });
   await klik('[data-aksi="uj-buka"][data-k="cikarang__semarang__te__prj_smg02"]'); await w(600);
   cek(/PRJ-SMG02/.test(await teks('.mr-panel')) && /Termasuk di total/.test(await teks('.mr-panel')), 'panel rincian impor salah');
