@@ -43,6 +43,7 @@ jobs:
           node tests/unit/daily-job-pdf.test.mjs
           node tests/unit/daily-job-giat.test.mjs
           node tests/unit/nama-akun-tulis.test.js
+          node tests/unit/berlaku-tarif.test.mjs
           node tests/unit/daily-job-sla.test.mjs
           node tests/unit/daily-job-rekening.test.mjs
           node tests/unit/daily-job-vendor.test.js
@@ -69,6 +70,7 @@ jobs:
           node tests/unit/halaman-akses.test.mjs
           node tests/unit/uang-jalan-master.test.mjs
           node tests/unit/uang-jalan-impor.test.mjs
+          node tests/unit/login-cari.test.js
 
       - name: Pasang Playwright dan Chromium
         run: |

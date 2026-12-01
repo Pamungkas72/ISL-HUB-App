@@ -477,10 +477,14 @@ service cloud.firestore {
         : (p.get('status', '') == 'aktif' && k is string && p.get('kelompokDJ', null) == k && request.auth.uid in get(/databases/$(database)/documents/dj_kelompok/$(k)).data.get('kepala', []) ? 2 : 1);
     }
     function djTingkat(k) { return isMaster() ? 4 : djTingkatLain(k); }
-    // Alias login anggota tim (username, telepon, email -> email sintetis). Hanya dibaca per kunci (tanpa daftar) oleh halaman masuk; ditulis Cloud Function.
+    // Alias login anggota tim (username, telepon, email -> email login). Hanya server: dibaca lewat callable cariLogin (dibatasi per IP), ditulis Cloud Function.
     match /dj_login/{kunci} {
-      allow get: if true;
+      allow get: if true; // PERALIHAN: ditutup (read false) setelah cariLogin terbukti aktif di produksi
       allow list, write: if false;
+    }
+    // Penghitung batas percobaan cariLogin (server saja).
+    match /batas_login/{kunci} {
+      allow read, write: if false;
     }
     match /dj_kelompok/{id} {
       allow read: if baca('dj') && (aktifDJ());

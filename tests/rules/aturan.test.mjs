@@ -311,7 +311,8 @@ describe("Daily Job: akun anggota tim (peran dj) hanya Daily Job", () => {
   it("anggota membaca profilnya sendiri", () => assertSucceeds(getDoc(doc(ang(), "pengguna/uid-anggota"))));
   it("anggota tidak mengubah peran atau kelompoknya", async () => { await assertFails(updateDoc(doc(ang(), "pengguna/uid-anggota"), { peran: "sales" })); await assertFails(updateDoc(doc(ang(), "pengguna/uid-anggota"), { kelompokDJ: "k2" })); });
   it("anggota mendaftarkan token notifikasi", () => assertSucceeds(setDoc(doc(ang(), "dj_token/uid-anggota_t1"), { uid: "uid-anggota", token: "tk", agen: "uji", diubah: 1 })));
-  it("alias login dibaca per kunci tanpa login", () => assertSucceeds(getDoc(doc(anon(), "dj_login/u_anggota"))));
+  it("alias login dibaca per kunci tanpa login (peralihan)", () => assertSucceeds(getDoc(doc(anon(), "dj_login/u_anggota"))));
+  it("batas_login tertutup untuk klien", async () => { await assertFails(getDoc(doc(ang(), "batas_login/ip_x"))); await assertFails(setDoc(doc(ang(), "batas_login/ip_x"), { n: 0, kedaluwarsa: 0 })); });
   it("alias login tidak bisa didaftar atau ditulis", async () => { await assertFails(getDocs(collection(anon(), "dj_login"))); await assertFails(setDoc(doc(dj1(), "dj_login/u_palsu"), { email: "x@y.z" })); });
   it("kelompok lain tidak membaca job anggota", () => assertFails(getDoc(doc(ctx("uid-dj2", "dj2@isl.test"), "dj_job/j-k1"))));
 });
