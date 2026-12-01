@@ -12,10 +12,11 @@ export const EMAIL_MASTER = "codcodan1@gmail.com";
 /* Nama pemilik: dipakai sebagai nama profil master dan sah sebagai PIC Daily Job di semua kelompok (server: djNamaTim). */
 export const NAMA_MASTER = "Ega Mulya";
 const NAMA_TAMPIL = { "codcodan1@gmail.com": NAMA_MASTER + " · Owner" };
-// nama: nama yang diisi saat mendaftar (displayName). Pemilik selalu tampil dengan labelnya.
-export function labelAkun(email, nama) {
+// Pojok kanan atas: nama profil > displayName > username > "Pengguna" (email maupun bagian depannya tidak ditampilkan).
+export function labelAkun(email, nama, profil) {
   const k = String(email || "").trim().toLowerCase();
-  return NAMA_TAMPIL[k] || String(nama || "").trim() || email || "";
+  const p = profil || {};
+  return NAMA_TAMPIL[k] || String(p.nama || "").trim() || String(nama || "").trim() || String(p.username || "").trim() || "Pengguna";
 }
 
 export function adalahMaster(email) {

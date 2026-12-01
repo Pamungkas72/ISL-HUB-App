@@ -157,10 +157,17 @@ export async function muatRiwayat(kunci) {
 }
 
 // ---------- tulis tarif ----------
+// Nama penyunting disimpan di samping email: tampilan "Diperbarui" dan riwayat memakai nama, bukan email.
+const namaSaya = () => String((window.__ISL && window.__ISL.nama) || "").trim();
+const cap = (oleh) => ({ diperbaruiPada: serverTimestamp(), diperbaruiOleh: oleh, diperbaruiOlehNama: namaSaya() });
+/* Peta email -> nama akun (hanya master/admin yang boleh membaca koleksi pengguna; akun lain mendapat peta kosong). */
+export async function petaNamaPengguna() {
+  try { const m = {}; (await getDocs(collection(db, "pengguna"))).forEach((d) => { const x = d.data(); if (x.email && x.nama) m[String(x.email).toLowerCase()] = x.nama; }); return m; } catch (e) { return {}; }
+}
 function siapkanItem(batch, item, oleh, sumber) {
   const refTarif = doc(db, KOLEKSI.tarif, item.kunci);
   const refRiwayat = doc(collection(db, KOLEKSI.riwayat));
-  const stempel = { diperbaruiPada: serverTimestamp(), diperbaruiOleh: oleh };
+  const stempel = cap(oleh);
 
   if (item.jenis === "baru") {
     const { modal: modalBaru, ...sisa } = tanpaUndefined(item.baris);
@@ -176,7 +183,7 @@ function siapkanItem(batch, item, oleh, sumber) {
       jenis: "dibuat",
       perubahan: [{ field: "modal", lama: null, baru: item.baris.modal ?? null }],
       sumber,
-      oleh,
+      oleh, olehNama: namaSaya(),
       tanggal: serverTimestamp(),
     });
     return { refTarif, refRiwayat, harapan: { ...tanpaModal, hargaMin: baris.hargaMin }, refModal, harapanModal: modalBaru ?? null };
@@ -197,7 +204,7 @@ function siapkanItem(batch, item, oleh, sumber) {
     jenis: "diubah",
     perubahan: item.perubahan,
     sumber,
-    oleh,
+    oleh, olehNama: namaSaya(),
     tanggal: serverTimestamp(),
   });
   return { refTarif, refRiwayat, harapan: set, refModal: adaModal ? refModal : null, harapanModal: modalUbah ?? null };
@@ -276,7 +283,7 @@ async function simpanDokumenInti(koleksi, id, dataMentah, { baru, oleh }) {
     if (s.exists()) throw new Error(`ID "${id}" sudah dipakai.`);
   }
   const batch = writeBatch(db);
-  const payload = { ...data, diperbaruiPada: serverTimestamp(), diperbaruiOleh: oleh };
+  const payload = { ...data, ...cap(oleh) };
   batch.set(ref, payload, { merge: true });
   await dengBatasWaktu(batch.commit(), "Simpan");
   const srv = await dengBatasWaktu(getDocFromServer(ref), "Verifikasi");
@@ -357,7 +364,7 @@ export async function ubahIdentitasTarif(kunciLama, baris, modal, { oleh, peruba
     if (ada.exists()) throw new Error("Sudah ada tarif dengan identitas ini. Ubah isiannya, atau edit tarif yang sudah ada.");
   }
   const { kunci, ...isi } = tanpaUndefined(baris);
-  const stempel = { diperbaruiPada: serverTimestamp(), diperbaruiOleh: oleh };
+  const stempel = cap(oleh);
   const refTarif = doc(db, KOLEKSI.tarif, kunciBaru);
   const refModal = doc(db, KOLEKSI.modal, kunciBaru);
   const batch = writeBatch(db);
@@ -370,7 +377,7 @@ export async function ubahIdentitasTarif(kunciLama, baris, modal, { oleh, peruba
   }
   batch.set(doc(collection(db, KOLEKSI.riwayat)), {
     kunci: kunciBaru, kunciLama: pindah ? kunciLama : null, liniBisnisId: isi.liniBisnisId, vendorId: isi.vendorId,
-    jenis: "diubah", perubahan, sumber: "edit_identitas", oleh, tanggal: serverTimestamp(),
+    jenis: "diubah", perubahan, sumber: "edit_identitas", oleh, olehNama: namaSaya(), tanggal: serverTimestamp(),
   });
   await dengBatasWaktu(batch.commit(), "Simpan perubahan identitas");
 
@@ -421,7 +428,7 @@ export async function hapusBanyak(kunciList, { oleh, onProgress }) {
         perubahan: [{ field: "modal", lama: data.modal ?? null, baru: null }],
         snapshot: data,
         sumber: "hapus",
-        oleh,
+        oleh, olehNama: namaSaya(),
         tanggal: serverTimestamp(),
       });
       siap.push({ k, refTarif: doc(db, KOLEKSI.tarif, k), refRiwayat });

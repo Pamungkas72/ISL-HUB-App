@@ -1258,7 +1258,7 @@ document.addEventListener("input", (ev) => { if (window.__rute === "dailyjob" &&
 export async function mulaiDailyJob(user, profil) {
   S.u = { uid: user.uid, email: user.email, nama: namaAkun(profil, user) };
   S.kelola = !!window.__ISL_KELOLA; S.kelompokSaya = (profil && profil.kelompokDJ) || null; S.lihatSaja = !S.kelola && !!profil && !!profil.akses && profil.akses.dj === 1;
-  $("#user-email").textContent = labelAkun(user.email, user.displayName); renderNav("dailyjob");
+  $("#user-email").textContent = labelAkun(user.email, user.displayName, profil); renderNav("dailyjob");
   const el = $("#dj-root"); if (el && !el.dataset.siap) el.dataset.siap = "1";
   if (window.__djBukaForm) { window.__djBukaForm = false; await muat(); if (S.kelola || S.kelompokSaya) formJob(null); return; }
   await muat();

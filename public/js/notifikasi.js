@@ -28,7 +28,7 @@ export const tutupSementara = (id) => { const s = ditutup(); s.add(id); tulis(K_
 export const resetTutup = () => { try { sessionStorage.removeItem(K_TUTUP); sessionStorage.removeItem(K_CACHE); sessionStorage.removeItem(K_LOGIN); } catch (e) {} };
 
 const initial = (t) => String(t || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0] || "").join("").toUpperCase();
-const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const hariDari = (tgl) => { const d = String(tgl || "").slice(0, 10); return d ? Math.round((new Date(new Date().toDateString()) - new Date(d + "T00:00:00")) / 864e5) : null; };
 
 // ---------- pengumpul: tiap fungsi mengembalikan daftar item { id, level, judul, ket, tujuan:{jenis, ...} } ----------
