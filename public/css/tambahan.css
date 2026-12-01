@@ -779,14 +779,14 @@ button.app-nav__brand:focus-visible { outline: 2px solid var(--accent); outline-
 
 /* ZEBRA untuk semua list panjang (tabel yang harus di-scroll): baris genap diberi warna lembut agar mudah diikuti.
    Baris kelompok, baris terpilih, dan baris yang disorot tetap memakai warnanya sendiri. Berlaku di Master Rate, Quotation, dan Customer. */
-:root { --mr-zebra: #f4f7fb; }
+:root { --mr-zebra: #e3eaf4; } /* terang: cukup kontras agar selang-seling terbaca (keputusan pemilik 1 Des 2026) */
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --mr-zebra: rgba(255, 255, 255, 0.035); } }
 :root[data-theme="dark"] { --mr-zebra: rgba(255, 255, 255, 0.035); }
-.mr-table tbody tr:nth-child(even):not(.mr-grup):not(.is-dipilih):not(.is-aktif) { background: var(--mr-zebra); }
-.mr-table tbody tr:nth-child(even):not(.mr-grup):not(.is-dipilih):not(.is-aktif):hover { background: color-mix(in srgb, var(--mr-navy-soft) 45%, transparent); }
-@media (max-width: 760px) {
-  .mr-table tbody tr:nth-child(even):not(.mr-grup):not(.is-dipilih):not(.is-aktif) { background: var(--mr-zebra); }
-}
+/* baris kelompok tidak ikut dihitung; tabel berkelompok punya satu tbody per kelompok sehingga zebra mulai ulang */
+.mr-table tbody tr:nth-child(even of :not(.mr-grup)):not(.mr-grup):not(.is-dipilih):not(.is-aktif) { background: var(--mr-zebra); }
+.mr-table tbody tr:nth-child(even of :not(.mr-grup)):not(.mr-grup):not(.is-dipilih):not(.is-aktif):hover { background: color-mix(in srgb, var(--mr-navy-soft) 45%, var(--mr-zebra)); }
+.mr-table--grup tbody:not(:last-child) tr:last-child td { border-bottom: 1px solid var(--mr-border); }
+@media (max-width: 760px) { .mr-m-baris:nth-child(even of .mr-m-baris) .mr-m-isi { background: linear-gradient(var(--mr-zebra), var(--mr-zebra)), var(--mr-surface); } } /* buram: tombol geser di bawahnya tidak tembus */
 
 /* pengelolaan satuan di Quotation > Pengaturan dokumen: baris toolbar, satu kartu formulir (tambah, ubah nama, hapus), dan baris yang sedang diubah */
 .qt-satuan-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 12px; }

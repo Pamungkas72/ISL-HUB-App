@@ -296,13 +296,13 @@ function htmlTarif() {
     if (S.hal > jumlahHal) S.hal = jumlahHal;
     const potong = hal[S.hal - 1];
     const kol = S.kelola ? 8 : 7;
-    isi = `<div class="mr-kartu mr-tabelkartu"><table class="mr-table mr-table--grup">${kepalaTabel(potong.filter((g) => !S.tutup.has(g.kunci)).flatMap((g) => g.rows))}<tbody>${potong
+    isi = `<div class="mr-kartu mr-tabelkartu"><table class="mr-table mr-table--grup">${kepalaTabel(potong.filter((g) => !S.tutup.has(g.kunci)).flatMap((g) => g.rows))}${potong
       .map((g) => {
         const tutup = S.tutup.has(g.kunci);
         const vendorGrup = [...new Set(g.rows.map((r) => r.vendorId))];
-        return `<tr class="mr-grup"><td colspan="${kol}"><button class="mr-grup__btn" data-aksi="grup" data-g="${e(g.kunci)}" aria-expanded="${!tutup}">${ikon(tutup ? "maju" : "turun", 16)}<b>${e(g.label)}</b><span class="mr-grup__n">${g.rows.length}</span><span class="mr-grup__v">${vendorGrup.map((v) => `<i class="mr-dot" style="--vh:${hueDari(v)}" title="${e(namaVendor(v))}"></i>`).join("")}</span></button></td></tr>${tutup ? "" : g.rows.map((r) => baris(r, !linio)).join("")}`;
+        return `<tbody><tr class="mr-grup"><td colspan="${kol}"><button class="mr-grup__btn" data-aksi="grup" data-g="${e(g.kunci)}" aria-expanded="${!tutup}">${ikon(tutup ? "maju" : "turun", 16)}<b>${e(g.label)}</b><span class="mr-grup__n">${g.rows.length}</span><span class="mr-grup__v">${vendorGrup.map((v) => `<i class="mr-dot" style="--vh:${hueDari(v)}" title="${e(namaVendor(v))}"></i>`).join("")}</span></button></td></tr>${tutup ? "" : g.rows.map((r) => baris(r, !linio)).join("")}</tbody>`;
       })
-      .join("")}</tbody></table></div>`;
+      .join("")}</table></div>`;
     infoHal = `${angka(potong.length)} kelompok di halaman ini · ${angka(daftar.length)} tarif`;
   } else {
     const hal = bagiHalaman(daftar, () => 1);
