@@ -100,7 +100,7 @@ export function bukaTambahItem({ S, DB, peta, namaLini, render, vendorKunci, kem
     const daftarRute = cfg.koleksi === "trucking_trailer_zona" ? S.ref.zona : S.ref.lokasiDistribusi;
     const lokasiHtml = rute
       ? `${lokasiField("asal", "Asal / pick up (opsional)")}${lokasiField("tujuan", "Tujuan", "", true)}`
-      : htmlFasilitas("t", liniId, S, "", { kosong: cfg.lokasi ? "Pilih…" : "Tidak terikat lokasi", label: cfg.lokasi === "open_yard" ? "Lokasi open yard" : "Lokasi / fasilitas", wajib: !!cfg.lokasi });
+      : cfg.lokasi ? htmlFasilitas("t", liniId, S, "", { kosong: "Pilih…", label: cfg.lokasi === "open_yard" ? "Lokasi open yard" : "Lokasi / fasilitas", wajib: true }) : ""; // jasa/sewa tidak terikat fasilitas: kolom lokasi tidak ditampilkan
     const namaLayanan = [...new Set(S.tarif.filter((t) => t.liniBisnisId === liniId).map((t) => t.layananNama).filter(Boolean))];
     $("#t-layanan", panel).innerHTML = `
       <div class="mr-f mr-f--lebar" data-w="nama"><span>Nama layanan *</span>${htmlCombo("t-nama", { placeholder: liniId === "open_yard" ? "Mis. Storage per m2 per bulan" : rute ? "Mis. Trucking 20ft Priok ke Cikarang" : "Mis. Storage Dry 20ft", hint: "Nama yang sama dengan layanan yang sudah ada otomatis memakai kodenya." })}</div>
@@ -128,7 +128,7 @@ export function bukaTambahItem({ S, DB, peta, namaLini, render, vendorKunci, kem
       <div class="mr-kunci"><small>Kunci item</small><code id="t-kunci">—</code><p class="mr-galat" id="t-galat" hidden></p></div>`;
     pasangPilihSatuan($("#t-satuan-wrap", panel), daftarSatuan);
     if (liniId === LINI_ASING) pasangNilaiAsing(panel, "t");
-    if (!rute) pasangFasilitas(panel, "t", liniId, { S, DB, pemilik: () => (sumber === "internal" ? { isl: true } : { vendorId: vendorTerpilih().id }), onBaru: (id, nama) => { pilihFasilitasBaru(panel, "t", id, nama); segarkan(); } });
+    if (!rute && cfg.lokasi) pasangFasilitas(panel, "t", liniId, { S, DB, pemilik: () => (sumber === "internal" ? { isl: true } : { vendorId: vendorTerpilih().id }), onBaru: (id, nama) => { pilihFasilitasBaru(panel, "t", id, nama); segarkan(); } });
     segarkan(true);
   }
 

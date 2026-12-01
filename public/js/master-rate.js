@@ -271,7 +271,7 @@ function baris(t, tampilLini) {
   const modalSel = S.kelola ? `<button class="mr-modal-btn" data-aksi="edit-cepat" data-k="${e(t.kunci)}" title="Klik untuk ubah cepat">${modalHtml}${ikon("edit", 13)}</button>` : modalHtml;
   return `<tr class="${t.aktif === false ? "is-nonaktif" : ""} ${S.pilih.has(t.kunci) ? "is-dipilih" : ""}" data-k="${e(t.kunci)}" style="--vh:${hueDari(t.vendorId)}">
     ${S.kelola ? `<td class="mr-td-cek"><input type="checkbox" data-pilih="${e(t.kunci)}" ${S.pilih.has(t.kunci) ? "checked" : ""} aria-label="Pilih baris"></td>` : ""}
-    <td class="mr-td-nama"><div class="mr-nama">${e(t.layananNama || t.layanan)}${t.aktif === false ? ' <span class="mr-tag mr-tag--mati">Nonaktif</span>' : ""}${t.perluUpdate ? ' <span class="mr-tag mr-tag--mati">Perlu update</span>' : ""}</div><div class="mr-sub">${dim}${t.lokasiId ? `<span class="mr-lokasi">${ikon("vendor", 12)}${e(namaLokasi(t.lokasiId))}</span>` : `<span class="mr-lokasi mr-lokasi--kosong">Tidak terikat lokasi</span>`}</div></td>
+    <td class="mr-td-nama"><div class="mr-nama">${e(t.layananNama || t.layanan)}${t.aktif === false ? ' <span class="mr-tag mr-tag--mati">Nonaktif</span>' : ""}${t.perluUpdate ? ' <span class="mr-tag mr-tag--mati">Perlu update</span>' : ""}</div><div class="mr-sub">${dim}${t.lokasiId ? `<span class="mr-lokasi">${ikon("vendor", 12)}${e(namaLokasi(t.lokasiId))}</span>` : JENIS_FASILITAS[t.liniBisnisId] ? `<span class="mr-lokasi mr-lokasi--kosong">Tidak terikat lokasi</span>` : ""}</div></td>
     <td class="mr-td-lini" data-label="Lini bisnis"><span class="mr-tag mr-tag--lini" title="${e(kelompokLini(S.lini.find((l) => l.id === t.liniBisnisId) || { id: t.liniBisnisId }))}">${e(namaLini(t.liniBisnisId))}</span></td>
     <td class="mr-td-vendor" data-label="Vendor">${badgeVendor(t.vendorId)}</td>
     <td class="mr-td-satuan" data-label="Satuan">${e(namaSatuan(t.satuanKode))}</td>
@@ -1758,7 +1758,7 @@ function barisTarifHP(t, { pilih, intip, tampilLini }) {
       <div class="mr-m-tengah">
         <div class="mr-m-a"><b>${e(t.layananNama || t.layanan)}</b></div>
         <div class="mr-m-b">${badgeVendor(t.vendorId)}<span>${e(namaSatuan(t.satuanKode))}</span>${tampilLini ? `<span class="mr-m-lini">${e(namaLini(t.liniBisnisId))}</span>` : ""}</div>
-        <div class="mr-m-c">${t.aktif === false ? '<span class="mr-tag mr-tag--mati">Nonaktif</span>' : ""}${t.perluUpdate ? '<span class="mr-tag mr-tag--mati">Perlu update</span>' : ""}${dim}${t.lokasiId ? `<span class="mr-lokasi">${ikon("vendor", 12)}${e(namaLokasi(t.lokasiId))}</span>` : `<span class="mr-lokasi mr-lokasi--kosong">Tidak terikat lokasi</span>`}</div>
+        <div class="mr-m-c">${t.aktif === false ? '<span class="mr-tag mr-tag--mati">Nonaktif</span>' : ""}${t.perluUpdate ? '<span class="mr-tag mr-tag--mati">Perlu update</span>' : ""}${dim}${t.lokasiId ? `<span class="mr-lokasi">${ikon("vendor", 12)}${e(namaLokasi(t.lokasiId))}</span>` : JENIS_FASILITAS[t.liniBisnisId] ? `<span class="mr-lokasi mr-lokasi--kosong">Tidak terikat lokasi</span>` : ""}</div>
       </div>
       <div class="mr-m-p">${harga}${metode}${asing}${t.hargaJualSaran ? `<span class="mr-m-sub">Jual saran ${e(formatRp(t.hargaJualSaran))}</span>` : ""}${S.f.baru && t.diperbaruiPada ? `<span class="mr-m-sub">Diubah ${e(tgl(t.diperbaruiPada))}</span>` : ""}</div>
     </div></div>`;
