@@ -3058,6 +3058,7 @@ button.bd-btn:hover b { text-decoration: underline; }
 /* ---------- rekomendasi vendor di quotation (kotak bertepi oranye lembut) ---------- */
 .rv-kotak { border: 1px solid var(--mr-warn-garis); background: var(--mr-warn-bg); border-radius: 12px; padding: 10px 12px; display: grid; gap: 2px; min-width: 0; }
 .rv-h { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 13.5px; color: var(--mr-ink); padding-bottom: 4px; }
+.rv-tutup { margin-left: auto; } .rv-buka { gap: 5px; color: var(--mr-navy); } .rv-buka svg { color: #e8883a; } /* tombol buka/tutup rekomendasi */
 .rv-h .mr-ikon { color: var(--mr-accent); fill: var(--mr-accent); }
 .rv-baris { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; padding: 7px 0; border-top: 1px solid var(--mr-warn-garis); }
 .rv-baris .mr-vbadge { flex: 0 1 auto; min-width: 0; }

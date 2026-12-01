@@ -183,16 +183,19 @@ Promise.all([import('./rekomendasi-vendor.js'), import('./warna.js')]).then(([r,
 // kotak "Vendor yang direkomendasikan" (maks. 3); modal hanya untuk master/admin, akun lain melihat jual saran
 function rekHtml(box, liniKey, item, kunciPakai) {
   const m = MR(), h = (REKM && m && liniKey && String(item || '').trim()) ? REKM({ tarif: m.tarif || [], vendor: m.vendor || [], lini: liniKey, item, lokasiAtauRute: item, kategori: ((m.lini || []).find(l => l.id === liniKey) || {}).kategoriLayanan || [] }) : [];
-  box._rek = h; const lihatModal = masterAtauAdmin(), banyak = h.length > 1;
-  const html = h.length ? `<div class="rv-kotak" role="group" aria-label="Vendor yang direkomendasikan"><div class="rv-h">${ik('star', 14)} Vendor yang direkomendasikan</div>${h.map((x, i) => {
+  box._rek = h; box._rekArgs = [liniKey, item, kunciPakai]; const lihatModal = masterAtauAdmin(), banyak = h.length > 1;
+  // tertutup bawaan agar tidak memakan ruang: tombol kecil, daftar muncul setelah diklik (pemilik, 2 Des 2026)
+  const tombol = `<button type="button" class="mr-btn mr-btn--kecil rv-buka" data-rek-buka aria-expanded="${!!box._rekBuka}">${ik('star', 13)} ${box._rekBuka ? 'Tutup' : `Rekomendasi vendor (${h.length})`}</button>`;
+  const html = !h.length ? '' : !box._rekBuka ? tombol : `<div class="rv-kotak" role="group" aria-label="Vendor yang direkomendasikan"><div class="rv-h">${ik('star', 14)} Vendor yang direkomendasikan <span class="rv-tutup">${tombol}</span></div>${h.map((x, i) => {
     const v = (m.vendor || []).find(y => y.id === x.vendorId) || { id: x.vendorId }, ang = lihatModal ? x.modal : x.jual, pakai = kunciPakai && kunciPakai === (x.tarif.kunci || x.tarif.id);
     return `<div class="rv-baris" title="${esc(x.alasan)}"><span class="mr-vbadge" style="--vh:${hueV(v)}"><i>${esc(inisV(x.nama))}</i>${esc(x.nama)}</span>
       <span class="rv-tag">${x.terbaik ? '<em class="rv-tag__t rv-tag--ok">Paling cocok</em>' : ''}${banyak && x.termurah ? '<em class="rv-tag__t rv-tag--mrh">Termurah</em>' : ''}${banyak && !x.termurah && x.selisihPct > 0 ? `<em class="rv-tag__t rv-tag--sel">+${x.selisihPct}%</em>` : ''}${x.kedaluwarsa ? '<em class="rv-tag__t rv-tag--lwt">Kedaluwarsa</em>' : ''}</span>
       <b class="rv-hrg" title="${lihatModal ? 'Modal' : 'Jual saran'}">${ang != null ? rp(ang) : '—'}</b><button type="button" class="mr-btn mr-btn--kecil ${pakai ? '' : 'mr-btn--utama'} rv-pakai" data-rek="${i}" ${pakai ? 'disabled' : ''}>${pakai ? 'Dipakai' : 'Pakai'}</button></div>`;
-  }).join('')}</div>` : '';
+  }).join('')}</div>`;
   if (box._rekH !== html) { box._rekH = html; box.innerHTML = html; }
 }
 window.__rekHtml = rekHtml; // dipakai juga oleh bagian quotation (IIFE kedua)
+document.addEventListener('click', ev => { const bt = ev.target.closest && ev.target.closest('[data-rek-buka]'); if (!bt) return; const box = bt.closest('.rv-wadah, .qg-rek'); if (!box || !box._rekArgs) return; box._rekBuka = !box._rekBuka; rekHtml(box, ...box._rekArgs); });
 // tombol "Pakai" di form rate: isi lewat #rf-tarif (jalur autoTarifTunggal). Di baris quotation ditangani bagian quotation.
 document.addEventListener('click', ev => {
   const bt = ev.target.closest && ev.target.closest('#rf-rek [data-rek]'); if (!bt) return;
