@@ -1,7 +1,7 @@
 // Katalog layanan standar per lini. Tarif vendor menunjuk satu id di sini; nama vendor hanya alias.
 // Depo: kategori Storage, Handling, Stripping/Stuffing, Tracking Repo, Biaya Admin (sesuai kontrak penawaran depo).
 
-export const KATEGORI_DEPO = ["Storage", "Handling", "Stripping / Stuffing", "Tracking Repo", "Biaya Admin"];
+export const KATEGORI_DEPO = ["Storage", "Handling", "Stripping / Stuffing", "Tracking Repo", "Tracking", "Biaya Admin"];
 
 export const LAYANAN_STANDAR = {
   depo: [
@@ -16,6 +16,9 @@ export const LAYANAN_STANDAR = {
     { id: "pengambilan_sampel", kategori: "Handling", nama: "Pengambilan Sampel" },
     { id: "buka_segel", kategori: "Handling", nama: "Pembukaan Segel" },
     { id: "pengiriman_cy_ke_depo", kategori: "Tracking Repo", nama: "Pengiriman CY ke Depo" },
+    { id: "plugging", kategori: "Handling", nama: "Plugging" },
+    { id: "timbangan", kategori: "Handling", nama: "Timbangan" },
+    { id: "list_tracker", kategori: "Tracking", nama: "List Tracker" },
     { id: "biaya_admin", kategori: "Biaya Admin", nama: "Biaya Admin" },
   ],
 };
@@ -35,6 +38,9 @@ const ATURAN = {
     [/sampel|sample/i, "pengambilan_sampel"],
     [/segel|seal/i, "buka_segel"],
     [/repo|cy\s*(ke|to)\s*depo|trucking/i, "pengiriman_cy_ke_depo"],
+    [/plug/i, "plugging"],
+    [/timbang|weigh/i, "timbangan"],
+    [/tracker|tracking/i, "list_tracker"],
     [/admin/i, "biaya_admin"],
   ],
 };
