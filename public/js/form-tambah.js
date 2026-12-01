@@ -280,30 +280,30 @@ export function bukaTambahItem({ S, DB, peta, namaLini, render }) {
     const sudah = [];
     try {
       if (satPilih.baru) {
-        await DB.buatJikaBelumAda("satuan_baku", satPilih.kode, { kode: satPilih.kode, nama: satPilih.nama }, { oleh: S.user.email });
+        await DB.buatJikaBelumAda("satuan_baku", satPilih.kode, { kode: satPilih.kode, nama: satPilih.nama }, { oleh: window.__ISL_PELAKU || "" });
         S.satuan.push({ id: satPilih.kode, kode: satPilih.kode, nama: satPilih.nama });
         sudah.push(`satuan ${satPilih.nama}`);
       }
       if (vend.baru) {
         const data = { nama: vend.nama, namaLengkap: "", liniBisnis: belum ? [] : [liniId], terminBayar: "", kontak: "", aktif: true, ...(vend.internal ? {} : { status: "draf" }), catatan: vend.internal ? "Tarif yang disediakan perusahaan sendiri (kendaraan, gudang, biaya internal)." : "Dibuat dari form tambah tarif. Lengkapi identitas, PIC, dan dokumen di tab Vendor." };
-        const t = await DB.simpanVendor(vend.id, data, { baru: true, oleh: S.user.email });
+        const t = await DB.simpanVendor(vend.id, data, { baru: true, oleh: window.__ISL_PELAKU || "" });
         S.vendor.push(t);
         sudah.push(`vendor ${vend.nama}`);
       } else if (vend.tambahLini) {
         const lama = S.vendor.find((x) => x.id === vend.id);
-        const t = await DB.simpanVendor(vend.id, { liniBisnis: [...(lama.liniBisnis || []), liniId] }, { baru: false, oleh: S.user.email });
+        const t = await DB.simpanVendor(vend.id, { liniBisnis: [...(lama.liniBisnis || []), liniId] }, { baru: false, oleh: window.__ISL_PELAKU || "" });
         Object.assign(lama, t);
         sudah.push(`${lama.nama} ditambahkan ke lini ${namaLini(liniId)}`);
       }
       for (const lb of hasil.lokasiBaru) {
-        await DB.buatJikaBelumAda(lb.koleksi, lb.id, lb.data, { oleh: S.user.email });
+        await DB.buatJikaBelumAda(lb.koleksi, lb.id, lb.data, { oleh: window.__ISL_PELAKU || "" });
         const entri = { id: lb.id, nama: lb.data.namaZona || lb.data.namaLokasi, provinsi: lb.data.provinsi || "" };
         if (lb.koleksi === "trucking_trailer_zona") S.ref.zona.push(entri);
         else if (lb.koleksi === "open_yard_lokasi") S.ref.openYard.push({ ...lb.data, id: lb.id, nama: entri.nama, provinsi: "" });
         else S.ref.lokasiDistribusi.push(entri);
         sudah.push(`${lb.koleksi === "trucking_trailer_zona" ? "zona" : lb.koleksi === "open_yard_lokasi" ? "lokasi (draf)" : "lokasi"} ${entri.nama}`);
       }
-      const h = await DB.terapkanBanyak([{ jenis: "baru", kunci, baris }], { oleh: S.user.email, sumber: "tambah_baru" });
+      const h = await DB.terapkanBanyak([{ jenis: "baru", kunci, baris }], { oleh: window.__ISL_PELAKU || "", sumber: "tambah_baru" });
       if (h.gagal.length) throw new Error(h.gagal[0].alasan);
       S.tarif.push({ ...baris, kunci, id: kunci, diperbaruiPada: new Date().toISOString(), diperbaruiOleh: S.user.email });
       toast(`<b>Item baru tersimpan dan terverifikasi.</b> ${e(baris.layananNama)}${sudah.length ? `<br>Ikut didaftarkan: ${e(sudah.join(", "))}.` : ""}${vend.baru && !vend.internal ? `<br><b>Vendor ${e(vend.nama)} perlu dilengkapi</b> di tab Vendor.` : ""}`, "ok");

@@ -158,7 +158,7 @@
     try {
       if (window.__ISL && window.__ISL.buatLini && !((window.__islMR || {}).lini || []).some(l => l.id === d.kode)) {
         const data = { nama: d.nama, kategori: 'harga_tetap', butuhKontrak: false, aktif: true, deskripsi: d.ket || `Format ${d.nama}`, dariFormat: true };
-        await window.__ISL.buatLini('lini_bisnis', d.kode, data, { oleh: window.__ISL.email });
+        await window.__ISL.buatLini('lini_bisnis', d.kode, data, { oleh: window.__ISL_PELAKU || "" });
         if (window.__islMR) window.__islMR.lini.push({ id: d.kode, ...data });
         catatan.push('lini dibuat di Master Rate');
       }

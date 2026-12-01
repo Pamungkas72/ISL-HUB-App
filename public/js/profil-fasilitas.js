@@ -238,7 +238,7 @@ export async function ubahStatusProfil({ S, DB, id, status, render }) {
     if (kurang.length) return toast(`<b>Belum bisa ditandai Tersedia.</b> Lengkapi dulu: ${e(kurang.join(", "))}.`, "bahaya");
   }
   try {
-    Object.assign(asli, await DB.simpanProfilFasilitas(id, { status }, { baru: false, oleh: S.user.email }));
+    Object.assign(asli, await DB.simpanProfilFasilitas(id, { status }, { baru: false, oleh: window.__ISL_PELAKU || "" }));
     render();
     toast(`<b>${e(p.nama)} ditandai ${status === "tersedia" ? "Tersedia" : "Tidak tersedia"}.</b>`, "ok");
   } catch (err) {
@@ -587,7 +587,7 @@ export function bukaProfil({ S, DB, id, render }) {
           const f = foto || String(f0.type).startsWith("image/") ? await perkecilGambar(f0) : f0;
           const ext = (String(f.name).match(/\.[a-z0-9]+$/i) || [foto ? ".jpg" : ""])[0];
           const path = `profil_fasilitas/${idProfil()}/${foto ? "foto" : "lampiran"}_${Date.now()}_${(foto ? d.fotos : d.lampiran).length}${ext}`;
-          const h = await DB.unggahFile(path, f, { oleh: S.user.email });
+          const h = await DB.unggahFile(path, f, { oleh: window.__ISL_PELAKU || "" });
           (foto ? d.fotos : d.lampiran).push({ url: h.url, path: h.path, nama: h.nama || f.name, kategori: kat });
           foto ? galeri() : lampiran();
         } catch (err) {
@@ -696,7 +696,7 @@ export function bukaProfil({ S, DB, id, render }) {
     tombol.textContent = "Menyimpan…";
     try {
       const pid = idProfil();
-      const t = await DB.simpanProfilFasilitas(pid, data, { baru: barisBaru, oleh: S.user.email });
+      const t = await DB.simpanProfilFasilitas(pid, data, { baru: barisBaru, oleh: window.__ISL_PELAKU || "" });
       S.ref.profil = S.ref.profil || [];
       const entri = { ...t, id: pid };
       const i = S.ref.profil.findIndex((x) => x.id === pid);
@@ -805,7 +805,7 @@ export async function isiContohProfil({ S, DB, render }) {
   S.ref.profil = S.ref.profil || [];
   for (const c of contoh) {
     const { id, ...data } = c;
-    const t = await DB.simpanProfilFasilitas(id, data, { baru: false, oleh: S.user.email });
+    const t = await DB.simpanProfilFasilitas(id, data, { baru: false, oleh: window.__ISL_PELAKU || "" });
     const i = S.ref.profil.findIndex((x) => x.id === id);
     if (i >= 0) S.ref.profil[i] = { ...t, id };
     else S.ref.profil.push({ ...t, id });

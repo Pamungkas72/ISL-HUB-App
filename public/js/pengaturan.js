@@ -440,10 +440,10 @@ document.addEventListener("click", async (ev) => {
     if (!(await konfirmasi("Pisahkan modal?", "Modal dipindah ke koleksi khusus master. Quotation, rate, dan tarif tidak berubah isinya. Jangan menutup halaman sampai selesai.", "Pisahkan"))) return;
     S.sibuk = true; render(); const prog = (t2) => { const el = $("#st-modal-prog"); if (el) el.textContent = t2; };
     try {
-      prog("Memisahkan modal tarif Master Rate…"); const r1 = await MRDB.pisahkanModal({ oleh: S.email, onProgress: (i, n) => prog(`Master Rate ${i}/${n}…`) });
+      prog("Memisahkan modal tarif Master Rate…"); const r1 = await MRDB.pisahkanModal({ oleh: window.__ISL_PELAKU || "", onProgress: (i, n) => prog(`Master Rate ${i}/${n}…`) });
       // Modal quotation dan rate (cu_*_modal) hanya bisa dipisah pemilik. Admin memisahkan Master Rate saja.
       let r2 = { diproses: 0 };
-      if (S.master) { prog("Memisahkan modal quotation, rate, dan template…"); r2 = await pisahkanModalFase2({ oleh: S.email, onProgress: (i, n) => prog(`Quotation dan rate ${i}/${n}…`) }); }
+      if (S.master) { prog("Memisahkan modal quotation, rate, dan template…"); r2 = await pisahkanModalFase2({ oleh: window.__ISL_PELAKU || "", onProgress: (i, n) => prog(`Quotation dan rate ${i}/${n}…`) }); }
       toast(S.master ? `Selesai. ${r1.diproses} tarif dan ${r2.diproses} dokumen dipisah dan diverifikasi.` : `Modal Master Rate sudah dipisah (${r1.diproses} tarif). Modal quotation dan rate dipisah oleh pemilik.`);
     } catch (er) { toast(`<b>Gagal memisahkan modal.</b> ${e(er.message)}`, "bahaya"); }
     S.sibuk = false; return muatAkun();

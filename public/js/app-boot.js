@@ -20,7 +20,7 @@ window.__islUJ = {
 };
 import "./rute-customer-ui.js";
 import { renderNav } from "./nav.js";
-import { adalahMaster, emailMasterBelumDiisi, labelAkun } from "./config-akses.js";
+import { adalahMaster, emailMasterBelumDiisi, labelAkun, NAMA_MASTER } from "./config-akses.js";
 import { adalahSales, adaAksesLain } from "./akses.js";
 import * as MRDB from "./db.js";
 import { buatKunci, slug } from "./kunci.js";
@@ -95,6 +95,8 @@ let mulai = false;
 watchAuthState(
   async (user, profil) => {
     if (mulai) return; mulai = true;
+    // nama pelaku untuk kolom "oleh" di setiap catatan (bukan email)
+    window.__ISL_PELAKU = (profil && profil.nama) || user.displayName || (adalahMaster(user.email) ? NAMA_MASTER : "") || user.email;
     document.getElementById("user-email").textContent = labelAkun(user.email, user.displayName);
     try {
       if (profil && profil.peran === "dj" && profil.status === "aktif" && !adaAksesLain(profil)) return mulaiAnggotaDJ(user, profil); // anggota tim: hanya Daily Job, tanpa memuat data lain
@@ -108,7 +110,7 @@ watchAuthState(
       const tarifTambah = async ({ lini, layanan, nama, satuanKode, ref, modal }) => {
         const kunci = buatKunci(lini, "belum_ditentukan", null, layanan, {}, satuanKode, null);
         const baris = { liniBisnisId: lini, vendorId: "belum_ditentukan", lokasiId: null, layanan, layananNama: nama, dimensi: {}, satuanKode, mataUang: "IDR", nilaiAsing: null, modal, hargaJualSaran: null, metodeHarga: null, hargaJualReferensi: ref, referensiSumber: ref != null ? "Template per lini bisnis" : null, customerId: null, berlakuDari: null, berlakuSampai: null, aktif: true, catatan: "Ditambahkan dari Template per lini bisnis." };
-        const h = await MRDB.terapkanBanyak([{ jenis: "baru", kunci, baris }], { oleh: user.email, sumber: "template_tambah" });
+        const h = await MRDB.terapkanBanyak([{ jenis: "baru", kunci, baris }], { oleh: window.__ISL_PELAKU || "", sumber: "template_tambah" });
         if (h.gagal.length) throw new Error(h.gagal[0].alasan);
         return { ...baris, kunci, id: kunci };
       };
@@ -118,10 +120,10 @@ watchAuthState(
         if (!vid) {
           const dasar = slug(vendorBaru); let id = dasar, n = 2; while ((m.vendor || []).some((v) => v.id === id)) id = dasar + "_" + n++;
           const data = { nama: vendorBaru, namaLengkap: vendorBaru, jenisBadanUsaha: "", alamatKantor: "", mapsUrl: "", emailUmum: "", website: "", kontak: [], terminBayar: null, warnaHue: null, liniBisnis: [lini], aktif: true, status: "draf", catatan: "Dibuat otomatis dari quotation (modal diisi setelah disetujui).", pic: null, legalitas: [], tnc: [] };
-          (m.vendor = m.vendor || []).push(await MRDB.simpanVendor(id, data, { baru: true, oleh: user.email })); vid = id;
+          (m.vendor = m.vendor || []).push(await MRDB.simpanVendor(id, data, { baru: true, oleh: window.__ISL_PELAKU || "" })); vid = id;
         } else {
           const v = (m.vendor || []).find((x) => x.id === vid);
-          if (v && !(v.liniBisnis || []).includes(lini)) Object.assign(v, await MRDB.simpanVendor(vid, { liniBisnis: [...(v.liniBisnis || []), lini] }, { baru: false, oleh: user.email }));
+          if (v && !(v.liniBisnis || []).includes(lini)) Object.assign(v, await MRDB.simpanVendor(vid, { liniBisnis: [...(v.liniBisnis || []), lini] }, { baru: false, oleh: window.__ISL_PELAKU || "" }));
         }
         const kunci = buatKunci(lini, vid, null, layanan, {}, satuanKode, null), ada = (m.tarif || []).find((t) => t.kunci === kunci);
         let item = null;
@@ -132,7 +134,7 @@ watchAuthState(
           if (p.length) item = { jenis: "ubah", kunci, perubahan: p, liniBisnisId: lini, vendorId: vid };
         } else item = { jenis: "baru", kunci, baris: { liniBisnisId: lini, vendorId: vid, lokasiId: null, layanan, layananNama: nama, dimensi: {}, satuanKode, mataUang: "IDR", nilaiAsing: null, modal, hargaJualSaran: jualSaran ?? null, metodeHarga: "tetap", hargaJualReferensi: null, referensiSumber: null, customerId: null, berlakuDari: null, berlakuSampai: null, aktif: true, catatan: "Ditambahkan dari quotation yang sudah disetujui." } };
         if (item) {
-          const h = await MRDB.terapkanBanyak([item], { oleh: user.email, sumber: "quotation" });
+          const h = await MRDB.terapkanBanyak([item], { oleh: window.__ISL_PELAKU || "", sumber: "quotation" });
           if (h.gagal.length) throw new Error(h.gagal[0].alasan);
           if (item.jenis === "baru") m.tarif.push({ ...item.baris, kunci, id: kunci, diperbaruiPada: new Date().toISOString(), diperbaruiOleh: user.email });
           else item.perubahan.forEach((c) => { ada[c.field] = c.baru; });

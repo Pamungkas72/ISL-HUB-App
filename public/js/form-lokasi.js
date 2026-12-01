@@ -139,7 +139,7 @@ export function bukaLokasi({ S, DB, id, render }) {
       try {
         const f = await perkecilGambar(f0);
         const path = `open_yard/${lid}/${Date.now()}_${d.fotos.length}.jpg`;
-        const h = await DB.unggahFile(path, f, { oleh: S.user.email });
+        const h = await DB.unggahFile(path, f, { oleh: window.__ISL_PELAKU || "" });
         d.fotos.push({ url: h.url, path: h.path, nama: h.nama });
         galeri();
       } catch (err) {
@@ -187,7 +187,7 @@ export function bukaLokasi({ S, DB, id, render }) {
     tombol.textContent = "Menyimpan…";
     try {
       const lid = idLokasi();
-      const t = await DB.simpanLokasiOpenYard(lid, data, { baru: !lama, oleh: S.user.email });
+      const t = await DB.simpanLokasiOpenYard(lid, data, { baru: !lama, oleh: window.__ISL_PELAKU || "" });
       const entri = { ...t, id: lid, nama, provinsi: "" };
       const i = S.ref.openYard.findIndex((x) => x.id === lid);
       if (i >= 0) S.ref.openYard[i] = entri;

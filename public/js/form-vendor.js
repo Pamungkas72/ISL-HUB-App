@@ -114,7 +114,7 @@ export async function bukaVendor({ S, DB, id, namaLini, render }) {
     const vid = lama ? lama.id : slug(d.nama);
     const file = await perkecilGambar(file0);
     const path = `${folder}/${vid}/${Date.now()}_${String(file.name).replace(/[^A-Za-z0-9._-]/g, "_")}`;
-    return DB.unggahFile(path, file, { oleh: S.user.email });
+    return DB.unggahFile(path, file, { oleh: window.__ISL_PELAKU || "" });
   };
 
   // ---------- util baris berulang ----------
@@ -386,11 +386,11 @@ export async function bukaVendor({ S, DB, id, namaLini, render }) {
     tombol.disabled = true;
     tombol.textContent = "Menyimpan…";
     try {
-      const t = await DB.simpanVendor(vid, data, { baru: !lama, oleh: S.user.email });
+      const t = await DB.simpanVendor(vid, data, { baru: !lama, oleh: window.__ISL_PELAKU || "" });
       const i = S.vendor.findIndex((v) => v.id === vid);
       if (i >= 0) S.vendor[i] = { ...S.vendor[i], ...t };
       else S.vendor.push(t);
-      if (rhs.rekening.length || rhs.kontrak.length || (lama && rahasia)) await DB.simpanVendorRahasia(vid, { rekening: rhs.rekening, kontrak: rhs.kontrak }, { oleh: S.user.email });
+      if (rhs.rekening.length || rhs.kontrak.length || (lama && rahasia)) await DB.simpanVendorRahasia(vid, { rekening: rhs.rekening, kontrak: rhs.kontrak }, { oleh: window.__ISL_PELAKU || "" });
       toast(`<b>Vendor tersimpan dan terverifikasi.</b> ${e(d.nama)}`, "ok");
       tutupLayer();
       render();
@@ -439,7 +439,7 @@ export async function bukaVendor({ S, DB, id, namaLini, render }) {
       if (polaH) polaEdit.splice(Number(polaH.dataset.polahapus), 1);
       if (polaS) {
         polaS.disabled = true;
-        try { await DB.simpanPolaSk(polaEdit, { oleh: S.user.email }); window.__islSkPola = polaEdit.map((x) => ({ ...x })); toast("Pola global S&K tersimpan dan terverifikasi.", "ok"); }
+        try { await DB.simpanPolaSk(polaEdit, { oleh: window.__ISL_PELAKU || "" }); window.__islSkPola = polaEdit.map((x) => ({ ...x })); toast("Pola global S&K tersimpan dan terverifikasi.", "ok"); }
         catch (er) { toast("Gagal menyimpan pola: " + er.message, "bahaya"); polaS.disabled = false; return; }
       }
       gambar(); return;

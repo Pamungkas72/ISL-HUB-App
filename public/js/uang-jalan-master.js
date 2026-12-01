@@ -178,9 +178,9 @@ async function simpan(tombol) {
   const k = kunciF(), lama = U.master.find((r) => r.id === k), data = dataBaris(h), label = tombol.textContent;
   tombol.disabled = true; tombol.textContent = "Menyimpan…";
   try {
-    const t = await X.DB.simpanUJ(k, data, { baru: !lama, oleh: X.S.user.email }), row = { ...t, id: k };
+    const t = await X.DB.simpanUJ(k, data, { baru: !lama, oleh: window.__ISL_PELAKU || "" }), row = { ...t, id: k };
     const i = U.master.findIndex((r) => r.id === k); if (i >= 0) U.master[i] = row; else U.master.push(row);
-    X.DB.catatRiwayatUJ({ kunci: k, rute: data.rute, armadaNama: data.armadaNama, jenis: lama ? "diubah" : "dibuat", lamaTotal: lama ? lama.total : null, baruTotal: data.total, sumber: data.sumber }, { oleh: X.S.user.email }).catch(() => {});
+    X.DB.catatRiwayatUJ({ kunci: k, rute: data.rute, armadaNama: data.armadaNama, jenis: lama ? "diubah" : "dibuat", lamaTotal: lama ? lama.total : null, baruTotal: data.total, sumber: data.sumber }, { oleh: window.__ISL_PELAKU || "" }).catch(() => {});
     let catatan = "";
     try { await sinkronTarif([row]); } catch (err) { catatan = `<br><b>Belum tersinkron ke tab Tarif:</b> ${e(err.message)}`; }
     toast(`<b>Uang jalan tersimpan dan terverifikasi.</b> ${e(data.rute)} · ${e(data.armadaNama)} · ${rp(data.total)}${catatan}`, catatan ? "peringatan" : "ok");
@@ -191,9 +191,9 @@ async function hapus(r) {
   if (!r || !await konfirmasi("Hapus uang jalan?", `<b>${e(r.rute)}</b> · ${e(r.armadaNama)} (${rp(r.total)}) dihapus dari master dan dari tab Tarif.`, "Hapus")) return;
   try {
     await X.DB.hapusDokumen("uj_master", r.id);
-    X.DB.catatRiwayatUJ({ kunci: r.id, rute: r.rute, armadaNama: r.armadaNama, jenis: "dihapus", lamaTotal: r.total, baruTotal: 0 }, { oleh: X.S.user.email }).catch(() => {});
+    X.DB.catatRiwayatUJ({ kunci: r.id, rute: r.rute, armadaNama: r.armadaNama, jenis: "dihapus", lamaTotal: r.total, baruTotal: 0 }, { oleh: window.__ISL_PELAKU || "" }).catch(() => {});
     U.master = U.master.filter((x) => x.id !== r.id);
-    const kt = kunciTarif(r); if (X.S.tarif.some((t) => (t.kunci || t.id) === kt)) { const h = await X.DB.hapusBanyak([kt], { oleh: X.S.user.email }); if (!h.gagal.length) X.S.tarif = X.S.tarif.filter((t) => (t.kunci || t.id) !== kt); }
+    const kt = kunciTarif(r); if (X.S.tarif.some((t) => (t.kunci || t.id) === kt)) { const h = await X.DB.hapusBanyak([kt], { oleh: window.__ISL_PELAKU || "" }); if (!h.gagal.length) X.S.tarif = X.S.tarif.filter((t) => (t.kunci || t.id) !== kt); }
     toast("<b>Uang jalan dihapus.</b>", "ok"); tutupLayer(); panelAktif = null; X.render();
   } catch (err) { toast(`<b>GAGAL menghapus.</b><br>${e(err.message)}`, "bahaya"); }
 }
@@ -217,7 +217,7 @@ async function sinkronTarif(rows) {
     else if (ada.modal !== r.total) ubah.push({ jenis: "ubah", kunci, liniBisnisId: "uang_jalan", vendorId: "internal", perubahan: [{ field: "modal", lama: ada.modal ?? null, baru: r.total }, { field: "hargaJualSaran", lama: ada.hargaJualSaran ?? null, baru: r.total }] });
   });
   if (!baru.length && !ubah.length) return;
-  const h = await X.DB.terapkanBanyak([...baru, ...ubah], { oleh: S.user.email, sumber: "uang_jalan" });
+  const h = await X.DB.terapkanBanyak([...baru, ...ubah], { oleh: window.__ISL_PELAKU || "", sumber: "uang_jalan" });
   if (h.gagal.length) throw new Error(h.gagal[0].alasan);
   baru.forEach((b) => S.tarif.push({ ...b.baris, kunci: b.kunci, id: b.kunci, diperbaruiPada: new Date().toISOString(), diperbaruiOleh: S.user.email }));
   ubah.forEach((u) => { const t = S.tarif.find((x) => (x.kunci || x.id) === u.kunci); if (t) u.perubahan.forEach((p) => (t[p.field] = p.baru)); });
@@ -237,7 +237,7 @@ function bukaPeng() {
     if (!(solar > 0) || Object.values(rasio).some((v) => !(v > 0))) { g.textContent = "Harga solar dan semua rasio BBM harus lebih dari 0."; g.hidden = false; return; }
     ev.target.disabled = true; ev.target.textContent = "Menyimpan…";
     const lama = U.peng;
-    try { await X.DB.simpanPengUJ({ solar, bulat, rasio }, { oleh: X.S.user.email }); U.peng = { solar, bulat, rasio }; }
+    try { await X.DB.simpanPengUJ({ solar, bulat, rasio }, { oleh: window.__ISL_PELAKU || "" }); U.peng = { solar, bulat, rasio }; }
     catch (err) { g.textContent = "GAGAL menyimpan: " + err.message; g.hidden = false; ev.target.disabled = false; ev.target.textContent = "Simpan pengaturan"; return; }
     tutupLayer(); X.render();
     const hitungUlang = U.master.filter((r) => !r.manual && (solar !== lama.solar || bulat !== lama.bulat));
@@ -250,8 +250,8 @@ async function hitungUlangSemua(rows) {
   for (const r of rows) {
     const h = hitung({ ...r, solar: U.peng.solar, bulat: U.peng.bulat, opsi: r.opsi, manual: 0 }); if (h.total === r.total && r.solar === U.peng.solar) continue;
     try {
-      const d = { solar: U.peng.solar, bulat: U.peng.bulat, bbm: h.bbm, subtotal: h.subtotal, pembulatan: h.pembulatan, total: h.total }, t = await X.DB.simpanUJ(r.id, d, { baru: false, oleh: X.S.user.email });
-      X.DB.catatRiwayatUJ({ kunci: r.id, rute: r.rute, armadaNama: r.armadaNama, jenis: "hitung ulang", lamaTotal: r.total, baruTotal: h.total }, { oleh: X.S.user.email }).catch(() => {});
+      const d = { solar: U.peng.solar, bulat: U.peng.bulat, bbm: h.bbm, subtotal: h.subtotal, pembulatan: h.pembulatan, total: h.total }, t = await X.DB.simpanUJ(r.id, d, { baru: false, oleh: window.__ISL_PELAKU || "" });
+      X.DB.catatRiwayatUJ({ kunci: r.id, rute: r.rute, armadaNama: r.armadaNama, jenis: "hitung ulang", lamaTotal: r.total, baruTotal: h.total }, { oleh: window.__ISL_PELAKU || "" }).catch(() => {});
       const nr = { ...r, ...t, id: r.id }; U.master[U.master.findIndex((x) => x.id === r.id)] = nr; ubah.push(nr); n++;
     } catch (err) { gagal++; }
   }

@@ -77,7 +77,7 @@ const footHtml = (meta) => `<div class="lp-foot"><span>Dicetak ${tglPanjang()} o
 // ---------- dialog ----------
 export function bukaLaporan({ S, DB, namaLini, namaVendor, namaSatuan, awalLini }) {
   const demo = DB.MODE === "demo";
-  const meta = { perusahaan: NAMA_PT, unit: "Marketing dan Business Development", oleh: S.user.email };
+  const meta = { perusahaan: NAMA_PT, unit: "Marketing dan Business Development", oleh: window.__ISL_PELAKU || "" };
   const st = { jenis: "komparasi", format: "pdf", lini: awalLini && awalLini !== "semua" ? awalLini : "", vendorId: "", sejak: hariLalu(30), model: null };
   const liniAda = S.lini.filter((l) => S.tarif.some((t) => t.liniBisnisId === l.id && adaModal(t)));
 

@@ -1291,7 +1291,7 @@ function unduhDok(id) {
 async function simpanMarkup(key, n) {
   const l = mrLiniAda() && MR().lini.find(x => x.id === key);
   if (l && window.__ISL.simpanMarkupLini) {
-    await window.__ISL.simpanMarkupLini(key, n, { oleh: window.__ISL.email });
+    await window.__ISL.simpanMarkupLini(key, n, { oleh: window.__ISL_PELAKU || "" });
     l.targetMargin = n; window.__islTarget[key] = n; return;
   }
   await tulisDB(() => { window.__islTarget[key] = n; if (l) l.targetMargin = n; }, () => targetLini(key) === n);
