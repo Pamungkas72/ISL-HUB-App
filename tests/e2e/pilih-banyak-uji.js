@@ -109,7 +109,12 @@ const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
       await p.click('[data-aksi="tab-nonaktif"]');
       await konfirmasiOk();
       // Bila layar masih dari salinan lokal, aplikasi menunggu data server dulu sebelum menyimpan; beri waktu.
-      const tidakTersedia = await p.waitForFunction((id) => (document.querySelector(`[data-id="${id}"]`)?.textContent || '').includes('Tidak tersedia'), idLokasi, { timeout: 30000 }).then(() => true, () => false);
+      // Polling biasa, bukan waitForFunction: CSP aplikasi memblokir evaluasi string di halaman (lihat admin-uji.js).
+      let tidakTersedia = false;
+      for (let i = 0; i < 30 && !tidakTersedia; i++) {
+        tidakTersedia = await p.evaluate((id) => (document.querySelector(`[data-id="${id}"]`)?.textContent || '').includes('Tidak tersedia'), idLokasi);
+        if (!tidakTersedia) await p.waitForTimeout(1000);
+      }
       cek('Nonaktifkan menandai lokasi uji Tidak tersedia', tidakTersedia);
       await p.click('[data-aksi="tab-batal"]').catch(() => {});
     }
