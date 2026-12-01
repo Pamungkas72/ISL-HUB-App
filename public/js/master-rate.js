@@ -246,7 +246,7 @@ function render() {
       ${[["tarif", "Tarif", "tarif"], ["vendor", "Vendor", "vendor"], ["lini", "Lini Bisnis", "lini"], ["lokasi", "Lokasi", "pin"], ...(S.kelola ? [["uj", "Uang Jalan", "truk"]] : [])]
         .map(([id, label, ic]) => `<button role="tab" class="mr-tab ${S.tab === id ? "is-aktif" : ""}" data-aksi="tab" data-v="${id}" data-ket="${e(KET_TAB[id] || "")}">${ikon(ic, 16)}${label}</button>`)
         .join("")}
-      ${S.tab === "tarif" ? `<label class="mr-cari mr-cari--atas">${ikon("cari", 16)}<input id="mr-cari" type="search" placeholder="Cari layanan, vendor, lokasi…" value="${e(S.f.cari)}" autocomplete="off"></label>` : S.tab === "uj" ? cariDesk() : ""}
+      ${S.tab === "uj" ? cariDesk() : ""}
     </div>
     ${S.kelola && S.tab === "tarif" ? `<button type="button" class="mr-fab fab-d fab--tarif" data-aksi="tambah" aria-label="Tambah item">${ikon("koin", 24)}<span class="fab-teks">Tambah item</span></button>` : ""}
     ${S.kelola && S.tab === "vendor" ? `<button type="button" class="mr-fab fab-d fab--tarif" data-aksi="vendor-tambah" aria-label="Tambah vendor">${ikon("vendor", 24)}<span class="fab-teks">Tambah vendor</span></button>` : ""}
@@ -337,30 +337,37 @@ function htmlTarif() {
   const cacahLini = {};
   S.tarif.forEach((t) => (cacahLini[t.liniBisnisId] = (cacahLini[t.liniBisnisId] || 0) + 1));
   return `
-    <div class="mr-toolbar mr-bar">
+    ${(() => {
+      const hh = hitung(), r = [["kosong", "Belum ada modal", hh.kosong, S.f.kosong], ["jualkosong", "Belum ada harga jual saran", hh.jualKosong, S.f.jualKosong], ["tanpalini", "Belum punya lini bisnis", hh.tanpaLini, S.f.lini === "__belum__"], ["baru", `Baru diubah (${HARI_BARU} hari)`, hh.baru, S.f.baru], ...(S.kelola ? [["verifikasi", "Perlu verifikasi", hh.verifikasi, false]] : [])].filter(([, , n, on]) => n > 0 || on), tot = hh.kosong + hh.tanpaLini + (S.kelola ? hh.verifikasi : 0);
+      const chip = [...(S.f.lini !== "semua" ? [["lini", S.f.lini === "__belum__" ? "Lini belum diatur" : namaLini(S.f.lini)]] : []), ...(S.f.vendor !== "semua" ? [["vendor", S.f.vendor === "__belum__" ? "Vendor belum ditentukan" : namaVendor(S.f.vendor)]] : []), ...(S.f.kosong ? [["kpi", "Belum ada modal"]] : []), ...(S.f.jualKosong ? [["kpi", "Belum ada harga jual saran"]] : []), ...(S.f.baru ? [["kpi", `Diperbarui ${HARI_BARU} hari`]] : [])];
+      const nF = chip.length, grup = view === "kelompok" ? kelompokkan(daftar, labelDim, namaLini) : [], semuaTutup = grup.length > 0 && grup.every((g) => S.tutup.has(g.kunci));
+      return `<div class="mr-toolbar mr-bar">
       <label class="mr-cari mr-cari--bar">${ikon("cari", 16)}<input id="mr-cari-bar" type="search" placeholder="Cari layanan, vendor, lokasi…" value="${e(S.f.cari)}" autocomplete="off"></label>
-      <div class="mr-bar__filter">
-        <select id="mr-f-lini" class="mr-select" aria-label="Filter lini bisnis"><option value="semua">Semua lini bisnis</option>${cacahLini[""] ? `<option value="__belum__" ${S.f.lini === "__belum__" ? "selected" : ""}>Belum diatur (${angka(cacahLini[""])})</option>` : ""}${daftarKelompok().filter((g) => g.isi.length).map((g) => `<optgroup label="${e(g.judul)}">${g.isi.map((l) => `<option value="${e(l.id)}" ${S.f.lini === l.id ? "selected" : ""}>${e(namaLini(l.id))} (${angka(cacahLini[l.id] || 0)})</option>`).join("")}</optgroup>`).join("")}</select>
-        ${S.f.kosong || S.f.baru || S.f.jualKosong ? `<button type="button" class="mr-chip is-aktif mr-filter-aktif" data-aksi="kpi-hapus" title="Hapus filter ini">${S.f.kosong ? "Belum ada modal" : S.f.jualKosong ? "Belum ada harga jual saran" : `Diperbarui ${HARI_BARU} hari`} ✕</button>` : ""}
-        <select id="mr-f-vendor" class="mr-select" aria-label="Filter vendor"><option value="semua">Semua vendor</option>${S.tarif.some((t) => !t.vendorId) ? `<option value="__belum__" ${S.f.vendor === "__belum__" ? "selected" : ""}>Belum ditentukan (${angka(S.tarif.filter((t) => !t.vendorId).length)})</option>` : ""}${vendorTersedia.map((v) => `<option value="${e(v.id)}" ${S.f.vendor === v.id ? "selected" : ""}>${e(v.nama || v.id)}</option>`).join("")}</select>
-      </div>
-      ${(() => { const hh = hitung(), r = [["kosong", "Belum ada modal", hh.kosong, S.f.kosong], ["jualkosong", "Belum ada harga jual saran", hh.jualKosong, S.f.jualKosong], ["tanpalini", "Belum punya lini bisnis", hh.tanpaLini, S.f.lini === "__belum__"], ["baru", `Baru diubah (${HARI_BARU} hari)`, hh.baru, S.f.baru], ...(S.kelola ? [["verifikasi", "Perlu verifikasi", hh.verifikasi, false]] : [])].filter(([, , n, on]) => n > 0 || on), tot = hh.kosong + hh.tanpaLini + (S.kelola ? hh.verifikasi : 0);
-        return r.length ? `<details class="mr-alat mr-prh"><summary class="mr-btn ${tot ? "is-perhatian" : ""}">${ikon("peringatan", 14)}Perlu perhatian${tot ? ` <b class="mr-prh__n">${angka(tot)}</b>` : ""}</summary><div class="mr-alat__isi">${r.map(([v, t, n, on]) => `<button type="button" class="mr-btn ${on ? "is-aktif" : ""}" data-aksi="stat" data-v="${v}" aria-pressed="${!!on}"><span>${t}</span><b>${angka(n)}</b></button>`).join("")}</div></details>` : ""; })()}
-      <div class="mr-bar__tampil">
-        <div class="mr-seg mr-seg--kecil" id="mr-view" role="group" aria-label="Tampilan">${[["kelompok", "Kelompok"], ["daftar", "Daftar"]].map(([v, t]) => `<button type="button" class="mr-seg__btn ${view === v ? "is-aktif" : ""}" data-aksi="view" data-v="${v}" ${v === "perbandingan" && !linio ? 'disabled title="Pilih satu lini bisnis dulu"' : ""}>${t}</button>`).join("")}</div>
-      </div>
-      <div class="mr-bar__aksi">
-        ${view === "kelompok" ? (() => { const grup = kelompokkan(daftar, labelDim, namaLini); const semuaTutup = grup.length > 0 && grup.every((g) => S.tutup.has(g.kunci)); return `<button type="button" class="mr-btn mr-btn--kecil" data-aksi="grup-semua" data-v="${semuaTutup ? "buka" : "tutup"}">${semuaTutup ? "Buka semua tarif" : "Lipat semua tarif"}</button>`; })() : ""}
-        <details class="mr-alat">
-          <summary class="mr-btn">${ikon("turun", 14)}Alat lain</summary>
-          <div class="mr-alat__isi">
-            ${S.kelola ? `<button class="mr-btn" data-aksi="verifikasi">${ikon("peringatan", 16)}Verifikasi vendor${tarifPerluVerifikasi(S.tarif, S.vendor).length ? ` <b>${angka(tarifPerluVerifikasi(S.tarif, S.vendor).length)}</b>` : ""}</button>` : ""}
-            <button class="mr-btn" data-aksi="laporan">${ikon("download", 16)}Laporan</button>
-            ${S.kelola ? `${KERANGKA[S.f.lini] ? `<button class="mr-btn" data-aksi="kerangka">${ikon("lini", 16)}Kerangka tarif</button>` : ""}<button class="mr-btn" data-aksi="import">${ikon("upload", 16)}Import Excel</button>` : ""}
-          </div>
-        </details>
-      </div>
+      <details class="mr-alat mr-alat--filter" id="mr-filter" ${S.fBuka ? "open" : ""}>
+        <summary class="mr-btn" aria-label="Filter${nF ? `, ${nF} aktif` : ""}${tot ? ", ada yang perlu perhatian" : ""}">${ikon("filter", 16)}Filter${nF ? `<b class="mr-bar__n">${angka(nF)}</b>` : ""}${tot ? '<i class="mr-bar__titik" aria-hidden="true"></i>' : ""}</summary>
+        <div class="mr-alat__isi">
+          <label class="mr-alat__lbl" for="mr-f-lini">Lini bisnis</label>
+          <select id="mr-f-lini" class="mr-select" aria-label="Filter lini bisnis"><option value="semua">Semua lini bisnis</option>${cacahLini[""] ? `<option value="__belum__" ${S.f.lini === "__belum__" ? "selected" : ""}>Belum diatur (${angka(cacahLini[""])})</option>` : ""}${daftarKelompok().filter((g) => g.isi.length).map((g) => `<optgroup label="${e(g.judul)}">${g.isi.map((l) => `<option value="${e(l.id)}" ${S.f.lini === l.id ? "selected" : ""}>${e(namaLini(l.id))} (${angka(cacahLini[l.id] || 0)})</option>`).join("")}</optgroup>`).join("")}</select>
+          <label class="mr-alat__lbl" for="mr-f-vendor">Vendor</label>
+          <select id="mr-f-vendor" class="mr-select" aria-label="Filter vendor"><option value="semua">Semua vendor</option>${S.tarif.some((t) => !t.vendorId) ? `<option value="__belum__" ${S.f.vendor === "__belum__" ? "selected" : ""}>Belum ditentukan (${angka(S.tarif.filter((t) => !t.vendorId).length)})</option>` : ""}${vendorTersedia.map((v) => `<option value="${e(v.id)}" ${S.f.vendor === v.id ? "selected" : ""}>${e(v.nama || v.id)}</option>`).join("")}</select>
+          ${r.length ? `<div class="mr-alat__lbl mr-alat__lbl--prh">${ikon("peringatan", 14)}Perlu perhatian</div><div class="mr-prh">${r.map(([v, t, n, on]) => `<button type="button" class="mr-btn ${on ? "is-aktif" : ""}" data-aksi="stat" data-v="${v}" aria-pressed="${!!on}"><span>${t}</span><b>${angka(n)}</b></button>`).join("")}</div>` : ""}
+        </div>
+      </details>
+      <details class="mr-alat mr-alat--menu">
+        <summary class="mr-bar__ib" aria-label="Alat lain" data-tip="Alat lain">${ikon("titik", 18)}</summary>
+        <div class="mr-alat__isi">
+          <div class="mr-alat__lbl">Tampilan</div>
+          <div class="mr-alat__dua">${[["kelompok", "Kelompok"], ["daftar", "Daftar"]].map(([v, t]) => `<button type="button" class="mr-btn ${view === v ? "is-aktif" : ""}" data-aksi="view" data-v="${v}" aria-pressed="${view === v}">${t}</button>`).join("")}</div>
+          ${grup.length ? `<button type="button" class="mr-btn" data-aksi="grup-semua" data-v="${semuaTutup ? "buka" : "tutup"}">${ikon("lipat", 16)}${semuaTutup ? "Buka semua tarif" : "Lipat semua tarif"}</button>` : ""}
+          <hr>
+          ${S.kelola ? `<button class="mr-btn" data-aksi="verifikasi">${ikon("peringatan", 16)}Verifikasi vendor${tarifPerluVerifikasi(S.tarif, S.vendor).length ? ` <b>${angka(tarifPerluVerifikasi(S.tarif, S.vendor).length)}</b>` : ""}</button>` : ""}
+          <button class="mr-btn" data-aksi="laporan">${ikon("download", 16)}Laporan</button>
+          ${S.kelola ? `${KERANGKA[S.f.lini] ? `<button class="mr-btn" data-aksi="kerangka">${ikon("lini", 16)}Kerangka tarif</button>` : ""}<button class="mr-btn" data-aksi="import">${ikon("upload", 16)}Import Excel</button>` : ""}
+        </div>
+      </details>
     </div>
+    ${nF ? `<div class="mr-chips-bar" role="group" aria-label="Filter aktif">${chip.map(([k, t]) => `<button type="button" class="mr-chip is-aktif" data-aksi="chip-hapus" data-v="${k}" aria-label="Hapus filter ${e(t)}">${e(t)} <span aria-hidden="true">✕</span></button>`).join("")}</div>` : ""}`;
+    })()}
     ${pilihBar}
     ${isi}
     ${daftar.length ? `<div class="mr-halaman"><span>${infoHal}</span><div><button class="mr-ikonbtn" data-aksi="hal" data-v="-1" ${S.hal <= 1 ? "disabled" : ""} aria-label="Sebelumnya">${ikon("kembali")}</button><b>${S.hal} / ${jumlahHal}</b><button class="mr-ikonbtn" data-aksi="hal" data-v="1" ${S.hal >= jumlahHal ? "disabled" : ""} aria-label="Berikutnya">${ikon("maju")}</button></div></div>` : ""}`;
@@ -1523,7 +1530,9 @@ function ganti(pilihBersih = true) {
 function pasangEvent() {
   document.addEventListener("click", (ev) => {
     if (window.__rute !== "master-rate") return; // hanya saat halaman ini sedang tampil
+    document.querySelectorAll("details.mr-alat[open]").forEach((d) => { if (!d.contains(ev.target)) ((d.open = false), d.id === "mr-filter" && (S.fBuka = false)); }); // klik di luar menutup panel
     const el = ev.target.closest("[data-aksi]");
+    if (el?.closest(".mr-alat--menu")) el.closest("details").open = false;
     if (!el || el.matches("input") || ev.target.matches("input")) return; // klik kotak centang tidak membuka baris
     const a = el.dataset.aksi;
     const k = el.dataset.k;
@@ -1563,6 +1572,7 @@ function pasangEvent() {
     else if (a === "daftar-standar") S.kelola && daftarkanStandar();
     else if (a === "import") S.kelola && bukaImport();
     else if (a === "verifikasi") S.kelola && bukaVerifikasi();
+    else if (a === "chip-hapus") { if (v === "lini") (S.f.lini = "semua"), (S.f.vendor = "semua"); else if (v === "vendor") S.f.vendor = "semua"; else S.f = { ...S.f, kosong: false, baru: false, jualKosong: false }; ganti(); render(); }
     else if (a === "kpi-hapus") { S.f = { ...S.f, kosong: false, baru: false, jualKosong: false }; ganti(); render(); }
     else if (a === "stat") {
       const fBersih = { lini: "semua", vendor: "semua", cari: "", kosong: false, baru: false, jualKosong: false };
@@ -1633,12 +1643,13 @@ function pasangEvent() {
       }, 200);
     }
   });
+  document.addEventListener("toggle", (ev) => { if (ev.target.id === "mr-filter") S.fBuka = ev.target.open; }, true);
   document.addEventListener("change", (ev) => {
     if (window.__rute !== "master-rate") return; // hanya saat halaman ini sedang tampil
     const t = ev.target;
     if (t.id === "pf-status") (filterProfil("status", t.value), render());
-    else if (t.id === "mr-f-vendor") ((S.f.vendor = t.value), ganti(), render());
-    else if (t.id === "mr-f-lini") ((S.f.lini = t.value), (S.f.vendor = "semua"), ganti(), render());
+    else if (t.id === "mr-f-vendor") ((S.f.vendor = t.value), (S.fBuka = true), ganti(), render());
+    else if (t.id === "mr-f-lini") ((S.f.lini = t.value), (S.f.vendor = "semua"), (S.fBuka = true), ganti(), render());
     else if (t.id === "mr-v-status") ((S.fv.status = t.value), render());
     else if (t.id === "mr-v-lini") ((S.fv.lini = t.value), render());
     else if (t.matches("[data-pilih]")) {
@@ -1757,9 +1768,7 @@ function htmlTarifHP(h) {
   const semuaTutup = view === "kelompok" && nGrup > 0 && kelompokkan(daftar, labelDim, namaLini).every((g) => S.tutup.has(g.kunci));
   const aktifQf = [["kosong", "Belum ada modal", h.kosong, true], ["jualKosong", "Belum jual saran", h.jualKosong], ["baru", "Baru diubah", h.baru]].filter(([k]) => S.f[k]);
   return `${aktifQf.length ? `<div class="mr-m-chips" role="group" aria-label="Filter aktif">${aktifQf.map(([k, t, n, w]) => chipHP(true, t, n, "m-qf", k, w)).join("")}</div>` : ""}
-    <div class="mr-m-meta"><span>${angka(daftar.length)} tarif${nGrup ? ` · ${angka(nGrup)} kelompok` : ""}</span><span class="mr-ruang"></span>
-      ${S.kelola && daftar.length ? `<button type="button" class="mr-m-link" data-aksi="m-pilih-mode">${ikon("cek", 15)}${pilih ? "Selesai memilih" : "Pilih"}</button>` : ""}
-      ${view === "kelompok" && nGrup ? `<button type="button" class="mr-m-link" data-aksi="grup-semua" data-v="${semuaTutup ? "buka" : "tutup"}">${ikon("lipat", 15)}${semuaTutup ? "Buka semua" : "Lipat semua"}</button>` : ""}</div>
+    <div class="mr-m-meta"><span>${angka(daftar.length)} tarif${nGrup ? ` · ${angka(nGrup)} kelompok` : ""}</span></div>
     ${pilihBarHP(S.pilih.size, daftar.length, "tarif")}
     ${isi}
     ${daftar.length ? `<div class="mr-halaman"><span>${infoHal}</span><div><button type="button" class="mr-ikonbtn" data-aksi="hal" data-v="-1" ${S.hal <= 1 ? "disabled" : ""} aria-label="Sebelumnya">${ikon("kembali")}</button><b>${S.hal} / ${jumlahHal}</b><button type="button" class="mr-ikonbtn" data-aksi="hal" data-v="1" ${S.hal >= jumlahHal ? "disabled" : ""} aria-label="Berikutnya">${ikon("maju")}</button></div></div>` : ""}`;
@@ -1901,7 +1910,9 @@ function sheetMenu() {
   const adaKerangka = !!KERANGKA[S.f.lini], nVf = S.kelola ? tarifPerluVerifikasi(S.tarif, S.vendor).length : 0;
   const vf = S.kelola ? itemMR("verifikasi", "tameng", "Verifikasi vendor", "Cek ulang tarif yang lama tidak dikonfirmasi", "", "") .replace("</span></button>", `</span>${nVf ? `<em class="mr-sheet__bdg">${angka(nVf)}</em>` : ""}</button>`) : "";
   if (S.tab === "vendor") return bukaSheetMR({ judul: "Menu vendor", isi: vf || '<p class="mr-m-sm">Tidak ada menu untuk akun ini.</p>' });
-  bukaSheetMR({ judul: "Menu tarif", isi: `${vf}${itemMR("laporan", "download", "Laporan", "Perbandingan harga dan ringkasan, unduh PDF atau Excel")}
+  const dt = tarifTampil(), view = S.view === "perbandingan" ? "kelompok" : S.view, grup = view === "kelompok" ? kelompokkan(dt, labelDim, namaLini) : [], semuaTutup = grup.length > 0 && grup.every((g) => S.tutup.has(g.kunci)), T = 'data-tutup="1"';
+  const tampil = `${S.kelola && dt.length ? itemMR("m-pilih-mode", "cek", pilihAktif() ? "Selesai memilih" : "Pilih beberapa tarif", "Centang tarif untuk duplikat, salin, atau hapus", T) : ""}${grup.length ? itemMR("grup-semua", "lipat", semuaTutup ? "Buka semua kelompok" : "Lipat semua kelompok", "Buka atau lipat seluruh kelompok tarif", `${T} data-v="${semuaTutup ? "buka" : "tutup"}"`) : ""}${itemMR("m-view", view === "kelompok" ? "tarif" : "lini", view === "kelompok" ? "Tampilan Daftar" : "Tampilan Kelompok", view === "kelompok" ? "Satu daftar datar, tanpa kelompok" : "Kelompokkan tarif per lini atau layanan", `${T} data-v="${view === "kelompok" ? "daftar" : "kelompok"}"`)}`;
+  bukaSheetMR({ judul: "Menu tarif", isi: `${tampil}${vf}${itemMR("laporan", "download", "Laporan", "Perbandingan harga dan ringkasan, unduh PDF atau Excel")}
     ${S.kelola ? (adaKerangka ? itemMR("kerangka", "lini", "Kerangka tarif", "Buat daftar komponen standar untuk lini ini") : `<div class="mr-sheet__i is-off">${ikon("lini", 20)}<span><b>Kerangka tarif</b><small>Pilih satu lini bisnis dulu di Filter</small></span></div>`) + itemMR("import", "upload", "Import Excel", "Pratinjau dulu, disimpan setelah Anda konfirmasi") : ""}` });
 }
 function sheetAksiTarif(t) {
@@ -2023,6 +2034,7 @@ function pasangEventHP() {
     if (window.__rute !== "master-rate") return;
     const b = ev.target.closest("[data-aksi]"); if (!b) return;
     const a = b.dataset.aksi, d = b.dataset;
+    if (d.tutup) tutupSheetMR(); // item menu ⋯ menutup lembar sebelum aksinya jalan
     if (a.indexOf("m-") === 0) {
       const ulang = () => { render(); sheetKonteks(); };
       if (a === "m-tutup") tutupSheetMR();
