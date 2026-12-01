@@ -158,7 +158,7 @@ export async function bukaVendor({ S, DB, id, namaLini, render, bukaEdit, tahap 
     return hasil;
   };
   const tarifLini = (lini) => (lama ? S.tarif.filter((t) => t.vendorId === lama.id && t.liniBisnisId === lini) : []);
-  // status verifikasi tarif vendor ini per lini (pengingat 1 tahun, lihat pengingat.js)
+  // status verifikasi tarif vendor ini per lini (pengingat 3 bulan, lihat pengingat.js)
   function pillBerlaku(lini) {
     const rows = tarifLini(lini).filter((t) => t.aktif !== false);
     if (!rows.length) return "";

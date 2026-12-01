@@ -4,7 +4,7 @@
 // sementara (sessionStorage: kembali muncul saat login ulang / tab baru), dan mengarahkan ke sumber masalah.
 // Untuk menambah jenis peringatan baru: tambahkan satu fungsi di KUMPULKAN.
 // ===========================================================
-import { quotationGantung, tarifPerluVerifikasi, riwayatPerluTindak, labelUmur, pembaruanTerakhir, hariIni } from "./pengingat.js";
+import { quotationGantung, tarifPerluVerifikasi, riwayatPerluTindak, labelUmur, pembaruanTerakhir, hariIni, berlakuSampai } from "./pengingat.js";
 import { muatSemua as muatMaster, muatReferensi } from "./db.js";
 import { muatSemua as muatApp } from "./app-store.js";
 import { adalahMaster } from "./config-akses.js";
@@ -75,6 +75,8 @@ async function dariMaster(m, ref) {
   const tarif = (id, level, n, teks, ket) => n && out.push({ id: "mr:" + id, jenis: "tarif", grup: "tarif", level, judul: `${n} tarif ${teks}`, ket, tujuan: { jenis: "tarif", filter: id } });
   tarif("tanpalini", "warn", aktif.filter((t) => !t.liniBisnisId).length, "belum punya lini bisnis", "Tarif tetap bisa dipakai · buat lini bisnis lalu lengkapi lewat Edit tarif");
   tarif("tanpavendor", "warn", aktif.filter((t) => !t.vendorId).length, "belum ditentukan vendornya", "Pilih vendor atau Internal lewat Edit tarif");
+  const vd = new Map((m.vendor || []).map((v) => [v.id, v])), habis = aktif.map((t) => berlakuSampai(t, vd.get(t.vendorId))).filter((x) => x.status !== "ok");
+  tarif("berlaku", habis.some((x) => x.status === "kedaluwarsa") ? "bahaya" : "warn", habis.length, "kedaluwarsa / segera habis masa berlakunya", "Minta penawaran terbaru ke vendor, lalu perbarui tarif dan tandai valid");
   tarif("kosong", "warn", aktif.filter((t) => t.modal === null || t.modal === undefined).length, "belum ada modal", "Isi modal agar margin dan harga jual saran bisa dihitung");
   const { kurangVendor } = await import("./form-vendor.js");
   (m.vendor || []).forEach((v) => {

@@ -852,7 +852,11 @@ function ringkasMargin(g, b, h) {
 // Quotation hanya memakai Rupiah: modal tarif non-IDR tidak diisi otomatis (tidak ada kurs di sini).
 const teksAsing = na => `${na.mataUang} ${Number(na.nilai).toLocaleString('id-ID')}`;
 const modalIdr = t => (t.modal != null && (!t.mataUang || t.mataUang === 'IDR') ? t.modal : null);
-function pesanTarif(t) {
+// masa berlaku tarif dimuat malas (app-core bukan modul); hanya yang kedaluwarsa diberi lencana, tarif tetap bisa dipilih
+let berlakuTarif = null; import('./pengingat.js').then(m => { berlakuTarif = m.berlakuSampai; }).catch(() => {});
+const lencanaKedaluwarsa = t => (berlakuTarif && berlakuTarif(t, mrVendors().find(v => v.id === t.vendorId)).status === 'kedaluwarsa') ? ' <span class="mr-tag mr-tag--mati">Kedaluwarsa</span>' : '';
+const pesanTarif = t => pesanTarifDasar(t) + lencanaKedaluwarsa(t);
+function pesanTarifDasar(t) {
   if (t.nilaiAsing) return `Dipilih: ${esc(labelTarif(t))}. Referensi asing ${esc(teksAsing(t.nilaiAsing))}. Total tetap dalam Rupiah. Modal ${rp(t.modal)}.`;
   if (t.mataUang && t.mataUang !== 'IDR') return `Dipilih: ${esc(labelTarif(t))}. Modal tarif ini dalam ${esc(t.mataUang)}, jadi isi modal dalam Rupiah secara manual.`;
   return t.modal != null ? `Dipilih: ${esc(labelTarif(t))}. Modal ${rp(t.modal)} diambil dari Master Rate.` : `Dipilih: ${esc(labelTarif(t))}. Modal belum diisi di Master Rate, isi manual.`;
