@@ -15,6 +15,7 @@ import { slug, buatKunci, parseAngka, METODE_HARGA, pasangRibuan, formatInputAng
 import { LINI_ASING, htmlNilaiAsing, pasangNilaiAsing, bacaNilaiAsing } from "./asing.js";
 import { htmlPilihSatuan, pasangPilihSatuan, htmlCombo, pasangCombo, resolveSatuan } from "./satuan-combo.js";
 import { htmlFasilitas, pasangFasilitas, pilihFasilitasBaru } from "./fasilitas.js";
+import { saranKategori, opsiKategoriHtml } from "./kategori-layanan.js";
 import { konfigLini, bangunItem, susunSatuan, VENDOR_INTERNAL, markupLini, saranJual } from "./form-lini.js";
 import { vendorUntukLini } from "./tampilan-data.js";
 
@@ -101,9 +102,11 @@ export function bukaTambahItem({ S, DB, peta, namaLini, render, vendorKunci, kem
     const lokasiHtml = rute
       ? `${lokasiField("asal", "Asal / pick up (opsional)")}${lokasiField("tujuan", "Tujuan", "", true)}`
       : cfg.lokasi ? htmlFasilitas("t", liniId, S, "", { kosong: "Pilih…", label: cfg.lokasi === "open_yard" ? "Lokasi open yard" : "Lokasi / fasilitas", wajib: true }) : ""; // jasa/sewa tidak terikat fasilitas: kolom lokasi tidak ditampilkan
+    const kategoriLini = ((S.lini.find((l) => l.id === liniId) || {}).kategoriLayanan) || [];
     const namaLayanan = [...new Set(S.tarif.filter((t) => t.liniBisnisId === liniId).map((t) => t.layananNama).filter(Boolean))];
     $("#t-layanan", panel).innerHTML = `
       <div class="mr-f mr-f--lebar" data-w="nama"><span>Nama layanan *</span>${htmlCombo("t-nama", { placeholder: liniId === "open_yard" ? "Mis. Storage per m2 per bulan" : rute ? "Mis. Trucking 20ft Priok ke Cikarang" : "Mis. Storage Dry 20ft", hint: "Nama yang sama dengan layanan yang sudah ada otomatis memakai kodenya." })}</div>
+      ${kategoriLini.length ? `<label class="mr-f mr-f--lebar" data-w="kategori"><span>Kategori layanan</span><select id="t-kat">${opsiKategoriHtml(kategoriLini)}</select><small class="mr-hint" id="h-kat">Terisi otomatis dari nama layanan; bisa diganti.</small></label>` : ""}
       ${lokasiHtml}
       <p class="mr-galat mr-f--lebar" ${S.ref.gagal && (rute || cfg.lokasi === "open_yard") ? "" : "hidden"}>Daftar zona/lokasi yang sudah ada gagal dimuat. Nama yang diketik dianggap baru; kalau ternyata sudah ada, tidak akan ditimpa.</p>`;
 
@@ -287,6 +290,7 @@ export function bukaTambahItem({ S, DB, peta, namaLini, render, vendorKunci, kem
       berlakuSampai: null,
       aktif: true,
       catatan: val("catatan").trim(),
+      ...(val("kat") ? { kategoriId: val("kat") } : {}),
     };
 
     const tombol = $("#t-simpan", panel);
@@ -336,11 +340,21 @@ export function bukaTambahItem({ S, DB, peta, namaLini, render, vendorKunci, kem
 
   // ---------- pasang event ----------
   panel.addEventListener("focusin", (ev) => { if (ev.target.id === "t-modal" || ev.target.id === "t-jsaran") pasangRibuan(ev.target); });
+  // saran kategori dari nama layanan, selama belum dipilih manual
+  const saranKat = () => {
+    const sel = $("#t-kat", panel);
+    if (!sel || sel.dataset.manual) return;
+    const k = saranKategori(val("nama"), (S.lini.find((l) => l.id === liniId) || {}).kategoriLayanan);
+    sel.value = k ? k.id : "";
+  };
   panel.addEventListener("input", (ev) => {
+    if (ev.target.id === "t-nama") saranKat();
     if (ev.target.id === "t-jsaran") ev.target.dataset.manual = ev.target.value.trim() ? "1" : "";
     segarkan(ev.target.id === "t-modal");
   });
   panel.addEventListener("change", (ev) => {
+    if (ev.target.id === "t-kat") ev.target.dataset.manual = "1";
+    if (ev.target.id === "t-nama") saranKat();
     if (ev.target.id === "t-vendor" && vBaru) vBaru = false;
     if (ev.target.id === "t-lini") {
       belum = ev.target.value === "__belum__";

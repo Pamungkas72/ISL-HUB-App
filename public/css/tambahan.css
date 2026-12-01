@@ -2970,3 +2970,42 @@ button.vt-tarif:hover { border-color: var(--mr-navy); }
 .vp-judul { margin: 6px 0 0; font-size: 15px; color: var(--mr-ink); }
 .vp-hit { color: var(--mr-muted); text-align: right; }
 .mr-m-vr .vp-ring { margin: 6px 0 0; }
+
+/* Kategori layanan dan matriks Bandingkan vendor */
+.mr-alat__dua .mr-btn:nth-child(3) { grid-column: 1 / -1; }
+.mr-m-seg:has(button:nth-child(3)) { grid-template-columns: repeat(3, 1fr); }
+.kt { margin-top: 18px; }
+.kt-r, .kt-u, .kt-tambah, .kt-simpan { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+.kt-nama, .kt-unama, #kt-baru { flex: 1 1 160px; min-width: 0; height: 36px; padding: 0 10px; border: 1px solid var(--mr-border); border-radius: var(--mr-r); background: var(--mr-surface); color: var(--mr-ink); font: inherit; }
+.kt-usul { margin: 10px 0; padding: 10px; border: 1px dashed var(--mr-border); border-radius: var(--mr-r); background: var(--mr-bg); }
+.kt-u .mr-sub { flex-basis: 100%; margin: 0 0 0 26px; }
+.kt-usul-btn { margin: 4px 0 8px; }
+.bd-cat { margin: 0 0 8px; }
+.bd-pilih { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 10px; }
+.bd-kartu { overflow: auto; max-height: calc(100vh - 230px); }
+.bd-tabel { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13.5px; }
+.bd-tabel th, .bd-tabel td { padding: 8px 12px; border-bottom: 1px solid var(--mr-border); text-align: right; vertical-align: top; white-space: nowrap; background: var(--mr-surface); }
+.bd-tabel thead th { position: sticky; top: 0; z-index: 2; color: var(--mr-muted); font-size: 12px; font-weight: 700; background: var(--mr-bg); }
+.bd-tabel .bd-k { position: sticky; left: 0; z-index: 1; text-align: left; min-width: 180px; }
+.bd-tabel thead .bd-k { z-index: 3; }
+.bd-k b, .bd-btn b { display: block; }
+.bd-k small, .bd-btn small, .bd-tanpa__r small { display: block; color: var(--mr-muted); font-size: 11.5px; font-weight: 400; white-space: normal; }
+.bd-btn { display: block; width: 100%; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: right; cursor: default; }
+button.bd-btn { cursor: pointer; }
+button.bd-btn:hover b { text-decoration: underline; }
+.bd-min, .bd-tabel td.bd-min { background: var(--mr-ok-bg); }
+.bd-min b { color: var(--mr-ok); font-weight: 800; }
+.bd-kos { color: var(--mr-muted); }
+.bd-selisih { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--mr-warn-bg); color: var(--mr-warn); font-size: 12px; font-weight: 700; }
+.bd-hp { padding: 0; overflow: hidden; }
+.bd-hp > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding: 10px 12px; border-bottom: 1px solid var(--mr-border); }
+.bd-hp > header small { flex: 1 1 100%; order: 3; color: var(--mr-muted); font-size: 12px; }
+.bd-hp > header .bd-selisih { margin-left: auto; }
+.bd-hp__r { display: flex; justify-content: space-between; gap: 12px; padding: 9px 12px; border-bottom: 1px solid var(--mr-border); }
+.bd-hp__r:last-child { border-bottom: 0; }
+.bd-hp__v { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.bd-hp__h { flex: 0 1 55%; }
+.bd-tanpa { margin-top: 14px; padding: 0; }
+.bd-tanpa > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--mr-border); flex-wrap: wrap; }
+.bd-tanpa__r { display: flex; justify-content: space-between; gap: 12px; padding: 8px 12px; border-bottom: 1px solid var(--mr-border); }
+.bd-tanpa__r:last-child { border-bottom: 0; }

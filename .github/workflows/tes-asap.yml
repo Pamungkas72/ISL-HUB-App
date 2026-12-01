@@ -71,6 +71,7 @@ jobs:
           node tests/unit/uang-jalan-master.test.mjs
           node tests/unit/uang-jalan-impor.test.mjs
           node tests/unit/login-cari.test.js
+          node tests/unit/kategori-layanan.test.mjs
 
       - name: Pasang Playwright dan Chromium
         run: |
