@@ -12,6 +12,7 @@ Catatan dari pemilik proyek (4 Nov 2026). Berlaku untuk semua sesi berikutnya.
 - Warna komponen memakai variabel tema; jangan menulis latar terang langsung. Kertas dokumen (pratinjau PDF) boleh tetap putih.
 - **Setiap usulan desain tampilan wajib disajikan dua versi sekaligus: HP dan desktop** (aturan pemilik, 13 Nov 2026). Tiap opsi desain = gambar HP + gambar desktop; revisi dan keputusan berlaku untuk keduanya. Pemilik tidak perlu memintanya lagi.
 - Pertanyaan dan pilihan kepada pemilik lewat pop-up pilihan, dengan jawaban yang direkomendasikan di urutan pertama. Untuk perubahan visual besar, tunjukkan 3 desain dalam bentuk gambar dulu.
+- **Setiap pilihan yang menyangkut UX atau isi tampilan wajib disertai gambar** (aturan pemilik, 2 Des 2026): tata letak, isian/kolom form, metrik atau kartu dashboard, label, urutan, dan juga **ide/rekomendasi fitur dari sesi**. Kirim gambar HP + desktop tiap opsi (`SendUserFile`) **sebelum** pop-up, dan pop-up menyebut opsi yang sama. Pilihan yang murni teknis/non-visual (penyedia API, aturan data) boleh tanpa gambar. Pemilik tidak perlu mengingatkan lagi.
 
 ## Bertanya bila ragu (aturan pemilik, 4 Nov 2026)
 - **Sebelum mengubah kode untuk revisi yang bisa ditafsirkan berbeda, tanyakan dulu** dengan rekomendasi jawaban (dicatat ulang 1 Des 2026), supaya kode tidak diubah berulang karena beda persepsi.
