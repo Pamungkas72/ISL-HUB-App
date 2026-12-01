@@ -455,7 +455,10 @@ describe("Direktori nama akun (nama_akun)", () => {
   const anggota = () => ctx("uid-anggota", "anggota@dj.isl-hub.app"), pending = () => ctx("uid-pending", "pending@isl.test");
   before(() => env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), "nama_akun/uid-sales"), { nama: "Sales", username: "", email: "sales@isl.test", peran: "sales" })));
   it("akun aktif (master, admin, sales, lihat, anggota DJ) membaca", async () => { for (const k of [master, admin, sales, lihat, anggota]) await assertSucceeds(getDoc(doc(k(), "nama_akun/uid-sales"))); });
-  it("akun belum disetujui tidak membaca", async () => { await assertFails(getDoc(doc(pending(), "nama_akun/uid-sales"))); });
+  it("akun belum disetujui tidak membaca", async () => { // akun sendiri: uid-pending sudah disetujui oleh tes sebelumnya
+    await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), "pengguna/uid-tunggu-na"), { email: "tunggu-na@isl.test", nama: "Tunggu", peranDiminta: "sales", peran: null, status: "menunggu" }));
+    await assertFails(getDoc(doc(ctx("uid-tunggu-na", "tunggu-na@isl.test"), "nama_akun/uid-sales")));
+  });
   it("klien tidak boleh menulis atau menghapus (hanya server)", async () => {
     for (const k of [master, admin, sales]) { await assertFails(setDoc(doc(k(), "nama_akun/uid-x"), { nama: "X" })); await assertFails(updateDoc(doc(k(), "nama_akun/uid-sales"), { nama: "X" })); await assertFails(deleteDoc(doc(k(), "nama_akun/uid-sales"))); }
   });
