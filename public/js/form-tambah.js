@@ -34,14 +34,25 @@ export function cariMirip(rows, calon) {
     && (namaMirip(t.layananNama || t.layanan, calon.layananNama) || (t.layanan === calon.layanan && namaMirip(JSON.stringify(t.dimensi || {}), JSON.stringify(calon.dimensi || {})))));
 }
 
-export function bukaTambahItem({ S, DB, peta, namaLini, render }) {
-  const liniAktif = S.lini.filter((l) => l.aktif !== false);
-  let liniId = S.f.lini !== "semua" ? S.f.lini : "";
+export function bukaTambahItem({ S, DB, peta, namaLini, render, vendorKunci, kembali }) {
+  const vk = vendorKunci ? S.vendor.find((v) => v.id === vendorKunci) : null; // vendor terkunci (dari profil vendor)
+  const liniSemua = S.lini.filter((l) => l.aktif !== false);
+  const liniVendor = vk ? liniSemua.filter((l) => (vk.liniBisnis || []).includes(l.id)) : [];
+  const liniAktif = vk && liniVendor.length ? liniVendor : liniSemua;
+  let liniId = vk ? (liniVendor.length === 1 ? liniVendor[0].id : "") : S.f.lini !== "semua" ? S.f.lini : "";
   // "Belum diatur": tarif boleh disimpan tanpa lini. Lininya dilengkapi nanti lewat Edit tarif.
   let belum = false;
-  let sumber = "vendor";
+  let sumber = vk && vk.id === VENDOR_INTERNAL.id ? "internal" : "vendor";
   let vBaru = false; // true = mengisi nama vendor baru
   let langkah = 1;
+  const keVendor = () => { tutupLayer(); if (kembali) kembali(); };
+
+  // vendor terkunci: info tetap + pilihan lini milik vendor (ketuk sekali, lanjut)
+  function htmlKunci() {
+    const pil = liniAktif.length === 1 && liniId ? `<p class="mr-hint mr-f--lebar">Lini bisnis: <b>${e(namaLini(liniId))}</b> (lini vendor ini).</p>`
+      : `<div class="mr-f mr-f--lebar"><span>Lini bisnis *</span><div class="vt-pilih" id="t-linichip">${liniAktif.map((l) => `<button type="button" class="vt-pilih__btn ${l.id === liniId ? "is-aktif" : ""}" data-lini="${e(l.id)}">${e(namaLini(l.id))}</button>`).join("")}</div><small class="mr-hint">${liniVendor.length ? "Lini yang dilayani vendor ini." : "Vendor belum punya lini. Lini yang dipilih ditambahkan ke profil vendor."}</small></div>`;
+    return `<div class="mr-f mr-f--lebar"><span>Pemilik tarif</span><div class="vt-kunci">${ikon("vendor", 16)}<span>Vendor: <b>${e(vk.nama || vk.id)}</b></span></div></div>${pil}`;
+  }
 
   const ref = () => ({ zona: S.ref.zona, lokasiDistribusi: S.ref.lokasiDistribusi, openYard: S.ref.openYard, rows: S.tarif, vendorId: vendorTerpilih().id });
 
@@ -50,9 +61,9 @@ export function bukaTambahItem({ S, DB, peta, namaLini, render }) {
     <div class="mr-panel__isi">
       <ol class="mr-langkah-nav" id="t-nav"><li data-n="1">Klasifikasi</li><li data-n="2">Layanan</li><li data-n="3">Harga</li></ol>
       <section class="mr-langkah" data-n="1"><h3>1 · Klasifikasi</h3><div class="mr-form">
-        <label class="mr-f mr-f--lebar"><span>Lini bisnis *</span><select id="t-lini"><option value="">Pilih lini bisnis…</option>${liniAktif.map((l) => `<option value="${e(l.id)}" ${l.id === liniId ? "selected" : ""}>${e(namaLini(l.id))}</option>`).join("")}<option value="__belum__">Belum diatur (buat lini nanti)</option></select><small class="mr-hint">${liniAktif.length ? "Lini bisnis bisa dilengkapi nanti lewat Edit tarif." : "Belum ada lini bisnis. Tarif tetap bisa disimpan sekarang, lini dibuat nanti."}</small></label>
-        <div class="mr-f mr-f--lebar"><span>Pemilik tarif *</span><div class="mr-seg" id="t-sumber"><button type="button" class="mr-seg__btn is-aktif" data-sumber="vendor">Vendor</button><button type="button" class="mr-seg__btn" data-sumber="internal">Internal</button></div></div>
-        <div class="mr-f mr-f--lebar" data-w="vendor"><span>Vendor *</span><div class="mr-f__awalan"><select id="t-vendor" style="flex:1;min-width:0"></select><button type="button" class="mr-btn mr-btn--kecil" id="t-vendor-buka" aria-label="Daftarkan vendor baru" style="white-space:nowrap">＋ Baru</button></div></div>
+        ${vk ? htmlKunci() : ""}<label class="mr-f mr-f--lebar" ${vk ? "hidden" : ""}><span>Lini bisnis *</span><select id="t-lini"><option value="">Pilih lini bisnis…</option>${liniAktif.map((l) => `<option value="${e(l.id)}" ${l.id === liniId ? "selected" : ""}>${e(namaLini(l.id))}</option>`).join("")}<option value="__belum__">Belum diatur (buat lini nanti)</option></select><small class="mr-hint">${liniAktif.length ? "Lini bisnis bisa dilengkapi nanti lewat Edit tarif." : "Belum ada lini bisnis. Tarif tetap bisa disimpan sekarang, lini dibuat nanti."}</small></label>
+        <div class="mr-f mr-f--lebar" ${vk ? "hidden" : ""}><span>Pemilik tarif *</span><div class="mr-seg" id="t-sumber"><button type="button" class="mr-seg__btn is-aktif" data-sumber="vendor">Vendor</button><button type="button" class="mr-seg__btn" data-sumber="internal">Internal</button></div></div>
+        <div class="mr-f mr-f--lebar" data-w="vendor" ${vk ? "hidden" : ""}><span>Vendor *</span><div class="mr-f__awalan"><select id="t-vendor" style="flex:1;min-width:0"></select><button type="button" class="mr-btn mr-btn--kecil" id="t-vendor-buka" aria-label="Daftarkan vendor baru" style="white-space:nowrap">＋ Baru</button></div></div>
         <label class="mr-f mr-f--lebar" data-w="vendorBaru" hidden><span>Nama vendor baru *</span><input id="t-vendorBaru" placeholder="Mis. PT Maju Jaya" autocomplete="off"><small>Cukup nama dulu. Vendor masuk tab Vendor sebagai Draf dan ke daftar "perlu dilengkapi"; lengkapi datanya nanti.</small></label>
         <p class="mr-hint mr-f--lebar" data-w="internal" hidden>Tarif internal memakai vendor tetap <b>${e(VENDOR_INTERNAL.nama)}</b> (dibuat otomatis bila belum ada).</p>
       </div></section>
@@ -60,14 +71,14 @@ export function bukaTambahItem({ S, DB, peta, namaLini, render }) {
       <section class="mr-langkah" data-n="3"><h3>3 · Harga</h3><div id="t-harga"></div></section>
       <p class="mr-galat" id="t-galat-l" hidden></p>
     </div>
-    <footer class="mr-panel__kaki"><button class="mr-btn" data-aksi="tutup-layer" id="t-batal">Batal</button><button class="mr-btn" id="t-kembali">Kembali</button><button class="mr-btn mr-btn--utama" id="t-lanjut">Lanjut</button><button class="mr-btn mr-btn--utama" id="t-simpan" disabled>Tambah item</button></footer>`);
+    <footer class="mr-panel__kaki"><button class="mr-btn" ${vk ? "" : 'data-aksi="tutup-layer"'} id="t-batal">Batal</button><button class="mr-btn" id="t-kembali">Kembali</button><button class="mr-btn mr-btn--utama" id="t-lanjut">Lanjut</button><button class="mr-btn mr-btn--utama" id="t-simpan" disabled>Tambah item</button></footer>`);
 
   const val = (id) => ($(`#t-${id}`, panel) ? $(`#t-${id}`, panel).value : "");
   const tampilLangkah = (n) => { langkah = n; panel.dataset.langkah = n; $$("#t-nav li", panel).forEach((li) => li.classList.toggle("is-aktif", +li.dataset.n === n)); };
 
   // ---------- bangun bagian yang bergantung pada lini ----------
   function gambarForm() {
-    $("#t-sub", panel).textContent = belum ? "Belum diatur (buat lini nanti)" : liniId ? namaLini(liniId) : "Pilih lini bisnis dulu";
+    $("#t-sub", panel).textContent = (vk ? `${vk.nama || vk.id} · ` : "") + (belum ? "Belum diatur (buat lini nanti)" : liniId ? namaLini(liniId) : "Pilih lini bisnis dulu");
     $("#t-simpan", panel).disabled = !liniId && !belum;
     const cfg = konfigLini(liniId);
     const rute = cfg.jenis === "rute";
@@ -77,6 +88,7 @@ export function bukaTambahItem({ S, DB, peta, namaLini, render }) {
     const pilihLama = val("vendor");
     $("#t-vendor", panel).innerHTML = `<option value="">Pilih vendor…</option>${vend.map((v) => `<option value="${e(v.id)}">${e(v.nama || v.id)}</option>`).join("")}`;
     if (pilihLama) $("#t-vendor", panel).value = pilihLama;
+    if (vk) $$("#t-linichip .vt-pilih__btn", panel).forEach((b) => b.classList.toggle("is-aktif", b.dataset.lini === liniId));
 
     if (!liniId && !belum) {
       $("#t-layanan", panel).innerHTML = `<p class="mr-hint mr-f--lebar">Pilih lini bisnis dulu.</p>`;
@@ -129,6 +141,7 @@ export function bukaTambahItem({ S, DB, peta, namaLini, render }) {
   // Vendor yang diketik tapi sudah ada (di lini lain) dipakai ulang, bukan dibuat dobel.
   const vendorTerpilih = () => {
     const tambahLini = (ada) => !belum && !!liniId && !(ada.liniBisnis || []).includes(liniId) && (ada.liniBisnis || []).length > 0;
+    if (vk) return { id: vk.id, baru: false, nama: vk.nama, internal: vk.id === VENDOR_INTERNAL.id, tambahLini: !belum && !!liniId && !(vk.liniBisnis || []).includes(liniId) };
     if (sumber === "internal") {
       const ada = S.vendor.find((x) => x.id === VENDOR_INTERNAL.id);
       return ada ? { id: ada.id, baru: false, nama: ada.nama, tambahLini: tambahLini(ada) } : { id: VENDOR_INTERNAL.id, baru: true, nama: VENDOR_INTERNAL.nama, internal: true };
@@ -176,11 +189,13 @@ export function bukaTambahItem({ S, DB, peta, namaLini, render }) {
   // ---------- segarkan tampilan sesuai isian ----------
   // isiOtomatis: hanya saat modal berubah (atau form dibangun) harga jual diisi otomatis; mengetik di kolom harga jual tidak pernah ditimpa
   function segarkan(isiOtomatis = false) {
-    $$("#t-sumber .mr-seg__btn", panel).forEach((b) => b.classList.toggle("is-aktif", b.dataset.sumber === sumber));
-    $('[data-w="vendor"]', panel).hidden = sumber !== "vendor";
-    $('[data-w="vendorBaru"]', panel).hidden = !(sumber === "vendor" && vBaru);
-    $("#t-vendor-buka", panel).textContent = vBaru ? "Batal" : "＋ Baru";
-    $('[data-w="internal"]', panel).hidden = sumber !== "internal";
+    if (!vk) {
+      $$("#t-sumber .mr-seg__btn", panel).forEach((b) => b.classList.toggle("is-aktif", b.dataset.sumber === sumber));
+      $('[data-w="vendor"]', panel).hidden = sumber !== "vendor";
+      $('[data-w="vendorBaru"]', panel).hidden = !(sumber === "vendor" && vBaru);
+      $("#t-vendor-buka", panel).textContent = vBaru ? "Batal" : "＋ Baru";
+      $('[data-w="internal"]', panel).hidden = sumber !== "internal";
+    }
     if (!liniId && !belum) return;
     const cfg = konfigLini(liniId);
 
@@ -293,7 +308,7 @@ export function bukaTambahItem({ S, DB, peta, namaLini, render }) {
         const lama = S.vendor.find((x) => x.id === vend.id);
         const t = await DB.simpanVendor(vend.id, { liniBisnis: [...(lama.liniBisnis || []), liniId] }, { baru: false, oleh: S.user.email });
         Object.assign(lama, t);
-        sudah.push(`${lama.nama} ditambahkan ke lini ${namaLini(liniId)}`);
+        sudah.push(vk ? `lini ${namaLini(liniId)} ditambahkan ke profil vendor` : `${lama.nama} ditambahkan ke lini ${namaLini(liniId)}`);
       }
       for (const lb of hasil.lokasiBaru) {
         await DB.buatJikaBelumAda(lb.koleksi, lb.id, lb.data, { oleh: S.user.email });
@@ -309,6 +324,7 @@ export function bukaTambahItem({ S, DB, peta, namaLini, render }) {
       toast(`<b>Item baru tersimpan dan terverifikasi.</b> ${e(baris.layananNama)}${sudah.length ? `<br>Ikut didaftarkan: ${e(sudah.join(", "))}.` : ""}${vend.baru && !vend.internal ? `<br><b>Vendor ${e(vend.nama)} perlu dilengkapi</b> di tab Vendor.` : ""}`, "ok");
       tutupLayer();
       render();
+      if (vk && kembali) kembali();
     } catch (err) {
       const catatan = sudah.length ? `<br>Sudah berhasil dibuat sebelum gagal: ${e(sudah.join(", "))}. Aman, tidak akan dobel kalau kamu coba lagi.` : "";
       toast(`<b>GAGAL menyimpan item baru.</b><br>${e(err.message)}${catatan}`, "bahaya");
@@ -341,6 +357,8 @@ export function bukaTambahItem({ S, DB, peta, namaLini, render }) {
       if (vBaru) $("#t-vendorBaru", panel).focus();
       return;
     }
+    const ch = ev.target.closest("[data-lini]");
+    if (ch && vk) { liniId = ch.dataset.lini; gambarForm(); tampilLangkah(2); return; }
     const b = ev.target.closest("[data-sumber]");
     if (!b) return;
     sumber = b.dataset.sumber;
@@ -355,8 +373,9 @@ export function bukaTambahItem({ S, DB, peta, namaLini, render }) {
   };
   $("#t-kembali", panel).onclick = () => { $("#t-galat-l", panel).hidden = true; tampilLangkah(langkah - 1); };
   $("#t-simpan", panel).onclick = simpan;
+  if (vk) $("#t-batal", panel).onclick = keVendor;
   // HP: footer tersembunyi saat keyboard terbuka, jadi Enter = Lanjut
   panel.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.defaultPrevented && ev.target.tagName === "INPUT" && langkah < 3 && matchMedia("(max-width:760px)").matches) { ev.preventDefault(); $("#t-lanjut", panel).click(); } });
-  tampilLangkah(1);
+  tampilLangkah(vk && liniId ? 2 : 1);
   gambarForm();
 }

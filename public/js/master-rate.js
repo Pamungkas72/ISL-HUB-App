@@ -17,7 +17,7 @@ import "./tanggal.js";
 import { e, $, $$, angka, tgl, toast, bukaLayer, tutupLayer, konfirmasi, konfirmasiKetik } from "./ui.js";
 import { bukaTambahItem } from "./form-tambah.js";
 import { bukaVendor, statusBerlaku, kurangVendor } from "./form-vendor.js";
-import { htmlTabProfil, htmlTabProfilHP, infoFilterProfil, hapusProfilLangsung, ubahStatusProfil, bukaProfil, bukaDetailProfil, kartuProfil, filterProfil, isiContohProfil, daftarProfil, profilTampil } from "./profil-fasilitas.js";
+import { htmlTabProfil, htmlTabProfilHP, infoFilterProfil, infoJenisProfil, hapusProfilLangsung, ubahStatusProfil, bukaProfil, bukaDetailProfil, kartuProfil, filterProfil, isiContohProfil, daftarProfil, profilTampil, segarPeta, pilihPeta } from "./profil-fasilitas.js";
 import { bukaLaporan } from "./laporan-ui.js";
 import { vendorUntukLini, kelompokkan, kunciKelompok } from "./tampilan-data.js";
 import { hueVendor, inisial } from "./warna.js";
@@ -239,7 +239,7 @@ function render() {
   if (h.tanpaVendor > 0) banners.push(`<div class="mr-banner mr-banner--peringatan">${ikon("peringatan")}<div style="flex:1"><strong>${angka(h.tanpaVendor)} tarif belum ditentukan vendornya.</strong> Tarif tetap bisa dipakai. Lengkapi vendornya lewat Edit tarif, atau pakai vendor Internal untuk tarif milik perusahaan.<br><button class="mr-btn mr-btn--kecil" data-aksi="stat" data-v="tanpavendor" style="margin-top:6px">Lihat tarif ini</button></div></div>`);
   if (h.tanpaLini > 0 && sisaBanner("tanpaLini") > 0) banners.push(`<div class="mr-banner mr-banner--peringatan">${ikon("peringatan")}<div style="flex:1"><strong>${angka(h.tanpaLini)} tarif belum punya lini bisnis.</strong> Tarif tetap bisa dipakai. Buat lini bisnisnya, lalu lengkapi lewat Edit tarif.<br><button class="mr-btn mr-btn--kecil" data-aksi="stat" data-v="tanpalini" style="margin-top:6px">Lihat tarif ini</button>${S.kelola ? ` <button class="mr-btn mr-btn--kecil" data-aksi="kategori-baru" style="margin-top:6px">Buat lini bisnis</button>` : ""}</div></div>`);
 
-  if (HP()) { const htmlMobil = htmlHP(h, banners); if (window.ISLMorph) window.ISLMorph(root, htmlMobil); else root.innerHTML = htmlMobil; return; }
+  if (HP()) { const htmlMobil = htmlHP(h, banners); if (window.ISLMorph) window.ISLMorph(root, htmlMobil); else root.innerHTML = htmlMobil; if (S.tab === "lokasi") segarPeta(S, namaVendor); return; }
   const isiHtml = `
     ${banners.join("")}
     <div class="mr-tabs" role="tablist">
@@ -250,11 +250,12 @@ function render() {
     </div>
     ${S.kelola && S.tab === "tarif" ? `<button type="button" class="mr-fab fab-d fab--tarif" data-aksi="tambah" aria-label="Tambah item">${ikon("koin", 24)}<span class="fab-teks">Tambah item</span></button>` : ""}
     ${S.kelola && S.tab === "vendor" ? `<button type="button" class="mr-fab fab-d fab--tarif fab--hp" data-aksi="vendor-tambah" aria-label="Tambah vendor">${ikon("vendor", 24)}<span class="fab-teks">Tambah vendor</span></button>` : ""}
-    ${S.kelola && S.tab === "lokasi" ? `<button type="button" class="mr-fab fab-d fab--tarif" data-aksi="lokasi-tambah" aria-label="Tambah fasilitas">${ikon("pin", 24)}<span class="fab-teks">Tambah fasilitas</span></button>` : ""}
+    ${S.kelola && S.tab === "lokasi" ? `<button type="button" class="mr-fab fab-d fab--tarif fab--hp" data-aksi="lokasi-tambah" aria-label="Tambah fasilitas">${ikon("pin", 24)}<span class="fab-teks">Tambah fasilitas</span></button>` : ""}
     ${S.kelola && S.tab === "uj" && !HP() ? `<button type="button" class="mr-fab fab-d fab--tarif" data-aksi="uj-tambah" aria-label="Tambah uang jalan">${ikon("truk", 24)}<span class="fab-teks">Tambah uang jalan</span></button>` : ""}
     ${S.kelola && S.tab === "lini" ? `<button type="button" class="mr-fab fab-d fab--tarif" data-aksi="lini-tambah" aria-label="Tambah lini bisnis">${ikon("lini", 24)}<span class="fab-teks">Tambah lini bisnis</span></button>` : ""}
     <div id="mr-isi">${S.tab === "tarif" ? htmlTarif() : S.tab === "vendor" ? htmlVendor() : S.tab === "lini" ? htmlLini() : S.tab === "uj" ? htmlUJ() : barPilihTab(S.pilihLok.size, profilTampil(S, namaVendor).filter((p) => !p.lama).length) + htmlTabProfil(S, namaVendor)}</div>`;
   if (window.ISLMorph) window.ISLMorph(root, isiHtml); else root.innerHTML = isiHtml;
+  if (S.tab === "lokasi") segarPeta(S, namaVendor);
 }
 
 // Kartu KPI halaman awal: selalu bisa diklik dan membawa langsung ke datanya (lihat aksi "stat").
@@ -1581,7 +1582,7 @@ function pasangEvent() {
     else if (a === "daftar-standar") S.kelola && daftarkanStandar();
     else if (a === "import") S.kelola && bukaImport();
     else if (a === "verifikasi") S.kelola && bukaVerifikasi();
-    else if (a === "chip-hapus") { if (v === "vlini") S.fv.lini = "semua"; else if (v === "vstatus") S.fv.status = "semua"; else if (v === "lini") (S.f.lini = "semua"), (S.f.vendor = "semua"); else if (v === "vendor") S.f.vendor = "semua"; else S.f = { ...S.f, kosong: false, baru: false, jualKosong: false }; ganti(); render(); }
+    else if (a === "chip-hapus") { if (v === "vlini") S.fv.lini = "semua"; else if (v === "vstatus") S.fv.status = "semua"; else if (v === "lini") (S.f.lini = "semua"), (S.f.vendor = "semua"); else if (v === "vendor") S.f.vendor = "semua"; else if (v === "pjenis") filterProfil("jenis", "semua"); else if (v === "pstatus") filterProfil("status", "semua"); else S.f = { ...S.f, kosong: false, baru: false, jualKosong: false }; ganti(); render(); }
     else if (a === "kpi-hapus") { S.f = { ...S.f, kosong: false, baru: false, jualKosong: false }; ganti(); render(); }
     else if (a === "stat") {
       const fBersih = { lini: "semua", vendor: "semua", cari: "", kosong: false, baru: false, jualKosong: false };
@@ -1600,8 +1601,8 @@ function pasangEvent() {
     else if (a === "lihat-vendor") ((S.tab = "tarif"), (S.f = { lini: "semua", vendor: k, cari: "", kosong: false }), ganti(), render());
     else if (a === "reset-vendor") ((S.fv = { cari: "", status: "semua", lini: "semua" }), render());
     else if (a === "laporan") bukaLaporan({ S, DB, namaLini, namaVendor, namaSatuan, awalLini: S.f.lini });
-    else if (a === "vendor-tambah") S.kelola && bukaVendor({ S, DB, namaLini, render });
-    else if (a === "vendor-edit") bukaVendor({ S, DB, id: k, namaLini, render });
+    else if (a === "vendor-tambah") S.kelola && bukaVendor({ S, DB, namaLini, render, bukaEdit });
+    else if (a === "vendor-edit") bukaVendor({ S, DB, id: k, namaLini, render, bukaEdit });
     else if (a === "lini-tambah") S.kelola && bukaLini(null, { kelompok: v || "", pilihSetelah: S.tab === "tarif" });
     else if (a === "kategori-baru") S.kelola && bukaLini(null, { kategoriBaru: true, pilihSetelah: true });
     else if (a === "lipat-grup") (lipatGrup(v), render());
@@ -1623,7 +1624,8 @@ function pasangEvent() {
     else if (a === "lokasi-edit") S.kelola && bukaProfil({ S, DB, id: k, render });
     else if (a === "pf-detail") bukaDetailProfil({ S, DB, id: k, namaVendor, render });
     else if (a === "pf-kartu") { const p = daftarProfil(S).find((x) => x.id === k); if (p) kartuProfil(p, el); }
-    else if (a === "pf-jenis") (filterProfil("jenis", el.dataset.v), render());
+    else if (a === "pf-jenis") (filterProfil("jenis", el.dataset.v), (S.fBuka = true), render());
+    else if (a === "pf-pt") pilihPeta(k, true);
     else if (a === "pf-mode") (filterProfil("mode", el.dataset.v), render());
     else if (a === "pf-status") (filterProfil("status", el.dataset.v), render());
     else if (a === "pf-contoh") S.kelola && isiContohProfil({ S, DB, render });
@@ -1656,7 +1658,7 @@ function pasangEvent() {
   document.addEventListener("change", (ev) => {
     if (window.__rute !== "master-rate") return; // hanya saat halaman ini sedang tampil
     const t = ev.target;
-    if (t.id === "pf-status") (filterProfil("status", t.value), render());
+    if (t.id === "pf-status") (filterProfil("status", t.value), (S.fBuka = true), render());
     else if (t.id === "mr-f-vendor") ((S.f.vendor = t.value), (S.fBuka = true), ganti(), render());
     else if (t.id === "mr-f-lini") ((S.f.lini = t.value), (S.f.vendor = "semua"), (S.fBuka = true), ganti(), render());
     else if (t.id === "mr-v-status") ((S.fv.status = t.value), render());
@@ -1896,7 +1898,8 @@ function sheetFilter() {
     const f = infoFilterProfil();
     bukaSheetMR({ judul: "Filter lokasi", sub: `Menampilkan ${angka(profilTampil(S, namaVendor).length)} dari ${angka(daftarProfil(S).length)} fasilitas`, isi: `
       <div class="mr-m-fs"><h4>Status</h4><div class="mr-m-pils">${[["semua", "Semua"], ["tersedia", "Tersedia"], ["draf", "Draf"], ["tidak_tersedia", "Tidak tersedia"]].map(([v, t]) => pilMR("m-lstatus", v, t, f.status === v)).join("")}</div></div>
-      <div class="mr-m-fs"><h4>Tampilan</h4><div class="mr-m-seg">${[["kartu", "Kartu", "grid"], ["ringkas", "Ringkasan", "lini"]].map(([v, t, ic]) => `<button type="button" class="${(f.mode === "ringkas" ? "ringkas" : "kartu") === v ? "is-on" : ""}" data-aksi="m-lmode" data-v="${v}">${ikon(ic, 16)}${t}</button>`).join("")}</div></div>
+      <div class="mr-m-fs"><h4>Jenis fasilitas</h4><div class="mr-m-pils">${[["semua", "Semua"], ...infoJenisProfil()].map(([v, t]) => pilMR("m-ljenis", v, t, f.jenis === v)).join("")}</div></div>
+      <div class="mr-m-fs"><h4>Tampilan</h4><div class="mr-m-seg">${[["galeri", "Galeri", "grid"], ["peta", "Peta", "pin"], ["ringkas", "Ringkasan", "daftar"]].map(([v, t, ic]) => `<button type="button" class="${f.mode === v ? "is-on" : ""}" data-aksi="m-lmode" data-v="${v}">${ikon(ic, 16)}${t}</button>`).join("")}</div></div>
       <div class="mr-m-fs__aksi"><button type="button" class="mr-btn" data-aksi="m-freset">Hapus filter</button><button type="button" class="mr-btn mr-btn--utama" data-aksi="m-tutup">Selesai</button></div>` });
   }
 }
@@ -2077,6 +2080,7 @@ function pasangEventHP() {
       else if (a === "m-set-vlini") { S.fv.lini = d.v; render(); sheetFilter(); }
       else if (a === "m-view") { S.view = d.v; S.hal = 1; ulang(); }
       else if (a === "m-lstatus") { filterProfil("status", d.v); ulang(); }
+      else if (a === "m-ljenis") { filterProfil("jenis", d.v); ulang(); }
       else if (a === "m-lmode") { filterProfil("mode", d.v); ulang(); }
       else if (a === "m-freset") {
         if (S.tab === "tarif") { S.f = { lini: "semua", vendor: "semua", cari: "", kosong: false }; ganti(); }

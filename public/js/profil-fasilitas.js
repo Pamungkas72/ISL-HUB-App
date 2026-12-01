@@ -89,7 +89,7 @@ export function daftarProfil(S) {
       id: `lama:${l.id}`, lama: true, lokasiRefId: l.id, jenis: "open_yard", nama: l.nama || l.id, namaTampil: "", pemilik: "mitra", vendorId: l.vendorId || "",
       kawasan: "", alamat: /PLACEHOLDER/i.test(l.alamat || "") ? "" : l.alamat || "", luasLahanM2: l.luasTotalM2 || null, luasBangunanM2: null, luasTersediaM2: l.luasTersedia || null,
       spek: {}, fasilitas: { ...(l.fasilitas || {}) }, fasilitasLain: "", jamOperasional: "", pic: { nama: "", jabatan: "", telp: "", email: "" }, aksesJalan: l.aksesJalan || "",
-      deskripsi: l.deskripsiKondisi || "", catatan: l.catatan || "", status: l.status === "tersedia" ? "tersedia" : "draf", maps: (l.koordinat && l.koordinat.mapsUrl) || "",
+      deskripsi: l.deskripsiKondisi || "", catatan: l.catatan || "", status: l.status === "tersedia" ? "tersedia" : "draf", maps: (l.koordinat && l.koordinat.mapsUrl) || "", koordinat: l.koordinat || null,
       fotos: fotoLama(l).map((f) => ({ ...f, kategori: f.kategori || "lainnya" })), lampiran: [],
     }));
   return [...asli, ...lama].sort((a, b) => String(a.nama).localeCompare(String(b.nama)));
@@ -145,7 +145,7 @@ const waLink = (telp) => {
 // ============================================================
 // TAB: kartu-kartu profil
 // ============================================================
-const FILTER = { q: "", jenis: "semua", status: "semua", mode: "kartu" };
+const FILTER = { q: "", jenis: "semua", status: "semua", mode: "galeri" };
 const demoLokal = () => {
   try {
     return typeof localStorage !== "undefined" && localStorage.getItem("islhub-demo-db") !== null;
@@ -171,38 +171,135 @@ const bannerDraf = (semua) => {
   return n && FILTER.status !== "draf" ? `<div class="mr-banner mr-banner--peringatan">${ikon("peringatan")}<div style="flex:1"><strong>${angka(n)} fasilitas masih Draf.</strong> Lengkapi foto, luas, PIC, dan spesifikasinya sebelum dipakai di penawaran.</div><button type="button" class="mr-btn mr-btn--kecil" data-aksi="pf-status" data-v="draf">Tampilkan</button></div>` : "";
 };
 
-export function htmlTabProfil(S, namaVendor) {
-  const semua = daftarProfil(S);
-  const tampil = profilTampil(S, namaVendor);
-  const hitung = (id) => semua.filter((p) => p.jenis === id).length;
-  const chips = [["semua", "Semua", semua.length], ...JENIS.map((j) => [j.id, j.nama, hitung(j.id)])]
-    .map(([id, t, n]) => `<button type="button" class="mr-chip ${FILTER.jenis === id ? "is-aktif" : ""}" data-aksi="pf-jenis" data-v="${id}">${e(t)} <b>${n}</b></button>`)
-    .join("");
-  const ada = tampil.length;
-  return `${bannerDraf(semua)}
-    <div class="mr-pfbar">
-      <div class="mr-pfbar__kepala">
-        <div class="mr-pfbar__aksi">
-          ${S.kelola && demoLokal() && !(S.ref.profil || []).length ? `<button class="mr-btn mr-btn--kecil" data-aksi="pf-contoh">Isi 3 contoh (demo)</button>` : ""}
-          ${S.kelola ? `<button class="mr-btn mr-btn--utama mr-pfbar__tambah" data-aksi="lokasi-tambah">${ikon("plus", 16)}Tambah fasilitas</button>` : ""}
-        </div>
-      </div>
-      <div class="mr-pfbar__filter">
-        <label class="mr-cari">${ikon("cari", 16)}<input id="pf-cari" type="search" placeholder="Cari nama, kawasan, mitra, PIC…" value="${e(FILTER.q)}" autocomplete="off"></label>
-        <select id="pf-status" aria-label="Filter status"><option value="semua">Semua status</option>${STATUS.map(([v, t]) => `<option value="${v}" ${FILTER.status === v ? "selected" : ""}>${t}</option>`).join("")}</select>
-        <div class="mr-seg mr-seg--kecil mr-pfbar__mode" role="group" aria-label="Tampilan">
-          <button type="button" class="mr-seg__btn ${FILTER.mode !== "ringkas" ? "is-aktif" : ""}" data-aksi="pf-mode" data-v="kartu">Kartu</button>
-          <button type="button" class="mr-seg__btn ${FILTER.mode === "ringkas" ? "is-aktif" : ""}" data-aksi="pf-mode" data-v="ringkas">Ringkasan</button>
-        </div>
-      </div>
-      <div class="mr-pfbar__jenis">${chips}</div>
-      <p class="mr-pfbar__info">${angka(ada)} dari ${angka(semua.length)} fasilitas</p>
+// ---------- toolbar pola A (sama dengan tab Tarif dan Vendor), galeri kartu foto, dan peta ----------
+const MODE = [["galeri", "Galeri", "grid"], ["peta", "Peta", "pin"], ["ringkas", "Ringkasan", "daftar"]];
+const NM_STATUS = Object.fromEntries(STATUS);
+const chipAktif = () => [...(FILTER.jenis !== "semua" ? [["pjenis", jenisDari(FILTER.jenis).nama]] : []), ...(FILTER.status !== "semua" ? [["pstatus", NM_STATUS[FILTER.status] || FILTER.status]] : [])];
+// Segmen ikon tampilan; Ringkasan (tabel) hanya di toolbar desktop, di HP lewat sheet filter
+const segmen = (hp) => `<div class="mr-segi" role="group" aria-label="Tampilan">${MODE.filter(([v]) => !hp || v !== "ringkas").map(([v, t, ic]) => `<button type="button" class="mr-segi__b ${FILTER.mode === v ? "is-aktif" : ""}" data-aksi="pf-mode" data-v="${v}" aria-label="${t}" aria-pressed="${FILTER.mode === v}" data-tip="${t}">${ikon(ic, 18)}</button>`).join("")}</div>`;
+const cariLok = (cls = "") => `<label class="mr-cari ${cls}">${ikon("cari", 16)}<input id="pf-cari" type="search" placeholder="Cari nama, kawasan, alamat, PIC…" value="${e(FILTER.q)}" autocomplete="off" enterkeyhint="search"></label>`;
+const infoLok = (n, ekstra = "") => `<div class="mr-chips-bar mr-chips-bar--info"><span class="mr-sub">${angka(n)} fasilitas</span>${chipAktif().length ? `<span role="group" aria-label="Filter aktif" class="mr-chips-bar__isi">${chipAktif().map(([k, t]) => `<button type="button" class="mr-chip is-aktif" data-aksi="chip-hapus" data-v="${k}" aria-label="Hapus filter ${e(t)}">${e(t)} <span aria-hidden="true">✕</span></button>`).join("")}</span>` : ""}${ekstra}</div>`;
+const kosongLok = (semua, S) => `<div class="mr-kosong">${ikon("pin", 28)}<p>${semua.length ? "Tidak ada fasilitas yang cocok dengan filter." : "Belum ada profil fasilitas."}</p>${!semua.length && S.master && demoLokal() ? `<button class="mr-btn mr-btn--kecil" data-aksi="pf-contoh">Isi 3 contoh fasilitas (demo)</button>` : ""}</div>`;
+
+const sampul = (p) => { const f = (p.fotos || [])[0]; return (f && f.url) || (typeof p.foto === "string" ? p.foto : ""); };
+const alamatLok = (p) => [p.kawasan, p.alamat].filter(Boolean).join(" · ") || "Alamat belum diisi";
+const angkaLok = (p) => { const s = p.spek || {}; return [Number(p.luasLahanM2) > 0 && `${angka(p.luasLahanM2)} m² lahan`, Number(p.luasBangunanM2) > 0 && `${angka(p.luasBangunanM2)} m² bangunan`, Number(s.kapasitasTeus) > 0 && `${angka(s.kapasitasTeus)} TEUs`, Number(s.kapasitasPalet) > 0 && `${angka(s.kapasitasPalet)} palet`].filter(Boolean); };
+const lencanaSt = (p) => (p.status === "tersedia" ? "" : `<span class="mr-gal__st">${p.status === "tidak_tersedia" ? "Tidak tersedia" : "Draf"}</span>`);
+
+// Galeri: foto sampul, lencana jumlah foto, jenis, nama, alamat, luas/kapasitas. Klik kartu = aksi yang sama dengan sebelumnya
+function kartuGaleri(p, S, namaVendor, { hp, pilih }) {
+  const j = jenisDari(p.jenis), n = (p.fotos || []).length, img = sampul(p), bisa = S.kelola && !p.lama, sel = S.pilihLok.has(p.id), id = e(p.id);
+  const aksi = hp ? (pilih ? (bisa ? "m-pilih" : "m-noop") : "m-aksi-lok") : "pf-detail", attr = `data-aksi="${aksi}" data-k="${id}" ${hp && pilih ? 'data-tipe="l"' : ""}`;
+  const angkaT = angkaLok(p), mitra = p.pemilik === "isl" ? "Milik ISL" : namaVendor && p.vendorId ? namaVendor(p.vendorId) : "";
+  return `<article class="mr-gal ${sel ? "is-dipilih" : ""}" data-id="${id}">
+    <div class="mr-gal__foto" ${attr} role="button" tabindex="0" aria-label="${pilih ? "Pilih" : "Buka"} ${e(p.nama)}">${img ? `<img src="${e(img)}" alt="Foto ${e(p.nama)}" loading="lazy">` : ikon("vendor", 34)}${n > 1 ? `<span class="mr-gal__jml">${ikon("foto", 12)}${n}</span>` : ""}</div>
+    ${bisa && !hp ? `<label class="mr-lok__cek" title="Pilih lokasi ini"><input type="checkbox" data-pilih-lok="${id}" aria-label="Pilih ${e(p.nama)}" ${sel ? "checked" : ""}><span aria-hidden="true"></span></label>` : ""}
+    ${bisa && hp && pilih ? `<span class="mr-gal__cek ${sel ? "is-on" : ""}" aria-hidden="true">${sel ? ikon("cek", 14) : ""}</span>` : ""}
+    <div class="mr-gal__isi" ${attr}>
+      <div class="mr-gal__atas"><span class="mr-gal__jenis">${e(p.jenisLain || j.nama)}</span>${lencanaSt(p)}</div>
+      <b class="mr-gal__nama">${e(p.nama)}</b>
+      <div class="mr-gal__alamat">${ikon("pin", 13)}<span>${e(alamatLok(p))}</span></div>
+      ${mitra ? `<div class="mr-gal__alamat">${ikon("vendor", 13)}<span>${e(mitra)}</span></div>` : ""}
+      ${angkaT.length ? `<div class="mr-gal__angka">${angkaT.map((x) => `<span>${e(x)}</span>`).join("")}</div>` : ""}
     </div>
-    ${
-      ada
-        ? (FILTER.mode === "ringkas" ? ringkasan(tampil, namaVendor, S) : `<div class="mr-grid mr-grid--lokasi">${tampil.map((p) => kartu(p, S, namaVendor)).join("")}</div>`)
-        : `<div class="mr-kosong">${ikon("pin", 28)}<p>${semua.length ? "Tidak ada fasilitas yang cocok dengan filter." : "Belum ada profil fasilitas."}</p>${!semua.length && S.master && demoLokal() ? `<button class="mr-btn mr-btn--kecil" data-aksi="pf-contoh">Isi 3 contoh fasilitas (demo)</button>` : ""}</div>`
-    }`;
+    ${S.kelola && !hp ? `<button type="button" class="mr-ikonbtn mr-gal__ubah" data-aksi="lokasi-edit" data-k="${id}" aria-label="Ubah ${e(p.nama)}">${ikon("edit", 16)}</button>` : ""}
+  </article>`;
+}
+
+// ---------- Peta (Leaflet dimuat malas dari vendor/leaflet, ubin OpenStreetMap) ----------
+const angkaOk = (v) => (v === null || v === undefined || v === "" ? NaN : Number(v));
+// Koordinat: koordinat{lat,lng} (Open Yard lama) atau lat/lng, lalu dibaca dari link/angka di kolom Maps
+export function koordDari(p) {
+  for (const k of [p.koordinat, p]) { if (k && Number.isFinite(angkaOk(k.lat)) && Number.isFinite(angkaOk(k.lng))) return [Number(k.lat), Number(k.lng)]; }
+  const r = parseKoordinat(p.maps || (p.koordinat && p.koordinat.mapsUrl));
+  return r.ok && r.lat != null ? [r.lat, r.lng] : null;
+}
+const nomori = (daftar) => { let n = 0; return daftar.map((p) => { const k = koordDari(p); return { p, k, no: k ? ++n : 0 }; }); };
+let PETA_PILIH = null, petaAktif = null, LF = null;
+const pin = new Map(), kunciPin = new Map();
+const muatLeaflet = () => LF || (LF = new Promise((ok, gagal) => {
+  const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "vendor/leaflet/leaflet.css"; document.head.appendChild(css);
+  const js = document.createElement("script"); js.src = "vendor/leaflet/leaflet.js"; js.onload = () => ok(window.L); js.onerror = () => { LF = null; gagal(new Error("Gagal memuat peta")); }; document.head.appendChild(js);
+}));
+
+function htmlPeta(tampil, S, namaVendor, hp) {
+  const baris = nomori(tampil), ada = baris.filter((x) => x.k).length;
+  const item = ({ p, no }) => {
+    const j = jenisDari(p.jenis), img = sampul(p);
+    return `<div class="mr-pt__item ${PETA_PILIH === p.id ? "is-dipilih" : ""}" data-pt="${e(p.id)}" data-aksi="pf-pt" data-k="${e(p.id)}" role="button" tabindex="0" aria-label="Tampilkan ${e(p.nama)} di peta">
+      <span class="mr-pt__no ${no ? "" : "is-kosong"}">${no || ikon("pin", 12)}</span>
+      <div class="mr-pt__th">${img ? `<img src="${e(img)}" alt="" loading="lazy">` : ikon("vendor", 22)}</div>
+      <div class="mr-pt__t"><span class="mr-gal__jenis">${e(p.jenisLain || j.nama)}</span><b>${e(p.nama)}</b><span class="mr-pt__alamat">${e(alamatLok(p))}</span>${no ? "" : '<span class="mr-pt__tanpa">Belum ada titik peta</span>'}</div>
+      <button type="button" class="mr-btn mr-btn--kecil" data-aksi="pf-detail" data-k="${e(p.id)}">Detail</button></div>`;
+  };
+  return `<div class="mr-pt"><div class="mr-pt__peta"><div id="pf-peta" role="application" aria-label="Peta fasilitas"></div>${ada ? "" : '<p class="mr-pt__kosong">Belum ada fasilitas dengan titik peta. Isi link Google Maps atau koordinat di profil fasilitas.</p>'}</div>
+    <div class="mr-pt__daftar">${baris.map(item).join("")}</div></div>`;
+}
+
+export function pilihPeta(id, fokus = true) {
+  PETA_PILIH = id;
+  $$(".mr-pt__item").forEach((x) => x.classList.toggle("is-dipilih", x.dataset.pt === id));
+  pin.forEach((mk, k) => { const el = mk.getElement(); if (el) el.classList.toggle("is-dipilih", k === id); mk.setZIndexOffset(k === id ? 1000 : 0); });
+  const mk = pin.get(id);
+  if (fokus && mk && petaAktif) { petaAktif.setView(mk.getLatLng(), Math.max(petaAktif.getZoom(), 15), { animate: true }); const pt = $("#pf-peta"); if (pt) pt.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+  else if (fokus === false) { const it = $(`.mr-pt__item[data-pt="${CSS.escape(id)}"]`); if (it) it.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+}
+
+// Dipanggil sesudah tiap render tab Lokasi: bangun ulang peta bila kontainernya ada, bersihkan bila tidak
+export async function segarPeta(S, namaVendor) {
+  if (petaAktif) { try { petaAktif.remove(); } catch {} petaAktif = null; }
+  pin.clear();
+  const el = $("#pf-peta"); if (!el) return;
+  let L; try { L = await muatLeaflet(); } catch { el.innerHTML = '<p class="mr-pt__kosong">Peta belum bisa dimuat. Periksa koneksi, lalu muat ulang halaman.</p>'; return; }
+  if (!el.isConnected || el._leaflet_id) return; // render ulang selama memuat
+  const titik = nomori(profilTampil(S, namaVendor)).filter((x) => x.k);
+  const m = L.map(el, { scrollWheelZoom: false, worldCopyJump: false });
+  m.attributionControl.setPrefix(false);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(m);
+  titik.forEach(({ p, k, no }) => {
+    const mk = L.marker(k, { icon: L.divIcon({ className: "mr-pin", html: `<span>${no}</span>`, iconSize: [30, 30], iconAnchor: [15, 15] }), title: p.nama, alt: p.nama }).addTo(m);
+    mk.on("click", () => pilihPeta(p.id, false)); pin.set(p.id, mk);
+  });
+  if (titik.length > 1) m.fitBounds(L.latLngBounds(titik.map((x) => x.k)), { padding: [34, 34], maxZoom: 15 });
+  else m.setView(titik.length ? titik[0].k : [-2.5, 118], titik.length ? 15 : 4);
+  petaAktif = m;
+  requestAnimationFrame(() => m.invalidateSize());
+  if (PETA_PILIH && pin.has(PETA_PILIH)) pilihPeta(PETA_PILIH, null);
+}
+
+const isiMode = (tampil, S, namaVendor, hp, pilih) => (FILTER.mode === "ringkas" ? ringkasan(tampil, namaVendor, S) : FILTER.mode === "peta" ? htmlPeta(tampil, S, namaVendor, hp) : `<div class="mr-gal-grid">${tampil.map((p) => kartuGaleri(p, S, namaVendor, { hp, pilih })).join("")}</div>`);
+
+export function htmlTabProfil(S, namaVendor) {
+  const semua = daftarProfil(S), tampil = profilTampil(S, namaVendor), nF = chipAktif().length;
+  const hitung = (id) => semua.filter((p) => p.jenis === id).length;
+  const baris = (v, t, n) => `<button type="button" class="mr-btn ${FILTER.jenis === v ? "is-aktif" : ""}" data-aksi="pf-jenis" data-v="${v}" aria-pressed="${FILTER.jenis === v}"><span>${e(t)}</span><b>${angka(n)}</b></button>`;
+  return `${bannerDraf(semua)}
+    <div class="mr-toolbar mr-bar">
+      ${cariLok("mr-cari--bar")}
+      <details class="mr-alat mr-alat--filter" id="mr-filter" ${S.fBuka ? "open" : ""}>
+        <summary class="mr-btn" aria-label="Filter${nF ? `, ${nF} aktif` : ""}">${ikon("filter", 16)}Filter${nF ? `<b class="mr-bar__n">${angka(nF)}</b>` : ""}</summary>
+        <div class="mr-alat__isi">
+          <div class="mr-alat__lbl">Jenis fasilitas</div><div class="mr-prh">${baris("semua", "Semua jenis", semua.length)}${JENIS.map((j) => baris(j.id, j.nama, hitung(j.id))).join("")}</div>
+          <label class="mr-alat__lbl" for="pf-status">Status</label>
+          <select id="pf-status" class="mr-select" aria-label="Filter status"><option value="semua">Semua status</option>${STATUS.map(([v, t]) => `<option value="${v}" ${FILTER.status === v ? "selected" : ""}>${t}</option>`).join("")}</select>
+        </div>
+      </details>
+      ${segmen(false)}
+      ${S.kelola ? `<button class="mr-btn mr-btn--utama mr-vbar__tambah" data-aksi="lokasi-tambah">${ikon("plus", 16)}Tambah fasilitas</button>` : ""}
+    </div>
+    ${infoLok(tampil.length)}
+    ${tampil.length ? isiMode(tampil, S, namaVendor, false, false) : kosongLok(semua, S)}`;
+}
+
+export function htmlTabProfilHP(S, namaVendor, { pilih = false } = {}) {
+  const semua = daftarProfil(S), tampil = profilTampil(S, namaVendor), nF = chipAktif().length;
+  return `${bannerDraf(semua)}
+    <div class="mr-m-cari">${cariLok("mr-m-cari__in")}
+      <button type="button" class="mr-m-ib ${nF ? "is-aktif" : ""}" data-aksi="m-filter" aria-label="Filter${nF ? " (ada filter aktif)" : ""}">${ikon("filter", 19)}${nF ? '<i class="mr-m-dot"></i>' : ""}</button>
+      ${segmen(true)}
+    </div>
+    ${infoLok(tampil.length, `<span class="mr-ruang"></span>${S.kelola && FILTER.mode !== "peta" ? `<button type="button" class="mr-m-link" data-aksi="m-pilih-mode">${ikon("cek", 15)}${pilih ? "Selesai memilih" : "Pilih"}</button>` : ""}`)}
+    ${tampil.length ? isiMode(tampil, S, namaVendor, true, pilih) : kosongLok(semua, S)}`;
 }
 
 // Filter yang sedang aktif (dibaca tampilan HP untuk menandai tombol filter)
@@ -247,54 +344,7 @@ export async function ubahStatusProfil({ S, DB, id, status, render }) {
 }
 
 export const infoFilterProfil = () => ({ ...FILTER });
-
-// ---------- HP (desain A): chip jenis, kartu dengan foto kecil, pilih banyak lewat tombol Pilih atau tekan-tahan ----------
-function kartuHP(p, S, namaVendor, pilih) {
-  const j = jenisDari(p.jenis), f = p.fotos || [], bisaPilih = S.kelola && !p.lama;
-  const st = p.status === "tersedia" ? ["ok", "Tersedia"] : p.status === "tidak_tersedia" ? ["no", "Tidak tersedia"] : ["warn", "Draf"];
-  const kapas = (p.spek || {}).kapasitasPalet || (p.spek || {}).kapasitasTeus, kapSatuan = (p.spek || {}).kapasitasPalet ? "palet" : "TEUs";
-  const sel = S.pilihLok.has(p.id), id = e(p.id), k = `data-k="${id}"`;
-  const mitra = p.pemilik === "isl" ? "Milik ISL" : namaVendor && p.vendorId ? `Mitra: ${namaVendor(p.vendorId)}` : "";
-  const luas = [Number(p.luasLahanM2) > 0 ? `${angka(p.luasLahanM2)} m² lahan` : "", Number(p.luasBangunanM2) > 0 ? `${angka(p.luasBangunanM2)} m² bangunan` : "", kapas ? `${angka(kapas)} ${kapSatuan}` : ""].filter(Boolean);
-  const tombol = (aksi, ik, label, attr = "", cls = "") => `<button type="button" class="mr-m-ab ${cls}" data-aksi="${aksi}" ${attr}>${ikon(ik, 19)}<span>${label}</span></button>`;
-  const tersedia = p.status === "tersedia";
-  const kiri = S.kelola
-    ? tombol("lokasi-edit", "edit", "Ubah", k) + (p.lama ? "" : tombol("m-lstat", tersedia ? "tutup" : "cek", tersedia ? "Tidak tersedia" : "Tersedia", `${k} data-v="${tersedia ? "tidak_tersedia" : "tersedia"}"`, "mr-m-ab--status")) + (S.master ? tombol("m-hapus", "tong", "Hapus", `${k} data-jenis="lokasi"`, "mr-m-ab--bahaya") : "")
-    : tombol("pf-detail", "maju", "Detail", k);
-  const n = (kiri.match(/<button/g) || []).length, W = 68;
-  const kanan = bisaPilih ? `<div class="mr-m-actL"><button type="button" class="mr-m-ab mr-m-ab--pilih" data-aksi="m-pilih-mulai" data-tipe="l" ${k}>${ikon("cek", 19)}<span>Pilih</span></button></div>` : "";
-  return `<div class="mr-m-lok mr-m-sw ${sel ? "is-pilih" : ""}" data-mid="${id}" data-tipe="l" ${bisaPilih ? 'data-bisapilih="1"' : ""} style="--aw:${n * W}px;--awl:${W}px">
-    ${pilih ? "" : `<div class="mr-m-act">${kiri}</div>${kanan}`}
-    <div class="mr-m-lok__isi mr-m-sc" data-aksi="${pilih && bisaPilih ? "m-pilih" : pilih ? "m-noop" : "m-aksi-lok"}" ${k} data-tipe="l" role="button" tabindex="0" aria-label="${pilih ? "Pilih" : "Aksi"} ${e(p.nama)}">
-      ${pilih && bisaPilih ? `<span class="mr-m-cek ${sel ? "is-on" : ""}" aria-hidden="true">${sel ? ikon("cek", 16) : ""}</span>` : ""}
-      <div class="mr-m-th">${f.length ? `<img src="${e(f[0].url)}" alt="" loading="lazy">` : ikon("foto", 24)}</div>
-      <div class="mr-m-lok__t">
-        <span class="mr-pf-jenis" style="background:${j.warna}">${e(p.jenisLain || j.nama)}</span>
-        <b>${e(p.nama)}</b>
-        <div class="mr-m-lok__s">${ikon("pin", 13)}<span>${e(p.kawasan || p.alamat || "Kawasan belum diisi")}</span></div>
-        ${mitra ? `<div class="mr-m-lok__s">${ikon("vendor", 13)}<span>${e(mitra)}</span></div>` : ""}
-        ${luas.length ? `<div class="mr-m-lok__n">${luas.map((x) => `<span>${e(x)}</span>`).join("")}</div>` : ""}
-      </div>
-      <span class="mr-m-st mr-m-st--${st[0]}">${st[1]}</span>
-    </div></div>`;
-}
-export function htmlTabProfilHP(S, namaVendor, { pilih = false } = {}) {
-  const semua = daftarProfil(S), tampil = profilTampil(S, namaVendor);
-  const chips = [["semua", "Semua", semua.length], ...JENIS.map((j) => [j.id, j.nama, semua.filter((p) => p.jenis === j.id).length])]
-    .map(([id, t, n]) => `<button type="button" class="mr-m-chip ${FILTER.jenis === id ? "is-on" : ""}" data-aksi="pf-jenis" data-v="${id}" aria-pressed="${FILTER.jenis === id}">${e(t)} <em>${n}</em></button>`).join("");
-  const ringkas = FILTER.mode === "ringkas", filterAktif = FILTER.status !== "semua";
-  const kosong = `<div class="mr-kosong">${ikon("pin", 28)}<p>${semua.length ? "Tidak ada fasilitas yang cocok dengan filter." : "Belum ada profil fasilitas."}</p></div>`;
-  return `${bannerDraf(semua)}
-    <div class="mr-m-cari">
-      <label class="mr-cari mr-m-cari__in">${ikon("cari", 16)}<input id="pf-cari" type="search" placeholder="Cari nama, kawasan, mitra, PIC…" value="${e(FILTER.q)}" autocomplete="off" enterkeyhint="search"></label>
-      <button type="button" class="mr-m-ib ${filterAktif ? "is-aktif" : ""}" data-aksi="m-filter" aria-label="Filter${filterAktif ? " (ada filter aktif)" : ""}">${ikon("filter", 19)}${filterAktif ? '<i class="mr-m-dot"></i>' : ""}</button>
-    </div>
-    <div class="mr-m-chips" role="group" aria-label="Jenis fasilitas">${chips}</div>
-    <div class="mr-m-meta"><span>${angka(tampil.length)} dari ${angka(semua.length)} fasilitas</span><span class="mr-ruang"></span>
-      ${S.kelola ? `<button type="button" class="mr-m-link" data-aksi="m-pilih-mode">${ikon("cek", 15)}${pilih ? "Selesai memilih" : "Pilih"}</button>` : ""}
-      <button type="button" class="mr-m-link" data-aksi="pf-mode" data-v="${ringkas ? "kartu" : "ringkas"}">${ikon(ringkas ? "grid" : "lini", 15)}${ringkas ? "Tampilan: Ringkasan" : "Tampilan: Kartu"}</button></div>
-    ${tampil.length ? (ringkas ? ringkasan(tampil, namaVendor, S) : `<div class="mr-m-box mr-m-box--lok">${tampil.map((p) => kartuHP(p, S, namaVendor, pilih)).join("")}</div>`) : kosong}`;
-}
+export const infoJenisProfil = () => JENIS.map((j) => [j.id, j.nama]);
 
 // Ringkasan: semua lokasi (dan vendor/mitranya) dikelompokkan per jenis fasilitas
 function ringkasan(daftar, namaVendor, S) {
@@ -304,40 +354,6 @@ function ringkasan(daftar, namaVendor, S) {
     const st = Object.fromEntries(STATUS);
     return `<section class="mr-pf-rk"><h3><span class="mr-pf-jenis" style="background:${j.warna}">${e(j.nama)}</span> <small>${isi.length} lokasi</small></h3><div class="mr-kartu mr-tabelkartu"><table class="mr-table mr-table--sederhana"><thead><tr>${S.kelola ? '<th class="mr-th-cek"><input type="checkbox" data-pilih-lok-semua aria-label="Pilih semua lokasi di jenis ini"></th>' : ""}<th>Lokasi</th><th>Kawasan</th><th>Vendor / mitra</th><th class="r">Luas (m²)</th><th>Status</th></tr></thead><tbody>${isi.map((p) => `<tr data-aksi="lokasi-edit" data-k="${e(p.id)}" class="${S.pilihLok.has(p.id) ? "is-dipilih" : ""}" style="cursor:pointer">${S.kelola && !p.lama ? `<td class="mr-td-cek"><input type="checkbox" data-pilih-lok="${e(p.id)}" ${S.pilihLok.has(p.id) ? "checked" : ""} aria-label="Pilih ${e(p.nama)}"></td>` : S.kelola ? "<td></td>" : ""}<td><b>${e(p.nama)}</b></td><td>${e(p.kawasan || "-")}</td><td>${e((namaVendor && p.vendorId ? namaVendor(p.vendorId) : "") || (p.pemilik === "isl" ? "Milik ISL" : "-"))}</td><td class="r">${luas(p) ? angka(luas(p)) : "-"}</td><td>${e(st[p.status || "draf"] || "Draf")}</td></tr>`).join("")}</tbody></table></div></section>`;
   }).join("");
-}
-
-function kartu(p, S, namaVendor) {
-  const j = jenisDari(p.jenis);
-  const f = p.fotos || [];
-  const sk = skor(p);
-  const aktif = FASILITAS.filter(([k]) => (p.fasilitas || {})[k] === true).map(([, t]) => t);
-  const draf = (p.status || "draf") === "draf";
-  const st = p.status === "tersedia" ? ["ok", "Tersedia"] : p.status === "tidak_tersedia" ? ["warn", "Tidak tersedia"] : ["warn", "Draf"];
-  const kapas = (p.spek || {}).kapasitasPalet || (p.spek || {}).kapasitasTeus;
-  const kapSatuan = (p.spek || {}).kapasitasPalet ? "palet" : "TEUs";
-  const pic = p.pic || {};
-  const cek = S.kelola && !p.lama;
-  return `<div class="mr-kartu mr-lok mr-pf ${cek && S.pilihLok.has(p.id) ? "is-dipilih" : ""}" data-id="${e(p.id)}">
-    ${cek ? `<label class="mr-lok__cek" title="Pilih lokasi ini"><input type="checkbox" data-pilih-lok="${e(p.id)}" aria-label="Pilih ${e(p.nama)}" ${S.pilihLok.has(p.id) ? "checked" : ""}><span aria-hidden="true"></span></label>` : ""}
-    <div class="mr-lok__foto" data-aksi="pf-detail" data-k="${e(p.id)}" role="button" tabindex="0" aria-label="Lihat profil ${e(p.nama)}">
-      ${f.length ? `<img src="${e(f[0].url)}" alt="Foto ${e(p.nama)}" loading="lazy">${f.length > 1 ? `<span class="mr-lok__jml">${f.length} foto</span>` : ""}` : `<div class="mr-lok__kosong">${ikon("foto", 26)}<span>Belum ada foto</span></div>`}
-      <span class="mr-pf-jenis" style="background:${j.warna}">${e(p.jenisLain || j.nama)}</span>
-    </div>
-    <div class="mr-lok__isi">
-      <div class="mr-lok__judul"><h3>${e(p.nama)}</h3><span class="mr-status mr-status--${st[0]}">${st[1]}</span></div>
-      <span class="mr-pf-jenis mr-pf-jenis--hp" style="background:${j.warna}">${e(p.jenisLain || j.nama)}</span>
-      <p class="mr-sub">${e(p.kawasan || p.alamat || "Kawasan belum diisi")}${p.pemilik === "isl" ? " · milik ISL" : namaVendor && p.vendorId ? ` · ${e(namaVendor(p.vendorId))}` : ""}</p>
-      <div class="mr-lok__angka"><span><b>${angkaOrStrip(p.luasLahanM2)}</b> m² lahan</span>${Number(p.luasBangunanM2) > 0 ? `<span><b>${angka(p.luasBangunanM2)}</b> m² bangunan</span>` : ""}${kapas ? `<span><b>${angka(kapas)}</b> ${kapSatuan}</span>` : ""}</div>
-      <div class="mr-lok__fas">${aktif.slice(0, 4).map((t) => `<span class="mr-tag">${e(t)}</span>`).join("")}${aktif.length > 4 ? `<span class="mr-tag">+${aktif.length - 4}</span>` : ""}${aktif.length ? "" : '<span class="mr-sub">Fasilitas belum diisi</span>'}</div>
-      <div class="mr-pf-skor" title="Kelengkapan profil ${sk}%"><span class="mr-pf-skor__bar"><i style="width:${sk}%" class="${sk >= 80 ? "ok" : sk >= 50 ? "sedang" : "rendah"}"></i></span><small>${sk}% lengkap</small></div>
-      <p class="mr-sub mr-pf-pic">${pic.nama ? `PIC: ${e(pic.nama)}${pic.telp ? " · " + e(pic.telp) : ""}` : "PIC belum diisi"}</p>
-      <div class="mr-lok__aksi">
-        <button class="mr-btn mr-btn--kecil" data-aksi="pf-detail" data-k="${e(p.id)}">${ikon("maju", 14)}Profil</button>
-        ${p.maps ? `<a class="mr-btn mr-btn--kecil" href="${e(p.maps)}" target="_blank" rel="noopener">${ikon("cari", 14)}Maps</a>` : ""}
-        <button class="mr-btn mr-btn--kecil" data-aksi="pf-kartu" data-k="${e(p.id)}" title="Kartu profil siap kirim ke customer (data mitra disamarkan)">${ikon("file", 14)}Kartu</button>
-        ${S.kelola ? `<button class="mr-ikonbtn" data-aksi="lokasi-edit" data-k="${e(p.id)}" aria-label="Edit ${e(p.nama)}">${ikon("edit", 16)}</button>` : ""}
-      </div>
-    </div></div>`;
 }
 
 // ============================================================

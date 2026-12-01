@@ -8,7 +8,8 @@
 import { e, $, $$, toast, bukaLayer, tutupLayer, konfirmasiKetik } from "./ui.js";
 import { ikon } from "./ikon.js";
 import { ketIkon } from "./keterangan.js";
-import { slug } from "./kunci.js";
+import { slug, dimensiTampil, formatRp } from "./kunci.js";
+import { bukaTambahItem } from "./form-tambah.js";
 import { PALET_HUE, hueVendor, inisial } from "./warna.js";
 import { perkecilGambar } from "./gambar.js";
 import { tarifPerluVerifikasi, acuanVerifikasi } from "./pengingat.js";
@@ -65,7 +66,7 @@ const lencana = (tgl) => {
   return s ? `<span class="mr-status mr-status--${s.kelas}">${e(s.teks)}</span>` : "";
 };
 
-export async function bukaVendor({ S, DB, id, namaLini, render }) {
+export async function bukaVendor({ S, DB, id, namaLini, render, bukaEdit, tahap }) {
   const lama = id ? S.vendor.find((v) => v.id === id) : null;
   const master = S.kelola; // edit data vendor umum: pemilik dan admin
   const rahasia = S.master; // kontrak dan rekening: hanya pemilik
@@ -80,10 +81,11 @@ export async function bukaVendor({ S, DB, id, namaLini, render }) {
   d.status = d.status || "terverifikasi";
   let rhs = { rekening: [], kontrak: [] };
   // formulir dibagi per langkah: hanya satu bagian yang tampil, lalu Lanjut/Kembali
-  let tahapAktif = "identitas";
+  let tahapAktif = tahap || "identitas";
   const idsLini = () => [...new Set([...(d.liniBisnis || []), ...d.tnc.map((k) => k.liniBisnisId).filter((x) => x && x !== "semua")])];
   const daftarTahap = () => [
     { k: "identitas", j: "Identitas" },
+    ...(lama ? [{ k: "tarif", j: "Tarif" }] : []),
     { k: "pic", j: "Kontak PIC" },
     { k: "legal", j: "Legalitas" },
     { k: "penawaran", j: "Penawaran" },
@@ -246,6 +248,22 @@ export async function bukaVendor({ S, DB, id, namaLini, render }) {
   };
   const unggah = (b) => (master ? `<label class="mr-btn mr-btn--kecil mr-unggah">${ikon("upload", 14)}${b && b.file ? "Ganti file" : "Unggah file"}<input type="file" data-file accept=".pdf,image/*" hidden></label>` : "");
 
+  // tahap Tarif: daftar ringkas tarif vendor per lini + tombol tambah (vendor terkunci)
+  function htmlTarif() {
+    const rows = S.tarif.filter((t) => t.vendorId === lama.id);
+    const tambah = master ? `<button type="button" class="mr-btn mr-btn--utama vt-tambah" data-vt-tambah>${ikon("plus", 16)}Tambah tarif</button>` : "";
+    if (!rows.length) return `<div class="mr-kosong">${ikon("riwayat", 24)}<p>Vendor ini belum punya tarif.</p>${tambah}</div>`;
+    const sat = (k) => (S.satuan.find((x) => (x.kode || x.id) === k) || {}).nama || k;
+    const grup = new Map();
+    rows.forEach((t) => { const k = t.liniBisnisId || ""; grup.set(k, [...(grup.get(k) || []), t]); });
+    const baris = (t) => {
+      const dim = dimensiTampil(t.dimensi);
+      const isi = `<span class="vt-tarif__nama">${e(t.layananNama || t.layanan)}${t.aktif === false ? ' <span class="mr-tag mr-tag--mati">Nonaktif</span>' : ""}</span>${dim ? `<span class="vt-tarif__sub">${e(dim)}</span>` : ""}<span class="vt-tarif__sub">${e(sat(t.satuanKode))}${t.modal != null ? ` · Modal <b class="mr-uang">${e(formatRp(t.modal, t.mataUang || "IDR"))}</b>` : ""}</span>`;
+      return bukaEdit && master ? `<button type="button" class="vt-tarif" data-vt-edit="${e(t.kunci || t.id)}">${isi}</button>` : `<div class="vt-tarif">${isi}</div>`;
+    };
+    return `${tambah}<div class="vt-tarif-daftar">${[...grup].map(([l, ts]) => `<div class="vt-tarif-grup"><h4>${e(l ? namaLini(l) : "Belum diatur")} <span class="mr-sec__jml">${ts.length}</span></h4>${ts.map(baris).join("")}</div>`).join("")}</div>`;
+  }
+
   function navTahap() {
     const t = daftarTahap(), i = t.findIndex((x) => x.k === tahapAktif);
     return `<nav class="vf-nav" aria-label="Bagian formulir">
@@ -302,6 +320,7 @@ export async function bukaVendor({ S, DB, id, namaLini, render }) {
           <label class="mr-f mr-f--lebar"><span>Catatan</span><textarea id="v-catatan" rows="2" ${dis}>${e(d.catatan)}</textarea></label>
         </div>
       </section>
+      ${lama ? `<section class="mr-sec vf-tahap" data-tahap="tarif" ${hid("tarif")}><h3 class="vf-tahap__judul">Tarif <span class="mr-sec__jml">${S.tarif.filter((t) => t.vendorId === lama.id).length} tarif</span></h3>${htmlTarif()}</section>` : ""}
       <section class="mr-sec vf-tahap" data-tahap="pic" ${hid("pic")}><h3 class="vf-tahap__judul">Kontak PIC <span class="mr-sec__jml">${d.pic.length}</span></h3>
         <div data-r="pic">${d.pic.map((p, i) => `<div class="mr-rbaris" data-i="${i}"><input data-f="nama" placeholder="Nama PIC" value="${e(p.nama)}" ${dis}><input data-f="jabatan" placeholder="Jabatan" value="${e(p.jabatan)}" ${dis}><input data-f="telepon" placeholder="Telepon" value="${e(p.telepon)}" ${dis}><input data-f="email" placeholder="Email" value="${e(p.email)}" ${dis}>${master ? `<button type="button" class="mr-ikonbtn" data-hapus="pic:${i}" aria-label="Hapus">${ikon("tong", 16)}</button>` : ""}</div>`).join("") || '<p class="mr-sub">Belum ada kontak.</p>'}</div>
         ${master ? `<button type="button" class="mr-btn mr-btn--kecil" data-tambah="pic">${ikon("plus", 14)}Tambah kontak</button>` : ""}
@@ -444,6 +463,13 @@ export async function bukaVendor({ S, DB, id, namaLini, render }) {
       }
       gambar(); return;
     }
+    if (ev.target.closest("[data-vt-tambah]")) {
+      const ulang = () => bukaVendor({ S, DB, id: lama.id, namaLini, render, bukaEdit, tahap: "tarif" });
+      bukaTambahItem({ S, DB, peta: () => new Map(S.tarif.map((t) => [t.kunci || t.id, t])), namaLini, render, vendorKunci: lama.id, kembali: ulang });
+      return;
+    }
+    const edTarif = ev.target.closest("[data-vt-edit]");
+    if (edTarif) { bukaEdit(edTarif.dataset.vtEdit); return; }
     const langkah = ev.target.closest("[data-vtahap]");
     if (langkah) { pindahTahap(0, langkah.dataset.vtahap); return; }
     const hapusSyarat = ev.target.closest("[data-hapus-tnc]");
