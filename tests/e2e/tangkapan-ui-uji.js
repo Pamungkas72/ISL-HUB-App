@@ -34,7 +34,8 @@ fs.mkdirSync(out, { recursive: true });
     info.tombolUnduhRiwayat = await p.$$eval('[data-qt="rw-unduh"]', els => els.length);
     // Diagnosis unduhan: ambil file PDF riwayat dari halaman yang sama dengan pengguna, lalu catat hasil atau pesan galatnya.
     info.unduhDariHalaman = await p.evaluate(async () => {
-      const a = document.querySelector('.qt-ikonmata');
+      // Hanya tautan PDF riwayat (<a>) yang punya href; tombol lihat dokumen (<button>) tidak.
+      const a = document.querySelector('a.qt-ikonmata[href]');
       if (!a) return 'tidak ada baris PDF';
       const host = new URL(a.href).host;
       let biasa, tanpaCors;

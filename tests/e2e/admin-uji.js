@@ -102,8 +102,9 @@ const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
     await p.waitForSelector('[data-qt="pengaturan"]', { timeout: 60000 });
     await p.click('[data-qt="pengaturan"]');
     // Halaman Pengaturan menampilkan daftar bagian dulu; isi "Penomoran quotation" baru dirender setelah dibuka.
-    await p.waitForSelector('[data-qt="pg-buka"][data-seksi="penomoranquotation"]', { timeout: 30000 });
-    await p.click('[data-qt="pg-buka"][data-seksi="penomoranquotation"]');
+    // Daftar bagian memakai id grup "penomoran" (GRUP_PGD), bukan id kartu "penomoranquotation".
+    await p.waitForSelector('[data-qt="pg-buka"][data-seksi="penomoran"]', { timeout: 30000 });
+    await p.click('[data-qt="pg-buka"][data-seksi="penomoran"]');
     await p.waitForSelector('[data-pg="nomor.digit"]', { timeout: 30000 });
     const nomorBisa = await p.evaluate(() => {
       const el = document.querySelector('[data-pg="nomor.digit"]');
