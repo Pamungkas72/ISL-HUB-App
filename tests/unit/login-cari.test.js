@@ -1,4 +1,8 @@
 // Jalankan: node tests/unit/login-cari.test.js (Firestore tiruan; batas percobaan cariLogin)
+// CI tidak memasang dependensi functions: tiruan modul Firebase secukupnya (pola notif-kuota.test.js)
+const Module = require("module"), asli = Module._load;
+class HttpsError extends Error { constructor(code, msg) { super(msg); this.code = code; } }
+Module._load = function (req, ...r) { return req === "firebase-functions/v2/https" ? { onCall: (o, f) => f || o, HttpsError } : req === "firebase-admin" ? { firestore: () => ({}), auth: () => ({}) } : asli.call(this, req, ...r); };
 const { hitungBatas, ipDari } = require("../../functions/login-cari.js");
 let gagal = 0; const eq = (n, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) gagal++; console.log(ok ? "LULUS" : "GAGAL", n, ok ? "" : `dapat ${JSON.stringify(a)}, harus ${JSON.stringify(b)}`); };
 const simpan = {}, db = { doc: (k) => k, runTransaction: async (fn) => fn({ get: async (k) => ({ exists: k in simpan, data: () => simpan[k] }), set: (k, v) => { simpan[k] = v; } }) };
