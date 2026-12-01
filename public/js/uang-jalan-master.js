@@ -161,7 +161,7 @@ async function bukaRiwayat() {
   w.hidden = false; w.innerHTML = '<p class="mr-sub">Memuat riwayat…</p>';
   try {
     const d = await X.DB.muatRiwayatUJ(F.asal);
-    w.innerHTML = `<div class="ujm-sec"><h5>Riwayat angka</h5>${d.length ? d.map((x) => `<div class="ujm-hist"><span>${e(tgl(x.tanggal))} · ${e(x.oleh || "")}</span><b>${x.lamaTotal === null || x.lamaTotal === undefined ? "dibuat" : rp(x.lamaTotal) + " →"} ${rp(x.baruTotal)}</b></div>`).join("") : '<p class="mr-sub">Belum ada riwayat.</p>'}</div>`;
+    w.innerHTML = `<div class="ujm-sec"><h5>Riwayat angka</h5>${d.length ? d.map((x) => `<div class="ujm-hist"><span>${e(tgl(x.tanggal))} · ${e(X.S.namaOleh(x.diperbaruiOleh, x.diperbaruiOlehNama))}</span><b>${x.lamaTotal === null || x.lamaTotal === undefined ? "dibuat" : rp(x.lamaTotal) + " →"} ${rp(x.baruTotal)}</b></div>`).join("") : '<p class="mr-sub">Belum ada riwayat.</p>'}</div>`;
   } catch (err) { w.innerHTML = `<p class="mr-galat">Riwayat gagal dimuat: ${e(err.message)}</p>`; }
 }
 const dataBaris = (h) => ({ pickup: F.pickup.trim(), tujuan: F.tujuan.trim(), rute: namaRute(F.pickup, F.tujuan), armada: F.armada, armadaNama: armadaDari(F.armada).nama, grup: armadaDari(F.armada).grup, digaji: F.digaji, jarak: desimal(F.jarak), rasio: desimal(F.rasio), solar: angkaRp(F.solar), bbmNominal: F.modeBbm === "nominal" ? angkaRp(F.bbmNominal) : 0, rincian: true, tol: angkaRp(F.tol), mel: angkaRp(F.mel),

@@ -46,7 +46,7 @@ export function tarifPerluVerifikasi(tarif, vendor, { hari = ATURAN_PENGINGAT.ve
     .sort((a, b) => b.umur - a.umur);
 }
 
-const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 export const labelUmur = (hari) => (hari >= 365 ? `${Math.floor(hari / 365)} thn ${Math.floor((hari % 365) / 30)} bln` : hari >= 30 ? `${Math.floor(hari / 30)} bln` : `${hari} hari`);
 
 /** Kartu pengingat untuk Beranda. Kosong bila tidak ada yang perlu perhatian. */
