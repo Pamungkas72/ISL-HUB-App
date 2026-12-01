@@ -21,6 +21,10 @@ export const LAYANAN_STANDAR = {
     { id: "list_tracker", kategori: "Tracking", nama: "List Tracker" },
     { id: "biaya_admin", kategori: "Biaya Admin", nama: "Biaya Admin" },
   ],
+  // Lini sewa kontainer: forklift (keputusan pemilik, bukan power clip)
+  sewa_container_empty: [
+    { id: "sewa_forklift", kategori: "Sewa", nama: "Sewa Forklift" },
+  ],
 };
 
 // Aturan kata kunci, urutan penting: yang lebih spesifik di atas ("non digi" sebelum "digi").
@@ -43,6 +47,7 @@ const ATURAN = {
     [/tracker|tracking/i, "list_tracker"],
     [/admin/i, "biaya_admin"],
   ],
+  sewa_container_empty: [[/forklift/i, "sewa_forklift"]],
 };
 
 // Saran layanan standar dari nama tarif/alias vendor. yakin=false bila tidak ada aturan yang cocok.
