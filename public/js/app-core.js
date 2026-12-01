@@ -383,7 +383,7 @@ function viewDetail() {
     ${(masterAtauAdmin() && c.persetujuan === 'menunggu') ? `<button class="mr-btn mr-btn--utama" data-cu="setujui-customer">${ik('cek', 16)} Setujui customer baru</button>` : ''}
     ${(masterAtauAdmin() || akunAdmin() || (akunSales() && c.diajukanUid === window.__ISL.uid && c.persetujuan === 'menunggu')) ? `<button class="mr-btn" data-cu="edit-customer">${ik('edit', 16)} Ubah</button>` : ''}${(masterSaja() || bolehHapusDrafCust(c)) ? `<button class="mr-btn mr-btn--bahaya" data-cu="hapus-customer">${ik('tong', 16)} Hapus</button>` : ''}
   </div>
-  <div class="cu-judul"><h2>${esc(c.nama)}</h2><div class="cu-judul__tag">${tagKat(c.kategori)} ${tampilStatusC(c.status)}${vendorSama(c) ? ` <button type="button" class="cu-vend" data-cu="ke-vendor" data-vid="${esc(vendorSama(c).id)}" title="Buka profil vendor di Master Rate">Juga vendor ${ik('panah', 12)}</button>` : ''}${c.persetujuan === 'menunggu' ? `<span class="mr-status cu-st--info" title="Diajukan ${esc(c.diajukanOleh || '')}; menunggu tinjauan master atau admin">Baru dari sales</span>` : ''}<span class="mr-sub">${esc(c.alias)}</span></div></div>
+  <div class="cu-judul"><h2>${esc(c.nama)}</h2><div class="cu-judul__tag">${tagKat(c.kategori)} ${tampilStatusC(c.status)}${vendorSama(c) ? ` <button type="button" class="cu-vend" data-cu="ke-vendor" data-vid="${esc(vendorSama(c).id)}" title="Buka profil vendor di Master Rate">Juga vendor ${ik('panah', 12)}</button>` : ''}${c.persetujuan === 'menunggu' ? `<span class="mr-status cu-st--info" title="Diajukan ${esc(NM({ uid: c.diajukanUid, nama: c.diajukanOleh }))}; menunggu tinjauan master atau admin">Baru dari sales</span>` : ''}<span class="mr-sub">${esc(c.alias)}</span></div></div>
   ${bisaEdit() ? '' : `<div class="mr-banner">${ik('info')}<div><strong>Mode lihat saja.</strong> Data terlihat tanpa modal dan margin. Hanya master atau sales yang bisa mengubah.</div></div>`}
   <div class="mr-tabs">${tabs.map(([k, n, j]) => `<button class="mr-tab ${S.tab === k ? 'is-aktif' : ''}" data-cu="tab" data-tab="${k}">${n}${j !== '' ? ` <span class="cu-jml">${j}</span>` : ''}</button>`).join('')}</div>
   <div id="cu-tab">${S.tab === 'profil' ? tabProfil(c) : S.tab === 'rate' ? tabRate(c) : S.tab === 'dokumen' ? tabDokumen(c) : S.tab === 'rute' && window.__islRute && masterAtauAdmin() ? window.__islRute.tab(c) : S.tab === 'order' && window.__qt ? window.__qt.tabOrder(c) : tabDokumen(c)}</div>`;
@@ -770,7 +770,7 @@ async function simpanCustomer(btn) {
   const nid = id || idCustDraf || uid('c');
   btn.disabled = true; btn.textContent = 'Menyimpan…'; $('#pn-galat').hidden = true;
   try {
-    await tulisDB(() => { const lama = cust(nid); if (lama) Object.assign(lama, d); else S.customers.push({ id: nid, ...d, ...(akunSales() ? { persetujuan: 'menunggu', diajukanUid: window.__ISL.uid, diajukanOleh: window.__ISL.nama || window.__ISL.email } : {}) }); },
+    await tulisDB(() => { const lama = cust(nid); if (lama) Object.assign(lama, d); else S.customers.push({ id: nid, ...d, ...(akunSales() ? { persetujuan: 'menunggu', diajukanUid: window.__ISL.uid, diajukanOleh: window.__ISL.nama || '' } : {}) }); },
       () => { const x = cust(nid); return x && x.nama === d.nama; });
   } catch (e) { btn.disabled = false; btn.textContent = 'Simpan'; return galatPanel(`<b>GAGAL menyimpan.</b> Data belum tersimpan.<br>${esc(e.message)}`); }
   tutupPanel(); toast(`<b>${esc(d.nama)}</b> tersimpan dan terverifikasi dari database.`);
@@ -1670,7 +1670,7 @@ const R = {
       templateId: q.templateId, modeTambahan: q.modeTambahan, ppn: q.ppn, berlakuSampai: akhirTahun(hi),
       sebutTermasuk: q.sebutTermasuk !== false, nominalTermasuk: !!q.nominalTermasuk, seri: q.seri || AQ.kodeNomor, bahasa: q.bahasa || 'id', tipe: q.tipe || 'satuan', pembukaTeks: q.pembukaTeks ?? null, penutupTeks: q.penutupTeks ?? null, pembukaEn: q.pembukaEn || '', penutupEn: q.penutupEn || '', presetId: q.presetId || null, syaratVendor: q.syaratVendor || null, gayaLini: q.gayaLini || '', ...(Array.isArray(q.tncCc) ? { tncCc: clone(q.tncCc) } : {}), ...['topLayanan', 'topPihak', 'dendaPihak', 'dendaPihakAktif', 'dendaBulan', 'dendaBulanAktif'].reduce((o, k) => (q[k] !== undefined ? { ...o, [k]: q[k] } : o), {}), tncOff: clone(q.tncOff || []), tncManual: clone(q.tncManual || []), tncKritisSudah: clone(q.tncKritisSudah || []), tncDiperiksa: q.tncDiperiksa || '', pakaiTtd: q.pakaiTtd !== false, pakaiCap: q.pakaiCap !== false,
       catatanInternal: q.catatanInternal || '', baris, dibuat: hi,
-      pemilikUid: (window.__ISL && window.__ISL.uid) || '', pemilikEmail: (window.__ISL && window.__ISL.email) || '', pemilikNama: (window.__ISL && (window.__ISL.nama || window.__ISL.email)) || '',
+      pemilikUid: (window.__ISL && window.__ISL.uid) || '', pemilikEmail: (window.__ISL && window.__ISL.email) || '', pemilikNama: (window.__ISL && (window.__ISL.nama || '')) || '',
       ...(q.formLini ? { formLini: clone(q.formLini), tabelMode: q.tabelMode || 'lini' } : {})
     };
   },
@@ -2704,7 +2704,7 @@ function pastikanCustomer(q, lengkapi = true) {
     c = { id: uid('c'), nama: String(q.customerNama).trim(), alias: '', kategori: 'reguler', status: 'prospek', npwp: q.npwp || '', nib: '', alamat: q.alamat || '', alamatTagih: '',
       kontak: pic ? [{ nama: pic, jabatan: q.picJabatan || '', telp: q.picTelp || '', email: q.picEmail || '', utama: true }] : [], ttd: { nama: '', jabatan: '' }, termin: 30, catatanTagih: '',
       catatan: 'Dibuat otomatis dari quotation ' + (q.nomor || q.labelDraf || 'draf') + '.', bahasa: q.bahasa || 'id',
-      ...(akunSales() ? { persetujuan: 'menunggu', diajukanUid: window.__ISL.uid, diajukanOleh: window.__ISL.nama || window.__ISL.email } : {}) };
+      ...(akunSales() ? { persetujuan: 'menunggu', diajukanUid: window.__ISL.uid, diajukanOleh: window.__ISL.nama || '' } : {}) };
     S.customers.push(c); baru = true; q.custOtomatisId = c.id;
   } else {
     hubung = !q.customerId;
@@ -3664,7 +3664,9 @@ function galatHalaman(html) { const g = $('#qt-galat'); if (!g) return toast(htm
 const sibuk = (btn, teks) => { if (!btn) return () => {}; const l = btn.innerHTML; btn.disabled = true; btn.textContent = teks; return () => { btn.disabled = false; btn.innerHTML = l; }; };
 
 /* pembuat dokumen: akun yang membuat quotation (atau mengunggah PDF). Quotation lama tanpa catatan pembuat ditampilkan '—' */
-const pembuatDokumen = x => x.pemilikNama || x.pemilikEmail || '—';
+/* nama akun terbaru dari direktori nama_akun (nama-akun.js): satu akun satu nama di semua catatan, email tidak pernah tampil */
+const NM = o => window.__islNama ? window.__islNama.namaDari(o) : (o && o.nama && !String(o.nama).includes('@') ? o.nama : '—');
+const pembuatDokumen = x => NM({ uid: x.pemilikUid, email: x.pemilikEmail, nama: x.pemilikNama });
 const itemAksi = x => {
   const it = []; if (x.dokumenModel && !x.kosong) it.push(['unduh', 'download', 'Unduh PDF', '']); if (x.dokumenModel) it.push(['unduh-word', 'download', 'Unduh Word', '']);
   if (x.status === 'terkirim' && !x.digantikanOleh && bisaEdit()) it.push(['tindak-lanjut', 'riwayat', 'Catat tindak lanjut', ''], ['setujui-cepat', 'setuju', 'Disetujui customer', ''], ['tolak-cepat', 'tolak', 'Ditolak customer', 'is-bahaya'], ['tidak-dipakai-cepat', 'blok', 'Tidak dipakai', '']);
@@ -4650,7 +4652,7 @@ function kartuTTD(q) {
   return `<section class="mr-kartu cu-kartu qt-ttd"><div class="qt-sec"><h3>Dokumen ditandatangani</h3><span class="mr-ruang"></span><span class="qt-ttd-tag">${ik('cek', 13)} TTD</span></div>
     <div class="qt-ttd-file"><span class="qt-ttd-ik">${ik('file', 22)}</span><div><b>${esc(q.dok)}</b><small>Disetujui ${tgl(q.diputuskan)}${q.masaRateSampai ? ' · rate s/d ' + tgl(q.masaRateSampai) : ''}</small></div></div>
     ${ada ? `<div class="qt-ttd-grid">${b('lihat', 'mata', 'Lihat', 1)}${b('unduh', 'download', 'Unduh')}${b('wa', 'kirim', 'WhatsApp')}${b('email', 'surat', 'Email')}</div>${navigator.share ? `<div class="qt-aksi-baris">${b2(q)}</div>` : ''}` : `<p class="mr-sub" style="display:block;margin:6px 0 0">File belum tersedia di perangkat ini (tarif lama tanpa dokumen atau belum tersinkron).</p>`}
-    ${r.length ? `<h4 class="qt-ttd-h">Riwayat kirim dan unduh</h4><ul class="qt-kel">${r.slice(0, 8).map(x => `<li>${ik('file', 13)}<span><b>${CARA_TTD[x.cara]}</b> · ${esc(waktuTampil(x.waktu))} · ${esc(x.oleh)}</span></li>`).join('')}</ul>` : ''}</section>`;
+    ${r.length ? `<h4 class="qt-ttd-h">Riwayat kirim dan unduh</h4><ul class="qt-kel">${r.slice(0, 8).map(x => `<li>${ik('file', 13)}<span><b>${CARA_TTD[x.cara]}</b> · ${esc(waktuTampil(x.waktu))} · ${esc(NM({ email: x.oleh, nama: x.oleh }))}</span></li>`).join('')}</ul>` : ''}</section>`;
 }
 const b2 = q => `<button type="button" class="mr-btn mr-btn--kecil" data-qt="ttd-bagikan" data-id="${q.id}">${ik('kirim', 14)} Bagikan file</button>`;
 function kartuDokumen(q, ed) {
@@ -4660,7 +4662,7 @@ function kartuDokumen(q, ed) {
       ${terbit ? `${q.kosong ? '' : `<button type="button" class="mr-btn mr-btn--kecil" data-qt="unduh" data-id="${q.id}">${ik('download', 14)} Unduh PDF</button>`}<button type="button" class="mr-btn mr-btn--kecil" data-qt="unduh-word" data-id="${q.id}">${ik('download', 14)} Unduh Word</button>${q.kosong ? '' : `<button type="button" class="mr-btn mr-btn--kecil" data-qt="email" data-id="${q.id}">${ik('surat', 14)} Unduh dan buka email</button><button type="button" class="mr-btn mr-btn--kecil" data-qt="wa" data-id="${q.id}">${ik('kirim', 14)} Unduh dan buka WhatsApp</button>${navigator.share ? `<button type="button" class="mr-btn mr-btn--kecil" data-qt="bagikan" data-fmt="pdf" data-id="${q.id}">${ik('kirim', 14)} Bagikan PDF</button><button type="button" class="mr-btn mr-btn--kecil" data-qt="bagikan" data-fmt="word" data-id="${q.id}">${ik('kirim', 14)} Bagikan Word</button>` : ''}`}` : ''}</div>
     <p class="mr-sub" style="display:block;margin:0">${q.kosong ? 'Quotation manual (Word): kerangka tabel dan syarat diunduh sebagai file Word, isinya disusun manual di luar sistem.' : ''} ${terbit ? `Diterbitkan dalam <b>${q.bahasa === 'en' ? 'English' : 'Indonesia'}</b>, <b>${q.tipe === 'project' ? 'harga total project' : 'harga per layanan'}</b>. Isi dokumen dibekukan saat terbit, jadi unduh ulang selalu sama persis walau kop, T&amp;C, atau tanda tangan berubah kemudian.` : 'Pratinjau memakai watermark DRAF dan tidak memberi nomor. PDF resmi dibuat saat diterbitkan.'}</p>
     ${terbit && q.status !== 'draf' ? `<div class="qt-final"><span><b>Dokumen final yang dikirim</b> <small class="mr-sub">${q.jalur === 'word' ? '(wajib untuk jalur Word: unggah PDF final setelah dokumen Word selesai diedit)' : '(versi akhir yang sudah ditandatangani ISL, opsional)'}</small></span><span class="mr-ruang"></span>${q.dokFinal ? `<button type="button" class="cu-doc" data-qt="unduh-final" data-id="${q.id}">${ik('file', 14)}<span>${esc(q.dokFinal.nama)}</span></button>` : (q.jalur === 'word' ? '<span class="cu-st cu-st--warn">Belum final</span>' : '<span class="mr-sub">belum diunggah</span>')}${bisaEdit() ? `<button type="button" class="mr-btn mr-btn--kecil" data-qt="unggah-final">${ik('plus', 14)} ${q.dokFinal ? 'Ganti' : 'Unggah'}</button><input type="file" id="qt-final-file" hidden accept=".pdf,.doc,.docx,.png,.jpg,.jpeg">` : ''}</div>` : ''}
-    ${k.length ? `<ul class="qt-kel">${k.map(x => `<li>${ik('file', 13)}<span><b>${caraT[x.cara] || x.cara}</b> · ${esc(waktuTampil(x.waktu))} · ${esc(x.oleh)}</span></li>`).join('')}</ul>` : (terbit ? '<p class="mr-sub" style="display:block;margin:8px 0 0">Belum pernah diunduh atau dikirim.</p>' : '')}</section>`;
+    ${k.length ? `<ul class="qt-kel">${k.map(x => `<li>${ik('file', 13)}<span><b>${caraT[x.cara] || x.cara}</b> · ${esc(waktuTampil(x.waktu))} · ${esc(NM({ email: x.oleh, nama: x.oleh }))}</span></li>`).join('')}</ul>` : (terbit ? '<p class="mr-sub" style="display:block;margin:8px 0 0">Belum pernah diunduh atau dikirim.</p>' : '')}</section>`;
 }
 
 /* ----- mode baca (Terkirim, Disetujui, Ditolak, dan Draf untuk Fathur) ----- */
@@ -7432,7 +7434,7 @@ function draftBaru(c) {
   const e = { id: null, status: 'draf', customerId: null, customerNama: '', alamat: '', npwp: '', judul: '', picNama: '', picJabatan: '', picTelp: '', picEmail: '', templateId: R.templateDefault(), modeTambahan: 'gabung',
     ppn: PENG.ppnBawaan || 'exclude', berlakuSampai: akhirTahun(hi), catatanInternal: '', revisiKe: 0, indukId: null, baris: [], log: [],
     seri: seriBawaan(), sebutTermasuk: true, nominalTermasuk: false, bahasa: PENG.bahasaBawaan || 'id', tipe: 'satuan', pembukaTeks: null, penutupTeks: null, pembukaEn: '', penutupEn: '', presetId: null, gayaLini: '', tncGabung: null, tncOff: [], tncManual: [], pakaiTtd: true, pakaiCap: true,
-    pemilikUid: (window.__ISL && window.__ISL.uid) || '', pemilikEmail: (window.__ISL && window.__ISL.email) || '', pemilikNama: (window.__ISL && (window.__ISL.nama || window.__ISL.email)) || '' };
+    pemilikUid: (window.__ISL && window.__ISL.uid) || '', pemilikEmail: (window.__ISL && window.__ISL.email) || '', pemilikNama: (window.__ISL && (window.__ISL.nama || '')) || '' };
   if (c) isiDariCustomer(e, c); return e;
 }
 function mulaiBaru(cid) {
@@ -8191,7 +8193,7 @@ async function simpanRiwayat(btn) {
       const id = uid('rw'), url = window.__ISL && window.__ISL.unggahBlob ? await window.__ISL.unggahBlob(`quotation_riwayat/${id}.pdf`, x.file, 'application/pdf') : null;
       const c = cariCustomer({ customerNama: x.customerNama });
       baru.push({ id, nomor: x.nomor, perihal: x.perihal || '', customerNama: x.customerNama, customerId: c ? c.id : null, tanggalKirim: x.tanggalKirim, lini: x.lini || '', nilai: x.nilai || null, status: x.status, statusPada: HARI_INI(), bertandaTangan: !!x.bertandaTangan,
-        pdf: url, pdfNama: x.file.name, log: [{ waktu: stempel(), oleh: OLEH(), ke: x.status, catatan: 'Diunggah' }], dibuat: stempel(), pemilikUid: (window.__ISL && window.__ISL.uid) || '', pemilikEmail: (window.__ISL && window.__ISL.email) || '', pemilikNama: (window.__ISL && (window.__ISL.nama || window.__ISL.email)) || '' });
+        pdf: url, pdfNama: x.file.name, log: [{ waktu: stempel(), oleh: OLEH(), ke: x.status, catatan: 'Diunggah' }], dibuat: stempel(), pemilikUid: (window.__ISL && window.__ISL.uid) || '', pemilikEmail: (window.__ISL && window.__ISL.email) || '', pemilikNama: (window.__ISL && (window.__ISL.nama || '')) || '' });
     }
     await tulis(() => { DB.riwayat = [...(DB.riwayat || []), ...baru]; baru.forEach(b => naikkanPenghitung(b.nomor, b.tanggalKirim)); }, () => baru.every(b => DB.riwayat.some(x => x.id === b.id)));
   } catch (er) { pulih(); return galatPanel(`<b>GAGAL menyimpan.</b> ${esc(er.message)}`); }
@@ -8262,6 +8264,8 @@ document.addEventListener('click', ev => {
 });
 document.addEventListener('change', ev => { const t = ev.target; if (t.id === 'qt-fsumber') { Q.kpi = ''; Q.fSumber = t.value; gambar(); } });
 
+/* nama akun di direktori berubah: daftar quotation digambar ulang (tidak saat mengedit) */
+window.addEventListener('islnama', () => { if (S.halaman === 'quotation' && Q.view === 'list' && !Q.edit) gambar(); });
 /* ---------- pemasangan ---------- */
 const asli = window.__pindahHalaman;
 window.__pindahHalaman = function (id) {

@@ -160,10 +160,6 @@ export async function muatRiwayat(kunci) {
 // Nama penyunting disimpan di samping email: tampilan "Diperbarui" dan riwayat memakai nama, bukan email.
 const namaSaya = () => String((window.__ISL && window.__ISL.nama) || "").trim();
 const cap = (oleh) => ({ diperbaruiPada: serverTimestamp(), diperbaruiOleh: oleh, diperbaruiOlehNama: namaSaya() });
-/* Peta email -> nama akun (hanya master/admin yang boleh membaca koleksi pengguna; akun lain mendapat peta kosong). */
-export async function petaNamaPengguna() {
-  try { const m = {}; (await getDocs(collection(db, "pengguna"))).forEach((d) => { const x = d.data(); if (x.email && x.nama) m[String(x.email).toLowerCase()] = x.nama; }); return m; } catch (e) { return {}; }
-}
 function siapkanItem(batch, item, oleh, sumber) {
   const refTarif = doc(db, KOLEKSI.tarif, item.kunci);
   const refRiwayat = doc(collection(db, KOLEKSI.riwayat));

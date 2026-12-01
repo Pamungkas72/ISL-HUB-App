@@ -391,6 +391,11 @@ service cloud.firestore {
                     && request.resource.data.sembunyi.get('satuan', []).size() <= 500)));
       allow delete: if isMaster();
     }
+    // Direktori nama akun (nama, username, email, peran): satu nama per akun di semua halaman. Hanya ditulis server (Cloud Function sinkronNamaAkun, Admin SDK).
+    match /nama_akun/{uid} {
+      allow read: if aktifDJ();
+      allow write: if false;
+    }
     // Divisi non-Daily Job (Finance, Legal, CS, dll.; Pengaturan > Akun dan akses). Anggotanya ditandai pengguna.divisiId; kepala ada di divisi.kepala.
     match /divisi/{id} {
       allow read, delete: if isKelola();

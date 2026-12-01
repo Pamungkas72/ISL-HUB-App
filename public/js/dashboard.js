@@ -1,6 +1,7 @@
 import { renderNav } from "./nav.js";
 import { navItems as semuaNav, SEMBUNYI_PERAN } from "./nav-config.js";
 import { labelAkun } from "./config-akses.js";
+import { mulaiNamaAkun } from "./nama-akun.js";
 import { itemTersembunyi, levelAkses, MODUL_NAV } from "./akses.js";
 import { semuaItem, muatUlang, bukaTujuan } from "./notifikasi.js";
 import { db } from "./firebase-config.js";
@@ -80,7 +81,7 @@ async function muatDJ(profil, kelola) {
 
 export async function mulaiBeranda(u, profil) {
   user = u; root = document.getElementById("bd-root");
-  const nm = document.getElementById("user-email"); if (nm) nm.textContent = labelAkun(u.email, u.displayName, profil);
+  const nm = document.getElementById("user-email"); if (nm) nm.textContent = labelAkun(u.email, u.displayName, profil); mulaiNamaAkun(u, profil);
   St.navItems = semuaNav.filter((i) => !itemTersembunyi(profil, i) && !(MODUL_NAV[i.id] && profil && levelAkses(profil, MODUL_NAV[i.id]) === 0)); // modul yang dimatikan tidak tampil (sama dengan menu)
   St.nama = (profil && profil.nama) || u.displayName || "";
   if (!root.dataset.pasang) {

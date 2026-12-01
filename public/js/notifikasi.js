@@ -13,6 +13,7 @@ import { statusKontrak, BATAS_HARI } from "./legal-hitung.js";
 import { auth, db } from "./firebase-config.js";
 import { bukaPendaftarAksi } from "./pendaftar-aksi.js";
 import { collection, doc, getDoc, getDocs, onSnapshot, query, setDoc, where } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
+import { namaDari } from "./nama-akun.js";
 
 // Aturan tampilan: peringatan di layar (Beranda, banner) hanya muncul paling lama LAMA_LAYAR_MS sejak login, atau
 // sampai ditutup dengan X. Setelahnya tetap ada di lonceng, yang menyimpan semua pemberitahuan yang masih perlu perhatian.
@@ -93,7 +94,7 @@ function dariHargaMin(quotations) {
   return (quotations || []).filter((q) => q.hargaDiBawahMin && q.status !== "draf" && q.status !== "tidak_dipakai" && !q.digantikanOleh).map((q) => {
     const h = q.hargaDiBawahMin;
     return { id: "hm:" + q.id, jenis: "quotation", grup: "quotation", level: h.maksPersen >= 10 ? "bahaya" : "warn", judul: `${q.nomor || "Quotation"} terbit di bawah harga minimum`,
-      ket: `${perihalTeks(q.judul)}${q.customerNama || "Tanpa customer"} · ${h.n} layanan, sampai ${h.maksPersen}% di bawah minimum${q.pemilikNama ? " · " + q.pemilikNama : ""}`, tujuan: { jenis: "quotation", id: q.id } };
+      ket: `${perihalTeks(q.judul)}${q.customerNama || "Tanpa customer"} · ${h.n} layanan, sampai ${h.maksPersen}% di bawah minimum${namaDari({ uid: q.pemilikUid, email: q.pemilikEmail, nama: q.pemilikNama }) !== "—" ? " · " + namaDari({ uid: q.pemilikUid, email: q.pemilikEmail, nama: q.pemilikNama }) : ""}`, tujuan: { jenis: "quotation", id: q.id } };
   });
 }
 // Draf quotation yang sudah lewat sehari tapi belum punya customer atau perihal

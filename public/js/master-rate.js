@@ -7,7 +7,8 @@
 import { renderNav } from "./nav.js";
 import * as DB from "./db.js";
 import { ambilSalinan, simpanSalinan, bannerSinkron } from "./cache-lokal.js";
-import { adalahMaster, emailMasterBelumDiisi, labelAkun, NAMA_MASTER } from "./config-akses.js";
+import { adalahMaster, emailMasterBelumDiisi, labelAkun } from "./config-akses.js";
+import { mulaiNamaAkun, namaDari, padaNamaAkun } from "./nama-akun.js";
 import { adalahKelola } from "./akses.js";
 import { slug, buatKunci, parseAngka, formatRp, dimensiTampil, formatInputAngka, pasangRibuan, bedaField, perubahanBesar, dimensiKeTeks, teksKeDimensi, rapikanNama, METODE_HARGA } from "./kunci.js";
 import { bacaFile, bacaFileLengkap, buatRencana, eksporTarif } from "./excel.js";
@@ -45,8 +46,7 @@ const KET_TAB = {
 };
 
 const S = {
-  namaOleh: (email, nama) => String(nama || "").trim() || S.petaNama[String(email || "").toLowerCase()] || (adalahMaster(email) ? NAMA_MASTER : "") || "—",
-  petaNama: {},
+  namaOleh: (email, nama) => namaDari({ email, nama }), // direktori nama_akun didahulukan atas nama tersimpan; email tidak pernah tampil
   tarif: [],
   vendor: [],
   lini: [],
@@ -2230,8 +2230,8 @@ export function mulaiMR(user, profil) {
   if (profil && profil.peran === "sales" && !(profil.akses && profil.akses.mr >= 1)) { location.hash = "#quotation"; return; }
   try { const tujuan = localStorage.getItem("islhub-sk-buka"); if (tujuan) { window.__skBuka = tujuan; localStorage.removeItem("islhub-sk-buka"); } } catch (e) { /* abaikan */ }
   S.user = user;
-  S.petaNama = { [String(user.email || "").toLowerCase()]: (profil && profil.nama) || user.displayName || "" }; // nama, bukan email, di kolom Diperbarui dan riwayat
-  if (!S.petaMuat && (adalahKelola(profil) || adalahMaster(user.email)) && (S.petaMuat = true)) DB.petaNamaPengguna().then((m) => { Object.assign(S.petaNama, m); render(); });
+  if (!S.namaPasang && (S.namaPasang = true)) padaNamaAkun(() => render()); // nama akun berubah: kolom Diperbarui dan riwayat ikut
+  mulaiNamaAkun(user, profil);
   if (window.__islMR && window.__islMR.satuan) S.satuan = window.__islMR.satuan; // satuan dikelola di Quotation: pakai daftar yang sama
   S.master = adalahMaster(user.email);
   S.kelola = S.master || adalahKelola(profil);

@@ -35,7 +35,10 @@ export function kodeUnit(peran, terpakai = []) {
 export const STATUS_AKUN = { menunggu: "Menunggu persetujuan", aktif: "Aktif", nonaktif: "Nonaktif" };
 
 export async function muatProfil(user) {
-  if (adalahMaster(user.email)) return { uid: user.uid, email: user.email, nama: NAMA_MASTER, peran: "master", status: "aktif" };
+  if (adalahMaster(user.email)) { // nama master dari dokumen pengguna-nya (bisa diubah di Pengaturan); NAMA_MASTER hanya nama awal
+    const m = await getDoc(doc(db, "pengguna", user.uid)).then((x) => (x.exists() ? x.data() : {})).catch(() => ({}));
+    return { uid: user.uid, email: user.email, nama: String(m.nama || "").trim() || NAMA_MASTER, ...(m.username ? { username: m.username } : {}), peran: "master", status: "aktif" };
+  }
   const ref = doc(db, "pengguna", user.uid);
   const s = await getDoc(ref);
   if (s.exists()) return { uid: user.uid, ...s.data() };

@@ -21,6 +21,7 @@ window.__islUJ = {
 import "./rute-customer-ui.js";
 import { renderNav } from "./nav.js";
 import { adalahMaster, emailMasterBelumDiisi, labelAkun } from "./config-akses.js";
+import { mulaiNamaAkun } from "./nama-akun.js";
 import { adalahSales, adaAksesLain } from "./akses.js";
 import * as MRDB from "./db.js";
 import { buatKunci, slug } from "./kunci.js";
@@ -95,7 +96,7 @@ let mulai = false;
 watchAuthState(
   async (user, profil) => {
     if (mulai) return; mulai = true;
-    document.getElementById("user-email").textContent = labelAkun(user.email, user.displayName, profil);
+    document.getElementById("user-email").textContent = labelAkun(user.email, user.displayName, profil); mulaiNamaAkun(user, profil);
     try {
       if (profil && profil.peran === "dj" && profil.status === "aktif" && !adaAksesLain(profil)) return mulaiAnggotaDJ(user, profil); // anggota tim: hanya Daily Job, tanpa memuat data lain
       const master = adalahMaster(user.email);

@@ -24,6 +24,7 @@ import { isiAkunDivisi } from "./akun-divisi.js";
 import { semuaPreset, htmlPeran, muatPeran, pasangPeran } from "./peran-akses.js";
 import { bukaPanelAkses } from "./akses-panel.js";
 import { isiNotifikasi } from "./pengaturan-notif.js";
+import { mulaiNamaAkun } from "./nama-akun.js";
 
 const S = { peranLihat: "sales", bag: "", sales: false, akun: [], log: [], akunMuat: false, modal: null, preset: [], cari: "", filter: "semua", pilih: null, tab: "anggota", masuk: null, email: "", master: false, admin: false, kelola: false, lokal: [], progres: "", sibuk: false, analisa: null, berkas: null };
 pasangPeran({ akun: () => S.akun, master: () => S.master, render: () => render() }); // editor peran (peran-akses.js)
@@ -123,12 +124,12 @@ function htmlCekFirebase() {
 
 /* ---------- kelola akun (master) ---------- */
 const warna = { menunggu: "st-badge", aktif: "st-badge st-badge--ok", nonaktif: "st-badge" };
-const LABEL_LOG = { setujui: "Disetujui", aktifkan: "Diaktifkan lagi", ubah: "Diubah", nonaktifkan: "Dinonaktifkan", tolak: "Ditolak", hapus: "Dihapus", tambah: "Dibuat manual", "pindah-divisi": "Pindah divisi", "divisi-nonaktif": "Dinonaktifkan kepala divisi", "divisi-aktif": "Diaktifkan kepala divisi", "dj-kelompok-anggota": "Masuk kelompok Daily Job", "dj-kelompok-kepala": "Kepala kelompok Daily Job", "dj-keluarkan": "Keluar kelompok Daily Job", "dj-nonaktif-username": "Akun username lama dinonaktifkan", "dj-tambah": "Akun divisi dibuat", "dj-ubah": "Akun divisi diubah", "dj-sandi": "Kata sandi akun divisi direset", "dj-keluar": "Semua sesi akun divisi diakhiri", "dj-nonaktif": "Akun divisi dinonaktifkan", "dj-aktif": "Akun divisi diaktifkan lagi", "dj-hapus": "Akun divisi dihapus", "dj-kepala": "Ditetapkan kepala divisi", "dj-anggota": "Jabatan kepala dilepas", "dj-kelompok": "Pindah kelompok", "dj-akses": "Akses Daily Job diubah", "atur-sandi": "Kata sandi diatur master", "kirim-reset-sandi": "Email reset kata sandi dikirim" };
+const LABEL_LOG = { setujui: "Disetujui", aktifkan: "Diaktifkan lagi", ubah: "Diubah", ganti_nama: "Nama diganti (catatan lama diperbarui)", nonaktifkan: "Dinonaktifkan", tolak: "Ditolak", hapus: "Dihapus", tambah: "Dibuat manual", "pindah-divisi": "Pindah divisi", "divisi-nonaktif": "Dinonaktifkan kepala divisi", "divisi-aktif": "Diaktifkan kepala divisi", "dj-kelompok-anggota": "Masuk kelompok Daily Job", "dj-kelompok-kepala": "Kepala kelompok Daily Job", "dj-keluarkan": "Keluar kelompok Daily Job", "dj-nonaktif-username": "Akun username lama dinonaktifkan", "dj-tambah": "Akun divisi dibuat", "dj-ubah": "Akun divisi diubah", "dj-sandi": "Kata sandi akun divisi direset", "dj-keluar": "Semua sesi akun divisi diakhiri", "dj-nonaktif": "Akun divisi dinonaktifkan", "dj-aktif": "Akun divisi diaktifkan lagi", "dj-hapus": "Akun divisi dihapus", "dj-kepala": "Ditetapkan kepala divisi", "dj-anggota": "Jabatan kepala dilepas", "dj-kelompok": "Pindah kelompok", "dj-akses": "Akses Daily Job diubah", "atur-sandi": "Kata sandi diatur master", "kirim-reset-sandi": "Email reset kata sandi dikirim" };
 const waktuLog = (v) => { const t = v && typeof v.toDate === "function" ? v.toDate() : v; return t ? wkt(t) : "-"; };
 /* Hanya bagian yang berubah yang ditampilkan: peran, status, kode sales, dan target. */
 const ringkasLog = (dari, ke) => {
   const bagian = [];
-  ["peran", "jabatan", "status", "kode", "target", "akses"].forEach((f) => { const a = dari ? dari[f] : null, b = ke ? ke[f] : null; if (String(a ?? "") !== String(b ?? "")) bagian.push(`${f}: ${a ?? "-"} → ${b ?? "-"}`); });
+  ["nama", "peran", "jabatan", "status", "kode", "target", "akses"].forEach((f) => { const a = dari ? dari[f] : null, b = ke ? ke[f] : null; if (String(a ?? "") !== String(b ?? "")) bagian.push(`${f}: ${a ?? "-"} → ${b ?? "-"}`); });
   return bagian.join("; ") || "tanpa perubahan";
 };
 const htmlLog = () => S.log.length
@@ -163,7 +164,7 @@ function panelAkun(a, hp) {
   const hapus = S.master ? `<button class="mr-btn mr-btn--kecil mr-btn--bahaya" data-st="akun-hapus">Hapus permanen</button>` : "";
   return `<div class="ak-panel" data-uid="${e(a.id)}"><div class="ak-ph">${avAk(a, 48)}<div class="ak-ph__t"><h3>${e(a.nama || "-")}</h3><div class="mr-sub">${e(a.email)}${a.telepon ? ` · ${e(a.telepon)}` : ""}</div></div><button type="button" class="ak-x" data-st="ak-tutup" aria-label="${hp ? "Kembali" : "Tutup"}">${hp ? "‹" : "✕"}</button></div>
     <div class="ak-meta"><span class="${warna[a.status] || "st-badge"}">${e(STATUS_AKUN[a.status] || a.status)}</span>${a.akses && a.akses.jabatan ? `<span class="st-badge">${e(a.akses.jabatan)}</span>` : ""}<span class="mr-sub">Login terakhir: ${e(loginTxt(a.id))}</span></div>
-    ${dikunci(a) ? `<p class="mr-sub">Akun ini dikelola pemilik.</p>` : `<label class="ak-lbl">Peran</label>${opsiPeran(pilihanAkun(a), aktif ? "" : "disabled")}
+    ${a.peran === "master" ? `<p class="mr-sub">Akun pemilik: nama, username, dan WhatsApp bisa diubah; email dan peran tetap.</p>${S.master ? `<div class="ak-aksi"><button class="mr-btn mr-btn--utama mr-btn--kecil" data-st="akun-ubah">Ubah data</button></div>` : ""}` : dikunci(a) ? `<p class="mr-sub">Akun ini dikelola pemilik.</p>` : `<label class="ak-lbl">Peran</label>${opsiPeran(pilihanAkun(a), aktif ? "" : "disabled")}
     <label class="ak-lbl">Kode unit (otomatis oleh sistem)</label><div class="ak-kodebox">${kodeTampil(a)}<span class="mr-sub">${a.kodeSales ? "Tidak bisa diubah" : "Dibuat saat akun disetujui"}</span></div>
     <div class="ak-aksi">${aktif ? `<button class="mr-btn mr-btn--utama mr-btn--kecil" data-st="akun-simpan">Simpan</button><button class="mr-btn mr-btn--kecil" data-st="akun-akses">Akses</button>${S.master ? `<button class="mr-btn mr-btn--kecil" data-st="akun-ubah">Ubah data</button><button class="mr-btn mr-btn--kecil" data-st="akun-sandi">Kata sandi</button>` : ""}` : `<button class="mr-btn mr-btn--utama mr-btn--kecil" data-st="akun-aktif"${kunciModal()}>Aktifkan lagi</button>`}</div>
     <div class="ak-aksi ak-bahaya">${aktif ? `<button class="mr-btn mr-btn--kecil mr-btn--bahaya" data-st="akun-nonaktif">Nonaktifkan</button>` : ""}${hapus}</div>`}</div>`;
@@ -277,6 +278,7 @@ async function tambahAkunManual() {
 }
 async function muatAkun() {
   try { const snap = await getDocs(collection(db, "pengguna")); S.akun = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((a) => a.peran !== "dj").sort((a, b) => String(a.email).localeCompare(String(b.email))); } catch (er) { S.akun = []; toast(`<b>Daftar akun gagal dimuat.</b> ${e(er.code || er.message)}. Pasang aturan Firestore terbaru.`, "bahaya"); }
+  if (S.master && !S.akun.some((x) => x.peran === "master") && !S.isiMaster && (S.isiMaster = true)) httpsCallable(getFunctions(app, "asia-southeast2"), "isiNamaAkun")().then(muatAkun).catch(() => {}); // akun master ikut tampil di daftar
   try { S.log = await muatLogAkun(); } catch (_) { S.log = []; }
   try { const [t, f] = await Promise.all([MRDB.hitungModalBelumDipisah(), hitungModalFase2()]); S.modal = { tarif: t.inline, fase2: f.total, siap: !t.inline && !f.total && f.tandai && !f.gagal.length }; } catch (er) { S.modal = { tarif: "?", fase2: "?", siap: false }; }
   await muatPeran(); // peran siap pakai (bawaan + buatan sendiri) dan daftar halaman yang sudah ditinjau
@@ -318,25 +320,27 @@ function dialogSandi(ak, uid) {
     };
   });
 }
-/* Ubah nama, email login, dan WhatsApp lewat fungsi server; resolve true bila tersimpan. */
+/* Ubah nama, username, email login, dan WhatsApp lewat fungsi server (akun master: email tetap); resolve true bila tersimpan. */
 function dialogUbah(ak, uid) {
   return new Promise((selesai) => {
     const lapis = document.createElement("div"); lapis.className = "mr-konfirm";
     lapis.innerHTML = `<div class="mr-konfirm__kotak"><h3>Ubah data akun</h3><div class="mr-konfirm__isi">
       <label class="mr-sub">Nama</label><input id="du-nama" value="${e(ak.nama || "")}" style="width:100%;box-sizing:border-box;margin-bottom:8px">
-      <label class="mr-sub">Email login</label><input id="du-email" type="email" value="${e(ak.email || "")}" style="width:100%;box-sizing:border-box;margin-bottom:8px">
+      <label class="mr-sub">Username</label><input id="du-user" value="${e(ak.username || "")}" maxlength="30" autocomplete="off" autocapitalize="none" placeholder="opsional, mis. budi.santoso" style="width:100%;box-sizing:border-box;margin-bottom:8px">
+      <label class="mr-sub">Email login</label><input id="du-email" type="email" value="${e(ak.email || "")}" ${ak.peran === "master" ? "disabled" : ""} style="width:100%;box-sizing:border-box;margin-bottom:8px">
       <label class="mr-sub">WhatsApp</label><input id="du-wa" type="tel" value="${e(ak.telepon || "")}" style="width:100%;box-sizing:border-box">
-      <p class="mr-sub" style="margin:8px 0 0">Bila email diganti, sesi login lama akun ini berakhir.</p></div>
+      <p class="mr-sub" style="margin:8px 0 0">Nama baru tampil di semua halaman dan catatan lama. Bila email diganti, sesi login lama akun ini berakhir.</p></div>
       <div class="mr-konfirm__aksi"><button class="mr-btn" data-x="tutup">Batal</button><button class="mr-btn mr-btn--utama" data-x="simpan">Simpan</button></div></div>`;
     document.body.appendChild(lapis);
     const q = (x) => lapis.querySelector(x), tutup = (v) => { lapis.remove(); selesai(v); };
     q('[data-x="tutup"]').onclick = () => tutup(false);
     q('[data-x="simpan"]').onclick = async (ev) => {
-      const nama = q("#du-nama").value.trim(), email = q("#du-email").value.trim().toLowerCase(), telepon = normalisasiWa(q("#du-wa").value);
+      const nama = q("#du-nama").value.trim(), email = q("#du-email").value.trim().toLowerCase(), telepon = normalisasiWa(q("#du-wa").value), username = q("#du-user").value.trim().toLowerCase();
       if (!nama || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return toast("Isi nama dan email yang valid.", "bahaya");
       if (S.akun.some((x) => x.id !== uid && String(x.email || "").toLowerCase() === email)) return toast("Email ini sudah dipakai akun lain.", "bahaya");
+      if (username && !/^[a-z0-9][a-z0-9._-]{2,29}$/.test(username)) return toast("Username 3-30 karakter: huruf kecil, angka, titik, garis bawah, strip.", "bahaya");
       ev.target.disabled = true; ev.target.textContent = "Menyimpan…";
-      try { await httpsCallable(getFunctions(app, "asia-southeast2"), "ubahAkun")({ uid, nama, email, telepon }); sinkronLoginTelepon(uid); tutup(true); }
+      try { await httpsCallable(getFunctions(app, "asia-southeast2"), "ubahAkun")({ uid, nama, email, telepon, username }); sinkronLoginTelepon(uid); tutup(true); }
       catch (er) { ev.target.disabled = false; ev.target.textContent = "Simpan"; toast(`<b>Gagal.</b> ${e(er.code === "functions/internal" ? "Email sudah dipakai di Firebase atau server belum ter-deploy." : er.message || er.code)}`, "bahaya"); }
     };
   });
@@ -499,7 +503,7 @@ export async function mulaiPengaturan(user, profil) {
   S.admin = !!profil && profil.peran === "admin" && profil.status === "aktif";
   S.kelola = S.master || S.admin;
   window.__ISL_KELOLA = S.kelola;
-  $("#user-email").textContent = labelAkun(user.email, user.displayName, profil); renderNav("pengaturan");
+  $("#user-email").textContent = labelAkun(user.email, user.displayName, profil); renderNav("pengaturan"); mulaiNamaAkun(user, profil);
   if (window.ISLSales && (S.kelola || S.sales)) { window.ISLSales.saatUbah = render; window.ISLSales.muatAjuan().then(render); } // profil sales dan ajuan hapus pindah ke sini dari Dashboard Performa
   if (!sudahMuat) { sudahMuat = true; await muatLokal(); } else render();
 }
