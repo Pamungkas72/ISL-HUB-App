@@ -11,6 +11,7 @@ import { ketIkon } from "./keterangan.js";
 import { slug, dimensiTampil, formatRp } from "./kunci.js";
 import { bukaTambahItem } from "./form-tambah.js";
 import { PALET_HUE, hueVendor, inisial } from "./warna.js";
+import { KEAHLIAN, SARAN_WILAYAH, MAKS_RINGKASAN } from "./vendor-profil.js";
 import { perkecilGambar } from "./gambar.js";
 import { tarifPerluVerifikasi, acuanVerifikasi } from "./pengingat.js";
 
@@ -78,6 +79,9 @@ export async function bukaVendor({ S, DB, id, namaLini, render, bukaEdit, tahap 
   d.penawaran = d.penawaran || [];
   d.tnc = d.tnc || [];
   d.topPerLini = d.topPerLini || {};
+  d.keahlian = d.keahlian || [];
+  d.wilayah = d.wilayah || [];
+  d.ringkasan = d.ringkasan || "";
   d.status = d.status || "terverifikasi";
   let rhs = { rekening: [], kontrak: [] };
   // formulir dibagi per langkah: hanya satu bagian yang tampil, lalu Lanjut/Kembali
@@ -316,6 +320,12 @@ export async function bukaVendor({ S, DB, id, namaLini, render, bukaEdit, tahap 
           <label class="mr-f"><span>Status data</span><select id="v-status" ${dis}><option value="terverifikasi" ${d.status !== "draf" ? "selected" : ""}>Terverifikasi</option><option value="draf" ${d.status === "draf" ? "selected" : ""}>Draf (belum diperiksa)</option></select></label>
           <label class="mr-f"><span>Status</span><select id="v-aktif" ${dis}><option value="1" ${d.aktif !== false && !d.mitra ? "selected" : ""}>Aktif (tarif muncul di pencarian Quotation)</option><option value="0" ${d.aktif === false ? "selected" : ""}>Nonaktif (tidak muncul di Quotation)</option><option value="m" ${d.aktif !== false && d.mitra ? "selected" : ""}>Mitra (catatan pengetahuan saja, bukan dasar quotation)</option></select></label>
           <div class="mr-f mr-f--lebar"><span>Melayani lini bisnis</span><div class="mr-cekgrup" id="v-lini">${S.lini.map((l) => `<label class="mr-cek"><input type="checkbox" value="${e(l.id)}" ${(d.liniBisnis || []).includes(l.id) ? "checked" : ""} ${dis}><span>${e(namaLini(l.id))}</span></label>`).join("")}</div></div>
+          <div class="mr-f mr-f--lebar vp-sec"><h4 class="vp-judul">Ringkasan profil</h4><small>Dipakai untuk mencari vendor, mis. ketik "Sumatera" di tab Vendor.</small></div>
+          <div class="mr-f mr-f--lebar"><span>Keahlian</span><div class="vp-chips vp-chips--form" id="v-ahli">${chipAhli()}</div>
+            ${master ? `<input id="v-ahli-baru" class="vp-input" placeholder="Tambah keahlian lain, lalu Enter" maxlength="40" aria-label="Tambah keahlian lain">` : ""}</div>
+          <div class="mr-f mr-f--lebar"><span>Wilayah layanan</span><div class="vp-chips vp-chips--form" id="v-wil">${chipWil()}</div>
+            ${master ? `<input id="v-wil-baru" class="vp-input" list="v-wil-saran" placeholder="Mis. Sumatera, Jawa Barat, Medan; Enter menambah" maxlength="40" aria-label="Tambah wilayah layanan"><datalist id="v-wil-saran">${SARAN_WILAYAH.map((w) => `<option value="${e(w)}">`).join("")}</datalist>` : ""}</div>
+          <label class="mr-f mr-f--lebar"><span>Ringkasan (1 kalimat)</span><input id="v-ringkas" maxlength="${MAKS_RINGKASAN}" value="${e(d.ringkasan)}" placeholder="Mis. Spesialis trucking Sumatera, armada CDD–tronton, gudang transit di Medan" ${dis}><small class="vp-hit" id="v-ringkas-n">${d.ringkasan.length}/${MAKS_RINGKASAN}</small></label>
           <div class="mr-f mr-f--lebar"><span>Warna di tabel</span><div class="mr-swatches" id="v-warna">${sw}</div><small>Dipakai untuk membedakan baris vendor ini. Contoh tampilan: <span class="mr-vbadge" style="--vh:${hue}"><i>${e(inisial(d.nama))}</i>${e(d.nama || "Nama vendor")}</span></small></div>
           <label class="mr-f mr-f--lebar"><span>Catatan</span><textarea id="v-catatan" rows="2" ${dis}>${e(d.catatan)}</textarea></label>
         </div>
@@ -368,6 +378,12 @@ export async function bukaVendor({ S, DB, id, namaLini, render, bukaEdit, tahap 
     }
   }
 
+  // chip profil: keahlian bisa dipilih/dilepas, wilayah bisa dihapus; akun non-kelola hanya melihat
+  const chipAhli = () => { const semua = [...KEAHLIAN, ...d.keahlian.filter((k) => !KEAHLIAN.includes(k))]; return (master ? semua : d.keahlian).map((k) => `<button type="button" class="vp-chip vp-chip--pilih ${d.keahlian.includes(k) ? "is-aktif" : ""}" data-ahli="${e(k)}" aria-pressed="${d.keahlian.includes(k)}" ${master ? "" : "disabled"}>${e(k)}</button>`).join("") || '<span class="mr-sub">Belum diisi</span>'; };
+  const chipWil = () => d.wilayah.map((w) => `<span class="vp-chip">${e(w)}${master ? `<button type="button" class="vp-x" data-wil-hapus="${e(w)}" aria-label="Hapus ${e(w)}">✕</button>` : ""}</span>`).join("") || '<span class="mr-sub">Belum diisi</span>';
+  const tambahUnik = (arr, v) => { v = v.trim().replace(/\s+/g, " "); if (v && !arr.some((x) => x.toLowerCase() === v.toLowerCase())) arr.push(v); };
+  const segarProfil = () => { $("#v-ahli", panel).innerHTML = chipAhli(); $("#v-wil", panel).innerHTML = chipWil(); };
+
   function bacaIdentitas() {
     d.nama = $("#v-nama", panel).value.trim();
     d.namaLengkap = $("#v-lengkap", panel).value.trim();
@@ -383,6 +399,10 @@ export async function bukaVendor({ S, DB, id, namaLini, render, bukaEdit, tahap 
     d.status = $("#v-status", panel).value;
     d.liniBisnis = $$("#v-lini input:checked", panel).map((c) => c.value);
     d.catatan = $("#v-catatan", panel).value.trim();
+    d.ringkasan = $("#v-ringkas", panel).value.trim().slice(0, MAKS_RINGKASAN);
+    const a = $("#v-ahli-baru", panel), w = $("#v-wil-baru", panel); // isian yang belum di-Enter ikut tersimpan
+    if (a) { tambahUnik(d.keahlian, a.value); a.value = ""; }
+    if (w) { tambahUnik(d.wilayah, w.value); w.value = ""; }
   }
 
   async function simpan() {
@@ -399,7 +419,7 @@ export async function bukaVendor({ S, DB, id, namaLini, render, bukaEdit, tahap 
       nama: d.nama, alias: d.alias || "", namaLengkap: d.namaLengkap, jenisBadanUsaha: d.jenisBadanUsaha, npwp: d.npwp, alamatKantor: d.alamatKantor, alamatTagih: d.alamatTagih || "", mapsUrl: d.mapsUrl, emailUmum: d.emailUmum,
       terminBayar: d.terminBayar, topPerLini: d.topPerLini, warnaHue: d.warnaHue ?? null, liniBisnis: d.liniBisnis, aktif: d.aktif, mitra: !!d.mitra, catatan: d.catatan,
       kontak: d.kontak || (d.pic[0] && d.pic[0].telepon) || "", pic: d.pic, legalitas: d.legalitas, penawaran: d.penawaran, tnc: d.tnc, status: d.status, website: d.website || "",
-      skPola: polaKhusus ? polaEdit : [],
+      skPola: polaKhusus ? polaEdit : [], keahlian: d.keahlian, wilayah: d.wilayah, ringkasan: d.ringkasan,
     };
     const tombol = $("#v-simpan", panel);
     tombol.disabled = true;
@@ -440,6 +460,21 @@ export async function bukaVendor({ S, DB, id, namaLini, render, bukaEdit, tahap 
       toast(`<b>GAGAL menghapus vendor.</b><br>${e(err.message)}`, "bahaya");
     }
   }
+
+  // ---------- chip profil ----------
+  panel.addEventListener("click", (ev) => {
+    const a = ev.target.closest("[data-ahli]"), w = ev.target.closest("[data-wil-hapus]");
+    if (a && master) { const k = a.dataset.ahli; d.keahlian = d.keahlian.includes(k) ? d.keahlian.filter((x) => x !== k) : [...d.keahlian, k]; segarProfil(); }
+    if (w && master) { d.wilayah = d.wilayah.filter((x) => x !== w.dataset.wilHapus); segarProfil(); }
+  });
+  panel.addEventListener("keydown", (ev) => {
+    if (ev.key !== "Enter" || !master || !["v-ahli-baru", "v-wil-baru"].includes(ev.target.id)) return;
+    ev.preventDefault(); tambahUnik(ev.target.id === "v-ahli-baru" ? d.keahlian : d.wilayah, ev.target.value); ev.target.value = ""; segarProfil();
+  });
+  panel.addEventListener("input", (ev) => { if (ev.target.id === "v-ringkas") $("#v-ringkas-n", panel).textContent = `${ev.target.value.length}/${MAKS_RINGKASAN}`; });
+  panel.addEventListener("change", (ev) => { // pilih saran wilayah dari datalist langsung menambah chip
+    if (ev.target.id === "v-wil-baru" && SARAN_WILAYAH.includes(ev.target.value)) { tambahUnik(d.wilayah, ev.target.value); ev.target.value = ""; segarProfil(); }
+  });
 
   // ---------- event ----------
   panel.addEventListener("click", async (ev) => {

@@ -12,6 +12,7 @@ import { adalahKelola } from "./akses.js";
 import { slug, buatKunci, parseAngka, formatRp, dimensiTampil, formatInputAngka, pasangRibuan, bedaField, perubahanBesar, dimensiKeTeks, teksKeDimensi, rapikanNama, METODE_HARGA } from "./kunci.js";
 import { bacaFile, bacaFileLengkap, buatRencana, eksporTarif } from "./excel.js";
 import { ikon } from "./ikon.js";
+import { cocokVendor, teksTarifVendor } from "./vendor-profil.js";
 import NAV from "./riwayat.js";
 import "./tanggal.js";
 import { e, $, $$, angka, tgl, toast, bukaLayer, tutupLayer, konfirmasi, konfirmasiKetik } from "./ui.js";
@@ -402,17 +403,30 @@ function kepalaTabel(rowsHalaman = []) {
 }
 
 const statusVendor = (v) => (v.aktif === false ? "nonaktif" : v.status === "draf" ? "draf" : v.mitra ? "mitra" : "aktif");
+const COCOK_V = new Map(); // id vendor → {skor, label} hasil pencarian terakhir
 function vendorTampil() {
-  const q = S.fv.cari.trim().toLowerCase();
+  const q = S.fv.cari.trim();
+  COCOK_V.clear();
+  const tt = q ? teksTarifVendor(S.tarif, (t) => [t.layananNama, t.layanan, namaLokasi(t.lokasiId), dimensiKeTeks(t.dimensi), Object.entries(t.dimensi || {}).map(([k, v]) => labelDim(k, v)).join(" ")].join(" ")) : null;
   return S.vendor.filter((v) => {
     if (S.fv.status === "lengkapi" ? !kurangVendor(v).length : S.fv.status !== "semua" && statusVendor(v) !== S.fv.status) return false;
     if (S.fv.lini !== "semua" && !(v.liniBisnis || []).includes(S.fv.lini) && !S.tarif.some((t) => t.vendorId === v.id && t.liniBisnisId === S.fv.lini)) return false;
     if (q) {
-      const teks = [v.nama, v.namaLengkap, v.emailUmum, v.terminBayar, ...(v.pic || []).flatMap((p) => [p.nama, p.jabatan, p.telepon, p.email])].join(" ").toLowerCase();
-      if (!teks.includes(q)) return false;
+      const teksNama = [v.nama, v.alias, v.namaLengkap, v.emailUmum, v.terminBayar, ...(v.pic || []).flatMap((p) => [p.nama, p.jabatan, p.telepon, p.email])].join(" ");
+      const c = cocokVendor(v, q, { namaLini, namaVendor, tarifTeks: tt[v.id] || [], teksNama });
+      if (!c) return false;
+      COCOK_V.set(v.id, c);
     }
     return true;
   });
+}
+// urutan lama; saat mencari, skor tertinggi dulu
+const urutVendor = (a, b) => (COCOK_V.size ? (COCOK_V.get(b.id)?.skor || 0) - (COCOK_V.get(a.id)?.skor || 0) : 0) || (b.aktif !== false) - (a.aktif !== false) || String(a.nama).localeCompare(String(b.nama));
+// chip keahlian/wilayah (maks 3, sisanya +n), ringkasan satu baris, dan label "Cocok:" saat mencari
+function profilRingkas(v) {
+  const tag = [...(v.keahlian || []), ...(v.wilayah || [])], c = COCOK_V.get(v.id);
+  if (!tag.length && !v.ringkasan && !(c && c.label)) return "";
+  return `<div class="vp-ring">${tag.length ? `<div class="vp-chips">${tag.slice(0, 3).map((t) => `<span class="vp-chip">${e(t)}</span>`).join("")}${tag.length > 3 ? `<span class="vp-chip vp-chip--lebih" title="${e(tag.slice(3).join(", "))}">+${tag.length - 3}</span>` : ""}</div>` : ""}${v.ringkasan ? `<div class="vp-teks" title="${e(v.ringkasan)}">${e(v.ringkasan)}</div>` : ""}${c && c.label ? `<div class="vp-cocok">Cocok: ${e(c.label)}</div>` : ""}</div>`;
 }
 // tombol kontak cepat PIC pertama yang punya telepon/email
 function kontakCepat(v) {
@@ -519,7 +533,7 @@ async function hapusPilihTab() {
 function htmlVendor() {
   const cacah = {};
   S.tarif.forEach((t) => (cacah[t.vendorId] = (cacah[t.vendorId] || 0) + 1));
-  const urut = vendorTampil().sort((a, b) => (b.aktif !== false) - (a.aktif !== false) || String(a.nama).localeCompare(String(b.nama)));
+  const urut = vendorTampil().sort(urutVendor);
   const nStatus = (st) => S.vendor.filter((v) => statusVendor(v) === st).length;
   return `
     ${(() => {
@@ -527,7 +541,7 @@ function htmlVendor() {
       const nmSt = { lengkapi: "Perlu dilengkapi", aktif: "Aktif", mitra: "Mitra", draf: "Draf", nonaktif: "Nonaktif" };
       const chip = [...(S.fv.lini !== "semua" ? [["vlini", namaLini(S.fv.lini)]] : []), ...(S.fv.status !== "semua" ? [["vstatus", nmSt[S.fv.status] || S.fv.status]] : [])], nF = chip.length;
       return `<div class="mr-toolbar mr-bar">
-      <label class="mr-cari mr-cari--bar">${ikon("cari", 16)}<input id="mr-v-cari" type="search" placeholder="Cari vendor, PIC, telepon…" value="${e(S.fv.cari)}" autocomplete="off"></label>
+      <label class="mr-cari mr-cari--bar">${ikon("cari", 16)}<input id="mr-v-cari" type="search" placeholder="Cari vendor, keahlian, wilayah, PIC…" value="${e(S.fv.cari)}" autocomplete="off"></label>
       <details class="mr-alat mr-alat--filter" id="mr-filter" ${S.fBuka ? "open" : ""}>
         <summary class="mr-btn" aria-label="Filter${nF ? `, ${nF} aktif` : ""}${lg ? ", ada yang perlu perhatian" : ""}">${ikon("filter", 16)}Filter${nF ? `<b class="mr-bar__n">${angka(nF)}</b>` : ""}${lg ? '<i class="mr-bar__titik" aria-hidden="true"></i>' : ""}</summary>
         <div class="mr-alat__isi">
@@ -557,7 +571,7 @@ function htmlVendor() {
         return `<tr class="${v.aktif === false ? "is-nonaktif" : ""} ${S.pilihV.has(v.id) ? "is-dipilih" : ""}" style="--vh:${hueVendor(v)}">
         ${S.kelola ? `<td class="mr-td-cek"><input type="checkbox" data-pilih-v="${e(v.id)}" ${S.pilihV.has(v.id) ? "checked" : ""} aria-label="Pilih vendor ${e(v.nama)}"></td>` : ""}
         <td class="mr-td-nama" data-label="Vendor"><div><div class="mr-nama">${badgeVendor(v.id)}<span class="mr-status ${kelasSt}">${pilL}</span></div>
-          <div class="mr-sub"><span class="mr-vnama">${v.namaLengkap ? e(v.namaLengkap) : kosong("Nama lengkap belum diisi")}</span>${kurang.length ? `<span class="mr-kurang mr-vkurang" title="Perlu: ${e(kurang.join(", "))}"> · Perlu ${kurang.length} data</span>` : ""}</div></div>${bilahVendor(Math.round(kelengkapanVendor(v) * 100))}</div></td>
+          <div class="mr-sub"><span class="mr-vnama">${v.namaLengkap ? e(v.namaLengkap) : kosong("Nama lengkap belum diisi")}</span>${kurang.length ? `<span class="mr-kurang mr-vkurang" title="Perlu: ${e(kurang.join(", "))}"> · Perlu ${kurang.length} data</span>` : ""}</div>${profilRingkas(v)}</div>${bilahVendor(Math.round(kelengkapanVendor(v) * 100))}</div></td>
         <td data-label="Lini bisnis" class="mr-vlini">${lini.slice(0, 2).map((l) => `<span class="mr-tag">${e(namaLini(l))}</span>`).join("") || kosong("Belum ada lini")}${lini.length > 2 ? `<span class="mr-tag mr-vlebih" title="${e(lini.slice(2).map(namaLini).join(", "))}">+${lini.length - 2}</span>` : ""}</td>
         <td data-label="Kontak PIC"><div class="mr-vpic">${pic ? `${e(pic.nama || "-")}<span class="mr-sub mr-vtelp"> · ${e(pic.telepon || pic.email || "")}</span>` : kosong("Belum ada PIC")}</div><span class="mr-vkontak">${kontakCepat(v)}</span></td>
         <td data-label="Legalitas" class="mr-vlegal"><div>${(v.legalitas || []).length ? `${(v.legalitas || []).length} dokumen${buruk ? ` <span class="mr-status mr-status--${buruk.kelas}">${e(buruk.teks)}</span>` : ""}` : kosong("Belum ada dokumen")}${(v.tnc || []).length ? ` <span class="mr-sub">· T&amp;C ${(v.tnc || []).length}</span>` : ""}</div></td>
@@ -1800,6 +1814,7 @@ function barisVendorHP(v, cacah, pilih) {
       <div class="mr-m-vr__h">${pilih ? `<span class="mr-m-cek ${sel ? "is-on" : ""}" aria-hidden="true">${sel ? ikon("cek", 16) : ""}</span>` : ""}<span class="mr-m-av">${e(inisial(namaVendor(v.id)))}</span>
         <div class="mr-m-vr__t"><b>${e(namaVendor(v.id))}<span class="mr-m-vst mr-m-vst--${st}">${pilL}</span></b><small>${v.namaLengkap ? e(v.namaLengkap) : kosong("Nama lengkap belum diisi")}</small></div>
         <span class="mr-m-kontak" data-aksi="m-noop">${pilih ? "" : kontakCepat(v)}</span></div>
+      ${profilRingkas(v)}
       <div class="mr-m-vr__tag">${lini.slice(0, 2).map((l) => `<span class="mr-tag">${e(namaLini(l))}</span>`).join("") || kosong("Belum ada lini")}${lini.length > 2 ? `<span class="mr-tag">+${lini.length - 2}</span>` : ""}</div>
       <div class="mr-m-vr__f"><span>${pic ? `${e(pic.nama || "-")}` : kosong("Belum ada PIC")}${buruk ? ` · <b class="mr-m-warn">${e(buruk.teks)}</b>` : ""}</span><span>${v.terminBayar ? e(v.terminBayar) : kosong("Termin belum diisi")} · ${cacah[v.id] ? `<button type="button" class="mr-m-link" data-aksi="lihat-vendor" data-k="${id}">${angka(cacah[v.id])} tarif ›</button>` : "0 tarif"}</span></div>
       <div class="mr-m-vr__b"><div class="mr-m-bar"><i style="width:${pct}%" class="${pct < 60 ? "is-rendah" : ""}"></i></div><span>${pct}%${kurang.length ? ` · <em>Perlu ${kurang.length} data</em>` : ""}</span></div>
@@ -1807,7 +1822,7 @@ function barisVendorHP(v, cacah, pilih) {
 }
 function htmlVendorHP() {
   const cacah = {}; S.tarif.forEach((t) => (cacah[t.vendorId] = (cacah[t.vendorId] || 0) + 1));
-  const urut = vendorTampil().sort((a, b) => (b.aktif !== false) - (a.aktif !== false) || String(a.nama).localeCompare(String(b.nama)));
+  const urut = vendorTampil().sort(urutVendor);
   const nSt = (st) => S.vendor.filter((v) => statusVendor(v) === st).length, pilih = pilihAktif();
   const lengkapi = S.vendor.filter((v) => kurangVendor(v).length).length;
   return `<div class="mr-m-meta"><span>${angka(urut.length)} dari ${angka(S.vendor.length)} vendor</span></div>
@@ -1853,7 +1868,7 @@ function htmlHP(h, banners) {
   }
   const perlu = h.kosong + h.tanpaLini + (S.kelola ? h.verifikasi : 0);
   const cari = S.tab === "tarif" ? cariHP({ id: "mr-cari-bar", ph: "Cari layanan, vendor, lokasi…", nilai: S.f.cari, filterAktif: S.f.lini !== "semua" || S.f.vendor !== "semua", menu: true, badge: perlu })
-    : S.tab === "vendor" ? cariHP({ id: "mr-v-cari", ph: "Cari vendor, PIC, telepon…", nilai: S.fv.cari, filterAktif: S.fv.lini !== "semua" || S.fv.status !== "semua", menu: S.kelola, badge: S.vendor.filter((v) => kurangVendor(v).length).length })
+    : S.tab === "vendor" ? cariHP({ id: "mr-v-cari", ph: "Cari vendor, keahlian, wilayah…", nilai: S.fv.cari, filterAktif: S.fv.lini !== "semua" || S.fv.status !== "semua", menu: S.kelola, badge: S.vendor.filter((v) => kurangVendor(v).length).length })
     : S.tab === "uj" ? cariHPUJ()
     : S.tab === "lini" ? `<div class="mr-m-cari"><label class="mr-cari mr-m-cari__in">${ikon("cari", 16)}<input id="mr-l-cari" type="search" placeholder="Cari lini bisnis…" value="${e(MH.cariLini)}" autocomplete="off" enterkeyhint="search"></label></div>` : "";
   return `<div class="mr-m">${banners.join("")}${cari}${tabsHP()}<div id="mr-isi">${isi}</div></div>${fabHP()}`;

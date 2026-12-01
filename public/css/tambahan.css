@@ -2951,3 +2951,22 @@ button.vt-tarif:hover { border-color: var(--mr-navy); }
 .vt-pilih__btn { min-height: 44px; padding: 0 16px; border: 1px solid var(--mr-border); border-radius: var(--mr-r); background: var(--mr-surface); color: var(--mr-ink); font: inherit; font-size: 14px; cursor: pointer; }
 .vt-pilih__btn.is-aktif { background: var(--mr-navy); border-color: var(--mr-navy); color: #fff; }
 @media (max-width: 760px) { .vt-pilih__btn { flex: 1 1 100%; } }
+
+/* Ringkasan profil vendor: chip keahlian/wilayah, ringkasan satu baris, label cocok */
+.vp-ring { display: flex; flex-direction: column; gap: 3px; margin-top: 6px; min-width: 0; max-width: 100%; }
+.vp-chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.vp-ring .vp-chips { flex-wrap: nowrap; overflow: hidden; }
+.vp-chip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; font-size: 11.5px; line-height: 1.5; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--mr-border); background: var(--mr-navy-soft); color: var(--mr-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: inherit; }
+.vp-chip--lebih { background: var(--mr-bg); color: var(--mr-muted); flex: none; }
+.vp-teks { font-size: 12px; color: var(--mr-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vp-cocok { font-size: 11.5px; font-weight: 600; color: var(--mr-info); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vp-chips--form { gap: 8px; margin: 4px 0 8px; }
+.vp-chips--form .vp-chip { font-size: 13.5px; padding: 0 12px; min-height: 36px; background: var(--mr-surface); }
+.vp-chip--pilih { cursor: pointer; }
+.vp-chip--pilih:disabled { cursor: default; }
+.vp-chip--pilih.is-aktif { background: var(--mr-navy); border-color: var(--mr-navy); color: #fff; }
+.vp-x { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; padding: 6px; margin-right: -6px; min-width: 28px; min-height: 28px; }
+.vp-input { width: 100%; box-sizing: border-box; min-height: 40px; padding: 0 12px; border: 1px solid var(--mr-border); border-radius: var(--mr-r); background: var(--mr-surface); color: var(--mr-ink); font: inherit; }
+.vp-judul { margin: 6px 0 0; font-size: 15px; color: var(--mr-ink); }
+.vp-hit { color: var(--mr-muted); text-align: right; }
+.mr-m-vr .vp-ring { margin: 6px 0 0; }
