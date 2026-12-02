@@ -36,7 +36,8 @@ Catatan dari pemilik proyek (4 Nov 2026). Berlaku untuk semua sesi berikutnya.
 3. **Kalimat aktif pendek.** Buang kata sifat, keterangan, dan teori yang tidak ditanyakan.
 4. **Tanpa repetisi.** Jangan mengulang instruksi pemilik atau merangkum isi chat.
 5. **Tebal hanya untuk kata kunci/jawaban utama.**
-6. **Selaraskan dengan gaya coding pemilik** (lihat aturan di atas dan kode yang ada): ringkas, komentar satu baris, variabel tema, Bahasa Indonesia.
+6. **Semua teks penjelasan ke pemilik wajib Bahasa Indonesia** (aturan pemilik, 2 Des 2026), termasuk pesan status singkat, laporan progres, dan keterangan gambar. Istilah teknis/nama kode boleh tetap.
+7. **Selaraskan dengan gaya coding pemilik** (lihat aturan di atas dan kode yang ada): ringkas, komentar satu baris, variabel tema, Bahasa Indonesia.
 
 ## PR dan push (aturan pemilik, 9 Nov 2026)
 - **PR dibuat otomatis**, tanpa bertanya, setelah perubahan selesai (bila belum ada PR untuk branch itu). Dicatat ulang 18 Nov 2026 atas permintaan pemilik: sesi selalu membuat PR, dan catatan sesi bisa dibuat sebagian.
