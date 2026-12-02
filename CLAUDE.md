@@ -14,6 +14,14 @@ Catatan dari pemilik proyek (4 Nov 2026). Berlaku untuk semua sesi berikutnya.
 - Pertanyaan dan pilihan kepada pemilik lewat pop-up pilihan, dengan jawaban yang direkomendasikan di urutan pertama. Untuk perubahan visual besar, tunjukkan 3 desain dalam bentuk gambar dulu.
 - **Setiap pilihan yang menyangkut UX atau isi tampilan wajib disertai gambar** (aturan pemilik, 2 Des 2026): tata letak, isian/kolom form, metrik atau kartu dashboard, label, urutan, dan juga **ide/rekomendasi fitur dari sesi**. Kirim gambar HP + desktop tiap opsi (`SendUserFile`) **sebelum** pop-up, dan pop-up menyebut opsi yang sama. Pilihan yang murni teknis/non-visual (penyedia API, aturan data) boleh tanpa gambar. Pemilik tidak perlu mengingatkan lagi.
 
+## Sepakati dulu, baru bangun (aturan pemilik, 2 Des 2026)
+Berlaku untuk **fitur, konsep, menu, atau logika baru** (bukan perbaikan bug kecil yang jelas). Tujuan: tidak membangun lalu merevisi ulang karena beda persepsi. Kode **tidak boleh ditulis** sebelum tahap 4.
+1. **Ringkasan pemahaman** (5–10 poin): tujuan, pengguna/peran, alur langkah demi langkah, aturan dan sumber data, **yang tidak termasuk**. Pemilik mengoreksi.
+2. **Gambar alur lengkap** HP + desktop untuk setiap langkah (bukan satu layar), termasuk keadaan kosong, galat, dan beda hak akses; opsi desain dipilih/direvisi di tahap ini. **Fitur besar** (menu/halaman baru atau alur lebih dari 2 layar) ditambah **prototipe yang bisa diklik** (Artifact HTML, data contoh) sebelum dibangun.
+3. **Tabel logika**: contoh kasus "jika … maka …" (siapa boleh, kapan muncul, angka dari mana, batas/kuota).
+4. **Persetujuan eksplisit** lewat pop-up ("Sepakat, bangun" di urutan pertama). Tanpa itu, jangan mulai membangun.
+5. **Dokumen kesepakatan** `docs/kesepakatan/<fitur>.md` (ringkasan + gambar/prototipe + tabel logika + keputusan). Jadi acuan builder sub-agent dan pemeriksaan akhir. Bila saat membangun perlu menyimpang, **berhenti dan tanya** dulu.
+
 ## Bertanya bila ragu (aturan pemilik, 4 Nov 2026)
 - **Sebelum mengubah kode untuk revisi yang bisa ditafsirkan berbeda, tanyakan dulu** dengan rekomendasi jawaban (dicatat ulang 1 Des 2026), supaya kode tidak diubah berulang karena beda persepsi.
 - **Selalu tanyakan** hal yang masih membingungkan atau butuh keputusan pemilik, jangan ditebak. Contoh: data asli yang tidak bisa diakses, dua tafsir yang sama masuk akal, urutan penggabungan PR.
