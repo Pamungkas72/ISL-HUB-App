@@ -69,6 +69,18 @@ Catatan dari pemilik proyek (4 Nov 2026). Berlaku untuk semua sesi berikutnya.
 
 - **Versi dikunci di 5.5** (`.claude/settings.json`: `model` dan `ANTHROPIC_DEFAULT_*_MODEL`), jadi alias opus/sonnet/haiku tidak ikut naik sendiri. Bila Claude merilis versi baru, jangan ganti otomatis: periksa harga per token, kecepatan, dan kemampuannya (skill `claude-api`), lalu usulkan ke pemilik lewat pop-up. Pilih yang paling hemat token dengan kemampuan cukup untuk subtugasnya.
 
+- **Susunan tim per proyek/fitur besar** (aturan pemilik, 2 Des 2026; jumlah menyesuaikan kebutuhan):
+
+| Peran | Model | Jumlah | Tugas |
+|---|---|---|---|
+| Orkestrator | Opus (sesi) | 1 | pecah tugas, rancang, tanya pemilik (gambar), tinjau akhir, commit/PR |
+| Peninjau | Opus | 1 per PR besar | code review + security review diff sebelum merge (read-only) |
+| Pembangun | Sonnet | 2–4 paralel | tulis kode + uji; **satu pembangun = satu kelompok berkas** (atau `isolation: worktree`) agar tidak bentrok |
+| Pengintai | Haiku (Explore) | 1–2 | petakan kode/alur sebelum membangun |
+| QA | Haiku | 1–2 | jalankan uji asap/audit/tangkapan, rangkum kegagalan |
+| Pemeriksa aturan | Haiku (Explore) | 1 | cocokkan hasil dengan checklist berkas ini (tema, HP+desktop, galat otomatis, i18n, Ke atas, nama bukan email) |
+
+  Batasi **paling banyak 4 pembangun aktif** sekaligus (batas pemakaian 5 jam); bila sub-agent terhenti karena batas, lanjutkan dengan SendMessage setelah pulih, jangan mulai ulang.
 - **Terapkan di setiap sesi** (ditegaskan 1 Des 2026): pencarian lintas banyak berkas → Explore/Haiku; penulisan dan pengujian kode yang besar → general-purpose/Sonnet; Opus merancang, bertanya ke pemilik, meninjau, dan menggabung.
 - Opus yang menentukan perlu tidaknya sub-agent per tugas. Sub-agent mulai tanpa konteks, jadi beri prompt lengkap dan ringkas; edit kecil dan pertanyaan singkat dikerjakan langsung.
 - Bagian independen dijalankan paralel. Laporan sub-agent diperiksa Opus sebelum dipakai.
