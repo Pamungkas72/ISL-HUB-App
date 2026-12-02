@@ -3144,3 +3144,9 @@ button.bd-btn:hover b { text-decoration: underline; }
 .cu-baris .mr-td-aksi.qt-td-ab::after { content: none; }
 .cu-baris .mr-td-aksi.qt-td-ab .qt-ab { display: inline-flex; align-items: center; gap: 4px; }
 #qt-root .mr-table tbody tr .qt-td-ab .qt-aksi { opacity: 1; }
+
+/* Pengaturan > Tanda tangan email: isian dua kolom (satu di HP), kertas pratinjau tetap putih seperti pratinjau dokumen */
+.ttd-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin: 12px 0; }
+.ttd-form .mr-f:nth-child(7) { grid-column: 1 / -1; }
+.ttd-kertas { background: #fff; color: #1F2D3D; border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-top: 10px; overflow-x: hidden; }
+@media (max-width: 760px) { .ttd-form { grid-template-columns: 1fr; } .ttd-form .mr-f:nth-child(7) { grid-column: auto; } }

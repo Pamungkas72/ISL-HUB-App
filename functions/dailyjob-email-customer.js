@@ -39,6 +39,6 @@ function susunEmail(tahap, job, c, p) {
 function antrean(tahap, id, job, c, dok, sekarang = Date.now()) {
   const p = N.efektif(dok, tahap); if (!p.aktif) return null;
   const off = !!c && c.emailNotif === false, kepada = off ? [] : penerimaDaftar(c, dok), ke = kepada.join(", "), { subjek, isi } = susunEmail(tahap, job, c, p);
-  return { kunci: `${id}_${tahap}`, doc: { jobId: id, kelompokId: job.kelompokId || null, tahap, customer: job.customer || "", ke, kepada, subjek, isi, status: ke ? "antre" : off ? "dimatikan" : "tanpa-email", kirimPada: N.hitungKirimPada(p.kirim, sekarang), dibuat: sekarang } };
+  return { kunci: `${id}_${tahap}`, doc: { jobId: id, kelompokId: job.kelompokId || null, tahap, bahasa: c && c.bahasa === "en" ? "en" : "id", customer: job.customer || "", ke, kepada, subjek, isi, status: ke ? "antre" : off ? "dimatikan" : "tanpa-email", kirimPada: N.hitungKirimPada(p.kirim, sekarang), dibuat: sekarang } };
 }
 module.exports = { norm, cariCustomer, penerima, penerimaDaftar, tahapBaru, variabel, susunEmail, antrean, ruteJob };

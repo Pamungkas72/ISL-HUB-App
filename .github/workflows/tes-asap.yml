@@ -75,6 +75,7 @@ jobs:
           node tests/unit/login-cari.test.js
           node tests/unit/dailyjob-ingatkan.test.js
           node tests/unit/hitung-rute.test.js
+          node tests/unit/tanda-tangan-email.test.js
           node tests/unit/kategori-layanan.test.mjs
 
       - name: Pasang Playwright dan Chromium
@@ -157,6 +158,7 @@ jobs:
           node tests/asap/uji-lokasi-titik.js hp
           node tests/asap/uji-lokasi-titik.js desktop
           node tests/asap/uji-integrasi.js
+          node tests/asap/uji-tanda-tangan-email.js
       - name: Uji menu Uang Jalan
         env:
           NODE_PATH: ${{ runner.temp }}/tes/node_modules
