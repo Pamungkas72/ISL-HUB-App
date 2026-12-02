@@ -393,3 +393,15 @@ body.jp { margin: 0; background: var(--bg); color: var(--text); font-family: var
 /* Pengaturan target SLA */
 .dj-sla { display: grid; gap: 8px; } .dj-sla__r { display: grid; grid-template-columns: minmax(120px, 1.2fr) 90px minmax(140px, 2fr); gap: 10px; align-items: end; padding: 8px 0; border-top: 1px solid var(--border); } .dj-sla__z small, .dj-sla__r label small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; } .dj-sla__r input { width: 100%; }
 @media (max-width: 760px) { .dj-sla__r { grid-template-columns: 1fr 90px; } .dj-sla__z { grid-column: 1 / -1; } .dj-sla__k { grid-column: 1 / -1; } }
+
+/* Ingatkan PIC (2 Des 2026): HP = tombol geser kiri (WA, Email, Notif); desktop = tiga ikon kecil dengan tooltip di kolom Ingatkan */
+.dj-sw--kanan button.dj-sw__ing-wa, .dj-sw--kanan button.dj-sw__ing-email, .dj-sw--kanan button.dj-sw__ing-notif { width: 56px; }
+.dj-sw__ing-wa { background: #2E9E6D; } .dj-sw__ing-email { background: #4B82C4; } .dj-sw__ing-notif { background: #C46F0F; }
+.dj-tb__ing { width: 1%; white-space: nowrap; }
+.dj-ing { display: inline-flex; gap: 4px; }
+.dj-ing__b { position: relative; width: 30px; height: 30px; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--muted); cursor: pointer; }
+.dj-ing__b:hover, .dj-ing__b:focus-visible { color: var(--head); border-color: var(--sky); }
+.dj-ing__b--wa:hover { color: var(--success); } .dj-ing__b--notif:hover { color: var(--dj-tx-aksen); }
+.dj-ing__b.is-jeda { opacity: .5; }
+.dj-ing__b::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); right: 0; padding: 4px 8px; border-radius: 6px; background: var(--mr-ink); color: var(--mr-surface); font: 500 12px var(--font-body); white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .12s; z-index: 31; }
+.dj-ing__b:hover::after, .dj-ing__b:focus-visible::after { opacity: 1; }

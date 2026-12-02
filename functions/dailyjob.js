@@ -15,7 +15,7 @@ function tokenTerbaru(docs) {
   for (const d of docs) { const k = d.get("token"), l = per.get(k); if (!l) per.set(k, d); else if (waktu(d) > waktu(l)) { usang.push(l); per.set(k, d); } else usang.push(d); }
   return { tetap: [...per.values()], usang };
 }
-exports.tokenTerbaru = tokenTerbaru;
+exports.tokenTerbaru = tokenTerbaru; exports.TOKEN_MATI = TOKEN_MATI;
 
 exports.notifDailyJob = onSchedule({ schedule: "0 9,14,17 * * 1-5", timeZone: "Asia/Jakarta", region: "asia-southeast2" }, async (ev) => {
   const db = admin.firestore(), sekarang = ev.scheduleTime ? new Date(ev.scheduleTime) : new Date();

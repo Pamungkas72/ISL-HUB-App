@@ -33,6 +33,7 @@ import { tampilkanPratinjau, tipeBerkas, labelTipe, ukuranTeks, temaGelap } from
 import { statusPush, aktifkanPush, matikanPush, jagaPush } from "./daily-job-push.js";
 import { bukaFormKelompok, hapusKelompok } from "./akun-divisi.js";
 import { namaDari, padaNamaAkun } from "./nama-akun.js";
+import * as IG from "./daily-job-ingatkan.js";
 const nmx = (x) => namaDari({ uid: x.uid, nama: x.oleh }); // nama terbaru akun penulis catatan (uid dari aktivitas)
 
 const S = { lihatSaja: false, ajuanKat: [], u: null, kelola: false, kelompokSaya: null, kelompok: [], jobs: [], akun: [], tab: "job", periode: "bulan", dari: "", sampai: "", fKel: "", fPic: "", fKat: "", status: "aktif", antre: "aktif", masalah: "", armada: [], giat: [], ruteCust: [], rekVendor: [], gAwal: "", gPilih: "", gF: "", subArm: "tindakan", subPdz: "pengiriman", pDaftar: "semua", pDari: "", pSampai: "", urut: "baru", hal: 0, menu: "", kelAktif: "", sub: "", terbuka: "", sisi: "aksi", kelAtur: "", pilih: new Set(), modePilih: false, detail: null, tim: {}, cari: "", muat: false, galat: "", subKel: "kelompok", pilihKel: "" };
@@ -211,32 +212,33 @@ function barisJob(j, now) {
   const ada = pilihAktif(), dz = profilAktif() === "tracking" && TR.rinci(j).jenis === "distribusi", lk = dz ? LK.langkahTersedia(j).slice(0, 2) : [];
   /* Distribusi: geser kanan = langkah berikut (Terkirim, POD kembali, Dibayar) atau Ubah bila tak ada; geser kiri = Ubah dan Hapus */
   const akt = dz ? (lk.length ? lk.map((l) => ["a-lk-" + l, IK_LK[l], LK.LANGKAH[l], "lk-" + l]) : [["a-ubah", "edit", "Ubah", "sky"]]) : [...(H.aktif(j) ? [["a-selesai", "cek", "Selesai", "ok"]] : []), ["a-ubah", "edit", "Ubah", "sky"], ["a-bagikan", "salin", "Bagikan", "info"]];
-  const kiriLb = dz ? 74 : 62, kanan = dz ? [["a-ubah", "edit", "Ubah", "sky"], ["a-hapus", "tong", "Hapus", "bahaya"]] : [["a-hapus", "tong", "Hapus", "bahaya"]];
-  const btn = ([a, i, t, w]) => `<button type="button" class="dj-sw__${w}" data-dj="${a}" data-id="${e(j.id)}">${ikon(i, 18)}<span>${t}</span></button>`;
+  const kiriLb = dz ? 74 : 62, kananDasar = dz ? [["a-ubah", "edit", "Ubah", "sky"], ["a-hapus", "tong", "Hapus", "bahaya"]] : [["a-hapus", "tong", "Hapus", "bahaya"]];
+  const ing = !ada && bolehIng(j) ? IG.tombolGeserIngat() : [], kanan = [...ing, ...kananDasar], lebarKanan = ing.length * 56 + kananDasar.length * 80; // geser kiri: Ingatkan (WA, Email, Notif) lalu Ubah/Hapus
+  const btn = ([a, i, t, w, ik]) => `<button type="button" class="dj-sw__${w}" data-dj="${a}" data-id="${e(j.id)}">${ik || ikon(i, 18)}<span>${t}</span></button>`;
   const panel = ada ? "" : `<div class="dj-sw dj-sw--kiri">${akt.map(btn).join("")}</div><div class="dj-sw dj-sw--kanan">${kanan.map(btn).join("")}</div>`;
   const buka = S.terbuka === j.id ? ` is-geser-${S.sisi}` : "";
-  return `<div class="dj-rw${S.terbuka === j.id ? " is-buka" : ""}" data-wa="${ada ? 0 : akt.length * kiriLb}" data-wh="${ada ? 0 : kanan.length * 80}" style="--dj-wa:${akt.length * kiriLb}px;--dj-wh:${kanan.length * 80}px;--dj-bw:${kiriLb}px">${panel}<div class="dj-job2${S.pilih.has(j.id) ? " is-pilih" : ""}${buka}${tandaTr(j, now)}" data-dj="buka" data-id="${e(j.id)}" tabindex="0" role="button">${ada ? cbx(S.pilih.has(j.id), "cb", j.id) : profilAktif() === "tracking" ? "" : ikonSt(j, now)}
+  return `<div class="dj-rw${S.terbuka === j.id ? " is-buka" : ""}" data-wa="${ada ? 0 : akt.length * kiriLb}" data-wh="${ada ? 0 : lebarKanan}" style="--dj-wa:${akt.length * kiriLb}px;--dj-wh:${lebarKanan}px;--dj-bw:${kiriLb}px">${panel}<div class="dj-job2${S.pilih.has(j.id) ? " is-pilih" : ""}${buka}${tandaTr(j, now)}" data-dj="buka" data-id="${e(j.id)}" tabindex="0" role="button">${ada ? cbx(S.pilih.has(j.id), "cb", j.id) : profilAktif() === "tracking" ? "" : ikonSt(j, now)}
     ${isiKartu(j, now)}
     <div class="dj-job__t"><b>${tglPendek(j)}</b>${badgeTarget(j, now)}</div></div></div>`;
 }
 
 /** Tabel job (desktop): Job, Kategori, PIC, Target (tanggal + posisi), ⋯. Kotak centang hanya saat mode pilih. */
 function htmlTabelJob(l, now) {
-  const ada = pilihAktif(), semua = l.length > 0 && l.every((j) => S.pilih.has(j.id));
-  return `<div class="mr-kartu dj-kartu dj-tbw"><table class="dj-tb"><thead><tr>${ada ? `<th class="dj-tb__c mr-th-cek">${cbx(semua, "cb-semua")}</th>` : `<th class="dj-tb__c"></th>`}<th>Job</th><th>Kategori</th><th>PIC</th><th>Target</th><th class="dj-tb__m"></th></tr></thead><tbody>
+  const ada = pilihAktif(), ing = !ada && l.some(bolehIng), semua = l.length > 0 && l.every((j) => S.pilih.has(j.id));
+  return `<div class="mr-kartu dj-kartu dj-tbw"><table class="dj-tb"><thead><tr>${ada ? `<th class="dj-tb__c mr-th-cek">${cbx(semua, "cb-semua")}</th>` : `<th class="dj-tb__c"></th>`}<th>Job</th><th>Kategori</th><th>PIC</th><th>Target</th>${ing ? '<th class="dj-tb__ing">Ingatkan</th>' : ""}<th class="dj-tb__m"></th></tr></thead><tbody>
   ${l.map((j, i) => `<tr class="${S.pilih.has(j.id) ? "is-pilih" : ""}" data-dj="buka" data-id="${e(j.id)}" tabindex="0">${ada ? `<td class="dj-tb__c mr-td-cek">${cbx(S.pilih.has(j.id), "cb", j.id)}</td>` : `<td class="dj-tb__c"><button type="button" class="dj-cb0" data-dj="cb0" data-id="${e(j.id)}" title="Pilih job" aria-label="Pilih job"></button></td>`}
     <td><div class="dj-tb__j">${ikonSt(j, now, true)}<div><b>${e(j.judul)}</b><small>${e(j.customer || "")}${infoJob(j)}</small></div></div></td><td><span class="dj-chip dj-chip--info">${e(katJob(j) || "–")}</span></td>
-    <td><span class="dj-pic">${avatar(j.pic)} ${e(j.pic || "–")}</span></td><td class="dj-tb__t"><span>${tglPendek(j)}</span>${badgeTarget(j, now)}</td><td class="dj-tb__m">${ada ? "" : menuJob(j, l.length > 3 && i >= l.length - 2)}</td></tr>`).join("")}</tbody></table></div>`;
+    <td><span class="dj-pic">${avatar(j.pic)} ${e(j.pic || "–")}</span></td><td class="dj-tb__t"><span>${tglPendek(j)}</span>${badgeTarget(j, now)}</td>${ing ? `<td class="dj-tb__ing">${bolehIng(j) ? IG.htmlIkonIngat(j) : ""}</td>` : ""}<td class="dj-tb__m">${ada ? "" : menuJob(j, l.length > 3 && i >= l.length - 2)}</td></tr>`).join("")}</tbody></table></div>`;
 }
 
 const WARNA_ST = { aktif: "var(--sky)", tunggu: "var(--accent)", selesai: "var(--success)", batal: "var(--muted)" };
 /** Tabel desktop Tracking: Jenis, Customer dan rute, DO dan kontainer, Armada, Tahap, Target, Perhatian, Cost. */
 function htmlTabelTracking(l, now) {
-  const ada = pilihAktif(), semua = l.length > 0 && l.every((j) => S.pilih.has(j.id));
-  return `<div class="mr-kartu dj-kartu dj-tbw"><table class="dj-tb"><thead><tr>${ada ? `<th class="dj-tb__c mr-th-cek">${cbx(semua, "cb-semua")}</th>` : `<th class="dj-tb__c"></th>`}<th>Jenis</th><th>Customer · Rute</th><th>DO · Kontainer</th><th>Armada · Vendor</th><th>Tahap</th><th>Target</th><th>Perhatian · Langkah</th><th class="dj-tb__r">Cost</th><th class="dj-tb__m"></th></tr></thead><tbody>
+  const ada = pilihAktif(), ing = !ada && l.some(bolehIng), semua = l.length > 0 && l.every((j) => S.pilih.has(j.id));
+  return `<div class="mr-kartu dj-kartu dj-tbw"><table class="dj-tb"><thead><tr>${ada ? `<th class="dj-tb__c mr-th-cek">${cbx(semua, "cb-semua")}</th>` : `<th class="dj-tb__c"></th>`}<th>Jenis</th><th>Customer · Rute</th><th>DO · Kontainer</th><th>Armada · Vendor</th><th>Tahap</th><th>Target</th><th>Perhatian · Langkah</th><th class="dj-tb__r">Cost</th>${ing ? '<th class="dj-tb__ing">Ingatkan</th>' : ""}<th class="dj-tb__m"></th></tr></thead><tbody>
   ${l.map((j, i) => { const r = TR.rinci(j), a = alasanTr(j, now); return `<tr class="${S.pilih.has(j.id) ? "is-pilih" : ""}${tandaTr(j, now)}" data-dj="buka" data-id="${e(j.id)}" tabindex="0">${ada ? `<td class="dj-tb__c mr-td-cek">${cbx(S.pilih.has(j.id), "cb", j.id)}</td>` : `<td class="dj-tb__c"><button type="button" class="dj-cb0" data-dj="cb0" data-id="${e(j.id)}" title="Pilih pengiriman" aria-label="Pilih pengiriman"></button></td>`}
     <td>${chipJenis(j)} ${chipSt(j)}</td><td><b>${e(j.customer || j.judul)}</b><small class="dj-tb__sb">${rute(j)}${infoJob(j)}</small></td><td>${e(r.noDo || "–")}<small class="dj-tb__sb">${e([r.kontainer, r.ukuran && r.ukuran + "′"].filter(Boolean).join(" · ") || r.jenisArmada || j.kategori || "")}</small></td><td>${armadaTr(j)}</td>
-    <td class="dj-tb__st">${JL.htmlRel(j, now)}<small class="dj-tb__sb dj-kal--${JL.perjalanan(j, now).jenis}">${e(JL.perjalanan(j, now).kalimat)}</small></td><td class="dj-tb__t"><span>${tglPendek(j)}</span>${badgeTarget(j, now)}</td><td class="dj-tb__lk">${a ? chip(a.k, e(a.t)) : ""}${LK.langkahTersedia(j).map((l) => `<button type="button" class="mr-btn dj-lk dj-lk--${l}" data-dj="a-lk-${l}" data-id="${e(j.id)}">${ikon(IK_LK[l], 14)} ${LK.LANGKAH[l]}</button>`).join("")}${!a && !LK.langkahTersedia(j).length ? '<span class="mr-sub">–</span>' : ""}</td><td class="dj-tb__r">${rpTr(j)}</td><td class="dj-tb__m">${ada ? "" : menuJob(j, l.length > 3 && i >= l.length - 2)}</td></tr>`; }).join("")}</tbody></table></div>`;
+    <td class="dj-tb__st">${JL.htmlRel(j, now)}<small class="dj-tb__sb dj-kal--${JL.perjalanan(j, now).jenis}">${e(JL.perjalanan(j, now).kalimat)}</small></td><td class="dj-tb__t"><span>${tglPendek(j)}</span>${badgeTarget(j, now)}</td><td class="dj-tb__lk">${a ? chip(a.k, e(a.t)) : ""}${LK.langkahTersedia(j).map((l) => `<button type="button" class="mr-btn dj-lk dj-lk--${l}" data-dj="a-lk-${l}" data-id="${e(j.id)}">${ikon(IK_LK[l], 14)} ${LK.LANGKAH[l]}</button>`).join("")}${!a && !LK.langkahTersedia(j).length ? '<span class="mr-sub">–</span>' : ""}</td><td class="dj-tb__r">${rpTr(j)}</td>${ing ? `<td class="dj-tb__ing">${bolehIng(j) ? IG.htmlIkonIngat(j) : ""}</td>` : ""}<td class="dj-tb__m">${ada ? "" : menuJob(j, l.length > 3 && i >= l.length - 2)}</td></tr>`; }).join("")}</tbody></table></div>`;
 }
 
 /** Nomor halaman: ‹ 1 … 4 5 6 … 12 ›; halaman aktif terisi, satu baris, tombol bulat besar. */
@@ -296,7 +298,9 @@ function entriThread(j) {
 function htmlThread(j) {
   const l = entriThread(j); if (S.detail.muat) return `<p class="mr-sub">Memuat komentar…</p>`;
   const peran = { kepala: "Kepala divisi", anggota: "Anggota" };
-  return (S.detail.galat ? `<p class="mr-sub">${e(S.detail.galat)}</p>` : "") + (l.length ? l.map((x) => x.jenis === "target"
+  return (S.detail.galat ? `<p class="mr-sub">${e(S.detail.galat)}</p>` : "") + (l.length ? l.map((x) => x.jenis === "pengingat"
+    ? `<div class="dj-lg-t">🔔 Diingatkan oleh ${e(nmx(x))} lewat ${IG.NAMA_KANAL[x.kanal] || ""} <small>${e(waktuTeks(x.waktu))}</small></div>`
+    : x.jenis === "target"
     ? `<div class="dj-lg-t">Target diubah <b>${e(fmtTgl(x.dari))} → ${e(fmtTgl(x.ke))}</b> oleh ${e(nmx(x))}${x.alasan ? ` · alasan: ${e(x.alasan)}` : ""} <small>${e(waktuTeks(x.waktu))}</small></div>`
     : `<div class="dj-cm${x.peran === "kepala" ? " dj-cm--k" : ""}">${avatar(nmx(x))}<div class="dj-cm__b"><small><b>${e(nmx(x))}</b>${x.peran ? ` · ${peran[x.peran] || ""}` : x.lama ? " · catatan progres" : ""} · ${e(waktuTeks(x.waktu))}${x.nilai ? ` <span class="dj-chip dj-chip--${x.nilai === "setuju" ? "ok" : "bahaya"}">${x.nilai === "setuju" ? "Disetujui" : "Perlu revisi"}</span>` : ""}</small><span class="dj-cm__t">${e(x.teks)}</span></div></div>`).join("") : `<p class="mr-sub">Belum ada komentar. Kepala divisi dapat menilai hasil kerja di sini.</p>`);
 }
@@ -552,6 +556,7 @@ function render() {
     ${perlu && !S.muat && !S.detail && !S.lihatSaja && S.tab !== "armada" ? (() => { const g = S.tab === "giat", t = profilAktif() === "tracking" ? "pengiriman" : "job"; return `<button type="button" class="mr-fab fab-d fab--job" data-dj="${g ? "g-baru" : "baru"}" aria-label="Catat ${g ? "aktivitas" : t} baru">${ikon("papan-plus", 24)}<span class="fab-teks">Catat ${g ? "aktivitas" : t}</span></button>`; })() : ""}`;
   if (S.detail && S.tab === "job" && !S.muat) muatPratinjau();
   if (layarHp() && S.tab === "job" && !S.muat && !S.detail && !pilihAktif()) intipGeser();
+  const kid = S.kelAktif; if (S.tab === "job" && !S.muat && kid && !S.lihatSaja && tingkatSaya(kid) >= 2 && !(S.timCoba = S.timCoba || new Set()).has(kid) && S.timCoba.add(kid)) anggotaDari(kid); // telepon PIC siap sebelum WA diketuk
 }
 
 /* ---------- tim kelompok: daftar anggota; kepala bisa menonaktifkan. Anggota ditambahkan master/admin dari akun yang sudah disetujui (Pengaturan > Akun dan akses) ---------- */
@@ -1071,7 +1076,32 @@ async function hapusJob(ids) {
   catch (err) { toast("Belum bisa dihapus: " + e(err.message || err), "bahaya"); }
 }
 
-/* HP: geser kanan = aksi (Selesai, Ubah, Bagikan), geser kiri = Hapus, tekan lama = pilih banyak */
+/* ---------- ingatkan PIC dari daftar (desain B, 2 Des 2026): satu ketukan, pesan bawaan; WA dibuka klien, Email dan Notifikasi dikirim server (ingatkanPicDJ) ---------- */
+const bolehIng = (j) => IG.bolehIngatkan(j, tingkatSaya(j.kelompokId), S.lihatSaja);
+/** Anggota satu kelompok (dengan telepon) dari cache tim; dimuat sekali lewat djDaftarTim (hanya kepala, admin, master yang boleh). */
+async function anggotaDari(kid) {
+  const t = S.tim[kid]; if (t && !t.muat && !t.galat) return t.anggota;
+  try { const anggota = (await panggil("djDaftarTim", { kelompokId: kid })).anggota || []; S.tim[kid] = { muat: false, anggota, galat: "" }; return anggota; } catch (_) { return []; }
+}
+const ketIngat = (j, now) => (H.terlambat(j, now) ? `terlambat ${H.selisihHari(now, j.tglTarget)} hari` : { tunggu: "tertunda" }[j.status] || "dikerjakan");
+async function ingatkan(id, kanal) {
+  const j = jobId(id); if (!j || !bolehIng(j)) return; tutupGeser();
+  const nm = IG.NAMA_KANAL[kanal], sisa = IG.sisaJeda(j, kanal); if (sisa) return toast(`Pengingat lewat ${nm} untuk job ini baru dikirim. Coba lagi ${sisa} menit lagi.`, "info");
+  const pic = j.pic, tanda = (r) => { j.pengingatTerakhir = { ...(j.pengingatTerakhir || {}), [kanal]: (r && r.waktu) || Date.now() }; if (S.detail && S.detail.id === id) S.detail.aktivitas.push({ jenis: "pengingat", kanal, oleh: S.u.nama, uid: S.u.uid, waktu: Date.now() }); render(); };
+  try {
+    if (kanal === "wa") {
+      const akun = IG.cariAkun(pic, await anggotaDari(j.kelompokId), S.akun), no = akun && IG.nomorWa(akun.telepon);
+      if (!no) return toast(`${e(pic)} belum punya nomor WhatsApp. Isi di Pengaturan › Akun dan akses.`, "bahaya");
+      const now = H.hariIni(); window.open(IG.urlWa(akun.telepon, IG.pesanIngat(pic, j.judul, j.tglTarget ? fmtTgl(j.tglTarget) : "belum ada", ketIngat(j, now), S.u.nama)), "_blank");
+      toast(`WhatsApp dibuka untuk ${e(pic)}.`); const r = await panggil("ingatkanPicDJ", { jobId: id, kanal }).catch(() => null); return tanda(r); // dicatat di riwayat job (gagal mencatat tidak menghalangi)
+    }
+    const r = await panggil("ingatkanPicDJ", { jobId: id, kanal });
+    if (r && r.terkirim === false) return toast(r.alasan === "belum-aktif" ? `${e(pic)} belum mengaktifkan notifikasi di perangkatnya.` : "Notifikasi belum terkirim. Coba lagi sebentar lagi.", r.alasan === "belum-aktif" ? "info" : "bahaya");
+    tanda(r); toast(`Pengingat terkirim ke ${e(pic)} lewat ${nm}.`);
+  } catch (err) { toast(e(err.message || "Pengingat belum terkirim."), "bahaya"); }
+}
+
+/* HP: geser kanan = aksi (Selesai, Ubah, Bagikan), geser kiri = Ingatkan (WA, Email, Notif) dan Hapus, tekan lama = pilih banyak */
 let sw = null, blokKlik = 0;
 const tutupRw = (rw) => setTimeout(() => rw && !rw.querySelector(".is-geser-aksi, .is-geser-hapus") && rw.classList.remove("is-buka"), 260);
 const tutupGeser = () => { S.terbuka = ""; document.querySelectorAll(".dj-job2.is-geser-aksi, .dj-job2.is-geser-hapus").forEach((el) => { el.classList.remove("is-geser-aksi", "is-geser-hapus"); el.style.transform = ""; tutupRw(el.parentElement); }); };
@@ -1107,7 +1137,7 @@ function intipGeser() {
 }
 document.addEventListener("contextmenu", (ev) => { if (window.__rute === "dailyjob" && ev.target.closest(".dj-job2")) ev.preventDefault(); });
 if (!window.__djHuruf) { window.__djHuruf = true; document.addEventListener("input", aturHuruf); } // satu pendengar untuk seluruh formulir Tracking
-const UBAH_DJ = new Set(["g-baru", "g-ubah", "g-simpan", "g-hapus", "t-podfoto", "a-lk-terkirim", "a-lk-pod", "a-lk-bayar", "m-lk-terkirim", "m-lk-pod", "m-lk-bayar", "t-resi", "t-bayar", "pod-simpan", "arm-baru", "arm-ubah", "arm-simpan", "arm-hapus", "arm-tugas", "arm-tugas-simpan", "baru", "simpan", "hapus", "a-selesai", "a-ubah", "a-hapus", "m-selesai", "m-pic", "m-hapus", "pic-simpan", "d-nilai", "d-target", "target-simpan", "d-unggah", "file-lepas", "tautan-lepas", "tautan-tambah", "impor", "impor-jalan", "masalah-hapus", "b-toggle", "b-cabut", "a-bagikan", "m-bagikan"]);
+const UBAH_DJ = new Set(["g-baru", "g-ubah", "g-simpan", "g-hapus", "t-podfoto", "a-lk-terkirim", "a-lk-pod", "a-lk-bayar", "m-lk-terkirim", "m-lk-pod", "m-lk-bayar", "t-resi", "t-bayar", "pod-simpan", "arm-baru", "arm-ubah", "arm-simpan", "arm-hapus", "arm-tugas", "arm-tugas-simpan", "baru", "simpan", "hapus", "a-selesai", "a-ubah", "a-hapus", "m-selesai", "m-pic", "m-hapus", "pic-simpan", "d-nilai", "d-target", "target-simpan", "d-unggah", "file-lepas", "tautan-lepas", "tautan-tambah", "impor", "impor-jalan", "masalah-hapus", "b-toggle", "b-cabut", "a-bagikan", "m-bagikan", "ing-wa", "ing-email", "ing-notif"]);
 const periksa = (ev) => window.__rute === "dailyjob" || ev.target.closest("#mr-layer");
 document.addEventListener("click", async (ev) => {
   if (!periksa(ev)) return;
@@ -1118,6 +1148,7 @@ document.addEventListener("click", async (ev) => {
   if (S.lihatSaja && UBAH_DJ.has(a)) return toast("Akses Daily Job akun ini lihat saja.", "bahaya"); // server juga menolak (firestore.rules)
   if (a === "tab") { if (v === "kelompok" && !S.kelola && !kepalaTracking()) return; S.tab = v; S.detail = null; render(); if (v === "kelompok") kepalaDi().forEach((k) => muatTim(k.id)); return; }
   if (a === "baru") return formJob(null);
+  if (a.startsWith("ing-")) return ingatkan(id, a.slice(4));
   if (a === "g-baru") return formGiat(null);
   if (a === "g-ubah") return formGiat(giatId(id));
   if (a === "g-simpan") return simpanGiat(id);
