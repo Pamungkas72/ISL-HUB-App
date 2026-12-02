@@ -100,6 +100,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/tes/node_modules
         run: node tests/asap/uji-galat-otomatis.js
+      - name: Uji animasi indikator persen (HP dan desktop)
+        env:
+          NODE_PATH: ${{ runner.temp }}/tes/node_modules
+        run: node tests/asap/uji-animasi-progres.js
       # uji bahasa English (uji-i18n.js) berjalan per kombinasi tema × layar di tes-audit-tema.yml (terlalu lama untuk batas 15 menit job ini)
       - name: Uji alur akun sales (HP dan desktop)
         env:

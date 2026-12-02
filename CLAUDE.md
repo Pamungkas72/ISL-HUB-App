@@ -58,6 +58,10 @@ Catatan dari pemilik proyek (4 Nov 2026). Berlaku untuk semua sesi berikutnya.
 - **Pemantauan Sentry** (project `isl-hub`, 28 Nov 2026): setiap halaman HTML baru juga memuat `<script src="js/sentry.js"></script>` setelah `galat-otomatis.js`. Mati di localhost. Domain Sentry sudah masuk CSP (`firebase.json`, `public/_headers`); dijaga uji yang sama.
 
 
+## Animasi indikator persen (aturan pemilik, 2 Des 2026)
+- Semua indikator persentase/kelengkapan/progres (bilah, cincin, angka %) **bergerak dari 0 ke nilainya saat halaman atau tab dibuka**, diatur global oleh `js/animasi-progres.js` (MutationObserver, ~0,8 detik, mati saat `prefers-reduced-motion`).
+- Halaman HTML baru wajib memuat `<script src="js/animasi-progres.js" defer></script>` setelah `sentry.js` (dijaga `uji-galat-otomatis.js`). Indikator baru: tambahkan selektornya ke `INDIKATOR` di skrip itu, atau beri atribut `data-animasi-persen`. Jangan membuat animasi persen sendiri per halaman.
+
 ## Orkestrator Opus dan sub-agent (aturan pemilik, 27 Nov 2026)
 - **Opus = orkestrator** (model bawaan sesi, `.claude/settings.json`). Opus memecah tugas dan memilih agent yang paling cocok dengan kemampuan dan karakternya, demi efisiensi token.
 - Pembagian bawaan:
