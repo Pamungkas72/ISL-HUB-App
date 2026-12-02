@@ -3,7 +3,7 @@
 const admin = require("firebase-admin");
 require("../functions/admin-ns"); // firebase-admin 14: pulihkan admin.firestore()
 admin.initializeApp({ projectId: "system-marketing-bd-isl-2026" });
-const db = admin.firestore(), TERAPKAN = process.env.TERAPKAN === "1", EMAIL_MASTER = "codcodan1@gmail.com", EGA_BARU = "Ega Mulya Pamungkas", NADIA_BARU = process.env.NADIA_BARU || "Nadia";
+const db = admin.firestore(), TERAPKAN = process.env.TERAPKAN === "1", EMAIL_MASTER = "codcodan1@gmail.com", EGA_BARU = "Ega Mulya Pamungkas", NADIA_BARU = process.env.NADIA_BARU || "Nadiya"; // ejaan yang dipakai akun dan 28 data (keputusan pemilik 2 Des 2026)
 const norm = (s) => String(s || "").trim().replace(/\s+/g, " ").toLowerCase();
 (async () => {
   const peng = await db.collection("pengguna").get(), master = peng.docs.find((d) => norm(d.get("email")) === EMAIL_MASTER);
