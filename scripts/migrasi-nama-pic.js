@@ -1,6 +1,7 @@
 // Satukan nama PIC ganda di Daily Job (2 Des 2026): "Nadia admin" → "Nadia"; nama/alias akun master → "Ega Mulya Pamungkas".
 // Mode lihat (bawaan) hanya menghitung; TERAPKAN=1 menulis. Repo publik: log hanya mencetak jumlah per aturan, tanpa nama orang.
 const admin = require("firebase-admin");
+require("../functions/admin-ns"); // firebase-admin 14: pulihkan admin.firestore()
 admin.initializeApp({ projectId: "system-marketing-bd-isl-2026" });
 const db = admin.firestore(), TERAPKAN = process.env.TERAPKAN === "1", EMAIL_MASTER = "codcodan1@gmail.com", EGA_BARU = "Ega Mulya Pamungkas";
 const norm = (s) => String(s || "").trim().replace(/\s+/g, " ").toLowerCase();
