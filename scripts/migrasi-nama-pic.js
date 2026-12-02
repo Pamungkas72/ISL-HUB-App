@@ -1,4 +1,4 @@
-// Satukan nama PIC ganda di Daily Job (2 Des 2026): "Nadia admin" → "Nadia"; nama/alias akun master → "Ega Mulia".
+// Satukan nama PIC ganda di Daily Job (2 Des 2026): "Nadia admin" → "Nadia"; nama/alias akun master → "Ega Mulya Pamungkas".
 // Mode lihat (bawaan) hanya menghitung; TERAPKAN=1 menulis. Log publik: hanya nama yang cocok aturan/kata kunci yang dicetak.
 const admin = require("firebase-admin");
 admin.initializeApp({ projectId: "system-marketing-bd-isl-2026" });
@@ -7,15 +7,15 @@ const norm = (s) => String(s || "").trim().replace(/\s+/g, " ").toLowerCase();
 const samar = (s) => (/[@\d]/.test(s) ? "[alias email]" : s);
 (async () => {
   const peng = await db.collection("pengguna").get(), master = peng.docs.find((d) => norm(d.get("email")) === EMAIL_MASTER);
-  const EGA = new Set(["ega", "ega mulia", "master", "akun master", "admin master"]);
+  const EGA = new Set(["ega", "ega mulia", "ega mulya", "ega mulya pamungkas", "ega mulia pamungkas", "master", "akun master", "admin master"]);
   if (master) { EGA.add(norm(master.get("nama"))); EGA.add(norm(EMAIL_MASTER.split("@")[0])); EGA.add(EMAIL_MASTER); }
   EGA.delete("");
-  const baru = (v) => { const n = norm(v); if (!n) return null; if (n === "nadia admin") return "Nadia"; if (EGA.has(n) && v !== "Ega Mulia") return "Ega Mulia"; if (n === "nadia" && v !== "Nadia") return "Nadia"; return null; };
+  const baru = (v) => { const n = norm(v); if (!n) return null; if (n === "nadia admin") return "Nadia"; if (EGA.has(n) && v !== "Ega Mulya Pamungkas") return "Ega Mulya Pamungkas"; if (n === "nadia" && v !== "Nadia") return "Nadia"; return null; };
   const curiga = (v) => /ega|master|nadia|cod/i.test(v || "");
   const rekap = new Map(), lain = new Map(), tulis = [];
   const catat = (kol, v, b) => { const k = `${kol}: "${samar(v)}" → "${b}"`; rekap.set(k, (rekap.get(k) || 0) + 1); };
   // akun: nama tampil
-  for (const d of peng.docs) { const v = d.get("nama"), b = baru(v) || (d.id === (master && master.id) && v !== "Ega Mulia" ? "Ega Mulia" : null); if (b) { catat("pengguna.nama", v, b); tulis.push([d.ref, { nama: b }]); } }
+  for (const d of peng.docs) { const v = d.get("nama"), b = baru(v) || (d.id === (master && master.id) && v !== "Ega Mulya Pamungkas" ? "Ega Mulya Pamungkas" : null); if (b) { catat("pengguna.nama", v, b); tulis.push([d.ref, { nama: b }]); } }
   for (const kol of ["dj_job", "dj_kegiatan"]) {
     const s = await db.collection(kol).get();
     for (const d of s.docs) {
