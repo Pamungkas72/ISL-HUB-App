@@ -69,6 +69,10 @@ function dariTarif(tarif, vendor, lini = []) {
 // ---------- kelengkapan Master Rate dan quotation (hanya master/admin) ----------
 const kelola = () => { const u = auth.currentUser; return !!u && !!(window.__ISL_KELOLA ?? adalahMaster(u.email)); };
 // Tarif lengkap tidak dihitung; harga jual saran kosong = otomatis (modal + markup lini), jadi bukan masalah.
+// Judul/keterangan lonceng memuat nama data, jadi template disusun per bahasa di sini (kamus tak bisa mencocokkan kalimat campuran)
+const EN = () => !!(window.ISLBahasa && window.ISLBahasa.baca() === "en");
+const tr = (x) => (!EN() || !window.ISLBahasa.terjemah ? x : /^Dokumen /.test(x) ? "Documents " + x.slice(8).split(", ").map((d) => window.ISLBahasa.terjemah(d)).join(", ") : window.ISLBahasa.terjemah(x));
+const daftarKurang = (k, maks) => { const a = k.slice(0, maks || k.length).map(tr).join(", "), sisa = maks && k.length > maks ? k.length - maks : 0; return a + (sisa ? (EN() ? ` and ${sisa} more` : ` dan ${sisa} lainnya`) : ""); };
 async function dariMaster(m, ref) {
   if (!kelola()) return [];
   const out = [], aktif = (m.tarif || []).filter((t) => t.aktif !== false);
@@ -81,12 +85,12 @@ async function dariMaster(m, ref) {
   const { kurangVendor } = await import("./form-vendor.js");
   (m.vendor || []).forEach((v) => {
     const k = kurangVendor(v); if (!k.length) return;
-    out.push({ id: "vd:" + v.id, jenis: "vendor", grup: "vendor", level: k.some((x) => x === "Legalitas berakhir") ? "bahaya" : k.includes("Draf") ? "warn" : "info", judul: `${v.nama || v.id} belum lengkap`, ket: `Kurang: ${k.join(", ")}`, kurang: k, tujuan: { jenis: "vendor", id: v.id } });
+    out.push({ id: "vd:" + v.id, jenis: "vendor", grup: "vendor", level: k.some((x) => x === "Legalitas berakhir") ? "bahaya" : k.includes("Draf") ? "warn" : "info", judul: EN() ? `${v.nama || v.id} is incomplete` : `${v.nama || v.id} belum lengkap`, ket: `${EN() ? "Missing" : "Kurang"}: ${daftarKurang(k)}`, kurang: k, tujuan: { jenis: "vendor", id: v.id } });
   });
   const { skor, butirKelengkapan } = await import("./profil-fasilitas.js");
   ((ref && ref.profil) || []).filter((p) => p.status !== "tersedia" && p.status !== "tidak_tersedia" && p.status !== "nonaktif").forEach((p) => {
     const k = butirKelengkapan(p).filter(([, ok]) => !ok).map(([n]) => n);
-    out.push({ id: "lk:" + p.id, jenis: "lokasi", grup: "lokasi", level: "warn", judul: `${p.nama || p.id} masih Draf · ${skor(p)}% lengkap`, ket: `Kurang: ${k.slice(0, 4).join(", ")}${k.length > 4 ? ` dan ${k.length - 4} lainnya` : ""}`, kurang: k, tujuan: { jenis: "lokasi", id: p.id } });
+    out.push({ id: "lk:" + p.id, jenis: "lokasi", grup: "lokasi", level: "warn", judul: EN() ? `${p.nama || p.id} is still a Draft · ${skor(p)}% complete` : `${p.nama || p.id} masih Draf · ${skor(p)}% lengkap`, ket: `${EN() ? "Missing" : "Kurang"}: ${daftarKurang(k, 4)}`, kurang: k, tujuan: { jenis: "lokasi", id: p.id } });
   });
   return out;
 }
@@ -105,7 +109,7 @@ function dariQuotationLengkap(quotations) {
   return (quotations || []).filter((q) => q.status === "draf" && !q.arsip && !q.digantikanOleh).flatMap((q) => {
     const k = [!q.customerId && !q.customerNama && "Customer", !String(q.judul || "").trim() && "Perihal"].filter(Boolean), p = pembaruanTerakhir(q);
     if (!k.length || !p || hariDari(p) < 1) return [];
-    return [{ id: "ql:" + q.id, jenis: "quotation", grup: "quotation", level: "info", judul: `${q.nomor || q.labelDraf || "Draf"} belum lengkap`, ket: `Kurang: ${k.join(", ")} · lengkapi lalu terbitkan atau hapus`, kurang: k, tujuan: { jenis: "quotation", id: q.id } }];
+    return [{ id: "ql:" + q.id, jenis: "quotation", grup: "quotation", level: "info", judul: EN() ? `${q.nomor || q.labelDraf || "Draft"} is incomplete` : `${q.nomor || q.labelDraf || "Draf"} belum lengkap`, ket: EN() ? `Missing: ${daftarKurang(k)} · complete it, then issue or delete` : `Kurang: ${k.join(", ")} · lengkapi lalu terbitkan atau hapus`, kurang: k, tujuan: { jenis: "quotation", id: q.id } }];
   });
 }
 function dariCadangan() {

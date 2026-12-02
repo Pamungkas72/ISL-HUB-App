@@ -6,6 +6,7 @@ const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { defineSecret } = require("firebase-functions/params");
 const admin = require("firebase-admin");
 const { kirim, kirimUji, daftarKe } = require("./dailyjob-email-kirim-isi");
+const TTD = require("./tanda-tangan-email");
 const N = require("./notif-pengaturan");
 const Q = require("./notif-kuota-jalan");
 const { buatLampiran } = require("./notif-laporan-jalan");
@@ -25,7 +26,7 @@ async function proses(ref) {
   const n = daftarKe(d).length;
   if (n && !(await Q.reservasi(n))) { await ref.update({ status: "antre", menunggu: "kuota", diklaim: hapus() }); return false; }
   let hasil;
-  try { hasil = await kirim(d, RESEND_API_KEY.value(), fetch, buatLampiran); } catch (er) { await Q.kembalikan(n); await ref.update({ status: "antre", diklaim: hapus() }); throw er; }
+  try { hasil = await kirim(d, RESEND_API_KEY.value(), fetch, buatLampiran, await TTD.muat(admin.firestore())); } catch (er) { await Q.kembalikan(n); await ref.update({ status: "antre", diklaim: hapus() }); throw er; }
   if (!hasil || hasil.status !== "terkirim") await Q.kembalikan(n); // tidak terkirim: kuota dikembalikan
   if (hasil && hasil.kode === 429) { await Q.tandaiPenuh(); await ref.update({ status: "antre", menunggu: "kuota", diklaim: hapus() }); return false; }
   await ref.update({ ...(hasil || { status: "antre" }), menunggu: hapus(), diklaim: hapus() }); return !!hasil && hasil.status === "terkirim";
@@ -55,7 +56,7 @@ exports.kirimUjiNotif = onCall({ region: REGION, secrets: [RESEND_API_KEY] }, as
   const d = req.data || {}, subjek = String(d.subjek || "").slice(0, 200), isi = String(d.isi || "").slice(0, 5000);
   if (!subjek.trim() || !isi.trim()) throw new HttpsError("invalid-argument", "Subjek dan isi wajib diisi.");
   if (!(await Q.reservasi(1))) throw new HttpsError("resource-exhausted", "Kuota email hari ini atau bulan ini sudah habis. Email uji ditunda agar tidak mengambil jatah customer.");
-  const r = await kirimUji(email, "[UJI] " + N.rapikanSubjek(N.render(subjek, N.CONTOH, false)), N.render(isi, N.CONTOH), RESEND_API_KEY.value());
+  const r = await kirimUji(email, "[UJI] " + N.rapikanSubjek(N.render(subjek, N.CONTOH, false)), N.render(isi, N.CONTOH), RESEND_API_KEY.value(), fetch, null, await TTD.muat(admin.firestore()));
   if (!r.ok) { await Q.kembalikan(1); throw new HttpsError("failed-precondition", `Resend menolak (${r.kode}): ${r.galat}`); }
   return { ke: email };
 });

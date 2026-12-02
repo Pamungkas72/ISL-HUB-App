@@ -498,3 +498,19 @@ describe("Kunci Google Maps (pengaturan_server/google) dan cache_rute", () => {
   });
   it("cache_rute tertutup untuk semua klien", async () => { for (const k of [master, admin]) { await assertFails(getDoc(doc(k(), "cache_rute/h1"))); await assertFails(setDoc(doc(k(), "cache_rute/h1"), { x: 1 })); } });
 });
+
+describe("Tanda tangan email (pengaturan_umum/tanda_tangan_email)", () => {
+  const sah = () => ({ nama: "Ega", jabatan: "Marketing", jabatanEn: "Marketing", telp: "(021) 2249 5947", wa: "0812", email: "market@isl.test", alamat: "Jakarta", layanan: ["depo", "customs"], diubah: serverTimestamp() });
+  const ref = (k) => doc(k(), "pengaturan_umum/tanda_tangan_email");
+  it("master boleh menulis dan membaca", async () => { await assertSucceeds(setDoc(ref(master), sah())); await assertSucceeds(getDoc(ref(master))); });
+  it("admin boleh membaca tapi tidak menulis", async () => { await assertSucceeds(getDoc(ref(admin))); await assertFails(setDoc(ref(admin), sah())); });
+  it("sales tidak bisa membaca maupun menulis", async () => { await assertFails(getDoc(ref(sales))); await assertFails(setDoc(ref(sales), sah())); });
+  it("field asing, tipe salah, teks > 200, layanan tak dikenal ditolak", async () => {
+    await assertFails(setDoc(ref(master), { ...sah(), x: 1 }));
+    await assertFails(setDoc(ref(master), { ...sah(), nama: 5 }));
+    await assertFails(setDoc(ref(master), { ...sah(), alamat: "a".repeat(201) }));
+    await assertFails(setDoc(ref(master), { ...sah(), layanan: ["depo", "script"] }));
+    await assertFails(setDoc(ref(master), { ...sah(), layanan: "depo" }));
+  });
+  it("dokumen lain dan hapus ditolak", async () => { await assertFails(setDoc(doc(master(), "pengaturan_umum/lain"), sah())); await assertFails(deleteDoc(ref(master))); });
+});

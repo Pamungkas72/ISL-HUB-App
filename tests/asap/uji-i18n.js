@@ -59,6 +59,12 @@ const ADEGAN_UJ2 = [
     for (const g of GALAT_FN) { await p.evaluate(m => { window.__galatFn = m; }, g); await klk(p, '[data-in="uji"]'); await tunggu(p, 500); await periksa('integrasi: galat ' + g.slice(0, 20)); }
     await p.evaluate(() => { window.__galatFn = ''; localStorage.removeItem('kunci-ada'); }); return 'sudah';
   }],
+  ['pengaturan: tanda tangan email', async (p, periksa) => {
+    await pindah(p, 'pengaturan'); await tunggu(p, 800); await klk(p, '[data-st="bag"][data-v="ttd"]'); await tunggu(p, 800); await periksa('ttd: awal');
+    await isiIn(p, '[data-ttd-f="email"]', 'salah'); await klk(p, '[data-ttd="simpan"]'); await tunggu(p, 400); await periksa('ttd: email tidak valid');
+    await isiIn(p, '[data-ttd-f="email"]', 'budi@isl.test'); await klk(p, '[data-ttd="simpan"]'); await tunggu(p, 800); await periksa('ttd: tersimpan');
+    await klk(p, '[data-ttd="bawaan"]'); await tunggu(p, 300); await periksa('ttd: bawaan'); return 'sudah';
+  }],
   ['uang jalan: panel Rute (kalkulator)', async (p, periksa) => {
     await pindah(p, 'master-rate'); await tunggu(p, 800); await klk(p, '[data-aksi="tab"][data-v="uj"]'); await tunggu(p, 600); await klk(p, '[data-aksi="uj-sub"][data-v="kalkulator"]'); await tunggu(p, 600);
     const id = await p.evaluate(() => (document.querySelector('[data-kc="rute"]') || {}).dataset.r); if (!id) throw new Error('baris kalkulator tidak ada');

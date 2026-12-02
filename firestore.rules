@@ -498,6 +498,22 @@ service cloud.firestore {
       allow create, update: if isMaster() && id == 'google' && request.resource.data.keys().hasOnly(['apiKey', 'diubahOleh', 'diubahPada']) && request.resource.data.apiKey is string && request.resource.data.apiKey.size() <= 200;
       allow delete: if false;
     }
+    // Tanda tangan email (Pengaturan, 2 Des 2026): master menulis, master/admin membaca; Cloud Functions membaca lewat admin SDK.
+    match /pengaturan_umum/{id} {
+      allow read: if isKelola();
+      allow create, update: if isMaster() && id == 'tanda_tangan_email'
+        && request.resource.data.keys().hasOnly(['nama', 'jabatan', 'jabatanEn', 'telp', 'wa', 'email', 'alamat', 'layanan', 'diubah'])
+        && request.resource.data.nama is string && request.resource.data.nama.size() <= 200
+        && request.resource.data.jabatan is string && request.resource.data.jabatan.size() <= 200
+        && request.resource.data.jabatanEn is string && request.resource.data.jabatanEn.size() <= 200
+        && request.resource.data.telp is string && request.resource.data.telp.size() <= 200
+        && request.resource.data.wa is string && request.resource.data.wa.size() <= 200
+        && request.resource.data.email is string && request.resource.data.email.size() <= 200
+        && request.resource.data.alamat is string && request.resource.data.alamat.size() <= 200
+        && request.resource.data.layanan is list && request.resource.data.layanan.size() <= 10
+        && request.resource.data.layanan.hasOnly(['depo', 'trucking', 'distribusi', 'gudang', 'plb', 'openyard', 'customs', 'forwarding', 'sewaunit', 'sewacontainer']);
+      allow delete: if false;
+    }
     match /cache_rute/{hash} {
       allow read, write: if false;
     }

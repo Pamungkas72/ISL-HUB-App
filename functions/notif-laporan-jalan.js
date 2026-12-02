@@ -9,6 +9,7 @@ const X = require("./notif-xlsx");
 const { kirimUji } = require("./dailyjob-email-kirim-isi");
 const { penerimaDaftar } = require("./dailyjob-email-customer");
 const Q = require("./notif-kuota-jalan");
+const TTD = require("./tanda-tangan-email");
 
 const RESEND_API_KEY = defineSecret("RESEND_API_KEY");
 const EMAIL_MASTER = "codcodan1@gmail.com", REGION = "asia-southeast2", MIME = { xlsx: "xlsx", csv: "csv" };
@@ -45,7 +46,7 @@ exports.kirimLaporanBerkala = onSchedule({ schedule: "every 30 minutes", timeZon
         const kepada = penerimaDaftar(c, { penerima: { [cid]: p } }); if (!kepada.length) continue;
         const ref = db().doc(`dj_email/lap_${k.id}_${lid}_${cid}_${per.key}`), r = await isiLaporan({ kelompokId: k.id, customerId: cid, lap, dari: per.dari, sampai: per.sampai }, custs);
         const e = L.emailLaporan(lap, c, per, r.total), kosong = !r.total && !lap.kirimBilaKosong;
-        await ref.create({ jobId: null, kunci: ref.id, kelompokId: k.id, tahap: "laporan", customer: c.nama || "", ke: kepada.join(", "), kepada, subjek: e.subjek, isi: e.isi, status: kosong ? "dilewati" : "antre", kirimPada: per.kirimPada, dibuat: now,
+        await ref.create({ jobId: null, kunci: ref.id, kelompokId: k.id, tahap: "laporan", bahasa: c.bahasa === "en" ? "en" : "id", customer: c.nama || "", ke: kepada.join(", "), kepada, subjek: e.subjek, isi: e.isi, status: kosong ? "dilewati" : "antre", kirimPada: per.kirimPada, dibuat: now,
           lampiran: { kelompokId: k.id, customerId: cid, dari: per.dari, sampai: per.sampai, lap: { nama: lap.nama, kolom: lap.kolom, filter: lap.filter, format: lap.format, kirimBilaKosong: !!lap.kirimBilaKosong } }, ...(kosong ? { galat: "Tidak ada pengiriman pada periode ini." } : {}) }).catch((er) => { if (er.code !== 6) throw er; });
       }
     }
@@ -64,7 +65,7 @@ exports.laporanUji = onCall({ region: REGION, secrets: [RESEND_API_KEY] }, async
   if (d.kirim) {
     if (!(await Q.reservasi(1))) throw new HttpsError("resource-exhausted", "Kuota email hari ini atau bulan ini sudah habis. Kirim uji laporan ditunda agar tidak mengambil jatah customer.");
     const e = L.emailLaporan(lap, r.c, per, r.total), format = MIME[lap.format] ? lap.format : "xlsx";
-    const res = await kirimUji(email, "[UJI] " + e.subjek, e.isi, RESEND_API_KEY.value(), fetch, berkas(format, r.header, r.rows, L.namaBerkas(lap, per, MIME[format])));
+    const res = await kirimUji(email, "[UJI] " + e.subjek, e.isi, RESEND_API_KEY.value(), fetch, berkas(format, r.header, r.rows, L.namaBerkas(lap, per, MIME[format])), await TTD.muat(db()), r.c && r.c.bahasa === "en" ? "en" : "id");
     if (!res.ok) { await Q.kembalikan(1); throw new HttpsError("failed-precondition", `Resend menolak (${res.kode}): ${res.galat}`); } hasil.ke = email;
   }
   return hasil;
