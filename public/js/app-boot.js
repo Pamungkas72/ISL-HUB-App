@@ -24,6 +24,8 @@ import { adalahMaster, emailMasterBelumDiisi, labelAkun } from "./config-akses.j
 import { mulaiNamaAkun } from "./nama-akun.js";
 import { adalahSales, adaAksesLain } from "./akses.js";
 import * as MRDB from "./db.js";
+import { berlakuSampai } from "./pengingat.js";
+window.ISLBerlakuTarif = berlakuSampai; // dipakai app-core.js secara sinkron (tarif kedaluwarsa tidak dihitung), tanpa menunggu impor dinamis
 import { buatKunci, slug } from "./kunci.js";
 import { URUTAN_LINI } from "./standar.js";
 import * as store from "./app-store.js";

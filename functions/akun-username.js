@@ -5,7 +5,7 @@ const U = require("./dailyjob-akun-util");
 /** Ganti username satu akun; kunci lama dihapus, kunci baru dipesan (unik di pengguna dan dj_login). Mengembalikan username baku ("" = dihapus). */
 async function gantiUsername(db, F, { uid, lama, baru, email, alias }) {
   const u = U.normalUsername(baru); if (u === (lama || "")) return u;
-  if (u && !U.usernameValid(u)) throw new HttpsError("invalid-argument", "Username 3-30 karakter: huruf kecil, angka, titik, garis bawah, strip.");
+  if (u && !U.usernameValid(u)) throw new HttpsError("invalid-argument", "Username 3-30 karakter: huruf kecil, angka, titik, garis bawah, strip. Tidak boleh hanya angka.");
   const kLama = lama ? `u_${lama}` : "", kBaru = u ? `u_${u}` : "", milik = alias || [];
   if (u) {
     const pakai = (await db.collection("pengguna").where("username", "==", u).get()).docs.some((x) => x.id !== uid);

@@ -880,10 +880,14 @@ function ringkasMargin(g, b, h) {
 const teksAsing = na => `${na.mataUang} ${Number(na.nilai).toLocaleString('id-ID')}`;
 const modalIdr = t => (t.modal != null && (!t.mataUang || t.mataUang === 'IDR') ? t.modal : null);
 // masa berlaku tarif dimuat malas (app-core bukan modul); hanya yang kedaluwarsa diberi lencana, tarif tetap bisa dipilih
-let berlakuTarif = null; import('./pengingat.js').then(m => { berlakuTarif = m.berlakuSampai; }).catch(() => {});
+let berlakuTarif = window.ISLBerlakuTarif || null; import('./pengingat.js').then(m => { berlakuTarif = m.berlakuSampai; }).catch(() => {});
 /* tarif yang masih berlaku (masa penawaran vendor belum lewat); modul masa berlaku belum dimuat = dianggap berlaku. Peta harga jual standar per layanan (harga-standar.js). */
 const tarifBerlaku = t => !berlakuTarif || berlakuTarif(t, mrVendors().find(v => v.id === t.vendorId)).status !== 'kedaluwarsa';
 const petaStandar = () => window.ISLHargaStandar.peta((MR() || {}).hargaStandar);
+const markupDariLini = k => { const t = targetLini(k || ''); return (t === null || t === undefined || isNaN(t)) ? window.ISLHargaStandar.markupBawaan(k) : Number(t); };
+/* semua tarif Master Rate satu layanan (kunci harga standar) dengan tarif t; akun tanpa modal (sales) membaca hargaMin */
+const grupLayananMR = t => { const H = window.ISLHargaStandar, k = H.kunci(t); return ((MR() || {}).tarif || []).filter(x => H.kunci(x) === k); };
+const otomatisGrup = t => window.ISLHargaStandar.otomatis(grupLayananMR(t), markupDariLini(t.liniBisnisId), !akunSales(), tarifBerlaku);
 const lencanaKedaluwarsa = t => (berlakuTarif && berlakuTarif(t, mrVendors().find(v => v.id === t.vendorId)).status === 'kedaluwarsa') ? ' <span class="mr-tag mr-tag--mati">Kedaluwarsa</span>' : '';
 const pesanTarif = t => pesanTarifDasar(t) + lencanaKedaluwarsa(t);
 function pesanTarifDasar(t) {
@@ -1453,7 +1457,7 @@ document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && $('#mr-l
 /* ---------- jembatan untuk modul Quotation (skrip berikutnya) ---------- */
 window.__islCU = { S, ATURAN, $, $$, esc, rp, rpS, tgl, fmtPct, fmtPoin, angka, uid, norm, ik, IK, toast, bukaPanel, tutupPanel, konfirmasi, tulisDB, galatPanel, bacaFile, galatFile, BATAS_MENTAH, setV, vendorDipakai, perkecilGambar,
   cust, namaLini, liniResmi, daftarLini, daftarSatuan, resolveLini, targetLini, bench, kunciGrup, statusRate, namaVendor, mrVendors, idVendorDariNama, vendorTampil,
-  namaSatuanMR, satuanKanon, bisaEdit, masterSaja, masterAtauAdmin, akunSales, akunAdmin, adaDiMR, MR, mg, peran, sleep, statusPaket, simpanMarkup, tarifBerlaku, petaStandar, gambarCust: gambar };
+  namaSatuanMR, satuanKanon, bisaEdit, masterSaja, masterAtauAdmin, akunSales, akunAdmin, adaDiMR, MR, mg, peran, sleep, statusPaket, simpanMarkup, tarifBerlaku, petaStandar, markupDariLini, grupLayananMR, otomatisGrup, gambarCust: gambar };
 
 /* Membersihkan nilai modal dari teks koreksi lama (sebelum perbaikan, teks koreksi memuat "Modal: Rp… → Rp…" dan dibaca semua akun aktif).
    Hanya master, lewat Pengaturan. Nilai rate, dokumen, dan tanggal tidak berubah; hanya baris Modal di teks koreksi yang dihapus. */
@@ -1487,7 +1491,7 @@ const CU = window.__islCU;
 if (!CU) { console.error('Modul Customer belum siap'); return; }
 const { S, $, $$, esc, rp, rpS, tgl, fmtPct, fmtPoin, uid, norm, ik, IK, toast, bukaPanel, tutupPanel, konfirmasi, galatPanel, bacaFile, galatFile, BATAS_MENTAH, setV,
   cust, namaLini, liniResmi, daftarLini, daftarSatuan, resolveLini, targetLini, bench, kunciGrup, statusRate, namaVendor, mrVendors,
-  idVendorDariNama, vendorTampil, namaSatuanMR, satuanKanon, bisaEdit, masterSaja, masterAtauAdmin, akunSales, akunAdmin, MR, mg, vendorDipakai, simpanMarkup, tarifBerlaku, petaStandar } = CU;
+  idVendorDariNama, vendorTampil, namaSatuanMR, satuanKanon, bisaEdit, masterSaja, masterAtauAdmin, akunSales, akunAdmin, MR, mg, vendorDipakai, simpanMarkup, tarifBerlaku, petaStandar, otomatisGrup } = CU;
 /* kelolaSaja: sama dengan di modul customer (master dan admin). Didefinisikan ulang karena modul ini tidak memakai hasil ekspor modul customer. */
 const kelolaSaja = () => masterSaja() || akunAdmin();
 /* Penghapusan data hanya lewat akun master (kesepakatan 3 Nov 2026): admin dipakai staf dan boleh mengedit, tetapi tidak boleh menghapus data tersimpan.
@@ -1603,19 +1607,24 @@ const R = {
   templateDefault: () => AQ.templateUmum,
   /* markup saran = markup lini (Quotation, Pengaturan dokumen); kosong = bawaan satu sumber (Depo 20%, lain 15%, harga-standar.js) */
   markupLini: liniKey => { const t = targetLini(liniKey || ''); return (t === null || t === undefined || isNaN(t)) ? window.ISLHargaStandar.markupBawaan(liniKey) : Number(t); },
-  /* tarif Master Rate yang menjadi asal baris (tarif tertinggi saat dipilih, atau tarif pertama layanannya) */
+  /* tarif Master Rate yang menjadi asal baris: tarif terpilih, atau semua tarif layanannya (kunci quotation tanpa kategori) */
   tarifBaris(b) {
-    const tl = (MR() || {}).tarif || [], t = b.tarifKunci && tl.find(x => kunciTarif(x) === b.tarifKunci);
-    if (t) return t; const sv = b.layananKey && layananByKunci(b.liniKey, b.layananKey); return sv ? sv.baris[0] : null;
+    const tl = (MR() || {}).tarif || [], t = b.tarifKunci && tl.find(x => kunciTarif(x) === b.tarifKunci), sv = b.layananKey && layananByKunci(b.liniKey, b.layananKey);
+    return [t, ...(sv ? sv.baris : [])].filter(Boolean);
   },
-  /* harga jual standar layanan baris ini (diisi master/admin di Lini Bisnis); null bila belum ada */
-  standarBaris(b) { if (!b || b.jenis !== 'rate') return null; const t = R.tarifBaris(b); return t ? (petaStandar().get(window.ISLHargaStandar.kunci(t)) || null) : null; },
-  /* harga jual saran, satu sumber: standar layanan; bila kosong modal x (1 + markup lini) dibulatkan ke atas Rp1.000 (akun sales tanpa modal: batas harga aman hargaMin yang sama rumusnya).
-     Biaya tambahan = at cost (dibayar ISL, ditagihkan sebesar nilainya). */
+  /* harga jual standar layanan baris ini (diisi master/admin di Lini Bisnis), dicari dari tarif mana pun milik layanan; null bila belum ada */
+  standarBaris(b) {
+    if (!b || b.jenis !== 'rate') return null; const H = window.ISLHargaStandar, peta = petaStandar();
+    for (const t of R.tarifBaris(b)) { const v = peta.get(H.kunci(t)); if (v > 0) return v; }
+    return null;
+  },
+  /* harga jual saran, satu sumber: standar layanan; bila kosong = modal tertinggi seluruh layanan (IDR, aktif, berlaku; akun sales: hargaMin tertinggi) x (1 + markup lini), ceil Rp1.000,
+     sama dengan "otomatis" di Lini Bisnis. Baris bebas tanpa tarif memakai modal barisnya. Biaya tambahan = at cost. */
   jualSaran(b) {
     const m = b.modal, ada = !(m === null || m === undefined || m === '' || isNaN(m)) && m > 0;
     if (b.jenis === 'tambahan') return ada ? Number(m) : null;
     const sd = R.standarBaris(b); if (sd) return sd;
+    const t = R.tarifBaris(b)[0]; if (t && !(ada && b.modalDariMR === false)) { const o = otomatisGrup(t); if (o) return o; } /* modal diketik sendiri (bukan dari Master Rate) tetap dipakai */
     if (ada) return window.ISLHargaStandar.bulat(m * (1 + R.markupLini(b.liniKey) / 100));
     const hm = Number(b.hargaMinMR); return hm > 0 ? hm : null;
   },
@@ -2435,7 +2444,7 @@ const modalTertinggiDepo = (s, ids) => {
   if (!m.length && !pakaiIds) m = s.baris.filter(t => terisi(t) && layakModal(t));
   return m.length ? m.reduce((a, b) => (Number(ukur(b)) > Number(ukur(a)) ? b : a)) : null;
 };
-const depoBawaan = s => s.depo.filter(terisi).map(t => t.vendorId);
+const depoBawaan = s => s.depo.filter(t => terisi(t) && layakModal(t)).map(t => t.vendorId);
 /* bagian (judul tabel) di PDF per kategori layanan; hanya Depo yang punya pengelompokan bawaan, sesuai contoh penawaran depo */
 const BAGIAN_DEPO = [[/^storage/, 'Storage'], [/^(lolo|plugging|plug_|admin_fee|pti_|timbangan|sewa_forklift|sewa_reach)/, 'Handling'], [/^(ss_|bongkar_muat|royalty|over_dimension)/, 'Stripping / Stuffing'], [/^trucking_repo/, 'Trucking REPO']];
 const bagianLayanan = (liniKey, s) => liniKey === 'depo' ? ((BAGIAN_DEPO.find(([re]) => re.test(s.layanan)) || [null, 'Lainnya'])[1]) : '';

@@ -227,6 +227,9 @@ describe("Pendaftaran akun: hanya sales, dengan nomor WhatsApp", () => {
   const baru = (uid, extra = {}) => ({ email: uid + "@isl.test", nama: "Baru", peranDiminta: "sales", peran: null, status: "menunggu", dibuat: serverTimestamp(), ...extra });
   it("sales baru mendaftar dengan telepon", () => assertSucceeds(setDoc(doc(ctx("u-d1", "u-d1@isl.test"), "pengguna/u-d1"), baru("u-d1", { telepon: "6281234567890" }))));
   it("pendaftaran tanpa telepon tetap boleh (akun lama)", () => assertSucceeds(setDoc(doc(ctx("u-d2", "u-d2@isl.test"), "pengguna/u-d2"), baru("u-d2"))));
+  it("pendaftar tidak boleh memakai email orang lain di profilnya", () => assertFails(setDoc(doc(ctx("u-d6", "u-d6@isl.test"), "pengguna/u-d6"), baru("u-d6", { email: "korban@isl.test" }))));
+  it("email profil harus huruf kecil sama dengan email token", () => assertFails(setDoc(doc(ctx("u-d7", "u-d7@isl.test"), "pengguna/u-d7"), baru("u-d7", { email: "U-D7@isl.test" }))));
+  it("pendaftar tidak menulis username atau alias sendiri", () => assertFails(setDoc(doc(ctx("u-d8", "u-d8@isl.test"), "pengguna/u-d8"), baru("u-d8", { username: "u-d8" }))));
   it("meminta peran CS ditolak", () => assertFails(setDoc(doc(ctx("u-d3", "u-d3@isl.test"), "pengguna/u-d3"), baru("u-d3", { peranDiminta: "cs" }))));
   it("meminta peran admin ditolak", () => assertFails(setDoc(doc(ctx("u-d4", "u-d4@isl.test"), "pengguna/u-d4"), baru("u-d4", { peranDiminta: "admin" }))));
   it("telepon lebih dari 15 karakter ditolak", () => assertFails(setDoc(doc(ctx("u-d5", "u-d5@isl.test"), "pengguna/u-d5"), baru("u-d5", { telepon: "1".repeat(16) }))));
@@ -515,7 +518,7 @@ describe("Tanda tangan email (pengaturan_umum/tanda_tangan_email)", () => {
   it("dokumen lain dan hapus ditolak", async () => { await assertFails(setDoc(doc(master(), "pengaturan_umum/lain"), sah())); await assertFails(deleteDoc(ref(master))); });
 });
 
-describe("Harga jual standar per layanan (harga_standar): semua akun membaca, hanya master dan admin menulis", () => {
+describe("Harga jual standar per layanan (harga_standar): semua akun membaca, master dan admin menulis, hanya master menghapus", () => {
   const sah = () => ({ lini: "depo", kunci: "depo|k:lolo|ukuran=20ft|per_kontainer|", harga: 450000, diubahOleh: "Ega", diubahPada: serverTimestamp() });
   const ref = (db, id = "hs-uji") => doc(db, "harga_standar", id);
   before(async () => { await env.withSecurityRulesDisabled(async (c) => { await setDoc(doc(c.firestore(), "harga_standar/hs-ada"), { lini: "depo", kunci: "depo|k:lolo|ukuran=40ft|per_kontainer|", harga: 600000, diubahOleh: "Ega", diubahPada: new Date() }); }); });
@@ -538,5 +541,5 @@ describe("Harga jual standar per layanan (harga_standar): semua akun membaca, ha
     await assertFails(setDoc(ref(master(), "hs-bad"), { ...sah(), diubahOleh: "ega@isl.test" }));
     await assertFails(setDoc(ref(master(), "hs-bad"), { ...sah(), diubahPada: new Date("2020-01-01") }));
   });
-  it("master dan admin boleh menghapus (kembali otomatis)", async () => { await assertSucceeds(deleteDoc(ref(master()))); await assertSucceeds(deleteDoc(ref(admin(), "hs-admin"))); });
+  it("hanya master menghapus (kembali otomatis); admin ditolak", async () => { await assertFails(deleteDoc(ref(admin(), "hs-admin"))); await assertSucceeds(deleteDoc(ref(master()))); await assertSucceeds(deleteDoc(ref(master(), "hs-admin"))); });
 });

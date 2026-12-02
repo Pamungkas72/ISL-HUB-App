@@ -50,12 +50,16 @@ const panggil = (p) => p.evaluate(() => window.__panggil);
   cek('galat inline role=alert di bawah isian', await p.evaluate(() => { const e = document.getElementById('df-user-err'); return e.getAttribute('role') === 'alert' && e.previousElementSibling.id === 'df-user'; }));
   await isi(p, '#df-user', 'BUDI!'); await p.press('#df-user', 'Tab'); await tunggu(p, 300);
   cek('format salah: galat tanpa panggil server', /3-30 karakter/.test(await p.textContent('#df-user-err')) && !(await panggil(p)).some((c) => c[1] === 'budi!'));
+  await isi(p, '#df-user', '081234567890'); await p.press('#df-user', 'Tab'); await tunggu(p, 300);
+  cek('hanya angka (terbaca nomor telepon) ditolak', /Tidak boleh hanya angka/.test(await p.textContent('#df-user-err')) && !(await panggil(p)).some((c) => c[1] === '081234567890'));
   await isi(p, '#df-user', 'budi.baru'); await tunggu(p, 100);
   cek('mengetik menghapus galat', !(await lihat(p, '#df-user-err')));
   // kirim dengan username terpakai: tidak lanjut
   await isi(p, '#df-user', 'budi'); await p.press('#df-user', 'Tab'); await tunggu(p, 300);
   await isi(p, '#df-nama', 'Budi Santoso'); await isi(p, '#df-wa', '0812 3456 7890'); await isi(p, '#df-pass', 'rahasia1');
+  await p.evaluate(() => document.getElementById('df-user-err').classList.add('hidden')); // meniru galat yang sudah hilang otomatis
   await p.click('#df-submit'); await tunggu(p, 600);
+  cek('terpakai: kirim ulang menampilkan lagi galat username', await lihat(p, '#df-user-err'));
   cek('terpakai: pendaftaran tidak jalan', !(await panggil(p)).some((c) => c[0] === 'atur') && !(await p.$('.ip-lapis')));
   // username kosong: otomatis lewat callable setelah daftar
   await isi(p, '#df-user', ''); await p.evaluate(() => { window.__AUTH.currentUser = { uid: 'u-baru', email: 'budi.santoso@gmail.com', displayName: 'Budi Santoso' }; });
@@ -63,6 +67,7 @@ const panggil = (p) => p.evaluate(() => window.__panggil);
   const c1 = await panggil(p);
   cek('kosong: aturUsernameSaya dipanggil dengan username kosong', c1.some((c) => c[0] === 'atur' && c[1] === ''), JSON.stringify(c1));
   cek('pop-up pendaftaran terkirim', !!(await p.$('.ip-lapis')));
+  cek('pop-up menampilkan username akhir', /Username Anda:\s*otomatis\.dari\.email/.test(await p.textContent('#daftar-user')), await p.textContent('#daftar-user'));
   cek('profil menunggu tersimpan dengan telepon 62', await p.evaluate(() => { const d = window.__FS && window.__FS.pengguna && window.__FS.pengguna['u-baru']; return (d && d.status === 'menunggu' && d.telepon === '6281234567890'); }));
   cek('tanpa pageerror (form)', err.length === 0, err.join('|'));
   const lebar = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -76,6 +81,7 @@ const panggil = (p) => p.evaluate(() => window.__panggil);
   await p.evaluate(() => { window.__AUTH.currentUser = { uid: 'u-sari2', email: 'sari@x.com', displayName: 'Sari Dewi' }; });
   await p.click('#df-submit'); await p.waitForSelector('.ip-lapis', { timeout: 5000 }).catch(() => {});
   const c2 = await panggil(p);
+  cek('pop-up memuat username pilihan', /sari\.dewi/.test(await p.textContent('#daftar-user')));
   cek('diisi: cek saat submit lalu atur dengan username itu', c2.some((c) => c[0] === 'cek' && c[1] === 'sari.dewi') && c2.some((c) => c[0] === 'atur' && c[1] === 'sari.dewi'), JSON.stringify(c2));
   await p.context().close();
 
@@ -95,6 +101,8 @@ const panggil = (p) => p.evaluate(() => window.__panggil);
   cek('Pengaturan: isian username ada di Akun saya', !!(await p.$('#st-user')) && /Simpan username/.test(await p.textContent('[data-st=username-saya]')));
   await isi(p, '#st-user', 'X!'); await p.click('[data-st=username-saya]'); await tunggu(p, 300);
   cek('Pengaturan: format salah ditolak tanpa server', !(await panggil(p)).some((c) => c[0] === 'atur') && /3-30 karakter/.test(await p.evaluate(() => document.getElementById('mr-toasts').innerText)));
+  await isi(p, '#st-user', '081234567890'); await p.click('[data-st=username-saya]'); await tunggu(p, 300);
+  cek('Pengaturan: hanya angka ditolak tanpa server', !(await panggil(p)).some((c) => c[0] === 'atur') && /Tidak boleh hanya angka/.test(await p.evaluate(() => document.getElementById('mr-toasts').innerText)));
   await isi(p, '#st-user', 'sudahada'); await p.click('[data-st=username-saya]'); await tunggu(p, 500);
   cek('Pengaturan: terpakai -> pesan', /Username sudah dipakai/.test(await p.evaluate(() => document.getElementById('mr-toasts').innerText)));
   await isi(p, '#st-user', 'Sari.Baru'); await p.click('[data-st=username-saya]'); await tunggu(p, 600);

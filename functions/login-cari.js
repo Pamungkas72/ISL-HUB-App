@@ -7,7 +7,8 @@ const U = require("./dailyjob-akun-util");
 const BATAS = 10, JENDELA_MS = 10 * 60 * 1000, MIN_MS = 350; // 10 permintaan / 10 menit; respons minimal 350 ms agar waktu seragam
 const hash = (s) => crypto.createHash("sha256").update(String(s)).digest("hex").slice(0, 32);
 const jeda = (ms) => new Promise((r) => setTimeout(r, ms));
-const ipDari = (req) => String((req.rawRequest && req.rawRequest.headers && req.rawRequest.headers["x-forwarded-for"]) || (req.rawRequest && req.rawRequest.ip) || "?").split(",")[0].trim();
+// IP klien: rawRequest.ip (dipasang proxy tepercaya); cadangan = entri TERAKHIR x-forwarded-for (ditambah proxy Google), bukan yang pertama (bisa dipalsukan klien).
+const ipDari = (req) => { const r = req.rawRequest || {}, x = String((r.headers && r.headers["x-forwarded-for"]) || "").split(",").map((v) => v.trim()).filter(Boolean); return String(r.ip || x[x.length - 1] || "?"); };
 
 /** Hitung satu permintaan pada batas_login/{kunci}; lempar resource-exhausted bila lewat batas. Dokumen punya `kedaluwarsa` (cocok untuk TTL Firestore). */
 async function hitungBatas(db, kunci, batas = BATAS, sekarang = Date.now(), jendela = JENDELA_MS) {

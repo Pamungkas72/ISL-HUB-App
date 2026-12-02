@@ -1,7 +1,7 @@
 // Identitas login anggota tim Daily Job (murni, diuji tests/unit/daily-job-akun.test.js). Salinan logikanya juga ada di public/js/daily-job-hitung.js (klien).
 const DOMAIN = "dj.isl-hub.app"; // email sintetis akun yang dibuat kepala divisi; tidak pernah dikirimi surat
 const normalUsername = (s) => String(s || "").trim().toLowerCase();
-const usernameValid = (s) => /^[a-z0-9][a-z0-9._-]{2,29}$/.test(s);
+const usernameValid = (s) => /^[a-z0-9][a-z0-9._-]{2,29}$/.test(s) && kunciLogin(s) === "u_" + s; // angka saja yang terbaca nomor telepon tidak bisa dipakai masuk
 /** 08xxxx / +62xxxx / 62xxxx -> 628xxxx. Kosong bila bukan nomor telepon yang masuk akal (9 sampai 15 digit). */
 function normalTelepon(s) {
   let d = String(s || "").replace(/[^0-9]/g, ""); if (!d) return "";

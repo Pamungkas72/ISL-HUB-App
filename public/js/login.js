@@ -1,4 +1,5 @@
 import { loginUser, loginIdentitas, daftarUser, mapAuthError, watchAuthState, kirimResetSandi, cekUsernameDaftar, aturUsernameSaya, pesanGalatUsername } from "./auth.js";
+import { usernameValid } from "./daily-job-hitung.js";
 import { muatProfil } from "./akses.js";
 import { auth } from "./firebase-config.js";
 import { catatAktif } from "./sesi.js";
@@ -31,8 +32,9 @@ tog.addEventListener("click", (e) => {
 });
 /* Username daftar: contoh otomatis dari email (sama dengan aturan server turunkanUsername) dan cek ketersediaan saat keluar dari isian. */
 const turunkan = (em) => { let s = String(em || "").split("@")[0].trim().toLowerCase().replace(/[^a-z0-9._-]/g, ".").replace(/\.{2,}/g, ".").replace(/^[._-]+|[._-]+$/g, "").slice(0, 30).replace(/[._-]+$/, ""); if (!s) s = "user"; if (/^[0-9.-]+$/.test(s)) s = ("u" + s).slice(0, 30); while (s.length < 3) s += "0"; return s; };
-const USER_OK = /^[a-z0-9][a-z0-9._-]{2,29}$/, dfEmail = document.getElementById("df-email"), dfUser = document.getElementById("df-user"), dfErr = document.getElementById("df-user-err"), dfBantu = document.getElementById("df-user-bantu");
-let userTerpakai = ""; // username yang terakhir dinyatakan terpakai/tidak valid oleh server
+const USER_OK = { test: usernameValid }, dfEmail = document.getElementById("df-email"), dfUser = document.getElementById("df-user"), dfErr = document.getElementById("df-user-err"), dfBantu = document.getElementById("df-user-bantu");
+let userTerpakai = "", pesanUser = ""; // pesan terakhir disimpan: galat inline hilang sendiri, tetapi kirim ulang dengan nama yang sama harus menampilkannya lagi
+//  // username yang terakhir dinyatakan terpakai/tidak valid oleh server
 const bantuUser = () => {
   const em = dfEmail.value.trim(), c = em.includes("@") ? turunkan(em) : "";
   dfUser.placeholder = c || "username"; dfBantu.textContent = "";
@@ -40,13 +42,13 @@ const bantuUser = () => {
   const b = document.createElement("b"); b.textContent = c;
   dfBantu.append("Kosongkan untuk memakai ", b, " (dari email). Bisa diubah nanti di Pengaturan.");
 };
-const galatUser = (t) => { dfErr.textContent = t || ""; dfErr.classList.toggle("hidden", !t); };
+const galatUser = (t) => { if (t) pesanUser = t; dfErr.textContent = t || ""; dfErr.classList.toggle("hidden", !t); };
 dfEmail.addEventListener("input", bantuUser); bantuUser();
 dfUser.addEventListener("input", () => { userTerpakai = ""; galatUser(""); });
 async function periksaUser() { // true bila kosong atau tersedia
   const u = dfUser.value.trim().toLowerCase(); galatUser("");
   if (!u) return true;
-  if (!USER_OK.test(u)) { userTerpakai = u; galatUser("Username 3-30 karakter: huruf kecil, angka, titik, garis bawah, strip."); return false; }
+  if (!USER_OK.test(u)) { userTerpakai = u; galatUser("Username 3-30 karakter: huruf kecil, angka, titik, garis bawah, strip. Tidak boleh hanya angka."); return false; }
   try {
     const r = await cekUsernameDaftar(u);
     if (r.tersedia) return true;
@@ -63,17 +65,21 @@ fd.addEventListener("submit", async (e) => {
   if (telepon.length < 10 || telepon.length > 15) return galat("Isi nomor WhatsApp yang valid (contoh: 081234567890).");
   if (pass.length < 6) return galat("Kata sandi minimal 6 karakter.");
   const user = dfUser.value.trim().toLowerCase();
-  if (user && (user === userTerpakai || !USER_OK.test(user) || !(await periksaUser()))) return dfUser.focus();
+  if (user && user === userTerpakai) { galatUser(pesanUser); return dfUser.focus(); }
+  if (user && !(await periksaUser())) return dfUser.focus();
   const b = document.getElementById("df-submit"); b.disabled = true; b.textContent = "Mendaftar..."; sedangDaftar = true;
-  try { try { sessionStorage.setItem("islhub-telepon-daftar", telepon); } catch (_) {} await daftarUser(nama, email, pass); await tetapkanUsername(user); popupSetelahDaftar({ nama, email }); }
+  try { try { sessionStorage.setItem("islhub-telepon-daftar", telepon); } catch (_) {} await daftarUser(nama, email, pass); const hasil = await tetapkanUsername(user); popupSetelahDaftar({ nama, email, ...hasil }); }
   catch (err) { sedangDaftar = false; galat(mapAuthError(err.code, "daftar")); b.disabled = false; b.textContent = "Daftar"; }
 });
 
 /* Setelah akun jadi: buat profil (status menunggu), lalu server menetapkan username (kosong = otomatis). Gagal tidak membatalkan pendaftaran; username bisa diatur di Pengaturan. */
 async function tetapkanUsername(user) {
-  try { await muatProfil(auth.currentUser); } catch (er) { console.warn("Profil belum tersimpan:", er && er.code); return; }
-  try { await aturUsernameSaya(user); }
-  catch (er) { if (user) { try { await aturUsernameSaya(""); } catch (_) {} } console.warn("Username belum tersimpan:", er && er.code); } // bentrok mendadak: pakai otomatis
+  try { await muatProfil(auth.currentUser); } catch (er) { console.warn("Profil belum tersimpan:", er && er.code); return { username: "" }; }
+  try { return { username: (await aturUsernameSaya(user)).username }; }
+  catch (er) {
+    console.warn("Username belum tersimpan:", er && er.code);
+    try { return { username: (await aturUsernameSaya("")).username, otomatis: !!user }; } catch (_) { return { username: "" }; } // bentrok mendadak: pakai otomatis
+  }
 }
 
 /* Lupa kata sandi: kirim tautan atur ulang ke email yang sudah diisi di form masuk. */
@@ -131,6 +137,7 @@ function popupSetelahDaftar(data) {
       <span class="ip-ikon ip-ikon--ok" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
       <div class="ip-head-teks"><div class="ip-judul">Pendaftaran terkirim</div><div class="ip-sub">Akun ${teks(data.email)} menunggu persetujuan.</div></div>
     </div>
+    <p class="ip-teks" id="daftar-user"></p>
     <p class="ip-teks">Akun Anda belum aktif. Hubungi admin lewat WhatsApp supaya pendaftaran segera ditindaklanjuti.</p>
     <div class="ip-kotak">
       <div class="ip-kotak-label">Admin ISL HUB</div>
@@ -143,6 +150,9 @@ function popupSetelahDaftar(data) {
       <button type="button" class="ip-btn ip-btn--tegas" id="daftar-lanjut">Ke halaman masuk</button>
     </div>
   </div>`;
+  const pu = kotak.querySelector("#daftar-user"), b = document.createElement("b"); b.textContent = data.username || "";
+  if (!data.username) pu.textContent = "Username belum tersimpan. Atur di Pengaturan setelah akun disetujui.";
+  else pu.append(data.otomatis ? "Username pilihan Anda baru saja dipakai orang lain, jadi dibuat otomatis:" : "Username Anda:", " ", b, ". Bisa diubah di Pengaturan setelah akun disetujui.");
   document.body.appendChild(kotak);
   kotak.querySelector("#daftar-lanjut").addEventListener("click", () => { window.location.href = "app.html#beranda"; });
 }

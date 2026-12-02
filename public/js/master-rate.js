@@ -671,12 +671,20 @@ const rbJt = (n) => (n >= 1e6 ? `${String(+(n / 1e6).toFixed(2)).replace(".", ",
 function dataHS(lid) {
   const H = HS(), l = S.lini.find((x) => x.id === lid) || {}, mk = l.targetMargin === undefined || l.targetMargin === null || l.targetMargin === "" ? H.markupBawaan(lid) : Number(l.targetMargin);
   const kat = new Map(kategoriLini(lid).map((k) => [k.id, k.nama])), peta = H.peta(S.hargaStandar);
-  return [...H.kelompok(S.tarif.filter((t) => t.liniBisnisId === lid && t.aktif !== false))].map(([kunci, ts]) => {
+  const baris = [...H.kelompok(S.tarif.filter((t) => t.liniBisnisId === lid && t.aktif !== false))].map(([kunci, ts]) => {
     const t0 = ts[0], dim = Object.entries(t0.dimensi || {}).filter(([k]) => k !== "tujuan").map(([k, v]) => labelDim(k, v)).join(" · "), tj = (t0.dimensi || {}).tujuan;
     return { kunci, lini: lid, nama: kat.get(t0.kategoriId) || t0.layananNama || t0.layanan, ukuran: [dim, tj ? `ke ${labelDim("tujuan", tj)}` : ""].filter(Boolean).join(" · "), satuan: namaSatuan(t0.satuanKode),
       ...H.saran({ standar: peta.get(kunci), grup: ts, markup: mk, kelola: S.kelola, berlaku: (t) => masa(t).status !== "kedaluwarsa" }) };
   }).sort((a, b) => `${a.nama} ${a.ukuran}`.localeCompare(`${b.nama} ${b.ukuran}`, "id", { numeric: true }));
+  // harga standar yatim: tarif layanannya sudah tidak ada/nonaktif; ditampilkan supaya master bisa menghapusnya
+  const ada = new Set(baris.map((r) => r.kunci));
+  const yatim = S.hargaStandar.filter((d) => d.lini === lid && d.kunci && !ada.has(d.kunci) && Number(d.harga) > 0).map((d) => {
+    const [, k = "", dim = "", sat = ""] = d.kunci.split("|"), nama = k.startsWith("k:") ? kat.get(k.slice(2)) || k.slice(2) : k.replace(/^l:/, "").replace(/_/g, " ");
+    return { kunci: d.kunci, lini: lid, nama, ukuran: dim.replace(/;/g, " · ").replace(/\w+=/g, ""), satuan: namaSatuan(sat), standar: Number(d.harga), otomatis: null, nilai: Number(d.harga), dibawah: false, yatim: true };
+  });
+  return [...baris, ...yatim];
 }
+
 // info baca-saja di form tarif
 function infoHargaStandar(t) {
   const r = t.liniBisnisId ? dataHS(t.liniBisnisId).find((x) => x.kunci === HS().kunci(t)) : null;
@@ -690,8 +698,8 @@ function isiHS(r) {
 }
 function barisHS(r) {
   const bb = S.kelola && r.otomatis ? rbJt(r.otomatis) : "";
-  if (HP()) return `<div class="hs-r" data-hsrow data-hs-k="${e(r.kunci)}"><div class="hs-r__t"><b>${e(r.nama)}${r.ukuran ? " " + e(r.ukuran) : ""}</b><small><span>${e(r.satuan)}</span>${bb ? ` · <span>batas bawah ${bb}</span>` : ""}</small></div><div class="hs-r__v">${isiHS(r)}</div></div>`;
-  return `<tr data-hsrow data-hs-k="${e(r.kunci)}"><th scope="row">${e(r.nama)}</th><td>${e(r.ukuran) || "-"}</td><td>${e(r.satuan)}</td>${S.kelola ? `<td>${bb || "-"}</td>` : ""}<td class="hs-td-v">${isiHS(r)}</td></tr>`;
+  if (HP()) return `<div class="hs-r" data-hsrow data-hs-k="${e(r.kunci)}"><div class="hs-r__t"><b>${e(r.nama)}${r.ukuran ? " " + e(r.ukuran) : ""}</b>${r.yatim ? '<span class="mr-tag mr-tag--mati hs-yatim">tidak ada tarif</span>' : ""}<small><span>${e(r.satuan)}</span>${bb ? ` · <span>batas bawah ${bb}</span>` : ""}</small></div><div class="hs-r__v">${isiHS(r)}</div></div>`;
+  return `<tr data-hsrow data-hs-k="${e(r.kunci)}"><th scope="row">${e(r.nama)}${r.yatim ? ' <span class="mr-tag mr-tag--mati hs-yatim">tidak ada tarif</span>' : ""}</th><td>${e(r.ukuran) || "-"}</td><td>${e(r.satuan)}</td>${S.kelola ? `<td>${bb || "-"}</td>` : ""}<td class="hs-td-v">${isiHS(r)}</td></tr>`;
 }
 function htmlHargaStandar() {
   const lid = S.hsLini, rows = dataHS(lid), mk = (S.lini.find((x) => x.id === lid) || {}).targetMargin;
@@ -718,9 +726,9 @@ async function simpanHS(input) {
     S.hargaStandar = S.hargaStandar.filter((d) => d.kunci !== kunci).concat(h ? [h] : []);
     if (window.__islMR) window.__islMR.hargaStandar = S.hargaStandar; // Quotation memakai angka yang sama tanpa muat ulang
     toast(nilai ? `<b>Harga standar tersimpan dan terverifikasi.</b> ${rpHS(nilai)}` : "<b>Harga standar dihapus.</b> Kembali otomatis.", "ok");
-  } catch (err) { toast(`<b>GAGAL menyimpan harga standar.</b><br>${e(err.message)}`, "bahaya"); }
+  } catch (err) { toast(`<b>GAGAL menyimpan harga standar.</b><br>${e(err.message)}`, "bahaya"); input.disabled = false; return pulih(); }
   const baris = dataHS(lini).find((x) => x.kunci === kunci), el = input.closest("[data-hsrow]");
-  if (baris && el) el.outerHTML = barisHS(baris);
+  if (el) { if (baris) el.outerHTML = barisHS(baris); else el.remove(); } // baris yatim yang dihapus hilang dari daftar
 }
 function htmlLini() {
   if (S.hsLini && S.lini.some((l) => l.id === S.hsLini)) return htmlHargaStandar();

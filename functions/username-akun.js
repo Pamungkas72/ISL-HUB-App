@@ -5,6 +5,7 @@ const U = require("./dailyjob-akun-util");
 const { gantiUsername } = require("./akun-username");
 const { hitungBatas, ipDari } = require("./login-cari");
 const crypto = require("crypto");
+const EMAIL_MASTER = "codcodan1@gmail.com", NAMA_MASTER = "Ega Mulya Pamungkas", BATAS_HARIAN = 3000; // sama dengan index.js dan nama-akun.js
 
 /** Username otomatis dari bagian email sebelum "@": huruf kecil, karakter tak valid jadi titik, titik beruntun diringkas, maks 30, min 3. */
 function turunkanUsername(email) {
@@ -32,25 +33,32 @@ const milikUid = async (db, uid, u) => { if (!uid) return false; const s = await
 // Sebelum daftar (belum login): cek username. Hanya {tersedia, saran}; dibatasi per IP.
 const cekUsernameDaftar = onCall({ region: "asia-southeast2" }, async (req) => {
   const u = U.normalUsername(req.data && req.data.username), db = admin.firestore();
-  if (!U.usernameValid(u)) throw new HttpsError("invalid-argument", "Username 3-30 karakter: huruf kecil, angka, titik, garis bawah, strip.");
+  if (!U.usernameValid(u)) throw new HttpsError("invalid-argument", "Username 3-30 karakter: huruf kecil, angka, titik, garis bawah, strip. Tidak boleh hanya angka.");
   await hitungBatas(db, `un_${crypto.createHash("sha256").update(ipDari(req)).digest("hex").slice(0, 32)}`, 30);
+  await hitungBatas(db, `un_semua_${new Date().toISOString().slice(0, 10)}`, BATAS_HARIAN, Date.now(), 24 * 60 * 60 * 1000); // batas harian seluruh pemanggil (IP bisa dipalsukan)
   const ada = terpakai(db, null);
   if (!(await ada(u))) return { tersedia: true, saran: "" };
   return { tersedia: false, saran: await cariBebas(u, ada) };
 });
 
-// Setelah daftar atau dari Pengaturan: pemilik akun menetapkan usernamenya (kosong = otomatis dari email). Akun menunggu persetujuan juga boleh.
+// Setelah daftar atau dari Pengaturan: pemilik akun menetapkan usernamenya (kosong = otomatis dari email).
+// Akun menunggu persetujuan boleh menetapkan sekali; akun nonaktif atau ditolak tidak. Email profil harus sama dengan email token.
 const aturUsernameSaya = onCall({ region: "asia-southeast2" }, async (req) => {
   if (!req.auth) throw new HttpsError("unauthenticated", "Masuk dulu.");
-  const db = admin.firestore(), uid = req.auth.uid;
+  const db = admin.firestore(), uid = req.auth.uid, emailToken = String(req.auth.token.email || "").toLowerCase();
   await hitungBatas(db, `uid_un_${uid}`, 20);
-  const ref = db.doc(`pengguna/${uid}`), s = await ref.get();
+  const ref = db.doc(`pengguna/${uid}`);
+  let s = await ref.get();
+  if (!s.exists && emailToken === EMAIL_MASTER) { await ref.set({ email: EMAIL_MASTER, nama: NAMA_MASTER, peran: "master", status: "aktif" }); s = await ref.get(); } // sama dengan isiNamaAkun
   if (!s.exists) throw new HttpsError("not-found", "Profil akun belum ada. Muat ulang lalu coba lagi.");
-  const lama = s.get("username") || "", email = String(s.get("email") || req.auth.token.email || "").toLowerCase();
+  if (!emailToken || String(s.get("email") || "").toLowerCase() !== emailToken) throw new HttpsError("permission-denied", "Email profil tidak cocok dengan akun yang masuk.");
+  const status = s.get("status"), lama = s.get("username") || "";
+  if (status !== "aktif" && status !== "menunggu") throw new HttpsError("permission-denied", "Akun ini tidak bisa mengubah username.");
   let u = U.normalUsername(req.data && req.data.username);
   if (!u && lama) return { username: lama }; // sudah punya: kosong tidak menghapus
-  if (!u) u = await cariBebas(turunkanUsername(email), terpakai(db, uid));
-  const hasil = await gantiUsername(db, admin.firestore.FieldValue, { uid, lama, baru: u, email, alias: s.get("alias") || [] });
+  if (status === "menunggu" && lama) throw new HttpsError("failed-precondition", "Username bisa diubah setelah akun disetujui.");
+  if (!u) u = await cariBebas(turunkanUsername(emailToken), terpakai(db, uid));
+  const hasil = await gantiUsername(db, admin.firestore.FieldValue, { uid, lama, baru: u, email: emailToken, alias: s.get("alias") || [] });
   return { username: hasil };
 });
 

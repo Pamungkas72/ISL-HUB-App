@@ -24,9 +24,10 @@
   const kelompok = tarif => { const m = new Map(); (tarif || []).forEach(t => { if (!t.liniBisnisId) return; const k = kunci(t); if (!m.has(k)) m.set(k, []); m.get(k).push(t); }); return m; };
   /* otomatis (= batas bawah): modal tertinggi x (1 + markup), ceil Rp1.000. Akun sales memakai hargaMin tertinggi (sudah modal + markup yang sama). */
   const otomatis = (grup, markup, kelola, berlaku) => {
-    const nilai = (grup || []).filter(t => !berlaku || berlaku(t)).map(t => dasar(t, kelola)).filter(v => v !== null);
-    if (!nilai.length) return null; const maks = Math.max(...nilai);
-    return kelola ? bulat(maks * (1 + Number(markup) / 100)) : maks;
+    const ok = (grup || []).filter(t => !berlaku || berlaku(t)), nilai = ok.map(t => dasar(t, kelola)).filter(v => v !== null);
+    if (nilai.length) { const maks = Math.max(...nilai); return kelola ? bulat(maks * (1 + Number(markup) / 100)) : maks; }
+    const hm = kelola ? ok.map(t => dasar(t, false)).filter(v => v !== null) : []; /* akun lihat-saja tanpa modal: hargaMin */
+    return hm.length ? Math.max(...hm) : null;
   };
   /* hasil lengkap satu layanan: standar (bila ada), otomatis, nilai saran, dan apakah standar di bawah batas bawah */
   const saran = ({ standar, grup, markup, kelola, berlaku }) => {

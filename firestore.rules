@@ -121,7 +121,7 @@ service cloud.firestore {
     match /harga_standar/{id} {
       allow read: if (baca('mr') || baca('qt')) && (aktif());
       allow create, update: if kelola('mr') && isKelola() && hargaStandarSah(request.resource.data);
-      allow delete: if kelola('mr') && isKelola();
+      allow delete: if isMaster();   // admin boleh mengisi/mengubah, tidak menghapus (aturan penghapusan hanya master, 3 Nov 2026)
     }
     match /satuan_baku/{id} {
       allow read: if (baca('mr') || baca('qt')) && (aktif());
@@ -383,6 +383,7 @@ service cloud.firestore {
     match /pengguna/{uid} {
       allow read: if isKelola() || (sesiBerlaku() && request.auth.uid == uid);
       allow create: if (sesiBerlaku() && request.auth.uid == uid
+          && request.resource.data.email == request.auth.token.email.lower()
           && request.resource.data.status == 'menunggu' && request.resource.data.peran == null
           && request.resource.data.keys().hasOnly(['email', 'nama', 'peranDiminta', 'peran', 'status', 'dibuat', 'telepon'])
           && request.resource.data.get('telepon', '') is string && request.resource.data.get('telepon', '').size() <= 15

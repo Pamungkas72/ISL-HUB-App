@@ -107,6 +107,32 @@ const saranBaris = (p, nama, ukuran) => p.evaluate(({ nama, ukuran }) => {
     cek(`[${L}] form tarif: tanpa #f-jsaran, info "Harga jual standar layanan: Rp130.000"`, !form.jsaran && /Harga jual standar layanan: Rp130\.000/.test(form.info), JSON.stringify(form));
     await p.context().close();
 
+    // ---- M1 (saran sama untuk semua vendor), M2 (kunci kategori vs kode layanan), yatim, dan B1 (standar menang atas template Depo di formulir) ----
+    const a2 = data(); a2.lini_bisnis.depo.kategoriLayanan = [{ id: 'k1', nama: 'Lift on/off' }]; a2.master_tarif.t3.kategoriId = 'k1';
+    a2.master_tarif.t96 = { ...a2.master_tarif.t3, layanan: 'lift_alt', layananNama: 'Lift Alt', vendorId: 'v3', kunci: 't96', kategoriId: 'k1', hargaMin: 120000 }; a2.master_modal.t96 = { modal: 100000 };
+    a2.harga_standar = { [H.idDok(H.kunci(a2.master_tarif.t3))]: { lini: 'depo', kunci: H.kunci(a2.master_tarif.t3), harga: 150000, diubahOleh: 'Ega', diubahPada: '2026-12-02' }, [H.idDok('depo|l:hilang|ukuran=20ft|per_kontainer|')]: { lini: 'depo', kunci: 'depo|l:hilang|ukuran=20ft|per_kontainer|', harga: 99000, diubahOleh: 'Ega', diubahPada: '2026-12-02' } };
+    p = await baru(MASTER, a2); await p.goto('http://isl.test/app.html#quotation'); await tunggu(p, 2500);
+    const m2 = await p.evaluate(() => { const R = window.__qt._R, j = (k, modal) => R.jualSaran({ jenis: 'rate', liniKey: 'depo', tarifKunci: k, modal }); return { t3: j('t3', 100000), t96: j('t96', 100000), t1: j('t1', 30000), t97: j('t97', 35000), t2: j('t2', 40000) }; });
+    cek(`[${L}] M2: standar kategori ditemukan dari tarif mana pun (t3 dan t96 beda kode layanan, satu kategori) = 150.000`, m2.t3 === 150000 && m2.t96 === 150000, JSON.stringify(m2));
+    cek(`[${L}] M1: tanpa standar, semua vendor satu layanan menyarankan angka sama (modal tertinggi grup 35.000 x 1,2 = 42.000)`, m2.t1 === 42000 && m2.t97 === 42000, JSON.stringify(m2));
+    const sm = await p.evaluate(() => { const f = window.__qt._f; window.__qt.baru('c1'); const sv = f.mrLayananLini('depo').find((x) => x.layananNama === 'Lift Alt'); return window.__qt._R.jualSaran(f.barisDariLayanan(sv, window.__qt._Q.edit, false)); });
+    cek(`[${L}] M2: baris dari layanan "Lift Alt" memakai standar kategori`, sm === 150000, String(sm));
+    // B1: formulir Depo: standar > template > otomatis
+    const ph = () => p.evaluate(() => { const e = document.querySelector('[data-fl="rows.0.0.h20"]'); return e ? e.placeholder : null; });
+    await p.evaluate(() => { window.__qt._Q.edit = null; window.__qt.baru('c1'); window.ISLFL.terapkanAwal(window.__qt._Q.edit, 'depo'); window.__qt.gambar(); }); await tunggu(p, 500);
+    const sebelum = await ph();
+    await p.evaluate((kunci) => { window.__islMR.hargaStandar = [{ lini: 'depo', kunci, harga: 77000 }]; window.__qt.gambar(); }, H.kunci(a2.master_tarif.t1)); await tunggu(p, 400);
+    const sesudah = await ph();
+    await p.evaluate(() => { window.__islMR.hargaStandar = []; window.__qt.gambar(); }); await tunggu(p, 300);
+    cek(`[${L}] B1: formulir Depo: tanpa standar = template (60.000), dengan standar = 77.000 (standar menang)`, sebelum === '60.000' && sesudah === '77.000' && (await ph()) === '60.000', JSON.stringify([sebelum, sesudah]));
+    await p.context().close();
+    // yatim: harga standar tanpa tarif aktif ditandai dan bisa dihapus
+    p = await baru(MASTER, a2); await bukaLiniHS(p, hp);
+    cek(`[${L}] yatim: harga standar tanpa tarif ditandai "tidak ada tarif"`, await p.locator('.hs-yatim').count() === 1);
+    const yi = p.locator('input[data-hs][data-lini="depo"]').last(); await yi.fill(''); await yi.press('Enter'); await tunggu(p, 700);
+    cek(`[${L}] yatim: dikosongkan -> dokumen terhapus dan baris hilang`, await p.locator('.hs-yatim').count() === 0 && (await p.evaluate(() => Object.keys(window.__FS.harga_standar).length)) === 1);
+    await p.context().close();
+
     // ---- akun tanpa modal: peran lihat saja membuka Master Rate (hanya baca); sales hanya lewat Quotation (halaman Master Rate tertutup untuk sales) ----
     p = await baru(LIHAT, data(true)); await bukaLiniHS(p, hp);
     const ts = await p.evaluate(() => document.querySelector('#mr-isi').innerText);

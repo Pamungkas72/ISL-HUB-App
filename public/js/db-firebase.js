@@ -307,7 +307,7 @@ export async function simpanHargaStandar(lini, kunci, harga) {
     pastikanSegar();
     if (!kelolaSekarang()) throw new Error("Hanya akun master atau admin yang bisa mengubah harga jual standar.");
     const H = window.ISLHargaStandar, ref = doc(db, KOLEKSI.hargaStandar, H.idDok(kunci)), batch = writeBatch(db);
-    if (harga === null) batch.delete(ref);
+    if (harga === null) { if (!masterSekarang()) throw new Error("Hanya akun master yang bisa menghapus harga jual standar (admin boleh mengubah angkanya)."); batch.delete(ref); }
     else {
       if (!(harga > 0 && harga <= 1e12)) throw new Error("Harga standar harus angka lebih dari 0.");
       batch.set(ref, { lini, kunci, harga, diubahOleh: namaSaya() || "Pengguna", diubahPada: serverTimestamp() });

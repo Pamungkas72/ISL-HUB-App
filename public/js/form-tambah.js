@@ -16,7 +16,7 @@ import { LINI_ASING, htmlNilaiAsing, pasangNilaiAsing, bacaNilaiAsing } from "./
 import { htmlPilihSatuan, pasangPilihSatuan, htmlCombo, pasangCombo, resolveSatuan } from "./satuan-combo.js";
 import { htmlFasilitas, pasangFasilitas, pilihFasilitasBaru } from "./fasilitas.js";
 import { saranKategori, opsiKategoriHtml } from "./kategori-layanan.js";
-import { konfigLini, bangunItem, susunSatuan, VENDOR_INTERNAL, markupLini, saranJual } from "./form-lini.js";
+import { konfigLini, bangunItem, susunSatuan, VENDOR_INTERNAL, markupLini } from "./form-lini.js";
 import { vendorUntukLini } from "./tampilan-data.js";
 
 // Tarif "mirip" = lini, vendor, satuan, dan lokasi sama, dengan nama layanan yang hanya beda penulisan
@@ -202,10 +202,9 @@ export function bukaTambahItem({ S, DB, peta, namaLini, render, vendorKunci, kem
     const cfg = konfigLini(liniId);
 
     // harga jual saran tidak diisi per tarif: memakai harga jual standar layanan (Lini Bisnis) atau otomatis modal + markup lini
-    const modal = angka("modal", "modal").val;
     const pct = markupLini(liniId, S.lini);
     const m = $("#t-margin", panel);
-    if (m) m.textContent = modal > 0 ? `Saran harga jual otomatis ${formatRp(saranJual(modal, pct))} (modal + markup lini ${pct}%), kecuali layanan ini punya harga jual standar di Master Rate › Lini Bisnis.` : "Isi modal untuk melihat saran harga jual otomatis.";
+    if (m) m.textContent = `Saran harga jual layanan mengikuti harga jual standar (Master Rate › Lini Bisnis); bila kosong, modal tertinggi dari semua vendor layanan yang sama + markup lini ${pct}%, dibulatkan ke atas Rp1.000.`;
 
     // petunjuk lokasi/zona: terdaftar atau baru
     const daftarRef = cfg.jenis === "rute" ? (cfg.koleksi === "trucking_trailer_zona" ? S.ref.zona : S.ref.lokasiDistribusi) : S.ref.openYard;

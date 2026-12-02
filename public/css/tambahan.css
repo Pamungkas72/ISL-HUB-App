@@ -3180,3 +3180,4 @@ button.bd-btn:hover b { text-decoration: underline; }
 .hs-hp .hs-in { width: 118px; }
 .hs-hp .hs-r__t { flex: 1; }
 .hs-info { margin: 0; }
+.hs-yatim { margin-left: 6px; white-space: nowrap; font-weight: 400; }

@@ -38,6 +38,8 @@ exports.hapusAkun = onCallJelas({ region: "asia-southeast2" }, async (req) => {
   if (email === EMAIL_MASTER || uid === a.uid) throw new HttpsError("permission-denied", "Akun master tidak bisa dihapus.");
   await admin.auth().deleteUser(uid).catch((err) => { if (err.code !== "auth/user-not-found") throw err; });
   await admin.firestore().doc(`sales_publik/${uid}`).delete();
+  const kunciLogin = [...new Set([...(profil.get("alias") || []), ...(profil.get("username") ? [`u_${profil.get("username")}`] : [])])]; // lepas username dan alias login agar bisa dipakai akun lain
+  await Promise.all(kunciLogin.map((k) => admin.firestore().doc(`dj_login/${k}`).delete().catch(() => {})));
   await ref.delete();
   await admin.firestore().collection("pengguna_log").add({ uid, email, aksi: "hapus", dari: { peran: profil.get("peran") ?? null, status: profil.get("status") ?? null }, ke: null, oleh: a.token.email, waktu: admin.firestore.FieldValue.serverTimestamp() });
   return { ok: true };

@@ -92,11 +92,15 @@ function modalMR(liniKey, nama, dim = {}) {
 }
 /* saran harga jual = harga jual standar layanan (Master Rate › Lini Bisnis); null bila belum diisi (lalu modal x markup lini).
    Akun tanpa modal (sales) tanpa standar memakai batas harga aman tertinggi (hargaMin, rumus sama dengan modal x markup). */
+function standarMR(liniKey, nama, dim = {}) {
+  const H = window.ISLHargaStandar, peta = C().petaStandar ? C().petaStandar() : new Map();
+  const std = tarifCocokMR(liniKey, nama, dim).map(t => peta.get(H.kunci(t))).filter(v => v > 0);
+  return std.length ? Math.max(...std) : null;
+}
 function saranMR(liniKey, nama, dim = {}) {
-  const H = window.ISLHargaStandar, cocok = tarifCocokMR(liniKey, nama, dim), peta = C().petaStandar ? C().petaStandar() : new Map();
-  const std = cocok.map(t => peta.get(H.kunci(t))).filter(v => v > 0);
-  if (std.length) return Math.max(...std);
-  return cocok.some(t => ada(t.modal)) ? null : H.otomatis(cocok, 0, false);
+  const sd = standarMR(liniKey, nama, dim); if (sd) return sd;
+  const cocok = tarifCocokMR(liniKey, nama, dim);
+  return cocok.some(t => ada(t.modal)) ? null : window.ISLHargaStandar.otomatis(cocok, 0, false);
 }
 /* Tarif minimum (lini yang cfg.tarifMinimum, mis. Depo) = modal tertinggi di Master Rate + markup lini, dibulatkan ke atas Rp1.000.
    Akun sales tidak menerima modal; untuk mereka dipakai batas harga aman (hargaMin) yang dihitung dari modal dan markup yang sama. Hanya penanda, tidak pernah memblokir. */
@@ -120,9 +124,10 @@ function tarifMinimum(liniKey, nama, dim = {}) { const i = tarifMinimumInfo(lini
 /* harga jual rekomendasi template lini (cfg.rekAwal, dari tim) dan perubahan master (PENG.rekJual): kunci sama dengan tarif minimum (nama layanan + ukuran) */
 const rekAtur = (liniKey, nama, dim) => { const f = C().rekJualAtur, v = f ? f(liniKey, kunciMin(nama, dim)) : null; return ada(v) && Number(v) > 0 ? Number(v) : null; };
 const rekTemplate = (cfg, sp) => { const o = rekAtur(cfg.liniKey, sp.nama, sp.dim); if (o) return o; const d = (cfg.rekAwal || {})[kunciMin(sp.nama, sp.dim)]; return ada(d) && Number(d) > 0 ? Number(d) : null; };
-/* rekomendasi harga jual sel tabel (lini yang punya cfg.rekAwal): angka template (atau ubahan master) mengalahkan harga referensi Master Rate dan modal + markup; bila ada harga yang pernah disetujui customer, yang lebih tinggi dipakai */
+/* rekomendasi harga jual sel tabel (lini yang punya cfg.rekAwal): harga jual standar layanan menang, lalu angka template (atau ubahan master), lalu modal + markup; bila ada harga yang pernah disetujui customer, yang lebih tinggi dipakai */
 function rekSel(cfg, sp) {
   if (!cfg.rekAwal) return null;
+  const sd = standarMR(cfg.liniKey, sp.nama, sp.dim); if (sd) return bulat1000(sd); /* urutan: harga standar layanan > template Depo (ubahan master, lalu bawaan tim) > otomatis modal x markup */
   const t = rekTemplate(cfg, sp), v = rekomendasiJual(t === null ? modalMR(cfg.liniKey, sp.nama, sp.dim) : null, cfg.liniKey, sp.nama, t !== null ? t : saranMR(cfg.liniKey, sp.nama, sp.dim));
   return ada(v) && Number(v) > 0 ? bulat1000(Number(v)) : null;
 }

@@ -72,7 +72,7 @@ export const cekUsernameDaftar = (username) => panggil("cekUsernameDaftar", { us
 /* Atur username akun sendiri; kosong = otomatis dari email. Mengembalikan {username}. */
 export const aturUsernameSaya = (username) => panggil("aturUsernameSaya", { username });
 /* Pesan galat callable username untuk pengguna (kode functions/...). */
-export const pesanGalatUsername = (er) => { const k = String((er && er.code) || ""); return k.includes("already-exists") ? "Username sudah dipakai." : k.includes("invalid-argument") ? "Username 3-30 karakter: huruf kecil, angka, titik, garis bawah, strip." : k.includes("resource-exhausted") ? "Terlalu banyak percobaan. Coba lagi beberapa menit lagi." : "Username belum bisa diperiksa. Coba lagi."; };
+export const pesanGalatUsername = (er) => { const k = String((er && er.code) || ""); return k.includes("already-exists") ? "Username sudah dipakai." : k.includes("invalid-argument") ? "Username 3-30 karakter: huruf kecil, angka, titik, garis bawah, strip. Tidak boleh hanya angka." : k.includes("not-found") ? "Profil akun belum siap. Muat ulang lalu coba lagi." : k.includes("unauthenticated") ? "Sesi berakhir. Masuk lagi." : k.includes("failed-precondition") ? "Username bisa diubah setelah akun disetujui." : k.includes("permission-denied") ? "Akun ini tidak bisa mengubah username." : k.includes("resource-exhausted") ? "Terlalu banyak percobaan. Coba lagi beberapa menit lagi." : "Username belum bisa diperiksa. Coba lagi."; };
 export async function daftarUser(nama, email, password) {
   const c = await createUserWithEmailAndPassword(auth, email, password);
   try { await updateProfile(c.user, { displayName: nama }); } catch (_) {}

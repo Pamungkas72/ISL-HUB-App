@@ -20,6 +20,8 @@
     "Harga jual standar layanan:": "Standard selling price of this service:",
     "Harga jual standar layanan: otomatis": "Standard selling price of this service: auto",
     "Harga jual standar:": "Standard selling price:",
+    "tidak ada tarif": "no rate",
+    "Rekomendasi harga jual = modal Master Rate + persen markup lini. Kosong = bawaan (Depo 20%, lini lain 15%). Hanya acuan untuk sales: tidak memblokir penawaran, dan persennya tidak tampil di quotation. Disimpan terpisah dari tombol Simpan pengaturan.": "Suggested selling price = Master Rate cost + line markup percentage. Empty = default (Depo 20%, other lines 15%). A guide for sales only: it does not block offers, and the percentage is not shown in the quotation. Saved separately from the Save settings button.",
     "(harga jual standar)": "(standard selling price)",
     "Isi modal untuk melihat saran harga jual otomatis.": "Enter the cost to see the automatic suggested selling price.",
     "Hanya catatan (mis. harga jual lama). Saran harga jual Quotation memakai harga jual standar layanan (Lini Bisnis).": "Notes only (e.g. old selling price). The suggested Quotation selling price uses the service's standard selling price (Business Lines).",
@@ -1873,7 +1875,15 @@
     "(dari email). Bisa diubah nanti di Pengaturan.": "(from your email). You can change it later in Settings.",
     "Kosongkan agar dibuat otomatis dari email. Bisa diubah nanti di Pengaturan.": "Leave empty to create it automatically from your email. You can change it later in Settings.",
     "Untuk notifikasi WhatsApp": "For WhatsApp notifications",
-    "Username 3-30 karakter: huruf kecil, angka, titik, garis bawah, strip.": "Username: 3-30 characters of lowercase letters, digits, dot, underscore, or hyphen.",
+    "Username 3-30 karakter: huruf kecil, angka, titik, garis bawah, strip. Tidak boleh hanya angka.": "Username: 3-30 characters of lowercase letters, digits, dot, underscore, or hyphen. Digits only is not allowed.",
+    "Profil akun belum siap. Muat ulang lalu coba lagi.": "Your account profile is not ready. Reload and try again.",
+    "Sesi berakhir. Masuk lagi.": "Session expired. Sign in again.",
+    "Username bisa diubah setelah akun disetujui.": "Username can be changed after the account is approved.",
+    "Akun ini tidak bisa mengubah username.": "This account cannot change its username.",
+    "Username Anda:": "Your username:",
+    "Username pilihan Anda baru saja dipakai orang lain, jadi dibuat otomatis:": "The username you chose was just taken by someone else, so one was created automatically:",
+    ". Bisa diubah di Pengaturan setelah akun disetujui.": ". You can change it in Settings after the account is approved.",
+    "Username belum tersimpan. Atur di Pengaturan setelah akun disetujui.": "Username not saved yet. Set it in Settings after the account is approved.",
     "Username sudah dipakai.": "Username is already taken.",
     "Terlalu banyak percobaan. Coba lagi beberapa menit lagi.": "Too many attempts. Try again in a few minutes.",
     "Username belum bisa diperiksa. Coba lagi.": "Username could not be checked. Try again.",
@@ -1943,7 +1953,7 @@
     // Username daftar akun
     [/^Username sudah dipakai\. Coba (.+)\.$/, "Username is already taken. Try $1."],
     [/^Username kamu sekarang (.+)\.$/, "Your username is now $1."],
-    [/^otomatis (.+)$/, function (m) { return "auto " + m[1].replace(/rb$/, "k").replace(/jt$/, "M").replace(",", "."); }],
+    [/^otomatis (\d+(?:,\d+)?(?:rb|jt)?|-)$/, function (m) { return "auto " + m[1].replace(/rb$/, "k").replace(/jt$/, "M").replace(",", "."); }],
     [/^batas bawah (\d+(?:,\d+)?)(rb|jt)$/, function (m) { return "floor " + m[1].replace(",", ".") + (m[2] === "rb" ? "k" : "M"); }],
     [/^(\d+(?:,\d+)?)(rb|jt)$/, function (m) { return m[1].replace(",", ".") + (m[2] === "rb" ? "k" : "M"); }],
     [/^Harga standar "(.*)" harus angka lebih dari 0\.$/, "Standard price \"$1\" must be a number greater than 0."],
@@ -1953,7 +1963,7 @@
     [/^Harga jual standar layanan: belum ada \(modal belum diisi\)\. Diatur di Lini Bisnis › (.+)\.$/, "Standard selling price of this service: none yet (cost not filled in). Set in Business Lines › $1."],
     [/^Satu harga jual per layanan, dipakai sebagai saran di Quotation\. Kosong = otomatis: modal vendor tertinggi \+ markup lini (.+)%, dibulatkan ke atas Rp1\.000\.$/, "One selling price per service, used as the Quotation suggestion. Empty = auto: highest vendor cost + line markup $1%, rounded up to Rp1,000."],
     [/^Harga = (modal vendor|batas harga aman) · hijau = termurah · (.+)$/, function (m) { return "Price = " + (m[1] === "modal vendor" ? "vendor cost" : "safe price floor") + " · green = cheapest · " + m[2]; }],
-    [/^Saran harga jual otomatis (Rp [\d.,]+) \(modal \+ markup lini (.+)%\), kecuali layanan ini punya harga jual standar di Master Rate › Lini Bisnis\.$/, "Automatic suggested selling price $1 (cost + line markup $2%), unless this service has a standard selling price in Master Rate › Business Lines."],
+    [/^Saran harga jual layanan mengikuti harga jual standar \(Master Rate › Lini Bisnis\); bila kosong, modal tertinggi dari semua vendor layanan yang sama \+ markup lini (.+)%, dibulatkan ke atas Rp1\.000\.$/, "The suggested selling price follows the standard selling price (Master Rate › Business Lines); if empty, the highest cost across all vendors of the same service + line markup $1%, rounded up to Rp1,000."],
     /*POLA-AKHIR*/
   ];
   window.ISLBahasa._mulai({ k: k, p: p });

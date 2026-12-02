@@ -16,6 +16,7 @@ import { kirimResetSandi, sinkronLoginTelepon, aturUsernameSaya, pesanGalatUsern
 import "./pemilih.js";
 import { ikon } from "./ikon.js";
 import { aksesPreset, PERAN, STATUS_AKUN, catatLogAkun, muatLogAkun, kodeUnit, adalahSales, ringkasAkses, bisaBuat } from "./akses.js";
+import { usernameValid } from "./daily-job-hitung.js";
 import { linkWa, normalisasiWa, pesanAkunBaru } from "./kontak-admin.js";
 import * as MRDB from "./db.js";
 import { hitungModalFase2, pisahkanModalFase2 } from "./app-store.js";
@@ -353,7 +354,7 @@ function dialogUbah(ak, uid) {
       const nama = q("#du-nama").value.trim(), email = q("#du-email").value.trim().toLowerCase(), telepon = normalisasiWa(q("#du-wa").value), username = q("#du-user").value.trim().toLowerCase();
       if (!nama || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return toast("Isi nama dan email yang valid.", "bahaya");
       if (S.akun.some((x) => x.id !== uid && String(x.email || "").toLowerCase() === email)) return toast("Email ini sudah dipakai akun lain.", "bahaya");
-      if (username && !/^[a-z0-9][a-z0-9._-]{2,29}$/.test(username)) return toast("Username 3-30 karakter: huruf kecil, angka, titik, garis bawah, strip.", "bahaya");
+      if (username && !usernameValid(username)) return toast("Username 3-30 karakter: huruf kecil, angka, titik, garis bawah, strip. Tidak boleh hanya angka.", "bahaya");
       ev.target.disabled = true; ev.target.textContent = "Menyimpan…";
       try { await httpsCallable(getFunctions(app, "asia-southeast2"), "ubahAkun")({ uid, nama, email, telepon, username }); sinkronLoginTelepon(uid); tutup(true); }
       catch (er) { ev.target.disabled = false; ev.target.textContent = "Simpan"; toast(`<b>Gagal.</b> ${e(er.code === "functions/internal" ? "Email sudah dipakai di Firebase atau server belum ter-deploy." : er.message || er.code)}`, "bahaya"); }
@@ -431,7 +432,7 @@ document.addEventListener("click", async (ev) => {
   if (a === "tim-toggle") { t.disabled = true; try { await httpsCallable(getFunctions(app, "asia-southeast2"), "divisiAturAnggota")({ uid: t.dataset.uid, aksi: t.dataset.aktif === "1" ? "nonaktif" : "aktif" }); toast("Status anggota diperbarui."); await muatDivisiSaya(); } catch (er) { t.disabled = false; toast(`<b>Gagal.</b> ${e(er.message || er.code)}`, "bahaya"); } return; }
   if (a === "username-saya") {
     const u = String(($("#st-user") || {}).value || "").trim().toLowerCase();
-    if (!/^[a-z0-9][a-z0-9._-]{2,29}$/.test(u)) return toast("Username 3-30 karakter: huruf kecil, angka, titik, garis bawah, strip.", "bahaya");
+    if (!usernameValid(u)) return toast("Username 3-30 karakter: huruf kecil, angka, titik, garis bawah, strip. Tidak boleh hanya angka.", "bahaya");
     t.disabled = true;
     try { const r = await aturUsernameSaya(u); if (S.profil) S.profil.username = r.username; if (window.__ISL_PROFIL) window.__ISL_PROFIL.username = r.username; toast(`Username kamu sekarang <b>${e(r.username)}</b>.`); render(); }
     catch (er) { toast(e(pesanGalatUsername(er)), "bahaya"); t.disabled = false; }
