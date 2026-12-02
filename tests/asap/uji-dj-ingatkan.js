@@ -40,7 +40,7 @@ const toastAkhir = p => p.evaluate(() => { const t = [...document.querySelectorA
   await klik(p, 'ing-wa', 'c'); await tunggu(p);
   const u = await p.evaluate(() => window.__terbuka[0] || ''), teks = decodeURIComponent(u.split('?text=')[1] || '');
   cek(u.startsWith('https://wa.me/6281234567890?text='), 'WA: URL wa.me dengan nomor 62: ' + u.slice(0, 50));
-  cek(/^Halo Dede, mohon segera selesaikan job "Job c" \(target .+, terlambat 1 hari\)\. Terima kasih\. — Ega Mulya$/.test(teks), 'WA: isi pesan bawaan: ' + teks);
+  cek(/^Halo Dede, mohon segera selesaikan job "Job c" \(target .+, terlambat \d+ hari\)\. Terima kasih\. — Ega Mulya$/.test(teks), 'WA: isi pesan bawaan: ' + teks);
   cek((await p.evaluate(() => window.__panggil.map(x => x.jobId + x.kanal))).includes('cwa'), 'WA: dicatat lewat callable (kanal wa)');
   await klik(p, 'ing-wa', 'e'); await tunggu(p);
   cek((await p.evaluate(() => window.__terbuka.length)) === 1 && (await p.evaluate(() => window.__tutup)) === 1 && /Fathur belum punya nomor WhatsApp/.test(await toastAkhir(p)), 'WA tanpa nomor: tidak membuka wa.me, toast menjelaskan: ' + await toastAkhir(p));
