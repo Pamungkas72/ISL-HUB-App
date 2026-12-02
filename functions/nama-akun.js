@@ -5,7 +5,7 @@ const admin = require("firebase-admin");
 const { tulisUlangNama } = require("./nama-akun-tulis");
 
 const EMAIL_MASTER = "codcodan1@gmail.com"; // sama dengan isMaster() di firestore.rules
-const NAMA_MASTER = "Ega Mulya"; // hanya nama awal bila dokumen pengguna master belum punya nama
+const NAMA_MASTER = "Ega Mulya Pamungkas"; // hanya nama awal bila dokumen pengguna master belum punya nama
 const OPSI = { region: "asia-southeast2" };
 const db = () => admin.firestore();
 const baris = (x) => ({ nama: String(x.nama || "").trim(), username: String(x.username || ""), email: String(x.email || "").toLowerCase(), peran: x.peran ?? null });

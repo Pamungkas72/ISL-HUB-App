@@ -17,7 +17,7 @@ function ubahanJob(d, dari, ke, uid) {
 const UBAH = {
   dj_bagikan: (d, dari, ke) => (d.snapshot && rapi(d.snapshot.pic) === dari ? { snapshot: { ...d.snapshot, pic: ke } } : null),
   dj_armada: (d, dari, ke) => { const r = gantiOleh(d.riwayat, dari, ke); return r ? { riwayat: r } : null; },
-  dj_kegiatan: (d, dari, ke) => (rapi(d.oleh) === dari ? { oleh: ke } : null),
+  dj_kegiatan: (d, dari, ke) => { const u = {}; if (rapi(d.oleh) === dari) u.oleh = ke; if (rapi(d.pic) === dari) u.pic = ke; return Object.keys(u).length ? u : null; },
   dj_vendor_rek: (d, dari, ke) => (rapi(d.oleh) === dari ? { oleh: ke } : null),
 };
 
@@ -32,9 +32,14 @@ async function tulisUlangNama(db, { uid, dari, ke, kelompok }) {
   const kumpul = async (kol, filter, fn) => (await db.collection(kol).where(...filter).get()).docs.forEach((s) => { const u = fn(s.data()); if (u) ubah.set(s.ref.path, { ref: s.ref, data: { ...(ubah.get(s.ref.path) || { data: {} }).data, ...u } }); });
   const jt = (d) => ubahanJob(d, dari, ke, uid);
   if (kelompok) await kumpul("dj_job", ["kelompokId", "==", kelompok], jt);
+  else { await kumpul("dj_job", ["pic", "==", dari], jt); await kumpul("dj_kegiatan", ["pic", "==", dari], (d) => UBAH.dj_kegiatan(d, dari, ke)); } // akun tanpa kelompok (master/admin): job & kegiatan mana pun yang PIC-nya nama lama (aman: nama kembar sudah dicek di atas)
   await kumpul("dj_job", ["dibuatOleh", "==", uid], jt);
   await kumpul("dj_kategori_ajuan", ["oleh", "==", uid], (d) => (d.olehNama !== ke ? { olehNama: ke } : null));
   if (kelompok) for (const kol of Object.keys(UBAH)) await kumpul(kol, ["kelompokId", "==", kelompok], (d) => UBAH[kol](d, dari, ke));
+  // aktivitas job (subkoleksi) yang ditulis akun ini: penulisnya ikut nama baru
+  const jobs = new Set([...ubah.keys()].filter((p) => p.startsWith("dj_job/")));
+  if (kelompok) (await db.collection("dj_job").where("kelompokId", "==", kelompok).get()).docs.forEach((s) => jobs.add(s.ref.path));
+  for (const p of jobs) (await db.collection(p + "/aktivitas").where("uid", "==", uid).get()).docs.forEach((s) => { if (rapi(s.data().oleh) !== ke) ubah.set(s.ref.path, { ref: s.ref, data: { oleh: ke } }); });
   const semua = [...ubah.values()];
   for (let i = 0; i < semua.length; i += BATAS) { const b = db.batch(); semua.slice(i, i + BATAS).forEach((x) => b.update(x.ref, x.data)); await b.commit(); }
   return { jumlah: semua.length };
