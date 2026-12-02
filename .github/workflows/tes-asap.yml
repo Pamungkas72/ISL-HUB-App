@@ -99,10 +99,7 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/tes/node_modules
         run: node tests/asap/uji-galat-otomatis.js
-      - name: Uji bahasa English (kamus lengkap, tanpa overflow, HP dan desktop, terang dan gelap)
-        env:
-          NODE_PATH: ${{ runner.temp }}/tes/node_modules
-        run: node tests/asap/uji-i18n.js
+      # uji bahasa English (uji-i18n.js) berjalan per kombinasi tema × layar di tes-audit-tema.yml (terlalu lama untuk batas 15 menit job ini)
       - name: Uji alur akun sales (HP dan desktop)
         env:
           NODE_PATH: ${{ runner.temp }}/tes/node_modules
