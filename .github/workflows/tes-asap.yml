@@ -73,6 +73,7 @@ jobs:
           node tests/unit/uang-jalan-master.test.mjs
           node tests/unit/uang-jalan-impor.test.mjs
           node tests/unit/login-cari.test.js
+          node tests/unit/dailyjob-ingatkan.test.js
           node tests/unit/hitung-rute.test.js
           node tests/unit/kategori-layanan.test.mjs
 
@@ -100,6 +101,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/tes/node_modules
         run: node tests/asap/uji-galat-otomatis.js
+      - name: Uji animasi indikator persen (HP dan desktop)
+        env:
+          NODE_PATH: ${{ runner.temp }}/tes/node_modules
+        run: node tests/asap/uji-animasi-progres.js
       # uji bahasa English (uji-i18n.js) berjalan per kombinasi tema × layar di tes-audit-tema.yml (terlalu lama untuk batas 15 menit job ini)
       - name: Uji alur akun sales (HP dan desktop)
         env:
@@ -111,6 +116,12 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/tes/node_modules
         run: node tests/asap/uji-depo.js
+      - name: Uji tahap quotation Menunggu, Diabaikan, Kedaluwarsa (HP dan desktop)
+        env:
+          NODE_PATH: ${{ runner.temp }}/tes/node_modules
+        run: |
+          node tests/asap/uji-qt-tahap.js hp
+          node tests/asap/uji-qt-tahap.js desktop
       - name: Uji kop surat terkunci
         env:
           NODE_PATH: ${{ runner.temp }}/tes/node_modules
@@ -123,6 +134,12 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/tes/node_modules
         run: node tests/asap/uji-distribusi.js
+      - name: Uji Ingatkan PIC di daftar Daily Job (HP dan desktop)
+        env:
+          NODE_PATH: ${{ runner.temp }}/tes/node_modules
+        run: |
+          node tests/asap/uji-dj-ingatkan.js hp
+          node tests/asap/uji-dj-ingatkan.js desktop
       - name: Uji tab Uang Jalan di Master Rate (HP dan desktop)
         env:
           NODE_PATH: ${{ runner.temp }}/tes/node_modules

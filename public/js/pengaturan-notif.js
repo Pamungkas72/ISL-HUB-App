@@ -17,7 +17,7 @@ async function muat() {
   try {
     const [k, p, r] = await Promise.all([getDocs(collection(db, "dj_kelompok")), getDocs(collection(db, "notif_pengaturan")), getDocs(query(collection(db, "dj_email"), orderBy("dibuat", "desc"), limit(60))).catch(() => ({ docs: [] }))]);
     N.kel = k.docs.map((d) => ({ id: d.id, ...d.data() })).filter((x) => !x.arsip).sort((a, b) => String(a.nama).localeCompare(String(b.nama), "id"));
-    N.dok = Object.fromEntries(p.docs.map((d) => [d.id, d.data()])); N.riw = r.docs.map((d) => ({ id: d.id, ...d.data() }));
+    N.dok = Object.fromEntries(p.docs.map((d) => [d.id, d.data()])); N.riw = r.docs.map((d) => ({ id: d.id, ...d.data() })).filter((x) => x.tahap !== "pengingat"); // pengingat PIC bukan email customer
     const nk = async (id) => { try { const x = await getDoc(doc(db, "notif_kuota", id)); return (x.exists() ? x.data() : {}).n || 0; } catch (_) { return 0; } };
     N.kuota = { hari: await nk("h_" + hariKey(Date.now())), bulan: await nk("b_" + bulanKey(Date.now())) };
     N.cust = (await getDocs(collection(db, "cu_customers")).catch(() => ({ docs: [] }))).docs.map((d) => ({ id: d.id, nama: (d.data() || {}).nama || "" })).filter((x) => x.nama).sort((a, b) => a.nama.localeCompare(b.nama, "id"));

@@ -38,6 +38,7 @@ const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
     if (LOKAL) { await p.evaluate(() => { location.hash = '#beranda'; }); await p.waitForTimeout(500); await p.evaluate(() => { location.hash = '#master-rate'; }); }
     else await p.goto(BASE + '/app.html#master-rate', { waitUntil: 'load' });
     await p.waitForSelector(`[data-aksi="tab"][data-v="${tab}"]`, { timeout: 60000 });
+    if (!LOKAL) await p.waitForFunction(() => window.__islSegar !== false, null, { timeout: 60000 }).catch(() => {}); // tampil dari salinan dulu: tunggu data server
     await p.click(`[data-aksi="tab"][data-v="${tab}"]`);
     await p.waitForTimeout(1500);
   };

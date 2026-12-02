@@ -12,6 +12,7 @@ fs.readdirSync(PUBLIK).filter((f) => f.endsWith('.html')).forEach((f) => {
   cek(`${f} memuat galat-otomatis.js`, h.includes('js/galat-otomatis.js'));
   cek(`${f} memuat sentry.js`, h.includes('js/sentry.js')); // pemantau galat produksi
   cek(`${f} memuat i18n.js`, h.includes('js/i18n.js')); // bahasa tampilan id/en
+  cek(`${f} memuat animasi-progres.js`, h.includes('js/animasi-progres.js')); // animasi indikator persen
 });
 
 (async () => {

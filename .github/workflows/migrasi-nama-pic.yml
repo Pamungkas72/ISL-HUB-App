@@ -1,0 +1,39 @@
+# Satukan nama PIC ganda Daily Job (sekali jalan, manual). Mode "lihat" hanya menghitung; "terapkan" menulis ke Firestore produksi.
+name: Migrasi nama PIC
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'lihat (tanpa menulis) atau terapkan'
+        required: true
+        default: lihat
+        type: choice
+        options: [lihat, terapkan]
+
+permissions:
+  contents: read
+
+jobs:
+  migrasi:
+    if: github.ref == 'refs/heads/main' && github.repository_owner == 'Pamungkas72'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '20'
+      - name: Siapkan kredensial
+        env:
+          SA_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          printf '%s' "$SA_JSON" > "$RUNNER_TEMP/sa.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/sa.json" >> "$GITHUB_ENV"
+      - name: Pasang firebase-admin
+        run: cd functions && npm ci --omit=dev --no-audit --no-fund
+      - name: Jalankan (${{ inputs.mode }})
+        env:
+          NODE_PATH: functions/node_modules
+          TERAPKAN: ${{ inputs.mode == 'terapkan' && '1' || '0' }}
+        run: node scripts/migrasi-nama-pic.js

@@ -569,6 +569,7 @@ service cloud.firestore {
         && request.resource.data.get('targetTingkat', 1) <= djTingkat(request.resource.data.get('kelompokId', null)));
       allow update: if kelola('dj') && ((isKelola() || (djAnggota(resource.data.get('kelompokId', null)) && djAnggota(request.resource.data.get('kelompokId', null))))
         && request.resource.data.judul is string && request.resource.data.judul.size() > 0 && request.resource.data.judul.size() <= 200
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['pengingatTerakhir']) // jeda pengingat PIC hanya ditulis server (ingatkanPicDJ)
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['review']) || djKepala(resource.data.get('kelompokId', null)))
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['tglTarget', 'targetTingkat'])
             || (djTingkat(resource.data.get('kelompokId', null)) >= resource.data.get('targetTingkat', 1) && request.resource.data.get('targetTingkat', 1) == djTingkat(resource.data.get('kelompokId', null)))));

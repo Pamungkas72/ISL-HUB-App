@@ -14,6 +14,14 @@ Catatan dari pemilik proyek (4 Nov 2026). Berlaku untuk semua sesi berikutnya.
 - Pertanyaan dan pilihan kepada pemilik lewat pop-up pilihan, dengan jawaban yang direkomendasikan di urutan pertama. Untuk perubahan visual besar, tunjukkan 3 desain dalam bentuk gambar dulu.
 - **Setiap pilihan yang menyangkut UX atau isi tampilan wajib disertai gambar** (aturan pemilik, 2 Des 2026): tata letak, isian/kolom form, metrik atau kartu dashboard, label, urutan, dan juga **ide/rekomendasi fitur dari sesi**. Kirim gambar HP + desktop tiap opsi (`SendUserFile`) **sebelum** pop-up, dan pop-up menyebut opsi yang sama. Pilihan yang murni teknis/non-visual (penyedia API, aturan data) boleh tanpa gambar. Pemilik tidak perlu mengingatkan lagi.
 
+## Sepakati dulu, baru bangun (aturan pemilik, 2 Des 2026)
+Berlaku untuk **fitur, konsep, menu, atau logika baru** (bukan perbaikan bug kecil yang jelas). Tujuan: tidak membangun lalu merevisi ulang karena beda persepsi. Kode **tidak boleh ditulis** sebelum tahap 4.
+1. **Ringkasan pemahaman** (5–10 poin): tujuan, pengguna/peran, alur langkah demi langkah, aturan dan sumber data, **yang tidak termasuk**. Pemilik mengoreksi.
+2. **Gambar alur lengkap** HP + desktop untuk setiap langkah (bukan satu layar), termasuk keadaan kosong, galat, dan beda hak akses; opsi desain dipilih/direvisi di tahap ini. **Fitur besar** (menu/halaman baru atau alur lebih dari 2 layar) ditambah **prototipe yang bisa diklik** (Artifact HTML, data contoh) sebelum dibangun.
+3. **Tabel logika**: contoh kasus "jika … maka …" (siapa boleh, kapan muncul, angka dari mana, batas/kuota).
+4. **Persetujuan eksplisit** lewat pop-up ("Sepakat, bangun" di urutan pertama). Tanpa itu, jangan mulai membangun.
+5. **Dokumen kesepakatan** `docs/kesepakatan/<fitur>.md` (ringkasan + gambar/prototipe + tabel logika + keputusan). Jadi acuan builder sub-agent dan pemeriksaan akhir. Bila saat membangun perlu menyimpang, **berhenti dan tanya** dulu.
+
 ## Bertanya bila ragu (aturan pemilik, 4 Nov 2026)
 - **Sebelum mengubah kode untuk revisi yang bisa ditafsirkan berbeda, tanyakan dulu** dengan rekomendasi jawaban (dicatat ulang 1 Des 2026), supaya kode tidak diubah berulang karena beda persepsi.
 - **Selalu tanyakan** hal yang masih membingungkan atau butuh keputusan pemilik, jangan ditebak. Contoh: data asli yang tidak bisa diakses, dua tafsir yang sama masuk akal, urutan penggabungan PR.
@@ -36,7 +44,8 @@ Catatan dari pemilik proyek (4 Nov 2026). Berlaku untuk semua sesi berikutnya.
 3. **Kalimat aktif pendek.** Buang kata sifat, keterangan, dan teori yang tidak ditanyakan.
 4. **Tanpa repetisi.** Jangan mengulang instruksi pemilik atau merangkum isi chat.
 5. **Tebal hanya untuk kata kunci/jawaban utama.**
-6. **Selaraskan dengan gaya coding pemilik** (lihat aturan di atas dan kode yang ada): ringkas, komentar satu baris, variabel tema, Bahasa Indonesia.
+6. **Semua teks penjelasan ke pemilik wajib Bahasa Indonesia** (aturan pemilik, 2 Des 2026), termasuk pesan status singkat, laporan progres, dan keterangan gambar. Istilah teknis/nama kode boleh tetap.
+7. **Selaraskan dengan gaya coding pemilik** (lihat aturan di atas dan kode yang ada): ringkas, komentar satu baris, variabel tema, Bahasa Indonesia.
 
 ## PR dan push (aturan pemilik, 9 Nov 2026)
 - **PR dibuat otomatis**, tanpa bertanya, setelah perubahan selesai (bila belum ada PR untuk branch itu). Dicatat ulang 18 Nov 2026 atas permintaan pemilik: sesi selalu membuat PR, dan catatan sesi bisa dibuat sebagian.
@@ -56,6 +65,10 @@ Catatan dari pemilik proyek (4 Nov 2026). Berlaku untuk semua sesi berikutnya.
 - **Setiap halaman HTML baru wajib memuat** `<script src="js/galat-otomatis.js"></script>` setelah `tema.js`. Dijaga `tests/asap/uji-galat-otomatis.js` (gagal bila ada halaman tanpa skrip itu).
 - **Pemantauan Sentry** (project `isl-hub`, 28 Nov 2026): setiap halaman HTML baru juga memuat `<script src="js/sentry.js"></script>` setelah `galat-otomatis.js`. Mati di localhost. Domain Sentry sudah masuk CSP (`firebase.json`, `public/_headers`); dijaga uji yang sama.
 
+
+## Animasi indikator persen (aturan pemilik, 2 Des 2026)
+- Semua indikator persentase/kelengkapan/progres (bilah, cincin, angka %) **bergerak dari 0 ke nilainya saat halaman atau tab dibuka**, diatur global oleh `js/animasi-progres.js` (MutationObserver, ~0,8 detik, mati saat `prefers-reduced-motion`).
+- Halaman HTML baru wajib memuat `<script src="js/animasi-progres.js" defer></script>` setelah `sentry.js` (dijaga `uji-galat-otomatis.js`). Indikator baru: tambahkan selektornya ke `INDIKATOR` di skrip itu, atau beri atribut `data-animasi-persen`. Jangan membuat animasi persen sendiri per halaman.
 
 ## Orkestrator Opus dan sub-agent (aturan pemilik, 27 Nov 2026)
 - **Opus = orkestrator** (model bawaan sesi, `.claude/settings.json`). Opus memecah tugas dan memilih agent yang paling cocok dengan kemampuan dan karakternya, demi efisiensi token.

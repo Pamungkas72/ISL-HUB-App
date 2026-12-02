@@ -6,7 +6,7 @@ const daftarKe = (d) => (Array.isArray(d.kepada) && d.kepada.length ? d.kepada :
  *  buatLampiran(d.lampiran) -> { nama, base64 } atau null (tidak ada isi: dilewati). */
 async function kirim(d, kunciApi, ambil = fetch, buatLampiran = null) {
   const ke = daftarKe(d); if (d.status !== "antre" || !ke.length) return null;
-  const badan = { from: DARI, to: ke, reply_to: BALAS, subject: d.subjek, text: d.isi };
+  const badan = { from: DARI, to: ke, reply_to: d.balasKe && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.balasKe) ? d.balasKe : BALAS, subject: d.subjek, text: d.isi }; // balasKe: email pengingat dibalas ke pengirimnya
   if (d.lampiran) {
     if (!buatLampiran) return { status: "gagal", galat: "Pembuat lampiran tidak tersedia." };
     const l = await buatLampiran(d.lampiran); if (!l) return { status: "dilewati", galat: "Tidak ada isi laporan." };

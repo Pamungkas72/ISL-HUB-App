@@ -72,6 +72,7 @@ exports.loginTerakhir = onCallJelas({ region: "asia-southeast2" }, async (req) =
 });
 Object.assign(exports, require("./nama-akun"));
 exports.notifDailyJob = require("./dailyjob").notifDailyJob;
+exports.ingatkanPicDJ = require("./dailyjob-ingatkan").ingatkanPicDJ;
 Object.assign(exports, require("./dailyjob-akun"));
 exports.cariLogin = require("./login-cari").cariLogin;
 exports.cekUsernameDj = require("./login-cari").cekUsernameDj;
