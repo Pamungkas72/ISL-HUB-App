@@ -1839,6 +1839,14 @@
     "Pengaturan belum bisa dibaca:": "Settings cannot be read yet:",
     "Modul tanda tangan gagal dimuat.": "The signature module failed to load.",
     "Depo Container": "Container Depot",
+    // Label kelengkapan lonceng (notifikasi.js)
+    "Foto (min. 3)": "Photos (min. 3)",
+    "Link Google Maps": "Google Maps link",
+    "Luas lahan atau bangunan": "Land or building area",
+    "PIC lapangan (nama dan telepon)": "Field PIC (name and phone)",
+    "Spesifikasi teknis (min. 3)": "Technical specifications (min. 3)",
+    "Legalitas berakhir": "Legal documents expired",
+    "Legalitas segera berakhir": "Legal documents expiring soon",
     /*K-AKHIR*/
   });
   var H = { Senin: "Monday", Selasa: "Tuesday", Rabu: "Wednesday", Kamis: "Thursday", Jumat: "Friday", Sabtu: "Saturday", Minggu: "Sunday" };
