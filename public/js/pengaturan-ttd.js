@@ -13,7 +13,7 @@ function html() {
   if (galat) return `<h3>Tanda tangan email</h3><div class="mr-banner mr-banner--bahaya"><div>${e(galat)}</div></div>`;
   if (!d) return `<h3>Tanda tangan email</h3><div class="st-stat">Memuat…</div>`;
   const f = KOLOM.map(([k, l]) => `<label class="mr-f"><span>${l}</span><input type="text" data-ttd-f="${k}" maxlength="200" value="${e(d[k] || "")}"${k === "wa" ? ' inputmode="tel" placeholder="0812xxxxxxx"' : ""}>${k === "wa" ? "<small>Kosong = tombol WhatsApp disembunyikan.</small>" : ""}</label>`).join("");
-  const ls = T.LAYANAN.map((x) => `<button type="button" class="mr-chip${d.layanan.includes(x[0]) ? " is-aktif" : ""}" data-ttd="layanan" data-v="${x[0]}" aria-pressed="${d.layanan.includes(x[0])}">${x[1]} ${e(x[2])}</button>`).join("");
+  const ls = T.LAYANAN.map((x) => `<button type="button" class="mr-chip${d.layanan.includes(x[0]) ? " is-aktif" : ""}" data-ttd="layanan" data-v="${x[0]}" aria-pressed="${d.layanan.includes(x[0])}"><span aria-hidden="true">${x[1]}</span> ${e(x[2])}</button>`).join("");
   return `<h3>Tanda tangan email</h3><p class="mr-sub">Ditambahkan di bawah semua email otomatis (status pengiriman, laporan, pengingat). Bahasa tanda tangan mengikuti bahasa email.</p>
     <div class="ttd-form">${f}</div>
     <h4 class="in-h">Layanan yang ditampilkan</h4><div class="st-baris" style="flex-wrap:wrap">${ls}</div>
