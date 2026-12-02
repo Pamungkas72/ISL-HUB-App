@@ -1890,6 +1890,11 @@
     "Username": "Username",
     "Simpan username": "Save username",
     "Username: 3-30 karakter huruf kecil, angka, titik, garis bawah, strip. Dipakai untuk masuk, selain email dan nomor WhatsApp.": "Username: 3-30 characters of lowercase letters, digits, dot, underscore, or hyphen. Used to sign in, besides email and WhatsApp number.",
+    // Lini Bisnis (cek aturan 2 Des 2026)
+    "Tampilkan tarif lini ini di tab Tarif": "Show this line's rates in the Rates tab",
+    "Belum punya lini bisnis": "No business line yet",
+    "Lini belum diatur": "Line not set",
+    "Ubah lini bisnis": "Edit business line",
     /*K-AKHIR*/
   });
   var H = { Senin: "Monday", Selasa: "Tuesday", Rabu: "Wednesday", Kamis: "Thursday", Jumat: "Friday", Sabtu: "Saturday", Minggu: "Sunday" };
