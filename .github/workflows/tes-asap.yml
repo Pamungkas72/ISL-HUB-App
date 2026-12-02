@@ -58,6 +58,7 @@ jobs:
           node tests/unit/daily-job-trailer.test.mjs
           node tests/unit/daily-job-pdf-trailer.test.mjs
           node tests/unit/daily-job-pdf-distribusi.test.mjs
+          node tests/unit/notif-kelompok.test.js
           node tests/unit/daily-job-ekspor.test.mjs
           node tests/unit/daily-job-huruf.test.mjs
           node tests/unit/daily-job-pic.test.mjs
@@ -72,6 +73,7 @@ jobs:
           node tests/unit/uang-jalan-master.test.mjs
           node tests/unit/uang-jalan-impor.test.mjs
           node tests/unit/login-cari.test.js
+          node tests/unit/hitung-rute.test.js
           node tests/unit/kategori-layanan.test.mjs
 
       - name: Pasang Playwright dan Chromium
@@ -98,6 +100,7 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/tes/node_modules
         run: node tests/asap/uji-galat-otomatis.js
+      # uji bahasa English (uji-i18n.js) berjalan per kombinasi tema × layar di tes-audit-tema.yml (terlalu lama untuk batas 15 menit job ini)
       - name: Uji alur akun sales (HP dan desktop)
         env:
           NODE_PATH: ${{ runner.temp }}/tes/node_modules
@@ -130,6 +133,13 @@ jobs:
           node tests/asap/uji-uj-impor.js desktop
           node tests/asap/uji-uj-kalkulator.js hp
           node tests/asap/uji-uj-kalkulator.js desktop
+      - name: Uji titik peta Lokasi dan Integrasi Google (HP dan desktop)
+        env:
+          NODE_PATH: ${{ runner.temp }}/tes/node_modules
+        run: |
+          node tests/asap/uji-lokasi-titik.js hp
+          node tests/asap/uji-lokasi-titik.js desktop
+          node tests/asap/uji-integrasi.js
       - name: Uji menu Uang Jalan
         env:
           NODE_PATH: ${{ runner.temp }}/tes/node_modules

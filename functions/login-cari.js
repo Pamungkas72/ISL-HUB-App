@@ -10,12 +10,13 @@ const jeda = (ms) => new Promise((r) => setTimeout(r, ms));
 const ipDari = (req) => String((req.rawRequest && req.rawRequest.headers && req.rawRequest.headers["x-forwarded-for"]) || (req.rawRequest && req.rawRequest.ip) || "?").split(",")[0].trim();
 
 /** Hitung satu permintaan pada batas_login/{kunci}; lempar resource-exhausted bila lewat batas. Dokumen punya `kedaluwarsa` (cocok untuk TTL Firestore). */
-async function hitungBatas(db, kunci, batas = BATAS, sekarang = Date.now()) {
+async function hitungBatas(db, kunci, batas = BATAS, sekarang = Date.now(), jendela = JENDELA_MS) {
   const ref = db.doc(`batas_login/${kunci}`);
   const lewat = await db.runTransaction(async (t) => {
     const s = await t.get(ref), d = s.exists ? s.data() : null, aktif = d && d.kedaluwarsa > sekarang;
     const n = aktif ? d.n + 1 : 1;
-    t.set(ref, { n, kedaluwarsa: aktif ? d.kedaluwarsa : sekarang + JENDELA_MS });
+    const kd = aktif ? d.kedaluwarsa : sekarang + jendela;
+    t.set(ref, { n, kedaluwarsa: kd, hapusPada: admin.firestore.Timestamp.fromMillis(kd) }); // hapusPada: kolom TTL Firestore
     return n > batas;
   });
   if (lewat) throw new HttpsError("resource-exhausted", "Terlalu banyak percobaan. Coba lagi beberapa menit lagi.");

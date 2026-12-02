@@ -12,6 +12,7 @@ import { ikon } from "./ikon.js";
 import { slug } from "./kunci.js";
 import { parseKoordinat } from "./lokasi-util.js";
 import { perkecilGambar } from "./gambar.js";
+import { petaPin, alamatIkutPin, panggil } from "./peta-pin.js";
 
 export const JENIS = [
   { id: "depo", nama: "Depo Container", warna: "#1e6fa8", grup: "depo" },
@@ -179,6 +180,9 @@ const chipAktif = () => [...(FILTER.jenis !== "semua" ? [["pjenis", jenisDari(FI
 const segmen = (hp) => `<div class="mr-segi" role="group" aria-label="Tampilan">${MODE.filter(([v]) => !hp || v !== "ringkas").map(([v, t, ic]) => `<button type="button" class="mr-segi__b ${FILTER.mode === v ? "is-aktif" : ""}" data-aksi="pf-mode" data-v="${v}" aria-label="${t}" aria-pressed="${FILTER.mode === v}" data-tip="${t}">${ikon(ic, 18)}</button>`).join("")}</div>`;
 const cariLok = (cls = "") => `<label class="mr-cari ${cls}">${ikon("cari", 16)}<input id="pf-cari" type="search" placeholder="Cari nama, kawasan, alamat, PIC…" value="${e(FILTER.q)}" autocomplete="off" enterkeyhint="search"></label>`;
 const infoLok = (n, ekstra = "") => `<div class="mr-chips-bar mr-chips-bar--info"><span class="mr-sub">${angka(n)} fasilitas</span>${chipAktif().length ? `<span role="group" aria-label="Filter aktif" class="mr-chips-bar__isi">${chipAktif().map(([k, t]) => `<button type="button" class="mr-chip is-aktif" data-aksi="chip-hapus" data-v="${k}" aria-label="Hapus filter ${e(t)}">${e(t)} <span aria-hidden="true">✕</span></button>`).join("")}</span>` : ""}${ekstra}</div>`;
+// Tombol sekali jalan: fasilitas tersimpan tanpa titik peta tetapi beralamat
+const tanpaTitik = (S) => daftarProfil(S).filter((p) => !koordDari(p) && [p.alamat, p.kawasan].some((x) => String(x || "").trim()) && !String(p.id).startsWith("contoh_"));
+const tbTitik = (S) => (S.kelola && tanpaTitik(S).length ? `<button type="button" class="mr-btn mr-btn--kecil" data-aksi="pf-isi-titik">${ikon("pin", 14)}Isi titik semua fasilitas (${angka(tanpaTitik(S).length)})</button>` : "");
 const kosongLok = (semua, S) => `<div class="mr-kosong">${ikon("pin", 28)}<p>${semua.length ? "Tidak ada fasilitas yang cocok dengan filter." : "Belum ada profil fasilitas."}</p>${!semua.length && S.master && demoLokal() ? `<button class="mr-btn mr-btn--kecil" data-aksi="pf-contoh">Isi 3 contoh fasilitas (demo)</button>` : ""}</div>`;
 
 const sampul = (p) => { const f = (p.fotos || [])[0]; return (f && f.url) || (typeof p.foto === "string" ? p.foto : ""); };
@@ -287,7 +291,7 @@ export function htmlTabProfil(S, namaVendor) {
       ${segmen(false)}
       ${S.kelola ? `<button class="mr-btn mr-btn--utama mr-vbar__tambah" data-aksi="lokasi-tambah">${ikon("plus", 16)}Tambah fasilitas</button>` : ""}
     </div>
-    ${infoLok(tampil.length)}
+    ${infoLok(tampil.length, tbTitik(S))}
     ${tampil.length ? isiMode(tampil, S, namaVendor, false, false) : kosongLok(semua, S)}`;
 }
 
@@ -298,7 +302,7 @@ export function htmlTabProfilHP(S, namaVendor, { pilih = false } = {}) {
       <button type="button" class="mr-m-ib ${nF ? "is-aktif" : ""}" data-aksi="m-filter" aria-label="Filter${nF ? " (ada filter aktif)" : ""}">${ikon("filter", 19)}${nF ? '<i class="mr-m-dot"></i>' : ""}</button>
       ${segmen(true)}
     </div>
-    ${infoLok(tampil.length, `<span class="mr-ruang"></span>${S.kelola && FILTER.mode !== "peta" ? `<button type="button" class="mr-m-link" data-aksi="m-pilih-mode">${ikon("cek", 15)}${pilih ? "Selesai memilih" : "Pilih"}</button>` : ""}`)}
+    ${infoLok(tampil.length, `<span class="mr-ruang"></span>${tbTitik(S)}${S.kelola && FILTER.mode !== "peta" ? `<button type="button" class="mr-m-link" data-aksi="m-pilih-mode">${ikon("cek", 15)}${pilih ? "Selesai memilih" : "Pilih"}</button>` : ""}`)}
     ${tampil.length ? isiMode(tampil, S, namaVendor, true, pilih) : kosongLok(semua, S)}`;
 }
 
@@ -495,6 +499,8 @@ export function bukaProfil({ S, DB, id, render }) {
       <h3 class="mr-pf-sek">2. Lokasi <small>(hanya internal)</small></h3>
       <label class="mr-f"><span>Kawasan / area umum</span><input id="p-kawasan" value="${e(d.kawasan)}" placeholder="Mis. Cikarang, Bekasi"><small>Boleh tampil di kartu customer.</small></label>
       <label class="mr-f mr-f--lebar"><span>Alamat detail</span><textarea id="p-alamat" rows="2">${e(d.alamat)}</textarea></label>
+      <div class="mr-f mr-f--lebar pf-titik"><div class="st-baris"><button type="button" class="mr-btn" id="p-cari-titik">${ikon("pin", 15)}Cari titik dari alamat</button><span id="p-titik-lencana"></span></div><p class="mr-hint ujr-saran" id="p-saran-alamat" hidden></p>
+        <div class="ujr-peta pf-peta-mini" id="p-peta-mini" role="application" aria-label="Peta titik fasilitas"></div><small id="p-titik-info" class="mr-hint"></small></div>
       <label class="mr-f mr-f--lebar"><span>Link Google Maps atau koordinat</span><input id="p-maps" value="${e(d.maps)}" placeholder="Tempel link Google Maps atau -6.3269, 107.1370"><small id="p-maps-info"></small></label>
 
       <h3 class="mr-pf-sek">3. Ukuran</h3>
@@ -572,6 +578,26 @@ export function bukaProfil({ S, DB, id, render }) {
     else el.innerHTML = `<span class="mr-hint" style="color:var(--mr-bahaya)">${e(r.pesan)}</span>`;
     return r;
   };
+  // Titik peta: pin bisa digeser atau klik peta; alamat mengikuti pin kecuali sudah diedit manual
+  const k0 = koordDari(lama || {}); let titik = k0 ? { lat: k0[0], lng: k0[1] } : null, pkMini = null, titikUbah = false; // titikUbah: koordinat ditulis hanya bila pin digeser/dicari/diisi dari link
+  const alamatPin = alamatIkutPin({ input: $("#p-alamat", panel), saran: $("#p-saran-alamat", panel) });
+  const infoTitik = (baru) => { $("#p-titik-lencana", panel).innerHTML = titik ? `<span class="st-badge st-badge--ok">${baru ? "Titik ditemukan" : "Titik tersimpan"}</span>` : '<span class="st-badge">Belum ada titik</span>'; $("#p-titik-info", panel).textContent = titik ? `${titik.lat.toFixed(5)}, ${titik.lng.toFixed(5)} · geser pin atau klik peta bila kurang tepat · alamat tidak berubah kecuali kamu setuju` : "Klik peta untuk menaruh pin, atau cari dari alamat. Otomatis juga saat Simpan bila titik kosong."; };
+  const geserPin = (id, lat, lng) => { titik = { lat, lng }; titikUbah = true; infoTitik(true); alamatPin.geser(lat, lng); };
+  infoTitik(false);
+  petaPin($("#p-peta-mini", panel), { pins: titik ? [{ id: "t", label: "●", lat: titik.lat, lng: titik.lng }] : [], buatSaatKlik: { id: "t", label: "●" }, onGeser: geserPin }).then((x) => { pkMini = x; });
+  $("#p-cari-titik", panel).onclick = async (ev) => {
+    const q = [$("#p-alamat", panel).value.trim(), $("#p-kawasan", panel).value.trim()].filter(Boolean).join(", "); if (!q) return toast("Isi alamat dulu.", "bahaya");
+    const b = ev.currentTarget; b.disabled = true; b.textContent = "Mencari…";
+    try { const g = await panggil("geocodeAlamat", { alamat: q }); titik = { lat: g.lat, lng: g.lng }; titikUbah = true; alamatPin.bersih(); if (pkMini) { pkMini.setPin("t", g.lat, g.lng); pkMini.fit(); } infoTitik(true); }
+    catch (er) { toast(`<b>Titik belum ditemukan.</b><br>${e(er.message || er.code || er)}`, "bahaya"); }
+    b.disabled = false; b.innerHTML = `${ikon("pin", 15)}Cari titik dari alamat`;
+  };
+  const titikDariLink = () => { // link/koordinat di #p-maps yang beda dari titik sekarang: titik dan pin ikut link
+    const r = parseKoordinat($("#p-maps", panel).value); if (!r.ok || r.kosong || r.lat == null) return;
+    if (titik && Math.abs(titik.lat - r.lat) < 1e-6 && Math.abs(titik.lng - r.lng) < 1e-6) return;
+    titik = { lat: r.lat, lng: r.lng }; titikUbah = true; alamatPin.bersih(); if (pkMini) { pkMini.setPin("t", r.lat, r.lng); pkMini.fit(); } infoTitik(true);
+  };
+  panel._titik = () => titik; panel._titikUbah = () => titikUbah; panel._setTitik = (t) => { titik = t; titikUbah = true; }; panel._titikDariLink = titikDariLink;
   gambarSpek();
   vendorTampil();
   galeri();
@@ -580,11 +606,12 @@ export function bukaProfil({ S, DB, id, render }) {
   bagiTahapPf(panel);
 
   panel.addEventListener("input", (ev) => {
-    if (ev.target.id === "p-maps") infoMaps();
+    if (ev.target.id === "p-maps") { infoMaps(); titikDariLink(); }
   });
   panel.addEventListener("change", async (ev) => {
     const t = ev.target;
-    if (t.id === "p-jenis") {
+    if (t.id === "p-maps") titikDariLink();
+    else if (t.id === "p-jenis") {
       kolek();
       gambarSpek();
     } else if (t.id === "p-pemilik") vendorTampil();
@@ -711,6 +738,12 @@ export function bukaProfil({ S, DB, id, render }) {
     tombol.disabled = true;
     tombol.textContent = "Menyimpan…";
     try {
+      let tk = panel._titik();
+      if (!tk && !koordDari({ ...(lama || {}), maps: data.maps }) && [data.alamat, data.kawasan].some(Boolean)) { // titik kosong + alamat terisi: cari otomatis, gagal = tetap simpan tanpa titik
+        try { const g = await panggil("geocodeAlamat", { alamat: [data.alamat, data.kawasan].filter(Boolean).join(", ") }); tk = { lat: g.lat, lng: g.lng }; panel._setTitik(tk); }
+        catch (er) { toast(`<b>Titik peta belum terisi.</b> Fasilitas tetap disimpan.<br>${e(er.message || er.code || er)}`, "bahaya"); }
+      }
+      if (tk && panel._titikUbah()) data.koordinat = { ...((lama && lama.koordinat) || {}), lat: tk.lat, lng: tk.lng };
       const pid = idProfil();
       const t = await DB.simpanProfilFasilitas(pid, data, { baru: barisBaru, oleh: S.user.email });
       S.ref.profil = S.ref.profil || [];
@@ -827,5 +860,22 @@ export async function isiContohProfil({ S, DB, render }) {
     else S.ref.profil.push({ ...t, id });
   }
   toast("<b>3 contoh fasilitas ditambahkan.</b> Hanya untuk percobaan; hapus kapan saja.", "ok");
+  render();
+}
+
+// Geocode alamat semua fasilitas tanpa titik (satu per satu, tahan galat): progres di tombol, ringkasan di toast.
+export async function isiTitikSemua({ S, DB, render, tombol }) {
+  const daftar = tanpaTitik(S); if (!daftar.length) return toast("Semua fasilitas sudah punya titik.");
+  if (tombol) tombol.disabled = true;
+  let ok = 0, batas = false; const gagal = [];
+  for (const [i, p] of daftar.entries()) {
+    if (tombol) tombol.textContent = `Mengisi ${i + 1}/${daftar.length}…`;
+    try {
+      const g = await panggil("geocodeAlamat", { alamat: [p.alamat, p.kawasan].filter(Boolean).join(", ") });
+      const t = await DB.simpanProfilFasilitas(p.id, { koordinat: { ...(p.koordinat || {}), lat: g.lat, lng: g.lng } }, { baru: false, oleh: S.user.email });
+      const k = (S.ref.profil || []).findIndex((x) => x.id === p.id); if (k >= 0) S.ref.profil[k] = { ...S.ref.profil[k], ...t, id: p.id }; ok++;
+    } catch (er) { gagal.push(`${p.nama}: ${er.message || er.code}`); if (er.code === "functions/resource-exhausted") { batas = true; break; } if (er.code === "failed-precondition" || /permission|functions\/failed-precondition/.test(String(er.code))) break; }
+  }
+  toast(`<b>Titik terisi: ${ok} berhasil${gagal.length ? `, ${gagal.length} gagal` : ""}.</b>${batas ? "<br>Batas per jam tercapai, lanjutkan nanti." : ""}${gagal.length ? `<br>${gagal.slice(0, 3).map(e).join("<br>")}` : ""}`, gagal.length ? "bahaya" : "ok");
   render();
 }

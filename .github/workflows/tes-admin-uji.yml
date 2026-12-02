@@ -11,7 +11,7 @@ permissions:
 jobs:
   tes:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
@@ -53,11 +53,20 @@ jobs:
           NODE_PATH: ${{ runner.temp }}/tes/node_modules
         run: node tests/e2e/tangkapan-ui-uji.js
 
+      - name: Jalankan tes Master Rate (desktop dan HP)
+        if: always()
+        env:
+          UJI_EMAIL: ${{ secrets.UJI_EMAIL }}
+          UJI_PASSWORD: ${{ secrets.UJI_PASSWORD }}
+          HASIL_DIR: ${{ runner.temp }}/hasil
+          NODE_PATH: ${{ runner.temp }}/tes/node_modules
+        run: node tests/e2e/master-rate-uji.js
+
       - name: Ringkasan hasil
         if: always()
         run: |
           echo "### Hasil tes admin (uji)" >> "$GITHUB_STEP_SUMMARY"
-          for f in ringkasan.json ringkasan-pilih.json ringkasan-ui.json; do
+          for f in ringkasan.json ringkasan-pilih.json ringkasan-ui.json ringkasan-master-rate.json; do
             if [ -f "$RUNNER_TEMP/hasil/$f" ]; then
               echo "**$f**" >> "$GITHUB_STEP_SUMMARY"
               echo '```json' >> "$GITHUB_STEP_SUMMARY"

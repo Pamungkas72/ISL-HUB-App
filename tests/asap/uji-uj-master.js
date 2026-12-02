@@ -5,15 +5,17 @@ const path = require('path');
 const { pasang } = require('../audit/firebase-tiruan.js');
 const { awal } = require('../audit/data-contoh.js');
 const PUBLIK = path.join(__dirname, '..', '..', 'public') + path.sep;
-const LAYAR = process.argv.includes('desktop') ? 'desktop' : 'hp', hp = LAYAR === 'hp';
+const gambar = (process.argv.find(a => a.startsWith('--gambar=')) || '').slice(9);
+const LAYAR = process.argv.includes('desktop') ? 'desktop' : 'hp', hp = LAYAR === 'hp', GELAP = process.argv.includes('gelap');
 const gagal = []; const cek = (k, m) => { if (!k) gagal.push(`[${LAYAR}] ${m}`); };
 
 (async () => {
   const browser = await chromium.launch();
-  const ctx = await browser.newContext({ viewport: hp ? { width: 390, height: 844 } : { width: 1280, height: 900 }, isMobile: hp, hasTouch: hp });
+  const ctx = await browser.newContext({ viewport: hp ? { width: 390, height: 844 } : { width: 1280, height: 900 }, isMobile: hp, hasTouch: hp, colorScheme: GELAP ? 'dark' : 'light' });
   const p = await ctx.newPage(), err = [];
   p.on('pageerror', e => err.push('PAGE ' + e.message)); p.on('console', m => { if (m.type() === 'error') err.push('CON ' + m.text().slice(0, 200)); });
   await pasang(p, PUBLIK, { awal });
+  await p.addInitScript(t => { try { localStorage.setItem('isl-tema', t); } catch (e) {} }, GELAP ? 'gelap' : 'terang');
   await p.goto('http://isl.test/app.html#master-rate'); await p.waitForTimeout(2500);
   const w = ms => p.waitForTimeout(ms);
   const klik = async sel => { const ok = await p.evaluate(s => { const e = document.querySelector(s); if (e) e.click(); return !!e; }, sel); return ok; };
@@ -82,10 +84,15 @@ const gagal = []; const cek = (k, m) => { if (!k) gagal.push(`[${LAYAR}] ${m}`);
   cek((await fsId('master_modal', kt) || {}).modal === 656000, 'modal tarif harus ikut 656000');
   cek((await fs('uj_riwayat')).filter(r => r.kunci === 'cikarang__subang__cdd').length === 2, 'riwayat harus 2 catatan (dibuat, diubah)');
 
-  // 5b. pengaturan: solar naik -> tawaran hitung ulang -> total ikut (42 liter x 7.000 + 145.000 + 50.000 + 150.000 + 25.000 = 664.000)
-  await klik('[data-aksi="uj-peng"]'); await w(500); await isi('#ujp-solar', '7.000'); await klik('#ujp-simpan'); await w(1200);
-  cek(await klik('.mr-konfirm__aksi .mr-btn--bahaya, .mr-konfirm__aksi .mr-btn--utama, [data-ya]'), 'tawaran hitung ulang tidak muncul'); await w(2500);
+  // 5b. harga solar: dampak (1 baris, +) lalu simpan & hitung ulang -> total ikut (42 liter x 7.000 + 145.000 + 50.000 + 150.000 + 25.000 = 664.000), riwayat solar dan uj_riwayat tercatat
+  await klik('[data-aksi="uj-peng"]'); await w(500); await isi('#ujs-harga', '7.000'); await w(200);
+  const dampak = await teks('#ujs-dampak'); cek(/1 baris/.test(dampak) && /\+\d/.test(dampak) && /656\.000→Rp664\.000/.test(dampak.replace(/\s/g, '')) , 'dampak solar salah: ' + dampak.slice(0, 200));
+  cek((await teks('#ujs-hitung')).includes('hitung ulang 1'), 'tombol harus menyebut jumlah baris');
+  if (gambar) { await p.screenshot({ path: `${gambar}/rt-solar-${LAYAR}-${GELAP ? 'gelap' : 'terang'}.png` }); }
+  await klik('#ujs-hitung'); await w(3500);
   cek((await fsId('uj_master', 'cikarang__subang__cdd') || {}).total === 664000, 'hitung ulang: total harus 664000, dapat ' + JSON.stringify((await fsId('uj_master', 'cikarang__subang__cdd') || {}).total));
+  const pg = await fsId('uj_pengaturan', 'umum'); cek(pg && pg.solar === 7000 && pg.riwayatSolar.length === 1 && pg.riwayatSolar[0].harga === 7000, 'riwayat solar salah: ' + JSON.stringify(pg));
+  cek((await fs('uj_riwayat')).some(r => r.jenis === 'hitung ulang solar' && r.baruTotal === 664000 && r.lamaTotal === 656000), 'uj_riwayat "hitung ulang solar" tidak tercatat');
   cek((await fsId('uj_master', 'cikarang__garut__cdd') || {}).total === 1200000, 'baris manual tidak boleh ikut dihitung ulang');
   cek((await fsId('master_modal', kt) || {}).modal === 664000, 'modal tarif harus ikut hitung ulang');
 

@@ -24,11 +24,12 @@ import { isiAkunDivisi } from "./akun-divisi.js";
 import { semuaPreset, htmlPeran, muatPeran, pasangPeran } from "./peran-akses.js";
 import { bukaPanelAkses } from "./akses-panel.js";
 import { isiNotifikasi } from "./pengaturan-notif.js";
+import { isiIntegrasi } from "./pengaturan-integrasi.js";
 import { mulaiNamaAkun } from "./nama-akun.js";
 
 const S = { peranLihat: "sales", bag: "", sales: false, akun: [], log: [], akunMuat: false, modal: null, preset: [], cari: "", filter: "semua", pilih: null, tab: "anggota", masuk: null, email: "", master: false, admin: false, kelola: false, lokal: [], progres: "", sibuk: false, analisa: null, berkas: null };
 pasangPeran({ akun: () => S.akun, master: () => S.master, render: () => render() }); // editor peran (peran-akses.js)
-const IKON_BAG = { umum: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>', profil: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="12" r="2.5"/><path d="M14 10h4M14 14h4"/></svg>', ajuan: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>', cad: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7a8 3 0 0 1 16 0v10a8 3 0 0 1-16 0zM4 12a8 3 0 0 0 16 0"/></svg>', bel: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>', akses: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>' };
+const IKON_BAG = { int: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v5M15 3v5M7 8h10v4a5 5 0 0 1-10 0V8ZM12 17v4"/></svg>', umum: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>', profil: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="12" r="2.5"/><path d="M14 10h4M14 14h4"/></svg>', ajuan: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>', cad: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7a8 3 0 0 1 16 0v10a8 3 0 0 1-16 0zM4 12a8 3 0 0 0 16 0"/></svg>', bel: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>', akses: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>' };
 const kb = (n) => (n < 1024 ? n + " B" : n < 1048576 ? (n / 1024).toFixed(1) + " KB" : (n / 1048576).toFixed(2) + " MB");
 const wkt = (t) => new Date(t).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
 const NAMA_BAGIAN = { master: "Master Rate (tarif, vendor, lini, satuan)", fase2: "Customer, Rate, Quotation, Order, Pengaturan dokumen" };
@@ -44,7 +45,12 @@ const peranSaya = () => {
   const p = S.profil || {}, j = p.akses && p.akses.jabatan, kosong = !Object.keys(p.akses || {}).some((k) => p.akses[k] > 0), dasar = p.peran === "sales" ? "Sales (membuat quotation miliknya)" : p.peran === "dj" ? "Anggota Daily Job" : kosong && p.akses ? "Belum diatur (hanya Beranda)" : "Lihat saja";
   return (j ? j + " · " : "") + dasar + (bisaBuat(p) && p.peran !== "sales" ? " + membuat quotation" : "");
 };
-const kUmum = `<section class="st-kartu"><h3>Tampilan</h3><p>Berlaku di semua halaman pada perangkat ini.</p>
+const bhs = window.ISLBahasa ? window.ISLBahasa.baca() : "id";
+  const kUmum = `<section class="st-kartu"><h3 data-no-i18n>Bahasa tampilan / Display language</h3><p>Berlaku untuk akun Anda di semua perangkat. Dokumen quotation tetap mengikuti bahasa dokumennya.</p>
+      <div class="st-pil" role="group" aria-label="Bahasa" data-no-i18n>${[["id", "Indonesia"], ["en", "English"]].map(([k, l]) => `<button type="button" data-bhs="${k}" class="${bhs === k ? "is-aktif" : ""}">${l}</button>`).join("")}</div>
+    </section>
+
+    <section class="st-kartu"><h3>Tampilan</h3><p>Berlaku di semua halaman pada perangkat ini.</p>
       <div class="st-pil" role="group" aria-label="Tema">${[["otomatis", "Ikut perangkat"], ["terang", "Terang"], ["gelap", "Gelap"]].map(([k, l]) => `<button type="button" data-tema="${k}" class="${tema === k ? "is-aktif" : ""}">${l}</button>`).join("")}</div>
     </section>
 
@@ -89,6 +95,7 @@ const kUmum = `<section class="st-kartu"><h3>Tampilan</h3><p>Berlaku di semua ha
     ...(!S.kelola && (S.divisiSaya || []).length ? [{ id: "timdivisi", label: "Tim divisi saya", ket: (S.divisiSaya || []).map((d) => d.nama).join(", "), ikon: "akses", isi: htmlTimDivisi() }] : []),
     ...(S.kelola ? [{ id: "akses", label: "Akun dan akses", ket: "Divisi, sales, persetujuan", ikon: "akses", badge: S.akun.filter((a) => a.status === "menunggu").length, isi: kAkses }] : []),
     ...(S.kelola ? [{ id: "notifikasi", label: "Notifikasi", ket: "Email ke customer: isi, waktu, riwayat", ikon: "bel", isi: `<section class="st-kartu" style="grid-column:1/-1"><div id="nt-root"></div></section>` }] : []),
+    ...(S.master ? [{ id: "integrasi", label: "Integrasi", ket: "Kunci Google Maps untuk jarak dan tol", ikon: "int", isi: `<section class="st-kartu" style="grid-column:1/-1"><div id="in-root"></div></section>` }] : []),
     ...(S.kelola ? [{ id: "sistem", label: "Sistem dan data", ket: "Keamanan modal, pembersihan, cek Firebase", ikon: "cad", isi: kSistem }] : []),
   ];
   const hp = matchMedia("(max-width: 760px)").matches, aktif = BAG.find((x) => x.id === S.bag) || (hp ? null : BAG[0]);
@@ -98,8 +105,11 @@ const kUmum = `<section class="st-kartu"><h3>Tampilan</h3><p>Berlaku di semua ha
     : `<div class="st-dua"><nav class="st-menu" aria-label="Bagian pengaturan">${BAG.map((x) => baris(x, "st-bag")).join("")}</nav><div class="st-isi"><div class="st-grid" style="grid-template-columns:1fr">${aktif.isi}</div></div></div>`);
   if (S.kelola && document.getElementById("ad-root")) isiAkunDivisi(document.getElementById("ad-root"));
   if (S.kelola && document.getElementById("nt-root")) isiNotifikasi(document.getElementById("nt-root"));
+  if (S.master && document.getElementById("in-root")) isiIntegrasi(document.getElementById("in-root"), { nama: namaAkun(S.email, S.profil && S.profil.nama) }); // nama akun, tidak pernah email
   if (S.kelola && document.getElementById("st-bersih")) pasangPembersihan(document.getElementById("st-bersih"), { master: S.master });
 }
+
+const namaAkun = (email, nama) => { const n = window.__islNama ? window.__islNama.namaDari({ email, nama }) : nama; return n && n !== "—" ? n : ""; };
 
 /* ---------- keamanan modal (master dan admin) ---------- */
 function htmlModal() {
@@ -400,7 +410,8 @@ const progres = (t) => { S.progres = t; const el = $("#st-progres"); if (el) el.
 
 document.addEventListener("click", async (ev) => {
   if (window.__rute !== "pengaturan") return;
-  const t = ev.target.closest("[data-tema],[data-st]"); if (!t) return;
+  const t = ev.target.closest("[data-tema],[data-st],[data-bhs]"); if (!t) return;
+  if (t.dataset.bhs) return window.ISLBahasa.set(t.dataset.bhs);
   if (t.dataset.tema) { window.ISLTema.set(t.dataset.tema); render(); return; }
   if (t.dataset.st === "bag") { S.bag = t.dataset.v; render(); return window.scrollTo({ top: 0 }); }
   if (t.dataset.st === "bag-kembali") { S.bag = ""; render(); return window.scrollTo({ top: 0 }); }

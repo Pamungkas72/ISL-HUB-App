@@ -17,6 +17,7 @@ fs.mkdirSync(out, { recursive: true });
 (async () => {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
+  await p.addInitScript(() => { try { localStorage.setItem('isl-bahasa', 'id'); } catch (e) {} }); // Chromium berlocale en-US: uji memakai bahasa id
   const galat = [];
   const langkah = [];
   p.on('pageerror', e => galat.push('PAGE ' + e.message));

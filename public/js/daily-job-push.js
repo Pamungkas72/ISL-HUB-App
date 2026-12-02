@@ -36,8 +36,17 @@ export async function matikanPush(uid) {
   if (!token) return;
   try { await deleteDoc(doc(db, "dj_token", await idDok(uid, token))); const { getMessaging, deleteToken } = await import(MSG); await deleteToken(getMessaging(app)); } catch (_) { /* token sudah hilang: tidak masalah */ }
 }
+/** Perangkat dipakai akun lain: cabut token akun sebelumnya agar notifikasi kelompoknya tidak masuk ke akun yang sedang memakai perangkat ini. */
+async function lepasAkunLain(uid) {
+  let lain = []; try { lain = Object.keys(localStorage).filter((k) => /^dj-push:[^:]+$/.test(k) && k !== KUNCI(uid)); } catch (_) { return; }
+  if (!lain.length) return;
+  lain.forEach((k) => { try { localStorage.removeItem(k); localStorage.removeItem(k + ":t"); localStorage.removeItem(k + ":h"); } catch (_) { /* abaikan */ } });
+  try { const { getMessaging, deleteToken } = await import(MSG); await deleteToken(getMessaging(app)); } catch (_) { /* belum pernah punya token: tidak masalah */ }
+  try { localStorage.removeItem(KUNCI(uid) + ":h"); } catch (_) { /* paksa token baru untuk akun ini */ }
+}
 /** Dipanggil saat aplikasi dibuka: token bisa berganti, jadi diperbarui paling sering sehari sekali. Pesan saat aplikasi terbuka tampil sebagai toast. */
 export async function jagaPush(uid, tampil) {
+  await lepasAkunLain(uid);
   if (statusPush(uid) !== "aktif") return;
   try {
     const { getMessaging, onMessage } = await import(MSG);

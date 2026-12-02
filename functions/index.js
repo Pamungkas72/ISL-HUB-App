@@ -79,3 +79,5 @@ exports.emailCustomerDailyJob = require("./dailyjob-email").emailCustomerDailyJo
 Object.assign(exports, require("./dailyjob-vendor-trigger"));
 Object.assign(exports, require("./dailyjob-email-kirim"));
 Object.assign(exports, { kirimLaporanBerkala: require("./notif-laporan-jalan").kirimLaporanBerkala, laporanUji: require("./notif-laporan-jalan").laporanUji });
+Object.assign(exports, { hitungRuteUJ: require("./hitung-rute").hitungRuteUJ, ujiKunciGoogle: require("./hitung-rute").ujiKunciGoogle, statusKunciGoogle: require("./hitung-rute").statusKunciGoogle });
+Object.assign(exports, { geocodeAlamat: require("./geocode").geocodeAlamat });

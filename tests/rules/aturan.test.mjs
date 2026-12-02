@@ -457,6 +457,19 @@ describe("Notifikasi email: pengaturan dan antrean", () => {
   it("anggota dan sales tidak mengubah antrean", async () => { await sedia("antre"); await assertFails(updateDoc(doc(dj1(), "dj_email/n1"), { status: "batal" })); await assertFails(updateDoc(doc(sales(), "dj_email/n1"), { status: "batal" })); });
 });
 
+describe("Bahasa tampilan per akun", () => {
+  const anggota = () => ctx("uid-anggota", "anggota@dj.isl-hub.app");
+  it("akun aktif (lihat, anggota DJ) boleh mengubah pengaturanPribadi.bahasa miliknya", async () => {
+    for (const [k, uid] of [[lihat, "uid-lihat"], [anggota, "uid-anggota"]]) { await assertSucceeds(updateDoc(doc(k(), "pengguna/" + uid), { "pengaturanPribadi.bahasa": "en" })); await assertSucceeds(updateDoc(doc(k(), "pengguna/" + uid), { "pengaturanPribadi.bahasa": "id" })); }
+  });
+  it("nilai selain id/en, kunci lain, atau akun orang lain ditolak", async () => {
+    await assertFails(updateDoc(doc(lihat(), "pengguna/uid-lihat"), { "pengaturanPribadi.bahasa": "fr" }));
+    await assertFails(updateDoc(doc(lihat(), "pengguna/uid-lihat"), { "pengaturanPribadi.lain": 1 }));
+    await assertFails(updateDoc(doc(lihat(), "pengguna/uid-lihat"), { "pengaturanPribadi.bahasa": "en", peran: "admin" }));
+    await assertFails(updateDoc(doc(lihat(), "pengguna/uid-anggota"), { "pengaturanPribadi.bahasa": "en" }));
+  });
+});
+
 describe("Direktori nama akun (nama_akun)", () => {
   const anggota = () => ctx("uid-anggota", "anggota@dj.isl-hub.app"), pending = () => ctx("uid-pending", "pending@isl.test");
   before(() => env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), "nama_akun/uid-sales"), { nama: "Sales", username: "", email: "sales@isl.test", peran: "sales" })));
@@ -468,4 +481,18 @@ describe("Direktori nama akun (nama_akun)", () => {
   it("klien tidak boleh menulis atau menghapus (hanya server)", async () => {
     for (const k of [master, admin, sales]) { await assertFails(setDoc(doc(k(), "nama_akun/uid-x"), { nama: "X" })); await assertFails(updateDoc(doc(k(), "nama_akun/uid-sales"), { nama: "X" })); await assertFails(deleteDoc(doc(k(), "nama_akun/uid-sales"))); }
   });
+});
+
+describe("Kunci Google Maps (pengaturan_server/google) dan cache_rute", () => {
+  const sah = () => ({ apiKey: "AIza-uji", diubahOleh: "Master", diubahPada: serverTimestamp() });
+  it("master boleh menulis kunci dengan field yang benar", async () => { await assertSucceeds(setDoc(doc(master(), "pengaturan_server/google"), sah())); });
+  it("master tetap tidak bisa membaca kunci (server saja)", async () => { await assertFails(getDoc(doc(master(), "pengaturan_server/google"))); });
+  it("field di luar apiKey/diubahOleh/diubahPada ditolak, dan dokumen lain ditolak", async () => {
+    await assertFails(setDoc(doc(master(), "pengaturan_server/google"), { ...sah(), x: 1 }));
+    await assertFails(setDoc(doc(master(), "pengaturan_server/lain"), sah()));
+  });
+  it("admin dan sales tidak bisa menulis maupun membaca", async () => {
+    for (const k of [admin, sales]) { await assertFails(setDoc(doc(k(), "pengaturan_server/google"), sah())); await assertFails(getDoc(doc(k(), "pengaturan_server/google"))); }
+  });
+  it("cache_rute tertutup untuk semua klien", async () => { for (const k of [master, admin]) { await assertFails(getDoc(doc(k(), "cache_rute/h1"))); await assertFails(setDoc(doc(k(), "cache_rute/h1"), { x: 1 })); } });
 });
