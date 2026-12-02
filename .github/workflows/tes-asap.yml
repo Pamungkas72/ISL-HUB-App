@@ -115,6 +115,12 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/tes/node_modules
         run: node tests/asap/uji-depo.js
+      - name: Uji tahap quotation Menunggu, Diabaikan, Kedaluwarsa (HP dan desktop)
+        env:
+          NODE_PATH: ${{ runner.temp }}/tes/node_modules
+        run: |
+          node tests/asap/uji-qt-tahap.js hp
+          node tests/asap/uji-qt-tahap.js desktop
       - name: Uji kop surat terkunci
         env:
           NODE_PATH: ${{ runner.temp }}/tes/node_modules

@@ -27,7 +27,7 @@ const bukaDraf = async (p, lini) => { await p.evaluate(l => { window.__qt._Q.edi
 /* membuat satu quotation Terkirim lewat repositori aplikasi (untuk mode baca, dokumen terbit, dan dialog keputusan) */
 const buatTerkirim = p => p.evaluate(async () => {
   const Q = window.__qt._Q, Repo = window.__qt._Repo; window.__qt.baru('c1'); const e = Q.edit; window.ISLFL.terapkanAwal(e, 'depo');
-  e.formLini.s.rows[0][0].h20 = 45000; e.formLini.s.rows[0][0].h40 = 60000; e.customerNama = 'PT Sinar Makmur Abadi'; e.customerId = 'c1'; e.picNama = 'Budi'; e.judul = 'Penawaran Tarif Depo (audit)'; e.berlakuSampai = '2026-12-30'; window.ISLFL.sinkron(e);
+  e.formLini.s.rows[0][0].h20 = 45000; e.formLini.s.rows[0][0].h40 = 60000; e.customerNama = 'PT Sinar Makmur Abadi'; e.customerId = 'c1'; e.picNama = 'Budi'; e.judul = 'Penawaran Tarif Depo (audit)'; e.berlakuSampai = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10); window.ISLFL.sinkron(e);
   await Repo.simpanDraf(e); const x = await Repo.kirim(Repo.baca(e.id)); Q.edit = null; Q.kotor = false; return x.id;
 });
 const ADEGAN = [

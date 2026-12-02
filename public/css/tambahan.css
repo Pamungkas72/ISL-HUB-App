@@ -3132,3 +3132,15 @@ button.bd-btn:hover b { text-decoration: underline; }
 /* Tombol cepat bahasa di bilah atas (desktop saja; di HP lewat Pengaturan) */
 .tb-btn--bahasa { font-weight: 700; letter-spacing: .02em; }
 @media (max-width: 760px) { .tb-btn--bahasa { display: none; } }
+
+/* tahap quotation terkirim (Diabaikan = peringatan, Kedaluwarsa = abu-abu) dan tombol aksi cepat di kolom Aksi PC */
+.qt-st--diabaikan { background: var(--mr-warn-bg); color: var(--mr-warn); }
+.qt-st--kedaluwarsa { background: var(--mr-bg); color: var(--mr-muted); border: 1px solid var(--mr-border); }
+.qt-ab { white-space: nowrap; }
+.qt-ab--ok { color: var(--mr-ok); border-color: var(--mr-ok); }
+.qt-ab--no { color: var(--mr-bahaya); border-color: var(--mr-bahaya); }
+/* baris daftar PC yang punya aksi cepat: tombol tampil (tanpa tanda › penunjuk buka) */
+.cu-baris .mr-td-aksi.qt-td-ab { width: 1%; }
+.cu-baris .mr-td-aksi.qt-td-ab::after { content: none; }
+.cu-baris .mr-td-aksi.qt-td-ab .qt-ab { display: inline-flex; align-items: center; gap: 4px; }
+#qt-root .mr-table tbody tr .qt-td-ab .qt-aksi { opacity: 1; }
