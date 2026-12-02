@@ -10,7 +10,7 @@ if (!LOKAL && (!email || !pass)) { console.error('Secret UJI_EMAIL dan UJI_PASSW
 fs.mkdirSync(out, { recursive: true });
 
 const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
-const ID_V = 'uji-vendor-e2e', NAMA_V = 'UJI Vendor E2E', NAMA_TARIF = 'UJI Layanan E2E ' + stamp, KODE_UJ = 'UJI-E2E', RUTE_UJ = 'UJI Asal → UJI Tujuan';
+const ID_V = 'uji-vendor-e2e', NAMA_V = 'UJI Vendor E2E'; let NAMA_TARIF = 'UJI Layanan E2E ' + stamp; const KODE_UJ = 'UJI-E2E', RUTE_UJ = 'UJI Asal → UJI Tujuan';
 const LAYAR = [['desktop', { viewport: { width: 1280, height: 900 }, locale: 'id-ID' }], ['hp', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, locale: 'id-ID' }]];
 const langkah = [], galat = [], sisa = [];
 const T = (p, ms = 600) => p.waitForTimeout(ms);
@@ -105,6 +105,7 @@ async function bersihkanUJ(p) {
 
 // ---------- suite per layar ----------
 async function suite(p, layar, hp) {
+  NAMA_TARIF = 'UJI Layanan E2E ' + stamp + ' ' + layar; // admin hanya menonaktifkan: nama sama antar layar = kunci tarif bentrok
   const nilaiDepo = {};
   await L(p, layar, 'Topbar menampilkan nama, bukan email', async () => {
     await bukaMR(p);

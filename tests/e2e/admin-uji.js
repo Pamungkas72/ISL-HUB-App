@@ -25,6 +25,7 @@ const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
   const langkah = [];
   p.on('pageerror', e => galat.push('PAGE ' + e.message));
   p.on('console', m => { if (m.type() === 'error') galat.push('CONSOLE ' + m.text()); });
+  p.on('response', r => { if (r.status() >= 500) galat.push('HTTP ' + r.status() + ' ' + r.url().split('?')[0]); }); // sebut sumber galat 500 (pesan konsol tanpa URL)
 
   const cek = (nama, ok, catatan = '') => {
     langkah.push({ nama, ok, catatan });
@@ -164,7 +165,9 @@ const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
     cek('nomor berikutnya terbaca sebelum unggah PDF', n0 !== null, n0 === null ? '' : 'berikutnya ' + n0);
     if (n0 !== null) {
       // Bentuk dengan "-" setelah urutan, seperti 021-QL-ISL-M/X/2026 yang ada di daftar.
-      const nomorPdf = String(n0).padStart(3, '0') + '-QL-ISL-M/X/2026';
+      // Bulan romawi dan tahun mengikuti hari ini (WIB): penghitung nomor per bulan, jadi "X" hanya naik di bulan Oktober.
+      const wib = new Date(Date.now() + 7 * 3600e3), romawi = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'][wib.getUTCMonth()];
+      const nomorPdf = String(n0).padStart(3, '0') + '-QL-ISL-M/' + romawi + '/' + wib.getUTCFullYear();
       const berkas = out + '/uji.pdf';
       fs.writeFileSync(berkas, '%PDF-1.4\n1 0 obj << >> endobj\ntrailer << >>\n%%EOF\n');
       await p.goto(BASE + '/app.html#quotation', { waitUntil: 'load' });
