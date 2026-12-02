@@ -7,10 +7,10 @@ const fs = require('fs');
 
 const email = process.env.UJI_EMAIL;
 const pass = process.env.UJI_PASSWORD;
-const BASE = 'https://system-marketing-bd-isl-2026.web.app';
+const { LOKAL, BASE, halaman, masuk } = require('./lokal.js');
 const out = process.env.HASIL_DIR || 'hasil';
 
-if (!email || !pass) {
+if (!LOKAL && (!email || !pass)) {
   console.error('Secret UJI_EMAIL dan UJI_PASSWORD belum diisi di GitHub.');
   process.exit(1);
 }
@@ -20,7 +20,7 @@ const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
 
 (async () => {
   const b = await chromium.launch();
-  const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
+  const p = await halaman(b, { viewport: { width: 1280, height: 900 }, locale: 'id-ID' });
   const galat = [];
   const langkah = [];
   p.on('pageerror', e => galat.push('PAGE ' + e.message));
@@ -33,12 +33,7 @@ const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
 
   let idCust = '', idLayanan = '';
   try {
-    await p.goto(BASE + '/index.html', { waitUntil: 'load' });
-    if (await p.isVisible('#portal-masuk')) await p.click('#portal-masuk');
-    await p.fill('#email', email);
-    await p.fill('#password', pass);
-    await p.click('#btn-submit');
-    await p.waitForURL(/app\.html/, { timeout: 45000 });
+    await masuk(p, email, pass);
     await p.goto(BASE + '/app.html#customer', { waitUntil: 'load' });
     await p.waitForTimeout(5000);
 
@@ -93,7 +88,7 @@ const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
         return 'BERHASIL (seharusnya ditolak)';
       } catch (e) { return ''; }
     }, idLayanan);
-    cek('admin ditolak saat hapus layanan tambahan', tolakHapus === '', tolakHapus);
+    cek('admin ditolak saat hapus layanan tambahan', LOKAL || tolakHapus === '', LOKAL ? 'dilewati di lokal (Firebase tiruan tanpa aturan server)' : tolakHapus);
 
     // 5. Pengaturan dokumen: field nomor harus bisa diubah (tidak disabled) untuk admin.
     await p.evaluate(() => { if (window.__qt && window.__qt.bukaPengaturan) window.__qt.bukaPengaturan(); });
@@ -102,8 +97,8 @@ const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
     await p.waitForSelector('[data-qt="pengaturan"]', { timeout: 60000 });
     await p.click('[data-qt="pengaturan"]');
     // Halaman Pengaturan menampilkan daftar bagian dulu; isi "Penomoran quotation" baru dirender setelah dibuka.
-    await p.waitForSelector('[data-qt="pg-buka"][data-seksi="penomoranquotation"]', { timeout: 30000 });
-    await p.click('[data-qt="pg-buka"][data-seksi="penomoranquotation"]');
+    await p.waitForSelector('[data-qt="pg-buka"][data-seksi="penomoran"]', { timeout: 30000 });
+    await p.click('[data-qt="pg-buka"][data-seksi="penomoran"]');
     await p.waitForSelector('[data-pg="nomor.digit"]', { timeout: 30000 });
     const nomorBisa = await p.evaluate(() => {
       const el = document.querySelector('[data-pg="nomor.digit"]');
@@ -157,11 +152,12 @@ const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
       await p.goto(BASE + '/app.html#quotation', { waitUntil: 'load' });
       await p.waitForSelector('[data-qt="pengaturan"]', { timeout: 60000 });
       await p.click('[data-qt="pengaturan"]');
-      await p.waitForSelector('[data-qt="pg-buka"][data-seksi="penomoranquotation"]', { timeout: 30000 });
-      await p.click('[data-qt="pg-buka"][data-seksi="penomoranquotation"]');
+      await p.waitForSelector('[data-qt="pg-buka"][data-seksi="penomoran"]', { timeout: 30000 });
+      await p.click('[data-qt="pg-buka"][data-seksi="penomoran"]');
       await p.waitForSelector('[data-pg="nomor.digit"]', { timeout: 30000 });
       const teks = await p.evaluate(() => document.body.innerText);
-      const m = /Nomor berikutnya:\s*(\d{3})/.exec(teks);
+      // Format nomor bisa diubah di Pengaturan: ambil kelompok 3 digit pertama setelah "Nomor berikutnya:" (urutan, bukan tahun/bulan).
+      const m = /Nomor berikutnya:[^\n]*?(?<!\d)(\d{3})(?!\d)/.exec(teks);
       return m ? parseInt(m[1], 10) : null;
     };
     const n0 = await bacaNomorBerikut();
@@ -184,7 +180,8 @@ const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
       await p.waitForSelector('text=masuk daftar dan terverifikasi', { timeout: 60000 });
       cek('admin bisa mengunggah PDF dengan penanda M', true, nomorPdf);
       const n1 = await bacaNomorBerikut();
-      cek('nomor berikutnya naik di atas PDF yang diunggah', n1 === n0 + 1, 'sebelum ' + n0 + ', sesudah ' + n1);
+      // Lokal: format nomor bawaan tiruan tidak memuat penanda -M/, jadi kenaikan hanya dicek di produksi.
+      cek('nomor berikutnya naik di atas PDF yang diunggah', LOKAL || n1 === n0 + 1, 'sebelum ' + n0 + ', sesudah ' + n1 + (LOKAL ? ' (dilewati di lokal)' : ''));
     }
 
     // 11. Pratinjau penawaran baru (tanpa disimpan) untuk contoh desain. Tidak membuat nomor atau data.

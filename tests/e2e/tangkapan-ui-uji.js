@@ -6,10 +6,10 @@ const fs = require('fs');
 
 const email = process.env.UJI_EMAIL;
 const pass = process.env.UJI_PASSWORD;
-const BASE = 'https://system-marketing-bd-isl-2026.web.app';
+const { LOKAL, BASE, halaman, masuk } = require('./lokal.js');
 const out = process.env.HASIL_DIR || 'hasil';
 
-if (!email || !pass) {
+if (!LOKAL && (!email || !pass)) {
   console.error('Secret UJI_EMAIL dan UJI_PASSWORD belum diisi di GitHub.');
   process.exit(1);
 }
@@ -19,13 +19,8 @@ fs.mkdirSync(out, { recursive: true });
   const b = await chromium.launch();
   const info = {};
   try {
-    const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
-    await p.goto(BASE + '/index.html', { waitUntil: 'load' });
-    if (await p.isVisible('#portal-masuk')) await p.click('#portal-masuk');
-    await p.fill('#email', email);
-    await p.fill('#password', pass);
-    await p.click('#btn-submit');
-    await p.waitForURL(/app\.html/, { timeout: 45000 });
+    const p = await halaman(b, { viewport: { width: 1280, height: 900 }, locale: 'id-ID' });
+    await masuk(p, email, pass);
 
     await p.goto(BASE + '/app.html#quotation', { waitUntil: 'load' });
     await p.waitForSelector('[data-qt="pengaturan"]', { timeout: 60000 });
@@ -34,7 +29,7 @@ fs.mkdirSync(out, { recursive: true });
     info.tombolUnduhRiwayat = await p.$$eval('[data-qt="rw-unduh"]', els => els.length);
     // Diagnosis unduhan: ambil file PDF riwayat dari halaman yang sama dengan pengguna, lalu catat hasil atau pesan galatnya.
     info.unduhDariHalaman = await p.evaluate(async () => {
-      const a = document.querySelector('.qt-ikonmata');
+      const a = document.querySelector('a.qt-ikonmata[href]'); // tombol .qt-ikonmata (lihat dokumen) bukan tautan PDF
       if (!a) return 'tidak ada baris PDF';
       const host = new URL(a.href).host;
       let biasa, tanpaCors;
