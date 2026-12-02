@@ -76,14 +76,15 @@ export function buatIdKategori(nama, ada = []) {
 
 // Matriks: baris = kategori + dimensi + satuan (+ tujuan untuk lini rute), kolom = vendor.
 // nilai(t) -> angka yang dibandingkan (null = tidak ada); tarif tanpa kategori masuk bagian terpisah.
-export function bangunMatriks(tarif, { kategori = [], rute = false, nilai, teksDim = () => "" }) {
+// kunciDari(t): kunci baris (bawaan: kategori + dimensi + satuan + tujuan); master-rate.js memakai kunci harga jual standar supaya Bandingkan dan Harga jual standar sepakat.
+export function bangunMatriks(tarif, { kategori = [], rute = false, nilai, teksDim = () => "", kunciDari = null }) {
   const nama = new Map(kategori.map((k) => [k.id, k.nama]));
   const baris = new Map(), tanpa = [], vendor = [];
   tarif.forEach((t) => {
     if (!vendor.includes(t.vendorId)) vendor.push(t.vendorId);
     if (!t.kategoriId || !nama.has(t.kategoriId)) return tanpa.push(t);
     const dim = teksDim(t.dimensi || {}), tujuan = rute ? String((t.dimensi || {}).tujuan || "") : "";
-    const kunci = [t.kategoriId, dim, t.satuanKode, tujuan].join("|");
+    const kunci = kunciDari ? kunciDari(t) : [t.kategoriId, dim, t.satuanKode, tujuan].join("|");
     if (!baris.has(kunci)) baris.set(kunci, { kunci, kategoriId: t.kategoriId, kategori: nama.get(t.kategoriId), dim, satuanKode: t.satuanKode, tujuan, sel: {} });
     (baris.get(kunci).sel[t.vendorId] ||= []).push(t);
   });

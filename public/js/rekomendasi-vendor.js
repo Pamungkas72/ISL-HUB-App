@@ -8,7 +8,7 @@ export const MIN_LAYANAN = 0.5; // di bawah ini tarif dianggap bukan layanan yan
 const MAKS = 3, SKOR_BERLAKU = { ok: 1, segera: 0.7, kedaluwarsa: 0 };
 
 const kata = (s) => norm(s).replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter(Boolean);
-const nilaiHarga = (t) => [t.modal, t.hargaMin, t.hargaJualSaran].map(Number).find((n) => n > 0) ?? null;
+const nilaiHarga = (t) => [t.modal, t.hargaMin].map(Number).find((n) => n > 0) ?? null;
 const teksLokasi = (t) => [String(t.lokasiId || "").replace(/_/g, " "), ...Object.values(t.dimensi || {})].join(" ");
 // pulau dan provinsi saling mewakili: "Jakarta" cocok dengan wilayah "Jawa" dan sebaliknya
 const wilayahVendor = (v) => (v.wilayah || []).flatMap((w) => { const n = norm(w), pulau = Object.entries(PULAU).find(([p, pr]) => norm(p) === n || pr.some((x) => norm(x) === n)); return pulau ? [n, norm(pulau[0]), ...pulau[1].map(norm)] : [n]; }).join(" | ");
@@ -52,7 +52,7 @@ export function rekomendasiVendor({ tarif = [], vendor = [], lini, item, lokasiA
     const wl = skorWilayah(t, v, lokasiAtauRute, item), hg = nilai != null && min ? min / nilai : 0.5, pf = profilVendor(v), bm = berlakuSampai(t, v, { sekarang }), bk = SKOR_BERLAKU[bm.status] ?? 1;
     const skor = Math.round(ly * BOBOT.layanan + wl * BOBOT.wilayah + hg * BOBOT.harga + pf * BOBOT.profil + bk * BOBOT.berlaku);
     const alasan = [`Layanan ${Math.round(ly * 100)}% cocok`, lokasiAtauRute.trim() ? `wilayah ${Math.round(wl * 100)}%` : null, nilai != null ? `harga ${Math.round(hg * 100)}% dari termurah` : null, `profil ${Math.round(pf * 100)}% lengkap`, bm.status === "kedaluwarsa" ? "tarif kedaluwarsa" : bm.status === "segera" ? `tarif habis ${bm.sisa} hari lagi` : null].filter(Boolean).join(" · ");
-    return { vendorId: v.id, nama: v.nama || v.namaLengkap || v.id, skor, tarif: t, nilai, modal: t.modal ?? null, jual: t.hargaJualSaran ?? t.hargaMin ?? null, alasan, kedaluwarsa: bm.status === "kedaluwarsa" };
+    return { vendorId: v.id, nama: v.nama || v.namaLengkap || v.id, skor, tarif: t, nilai, modal: t.modal ?? null, jual: t.hargaMin ?? null, alasan, kedaluwarsa: bm.status === "kedaluwarsa" };
   }).sort((a, b) => b.skor - a.skor || (a.nilai ?? Infinity) - (b.nilai ?? Infinity)).slice(0, MAKS);
   const mn = Math.min(...hasil.map((h) => h.nilai ?? Infinity));
   return hasil.map((h, i) => ({ ...h, terbaik: i === 0, termurah: isFinite(mn) && h.nilai === mn, selisihPct: isFinite(mn) && h.nilai != null && mn > 0 ? Math.round(((h.nilai - mn) / mn) * 100) : null }));

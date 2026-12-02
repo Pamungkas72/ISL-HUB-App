@@ -36,7 +36,7 @@ async function ujiPeran(browser, peran) {
       pengaturan: null
     };
   }, { peran });
-  for (const f of ['js/logo.js', 'js/formulir-lini.js', 'js/sales.js', 'js/app-core.js']) await p.addScriptTag({ content: fs.readFileSync(R + f, 'utf8') });
+  for (const f of ['js/harga-standar.js', 'js/logo.js', 'js/formulir-lini.js', 'js/sales.js', 'js/app-core.js']) await p.addScriptTag({ content: fs.readFileSync(R + f, 'utf8') });
   await p.waitForTimeout(400);
   const siap = await p.evaluate(() => !!(window.__qt && window.__qt.gambar));
   cek(siap, `[${peran}] modul quotation tidak termuat: ${err.join(' | ')}`);

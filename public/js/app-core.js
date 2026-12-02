@@ -880,7 +880,14 @@ function ringkasMargin(g, b, h) {
 const teksAsing = na => `${na.mataUang} ${Number(na.nilai).toLocaleString('id-ID')}`;
 const modalIdr = t => (t.modal != null && (!t.mataUang || t.mataUang === 'IDR') ? t.modal : null);
 // masa berlaku tarif dimuat malas (app-core bukan modul); hanya yang kedaluwarsa diberi lencana, tarif tetap bisa dipilih
-let berlakuTarif = null; import('./pengingat.js').then(m => { berlakuTarif = m.berlakuSampai; }).catch(() => {});
+let berlakuTarif = window.ISLBerlakuTarif || null; import('./pengingat.js').then(m => { berlakuTarif = m.berlakuSampai; }).catch(() => {});
+/* tarif yang masih berlaku (masa penawaran vendor belum lewat); modul masa berlaku belum dimuat = dianggap berlaku. Peta harga jual standar per layanan (harga-standar.js). */
+const tarifBerlaku = t => !berlakuTarif || berlakuTarif(t, mrVendors().find(v => v.id === t.vendorId)).status !== 'kedaluwarsa';
+const petaStandar = () => window.ISLHargaStandar.peta((MR() || {}).hargaStandar);
+const markupDariLini = k => { const t = targetLini(k || ''); return (t === null || t === undefined || isNaN(t)) ? window.ISLHargaStandar.markupBawaan(k) : Number(t); };
+/* semua tarif Master Rate satu layanan (kunci harga standar) dengan tarif t; akun tanpa modal (sales) membaca hargaMin */
+const grupLayananMR = t => { const H = window.ISLHargaStandar, k = H.kunci(t); return ((MR() || {}).tarif || []).filter(x => H.kunci(x) === k); };
+const otomatisGrup = t => window.ISLHargaStandar.otomatis(grupLayananMR(t), markupDariLini(t.liniBisnisId), !akunSales(), tarifBerlaku);
 const lencanaKedaluwarsa = t => (berlakuTarif && berlakuTarif(t, mrVendors().find(v => v.id === t.vendorId)).status === 'kedaluwarsa') ? ' <span class="mr-tag mr-tag--mati">Kedaluwarsa</span>' : '';
 const pesanTarif = t => pesanTarifDasar(t) + lencanaKedaluwarsa(t);
 function pesanTarifDasar(t) {
@@ -1450,7 +1457,7 @@ document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && $('#mr-l
 /* ---------- jembatan untuk modul Quotation (skrip berikutnya) ---------- */
 window.__islCU = { S, ATURAN, $, $$, esc, rp, rpS, tgl, fmtPct, fmtPoin, angka, uid, norm, ik, IK, toast, bukaPanel, tutupPanel, konfirmasi, tulisDB, galatPanel, bacaFile, galatFile, BATAS_MENTAH, setV, vendorDipakai, perkecilGambar,
   cust, namaLini, liniResmi, daftarLini, daftarSatuan, resolveLini, targetLini, bench, kunciGrup, statusRate, namaVendor, mrVendors, idVendorDariNama, vendorTampil,
-  namaSatuanMR, satuanKanon, bisaEdit, masterSaja, masterAtauAdmin, akunSales, akunAdmin, adaDiMR, MR, mg, peran, sleep, statusPaket, simpanMarkup, gambarCust: gambar };
+  namaSatuanMR, satuanKanon, bisaEdit, masterSaja, masterAtauAdmin, akunSales, akunAdmin, adaDiMR, MR, mg, peran, sleep, statusPaket, simpanMarkup, tarifBerlaku, petaStandar, markupDariLini, grupLayananMR, otomatisGrup, gambarCust: gambar };
 
 /* Membersihkan nilai modal dari teks koreksi lama (sebelum perbaikan, teks koreksi memuat "Modal: Rp… → Rp…" dan dibaca semua akun aktif).
    Hanya master, lewat Pengaturan. Nilai rate, dokumen, dan tanggal tidak berubah; hanya baris Modal di teks koreksi yang dihapus. */
@@ -1484,7 +1491,7 @@ const CU = window.__islCU;
 if (!CU) { console.error('Modul Customer belum siap'); return; }
 const { S, $, $$, esc, rp, rpS, tgl, fmtPct, fmtPoin, uid, norm, ik, IK, toast, bukaPanel, tutupPanel, konfirmasi, galatPanel, bacaFile, galatFile, BATAS_MENTAH, setV,
   cust, namaLini, liniResmi, daftarLini, daftarSatuan, resolveLini, targetLini, bench, kunciGrup, statusRate, namaVendor, mrVendors,
-  idVendorDariNama, vendorTampil, namaSatuanMR, satuanKanon, bisaEdit, masterSaja, masterAtauAdmin, akunSales, akunAdmin, MR, mg, vendorDipakai, simpanMarkup } = CU;
+  idVendorDariNama, vendorTampil, namaSatuanMR, satuanKanon, bisaEdit, masterSaja, masterAtauAdmin, akunSales, akunAdmin, MR, mg, vendorDipakai, simpanMarkup, tarifBerlaku, petaStandar, otomatisGrup } = CU;
 /* kelolaSaja: sama dengan di modul customer (master dan admin). Didefinisikan ulang karena modul ini tidak memakai hasil ekspor modul customer. */
 const kelolaSaja = () => masterSaja() || akunAdmin();
 /* Penghapusan data hanya lewat akun master (kesepakatan 3 Nov 2026): admin dipakai staf dan boleh mengedit, tetapi tidak boleh menghapus data tersimpan.
@@ -1556,8 +1563,6 @@ const AQ = {
   romawi: ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'],
   masaPenawaranHari: 30,     /* penawaran berlaku sampai (default) */
   masaRateBulan: 6,          /* masa berlaku rate setelah disetujui (default, boleh dikosongkan) */
-  pembulatan: 500,           /* harga saran dibulatkan ke atas ke kelipatan ini */
-  markupBawaan: 15,          /* markup saran (% dari modal) bila lini belum diberi markup di Pengaturan dokumen */
   status: { draf: 'Draf', terkirim: 'Terkirim', disetujui: 'Disetujui', ditolak: 'Ditolak', tidak_dipakai: 'Tidak dipakai' },
   transisi: { draf: ['terkirim'], terkirim: ['disetujui', 'ditolak', 'tidak_dipakai'], disetujui: [], ditolak: [], tidak_dipakai: [] },
   ppn: { exclude: 'Belum termasuk PPN', include: 'Sudah termasuk PPN', tanpa: 'Tanpa PPN' },
@@ -1600,16 +1605,28 @@ const R = {
     const h = Math.round((new Date(HARI_INI() + 'T00:00:00') - new Date(t + 'T00:00:00')) / 864e5); return h >= 7 ? h : null;
   },
   templateDefault: () => AQ.templateUmum,
-  /* markup saran = markup lini (Quotation, Pengaturan dokumen); kosong = 15% */
-  markupLini: liniKey => { const t = targetLini(liniKey || ''); return (t === null || t === undefined || isNaN(t)) ? AQ.markupBawaan : Number(t); },
-  /* harga jual saran: baris utama = modal + target margin lini; biaya tambahan = at cost (dibayar ISL, ditagihkan sebesar nilainya) */
+  /* markup saran = markup lini (Quotation, Pengaturan dokumen); kosong = bawaan satu sumber (Depo 20%, lain 15%, harga-standar.js) */
+  markupLini: liniKey => { const t = targetLini(liniKey || ''); return (t === null || t === undefined || isNaN(t)) ? window.ISLHargaStandar.markupBawaan(liniKey) : Number(t); },
+  /* tarif Master Rate yang menjadi asal baris: tarif terpilih, atau semua tarif layanannya (kunci quotation tanpa kategori) */
+  tarifBaris(b) {
+    const tl = (MR() || {}).tarif || [], t = b.tarifKunci && tl.find(x => kunciTarif(x) === b.tarifKunci), sv = b.layananKey && layananByKunci(b.liniKey, b.layananKey);
+    return [t, ...(sv ? sv.baris : [])].filter(Boolean);
+  },
+  /* harga jual standar layanan baris ini (diisi master/admin di Lini Bisnis), dicari dari tarif mana pun milik layanan; null bila belum ada */
+  standarBaris(b) {
+    if (!b || b.jenis !== 'rate') return null; const H = window.ISLHargaStandar, peta = petaStandar();
+    for (const t of R.tarifBaris(b)) { const v = peta.get(H.kunci(t)); if (v > 0) return v; }
+    return null;
+  },
+  /* harga jual saran, satu sumber: standar layanan; bila kosong = modal tertinggi seluruh layanan (IDR, aktif, berlaku; akun sales: hargaMin tertinggi) x (1 + markup lini), ceil Rp1.000,
+     sama dengan "otomatis" di Lini Bisnis. Baris bebas tanpa tarif memakai modal barisnya. Biaya tambahan = at cost. */
   jualSaran(b) {
-    if (b.jualTarif > 0) return Math.round(b.jualTarif); // rekomendasi harga jual dari tarif Master Rate
-    const m = b.modal;
-    if (m === null || m === undefined || m === '' || isNaN(m) || !(m > 0)) return null;
-    if (b.jenis === 'tambahan') return Number(m);
-    const mentah = m * (1 + R.markupLini(b.liniKey) / 100);
-    return AQ.pembulatan > 0 ? Math.ceil(mentah / AQ.pembulatan) * AQ.pembulatan : Math.round(mentah);
+    const m = b.modal, ada = !(m === null || m === undefined || m === '' || isNaN(m)) && m > 0;
+    if (b.jenis === 'tambahan') return ada ? Number(m) : null;
+    const sd = R.standarBaris(b); if (sd) return sd;
+    const t = R.tarifBaris(b)[0]; if (t && !(ada && b.modalDariMR === false)) { const o = otomatisGrup(t); if (o) return o; } /* modal diketik sendiri (bukan dari Master Rate) tetap dipakai */
+    if (ada) return window.ISLHargaStandar.bulat(m * (1 + R.markupLini(b.liniKey) / 100));
+    const hm = Number(b.hargaMinMR); return hm > 0 ? hm : null;
   },
   sub: b => Math.round((Number(b.jual) || 0) * (Number(b.qty) || 0)),
   /* tarif minimum baris: dari formulir lini (minJual), atau modal + markup lini (dibulatkan ke atas Rp1.000, sama dengan batas harga aman hargaMin untuk akun sales) */
@@ -1619,7 +1636,7 @@ const R = {
     if (!minAktifLini(b.liniKey) || b.dariFormulir) return null;
     const ov = R.minAturBaris(b); if (ov) return ov;
     const m = Number(b.modal), hm = Number(b.hargaMinMR);
-    if (R.adaModal(b) && m > 0) return Math.ceil(Math.round(m * (1 + R.markupLini(b.liniKey) / 100) * 100) / 100 / 1000) * 1000;
+    if (R.adaModal(b) && m > 0) return window.ISLHargaStandar.bulat(m * (1 + R.markupLini(b.liniKey) / 100));
     return hm > 0 ? hm : null;
   },
   minAturBaris(b) { const f = window.__islCU && window.__islCU.tarifMinAtur; return f && b.layananKey ? f(b.liniKey, kunciMinBaris(b)) : null; },
@@ -2420,13 +2437,14 @@ const layananByKunci = (liniKey, key) => mrLayananLini(liniKey).find(s => s.kunc
 /* akun sales tidak menerima modal; pengukurnya hargaMin (batas harga aman), dipakai hanya untuk lampu indikator */
 const ukur = t => akunSales() ? t.hargaMin : t.modal;
 const terisi = t => { const v = ukur(t); return v !== null && v !== undefined && v !== '' && !isNaN(v); };
+const layakModal = t => t.aktif !== false && (t.mataUang || 'IDR') === 'IDR' && tarifBerlaku(t); /* modal tertinggi: hanya IDR, aktif, masih berlaku */
 const modalTertinggiDepo = (s, ids) => {
   const pakaiIds = Array.isArray(ids) && ids.length > 0;
-  let m = s.depo.filter(t => (!pakaiIds || ids.includes(t.vendorId)) && terisi(t));
-  if (!m.length && !pakaiIds) m = s.baris.filter(terisi);
+  let m = s.depo.filter(t => (!pakaiIds || ids.includes(t.vendorId)) && terisi(t) && layakModal(t));
+  if (!m.length && !pakaiIds) m = s.baris.filter(t => terisi(t) && layakModal(t));
   return m.length ? m.reduce((a, b) => (Number(ukur(b)) > Number(ukur(a)) ? b : a)) : null;
 };
-const depoBawaan = s => s.depo.filter(terisi).map(t => t.vendorId);
+const depoBawaan = s => s.depo.filter(t => terisi(t) && layakModal(t)).map(t => t.vendorId);
 /* bagian (judul tabel) di PDF per kategori layanan; hanya Depo yang punya pengelompokan bawaan, sesuai contoh penawaran depo */
 const BAGIAN_DEPO = [[/^storage/, 'Storage'], [/^(lolo|plugging|plug_|admin_fee|pti_|timbangan|sewa_forklift|sewa_reach)/, 'Handling'], [/^(ss_|bongkar_muat|royalty|over_dimension)/, 'Stripping / Stuffing'], [/^trucking_repo/, 'Trucking REPO']];
 const bagianLayanan = (liniKey, s) => liniKey === 'depo' ? ((BAGIAN_DEPO.find(([re]) => re.test(s.layanan)) || [null, 'Lainnya'])[1]) : '';
@@ -3692,7 +3710,7 @@ const hargaTarifSekarang = b => {
   const t = b.tarifKunci && ((MR() || {}).tarif || []).find(z => kunciTarif(z) === b.tarifKunci); if (!t) return undefined;
   if (t.mataUang && t.mataUang !== 'IDR') return { t, h: null, lewat: 'valas' };
   if (t.aktif === false) return { t, h: null, lewat: 'nonaktif' };
-  return { t, h: R.jualSaran({ jenis: 'rate', liniKey: t.liniBisnisId, modal: t.modal, jualTarif: t.hargaJualSaran != null ? Number(t.hargaJualSaran) : null }) };
+  return { t, h: R.jualSaran({ jenis: 'rate', liniKey: t.liniBisnisId, tarifKunci: kunciTarif(t), modal: t.modal, hargaMinMR: t.hargaMin }) };
 };
 /* Aksi cepat per baris (geser di HP, kolom Aksi di PC): satu aturan untuk quotation sistem dan riwayat PDF; hanya akun edit melihat tombol pengubah status */
 function aksiCepat(x, rw) {
@@ -4242,7 +4260,7 @@ function barisDariTarif(t, e) {
   const b = barisBaru('rate', e);
   b.liniKey = t.liniBisnisId; b.liniNama = namaLini(t.liniBisnisId); b.item = t.layananNama || t.layanan; b.satuan = namaSatuanMR(t.satuanKode);
   b.vendorId = t.vendorId && t.vendorId !== 'belum_ditentukan' ? t.vendorId : undefined; b.tarifKunci = t.kunci || t.id || undefined; b.dariMR = true;
-  b.modal = t.modal != null ? t.modal : null; b.modalMR = b.modal; b.modalDariMR = b.modal != null; b.refJual = t.hargaJualReferensi != null ? t.hargaJualReferensi : undefined; b.jualTarif = t.hargaJualSaran != null ? Number(t.hargaJualSaran) : null;
+  b.modal = t.modal != null ? t.modal : null; b.modalMR = b.modal; b.modalDariMR = b.modal != null; b.refJual = t.hargaJualReferensi != null ? t.hargaJualReferensi : undefined; b.hargaMinMR = t.hargaMin != null ? t.hargaMin : null;
   b.jualSaran = R.jualSaran(b); b.jual = b.jualSaran;
   return b;
 }
@@ -4263,14 +4281,14 @@ function infoTarifMR(b) {
   /* Customs Clearance diisi internal (tanpa vendor): cukup saran jual dari tarif Master Rate yang namanya sama. */
   if (b.liniKey === 'customs_clearance' && b.jenis === 'rate' && norm(b.item)) {
     const ct = ((MR() || {}).tarif || []).find(t => t.aktif !== false && t.liniBisnisId === 'customs_clearance' && norm(t.layananNama || t.layanan) === norm(b.item));
-    return ct && ct.hargaJualSaran != null ? `<span class="mr-sub qt-inl">Saran jual Master Rate: <b>${rp(Number(ct.hargaJualSaran))}</b></span>` : '';
+    const sd = ct && petaStandar().get(window.ISLHargaStandar.kunci(ct)); return sd ? `<span class="mr-sub qt-inl">Harga jual standar: <b>${rp(sd)}</b></span>` : '';
   }
   if (!(masterAtauAdmin() || akunAdmin()) || b.jenis !== 'rate' || !norm(b.item)) return '';
   const cocok = ((MR() || {}).tarif || []).filter(t => t.aktif !== false && norm(t.layananNama || t.layanan) === norm(b.item) && (!b.liniKey || t.liniBisnisId === b.liniKey));
   if (cocok.length !== 1) return '';
   const t = cocok[0], modal = t.modal != null && (!t.mataUang || t.mataUang === 'IDR') ? t.modal : null;
   if (modal === null) return `<span class="mr-sub qt-inl">Master Rate: ${esc(t.layananNama || t.layanan)} belum punya modal.</span>`;
-  const saran = Math.round(modal * (1 + R.markupLini(t.liniBisnisId) / 100)), jual = Number(b.jual) || 0;
+  const saran = R.jualSaran({ jenis: 'rate', liniKey: t.liniBisnisId, tarifKunci: kunciTarif(t), modal }), jual = Number(b.jual) || 0;
   if (!(jual > 0)) return `<span class="mr-sub qt-inl">Master Rate: modal <b>${rp(modal)}</b> · saran jual <b>${rp(saran)}</b></span>`;
   const mg = (jual - modal) / modal * 100;
   return `<span class="mr-sub qt-inl">Master Rate: modal <b>${rp(modal)}</b> · jual ${rp(jual)} · margin <b class="${mg < 0 ? 'cu-neg' : ''}">${fmtPct(mg)}</b></span>`;
@@ -4283,7 +4301,7 @@ function minBarisHtml(b) {
   let panel = '';
   if (buka) {
     const s = layananByKunci(b.liniKey, b.layananKey), mk = R.markupLini(b.liniKey);
-    const kand = ((s && s.depo) || []).filter(t => Number(t.modal) > 0).map(t => ({ v: namaVendor(t.vendorId) || t.vendorId, min: Math.ceil(Math.round(Number(t.modal) * (1 + mk / 100) * 100) / 100 / 1000) * 1000 })).sort((x, y) => y.min - x.min);
+    const kand = ((s && s.depo) || []).filter(t => Number(t.modal) > 0).map(t => ({ v: namaVendor(t.vendorId) || t.vendorId, min: window.ISLHargaStandar.bulat(Number(t.modal) * (1 + mk / 100)) })).sort((x, y) => y.min - x.min);
     panel = `<div class="fl-minp">${kand.length ? `<div class="fl-minp__ch">${kand.map(c => `<button type="button" class="fl-minp__c${ov === c.min ? ' is-on' : ''}" data-qt="min-pilih" data-id="${id}" data-nilai="${c.min}">${esc(c.v)} <b>${rp(c.min)}</b></button>`).join('')}</div>` : '<div class="fl-minp__k">Belum ada tarif vendor di Master Rate. Ketik manual.</div>'}
       <div class="fl-minp__m"><span>Rp</span><input inputmode="numeric" data-fn="1" data-minin="${id}" value="${ov ? esc(String(ov)) : ''}" placeholder="Ketik manual" aria-label="Tarif minimum manual"><button type="button" class="fl-minp__s" data-qt="min-simpan" data-id="${id}">Simpan</button>${ov ? `<button type="button" class="fl-minp__o" data-qt="min-otomatis" data-id="${id}">Otomatis</button>` : ''}</div></div>`;
   }
@@ -4306,7 +4324,7 @@ function infoBaris(b, e) {
   }
   const menuMin = minBarisHtml(b); if (menuMin) j.push(menuMin);
   if (R.dibawahMin(b)) { const mn = R.tarifMinimum(b); j.unshift(`<span class="cu-neg">${ik('peringatan', 12)} Di bawah tarif minimum ${rp(mn)} (kurang ${rp(mn - Number(b.jual))}).</span> <span class="mr-sub qt-inl">Tetap bisa disimpan dan diterbitkan. <button type="button" class="qt-link" data-qt="pakai-min" data-id="${b.id}">pakai tarif minimum</button></span>`); }
-  if (saran !== null && b.jenis === 'rate' && Number(b.jual) !== saran) j.push(`<span class="mr-sub qt-inl">Saran <b>${rp(saran)}</b>${b.jualTarif > 0 ? ' (rekomendasi tarif)' : ''} <button type="button" class="qt-link" data-qt="pakai-saran" data-id="${b.id}">pakai</button></span>`);
+  if (saran !== null && b.jenis === 'rate' && Number(b.jual) !== saran) j.push(`<span class="mr-sub qt-inl">Saran <b>${rp(saran)}</b>${R.standarBaris(b) ? ' (harga jual standar)' : ''} <button type="button" class="qt-link" data-qt="pakai-saran" data-id="${b.id}">pakai</button></span>`);
   if (saran !== null && b.jenis === 'tambahan' && b.dioverride) j.push(`<span class="mr-sub qt-inl">Biasanya sebesar modal (at cost) · <button type="button" class="qt-link" data-qt="pakai-saran" data-id="${b.id}">samakan dengan modal</button></span>`);
   if (b.refJual != null && (b.jual === null || b.jual === '' || b.jual === undefined)) j.push(`<span class="mr-sub qt-inl">Referensi harga jual di Master Rate: ${rp(b.refJual)} · <button type="button" class="qt-link" data-qt="pakai-ref" data-id="${b.id}">pakai</button></span>`);
   const ra = rateAcuan(e.customerId, b);
@@ -4757,7 +4775,6 @@ function formIsiModal(q, b) {
       <label class="mr-f mr-f--lebar"><span>Vendor *</span><select id="im-vendor"><option value="">Pilih vendor</option>${opt(vend.map(v => [v.id, v.nama]), vsel)}<option value="__baru" ${vsel === '__baru' ? 'selected' : ''}>+ Vendor baru</option></select></label>
       <label class="mr-f mr-f--lebar" id="im-vb-w" ${vsel === '__baru' ? '' : 'hidden'}><span>Nama vendor baru</span><input id="im-vb" value="${esc(b.vendorNama || '')}" autocomplete="off"><small>Masuk Master Rate sebagai vendor Draf, bisa dilengkapi di sana.</small></label>
     </div>
-    <label class="cu-cek"><input type="checkbox" id="im-jual" checked> Jadikan ${rp(b.jual)} tarif rekomendasi jual untuk layanan ini di Master Rate</label>
     <p class="mr-sub" id="im-margin" style="display:block;margin:8px 0 0">Margin akan dihitung otomatis.</p>
     <div class="mr-galat" id="im-galat" hidden></div>
     <div class="qt-im__aksi"><button type="button" class="mr-btn" data-qt="im-batal">Batal</button>${barisTanpaModal(q).filter(x => x.id !== b.id).length ? '<button type="button" class="mr-btn" data-qt="im-simpan" data-lanjut="1">Simpan dan berikutnya</button>' : ''}<button type="button" class="mr-btn mr-btn--utama" data-qt="im-simpan">Simpan</button></div>
@@ -4793,7 +4810,7 @@ async function aksiIsiModal(btn) {
   if (!vsel) return g('<b>Vendor belum dipilih.</b>'); if (vsel === '__baru' && !vb) return g('<b>Nama vendor baru belum diisi.</b>');
   const lanjut = btn.dataset.lanjut === '1', pulih = sibuk(btn, 'Menyimpan…'), vObj = (MR().vendor || []).find(v => v.id === vsel);
   try {
-    const hasil = await window.__ISL.modalKeMR({ lini, vendorId: vsel === '__baru' ? null : vsel, vendorBaru: vb, layanan: slugQ(b.item), nama: b.item, satuanKode: satuanKodeMR(b.satuan), modal, jualSaran: ($('#im-jual') || {}).checked ? Number(b.jual) : null });
+    const hasil = await window.__ISL.modalKeMR({ lini, vendorId: vsel === '__baru' ? null : vsel, vendorBaru: vb, layanan: slugQ(b.item), nama: b.item, satuanKode: satuanKodeMR(b.satuan), modal });
     await Repo.isiModal(q.id, b.id, { modal, lini, vendorId: hasil.vendorId, kunci: hasil.kunci, vendorNama: vsel === '__baru' ? vb : (vObj && vObj.nama) });
   } catch (er) { pulih(); return g(`<b>GAGAL menyimpan.</b> ${esc(er.message)}`); }
   tutupIsiModal(); toast(`Modal <b>${esc(b.item)}</b> tersimpan, masuk Master Rate dan Rate Disetujui.`); segarSemua();
@@ -5124,14 +5141,14 @@ function markupNilaiKelas(n) { return n < 10 ? 'merah' : n < 20 ? 'kuning' : 'hi
 const MARKUP_KET = { merah: 'Di bawah 10%: markup terlalu rendah, periksa lagi.', kuning: '10% sampai di bawah 20%: markup tipis.', hijau: 'Markup sehat.' };
 function markupKartuSegarkan(kartu) {
   const inp = kartu.querySelector('[data-mk]'); const raw = String(inp.value).replace(',', '.').trim();
-  const n = raw === '' ? AQ.markupBawaan : Number(raw); const kelas = isFinite(n) && n >= 0 ? markupNilaiKelas(n) : null;
+  const n = raw === '' ? window.ISLHargaStandar.markupBawaan(inp.dataset.mk) : Number(raw); const kelas = isFinite(n) && n >= 0 ? markupNilaiKelas(n) : null;
   kartu.classList.remove('is-merah', 'is-kuning', 'is-hijau'); if (kelas) kartu.classList.add('is-' + kelas);
   const ket = kartu.querySelector('.qt-mk-ket'); if (ket && kelas) ket.textContent = MARKUP_KET[kelas];
 }
 function htmlMarkupLini(ed) {
   const lini = (MR() && MR().lini) || [];
   if (!lini.length) return '<p class="mr-sub">Belum ada lini bisnis di Master Rate.</p>';
-  return `<div class="qt-mk-kisi">${lini.map(l => { const t = targetLini(l.id); const tampil = t === null ? '' : String(t).replace('.', ','); const nama = esc(l.nama || l.id); return `<div class="qt-mk-kartu is-${markupNilaiKelas(t === null ? AQ.markupBawaan : t)}"><div class="qt-mk-nama"><span>${nama}${l.aktif === false ? ' <em class="mr-sub">(nonaktif)</em>' : ''}</span>${ed ? `<button type="button" class="qt-mk-edit" data-mk-edit="${esc(l.id)}" aria-label="Ubah markup ${nama}" title="Ubah markup">${ik('edit', 13)}</button>` : ''}</div><div class="qt-mk-step"><button type="button" class="qt-mk-btn" data-mk-step="${esc(l.id)}" data-delta="-1" ${ed ? '' : 'disabled'} aria-label="Kurangi 1% ${nama}">−</button><label class="qt-mk-in"><input data-mk="${esc(l.id)}" inputmode="decimal" value="${tampil}" placeholder="${AQ.markupBawaan}" ${ed ? '' : 'disabled'} autocomplete="off" aria-label="Rekomendasi markup ${nama}"><b>%</b></label><button type="button" class="qt-mk-btn" data-mk-step="${esc(l.id)}" data-delta="1" ${ed ? '' : 'disabled'} aria-label="Tambah 1% ${nama}">+</button></div><div class="mr-sub qt-mk-ket">${MARKUP_KET[markupNilaiKelas(t === null ? AQ.markupBawaan : t)]}</div></div>`; }).join('')}</div>
+  return `<div class="qt-mk-kisi">${lini.map(l => { const t = targetLini(l.id); const tampil = t === null ? '' : String(t).replace('.', ','); const nama = esc(l.nama || l.id); return `<div class="qt-mk-kartu is-${markupNilaiKelas(t === null ? window.ISLHargaStandar.markupBawaan(l.id) : t)}"><div class="qt-mk-nama"><span>${nama}${l.aktif === false ? ' <em class="mr-sub">(nonaktif)</em>' : ''}</span>${ed ? `<button type="button" class="qt-mk-edit" data-mk-edit="${esc(l.id)}" aria-label="Ubah markup ${nama}" title="Ubah markup">${ik('edit', 13)}</button>` : ''}</div><div class="qt-mk-step"><button type="button" class="qt-mk-btn" data-mk-step="${esc(l.id)}" data-delta="-1" ${ed ? '' : 'disabled'} aria-label="Kurangi 1% ${nama}">−</button><label class="qt-mk-in"><input data-mk="${esc(l.id)}" inputmode="decimal" value="${tampil}" placeholder="${window.ISLHargaStandar.markupBawaan(l.id)}" ${ed ? '' : 'disabled'} autocomplete="off" aria-label="Rekomendasi markup ${nama}"><b>%</b></label><button type="button" class="qt-mk-btn" data-mk-step="${esc(l.id)}" data-delta="1" ${ed ? '' : 'disabled'} aria-label="Tambah 1% ${nama}">+</button></div><div class="mr-sub qt-mk-ket">${MARKUP_KET[markupNilaiKelas(t === null ? window.ISLHargaStandar.markupBawaan(l.id) : t)]}</div></div>`; }).join('')}</div>
     ${ed ? `<div class="qt-tbaks" style="margin:12px 0 0"><button type="button" class="mr-btn mr-btn--kecil mr-btn--utama" data-qt="pg-markup-simpan">${ik('cek', 14)} Simpan markup</button></div>` : ''}`;
 }
 document.addEventListener('input', ev => { const inp = ev.target.closest && ev.target.closest('[data-mk]'); if (inp) markupKartuSegarkan(inp.closest('.qt-mk-kartu')); });
@@ -5140,7 +5157,7 @@ document.addEventListener('click', ev => {
   if (ed) { const inp = document.querySelector(`[data-mk="${ed.dataset.mkEdit}"]`); if (inp) { inp.focus(); inp.select(); } return; }
   const st = ev.target.closest('[data-mk-step]'); if (!st) return;
   const inp = document.querySelector(`[data-mk="${st.dataset.mkStep}"]`); if (!inp) return;
-  const mentah = String(inp.value).replace(',', '.').trim(), dasar = mentah === '' ? AQ.markupBawaan : (Number(mentah) || 0);  /* kosong = nilai bawaan, bukan 0 */
+  const mentah = String(inp.value).replace(',', '.').trim(), dasar = mentah === '' ? window.ISLHargaStandar.markupBawaan(st.dataset.mkStep) : (Number(mentah) || 0);  /* kosong = nilai bawaan, bukan 0 */
   const nilai = Math.min(1000, Math.max(0, dasar + Number(st.dataset.delta)));
   inp.value = String(Math.round(nilai * 10) / 10).replace('.', ','); inp.dispatchEvent(new Event('input', { bubbles: true }));
 });
@@ -5363,7 +5380,7 @@ function viewPengaturanPenuh() {
   <details class="mr-kartu cu-kartu qt-pgd" data-pgd="templateperlinibisni" ${pgOpen('templateperlinibisni')}><summary><h3>Template per lini bisnis</h3></summary><div class="qt-tbaks"><button type="button" class="mr-btn mr-btn--kecil" data-qt="atur-template">${ik('file', 14)} Atur template</button></div>
     ${htmlTemplateLiniDaftar()}
   </details>
-  ${kelolaSaja() ? `<details class="mr-kartu cu-kartu qt-pgd" data-pgd="markup" ${pgOpen('markup')}><summary><h3>Markup per lini bisnis</h3></summary><p class="mr-sub qt-ket">Rekomendasi harga jual = modal Master Rate + persen markup lini. Kosong = ${AQ.markupBawaan}%. Hanya acuan untuk sales: tidak memblokir penawaran, dan persennya tidak tampil di quotation. Disimpan terpisah dari tombol Simpan pengaturan.</p>
+  ${kelolaSaja() ? `<details class="mr-kartu cu-kartu qt-pgd" data-pgd="markup" ${pgOpen('markup')}><summary><h3>Markup per lini bisnis</h3></summary><p class="mr-sub qt-ket">Rekomendasi harga jual = modal Master Rate + persen markup lini. Kosong = bawaan (Depo 20%, lini lain 15%). Hanya acuan untuk sales: tidak memblokir penawaran, dan persennya tidak tampil di quotation. Disimpan terpisah dari tombol Simpan pengaturan.</p>
     ${htmlMarkupLini(true)}</details>` : ''}
   <details class="mr-kartu cu-kartu qt-pgd" data-pgd="templatesaya" ${pgOpen('templatesaya')}><summary><h3>Template saya</h3></summary><div class="qt-tbaks"><button type="button" class="mr-btn mr-btn--kecil" data-qt="kelola-tmpl">${ik('file', 14)} Kelola template</button></div>
     <p class="mr-sub qt-ket">Quotation yang kamu simpan dengan nama (layanan, harga jual, dan opsi dokumen), misalnya per karakter customer. Dibuat dari editor quotation lewat “Simpan quotation ini sebagai template”.</p>
@@ -7626,7 +7643,7 @@ function segarkanHarga(q) {
     const s = b.jenis === 'rate' ? hargaTarifSekarang(b) : null; if (s && s.lewat) lewat++; if (!s || s.lewat || !(s.h > 0)) return;
     if (Number(b.jual) !== s.h) n++;
     if (s.t.modal != null) Object.assign(b, { modal: s.t.modal, modalMR: s.t.modal, modalDariMR: true });
-    Object.assign(b, { jualTarif: s.t.hargaJualSaran != null ? Number(s.t.hargaJualSaran) : null, jualSaran: s.h, jual: s.h, dioverride: false });
+    Object.assign(b, { hargaMinMR: s.t.hargaMin != null ? s.t.hargaMin : b.hargaMinMR, jualSaran: s.h, jual: s.h, dioverride: false });
   });
   hitungQ(q); return { n, lewat };
 }
@@ -7855,7 +7872,7 @@ function acPilih(i) {
 function pakaiTarifBaris(row, t) {
   bacaForm(); const b = Q.edit.baris.find(x => x.id === row.dataset.id); if (!b) return;
   b.liniKey = t.liniBisnisId; b.liniNama = namaLini(t.liniBisnisId); b.vendorId = t.vendorId && t.vendorId !== 'belum_ditentukan' ? t.vendorId : undefined; b.vendorNama = undefined; b.tarifKunci = t.kunci || t.id || undefined; b.dariMR = true;
-  b.modalMR = t.modal != null ? t.modal : null; b.refJual = t.hargaJualReferensi != null ? t.hargaJualReferensi : undefined; b.jualTarif = t.hargaJualSaran != null ? Number(t.hargaJualSaran) : null; b.dioverride = false;
+  b.modalMR = t.modal != null ? t.modal : null; b.refJual = t.hargaJualReferensi != null ? t.hargaJualReferensi : undefined; b.hargaMinMR = t.hargaMin != null ? t.hargaMin : null; b.dioverride = false;
   const set = (k, v) => { const x = $(`[data-r=${k}]`, row); if (x) x.value = v ?? ''; };
   set('lini', b.liniNama); set('item', t.layananNama || t.layanan); set('satuan', namaSatuanMR(t.satuanKode)); set('vendor', vendorTampil(b)); set('modal', fmtRpIn(t.modal)); if (!$('[data-r=qty]', row).value) set('qty', 1);
   Q.kotor = true; bacaForm({ el: row, field: 'modal' }); gambar();

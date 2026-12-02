@@ -11,6 +11,7 @@
 import { db, app, auth } from "./firebase-config.js";
 import { kecilkanBerkas } from "./gambar.js";
 import { adalahMaster } from "./config-akses.js";
+import "./harga-standar.js";
 import {
   collection,
   doc,
@@ -35,6 +36,7 @@ const KOLEKSI = {
   vendor: "vendor",
   lini: "lini_bisnis",
   satuan: "satuan_baku",
+  hargaStandar: "harga_standar", // harga jual standar per layanan: semua akun Master Rate/Quotation membaca, hanya master/admin menulis
   modal: "master_modal", // modal tarif: hanya akun master yang boleh baca (aturan Firestore). Sales hanya melihat tarif tanpa modal + hargaMin.
 };
 const masterSekarang = () => { try { return adalahMaster(auth.currentUser && auth.currentUser.email); } catch (_) { return false; } };
@@ -42,8 +44,8 @@ const masterSekarang = () => { try { return adalahMaster(auth.currentUser && aut
 const kelolaSekarang = () => (window.__ISL_KELOLA !== undefined ? !!window.__ISL_KELOLA : masterSekarang());
 let cacheTarget = {};
 /* batas harga aman untuk akun sales: modal + target markup lini, dibulatkan ke atas Rp1.000. Bukan modal itu sendiri.
-   Lini Depo yang markupnya belum disimpan memakai 20% (sama dengan target awal di aplikasi), lini lain 15%. */
-const hargaMinDari = (modal, liniId) => { const m = Number(modal); if (!(m > 0)) return null; const t = cacheTarget[liniId]; const pct = t === undefined || t === null || t === "" ? (liniId === "depo" ? 20 : 15) : Number(t); return Math.ceil((m * (1 + pct / 100)) / 1000) * 1000; };
+   Markup bawaan satu sumber di harga-standar.js (Depo 20%, lini lain 15%). */
+const hargaMinDari = (modal, liniId) => { const m = Number(modal); if (!(m > 0)) return null; const t = cacheTarget[liniId]; const H = window.ISLHargaStandar; return H.bulat(m * (1 + (t === undefined || t === null || t === "" ? H.markupBawaan(liniId) : Number(t)) / 100)); };
 
 // Tanggal lokal "YYYY-MM-DD". Dipakai untuk diverifikasiPada (acuan pengingat verifikasi ulang tarif ke vendor).
 export const hariIniLokal = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
@@ -112,11 +114,12 @@ async function dalamKelompok(items, jumlah, fn) {
 
 // ---------- baca ----------
 export async function muatSemua() {
-  const [tarif, vendor, lini, satuan] = await Promise.all([
+  const [tarif, vendor, lini, satuan, hargaStandar] = await Promise.all([
     bacaKoleksi(KOLEKSI.tarif),
     bacaKoleksi(KOLEKSI.vendor),
     bacaKoleksi(KOLEKSI.lini),
     bacaKoleksi(KOLEKSI.satuan),
+    bacaKoleksi(KOLEKSI.hargaStandar).catch(() => []), // aturan belum dipasang: tanpa harga standar, saran memakai cadangan otomatis
   ]);
   cacheTarget = Object.fromEntries(lini.map((l) => [l.id, l.targetMargin]));
   if (kelolaSekarang()) {
@@ -125,7 +128,7 @@ export async function muatSemua() {
       tarif.forEach((t) => { if (peta.has(t.id) && peta.get(t.id) !== null && peta.get(t.id) !== undefined) t.modal = peta.get(t.id); });
     } catch (e) { console.warn("master_modal belum bisa dibaca (aturan Firestore terbaru belum dipasang?):", e && e.code); }
   }
-  return { tarif, vendor, lini, satuan };
+  return { tarif, vendor, lini, satuan, hargaStandar };
 }
 
 // Daftar zona trucking, lokasi distribusi, depo, fasilitas gudang, dan lokasi open yard
@@ -297,6 +300,24 @@ export const ubahSatuan = (kode, nama, { oleh }) => simpanDokumen("satuan_baku",
 export const hapusSatuan = (kode) => hapusDokumen("satuan_baku", kode);
 export const simpanVendor = (id, data, opsi) => simpanDokumen(KOLEKSI.vendor, id, data, opsi);
 export const simpanLini = (id, data, opsi) => simpanDokumen(KOLEKSI.lini, id, data, opsi);
+
+// Harga jual standar satu layanan (kunci dari harga-standar.js). harga null = hapus (kembali otomatis). Hanya master/admin; dicatat nama akun, bukan email.
+export async function simpanHargaStandar(lini, kunci, harga) {
+  try {
+    pastikanSegar();
+    if (!kelolaSekarang()) throw new Error("Hanya akun master atau admin yang bisa mengubah harga jual standar.");
+    const H = window.ISLHargaStandar, ref = doc(db, KOLEKSI.hargaStandar, H.idDok(kunci)), batch = writeBatch(db);
+    if (harga === null) { if (!masterSekarang()) throw new Error("Hanya akun master yang bisa menghapus harga jual standar (admin boleh mengubah angkanya)."); batch.delete(ref); }
+    else {
+      if (!(harga > 0 && harga <= 1e12)) throw new Error("Harga standar harus angka lebih dari 0.");
+      batch.set(ref, { lini, kunci, harga, diubahOleh: namaSaya() || "Pengguna", diubahPada: serverTimestamp() });
+    }
+    await dengBatasWaktu(batch.commit(), "Simpan harga standar");
+    const srv = await dengBatasWaktu(getDocFromServer(ref), "Verifikasi");
+    if (harga === null ? srv.exists() : !srv.exists() || srv.data().harga !== harga) throw new Error("Verifikasi gagal: harga standar di server tidak sama dengan yang disimpan.");
+    return srv.exists() ? { id: ref.id, ...normalisasi(srv.data()) } : null;
+  } catch (err) { throw galatIzin(err); }
+}
 
 // ---------- Uang Jalan (tab Master Rate): uj_master = satu baris per rute x armada, uj_riwayat = angka lama, uj_pengaturan/umum = solar, pembulatan, rasio ----------
 export const muatUangJalan = async () => {

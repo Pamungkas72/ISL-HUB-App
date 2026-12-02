@@ -107,6 +107,22 @@ service cloud.firestore {
       allow read: if (baca('mr') || baca('qt')) && (aktif());
       allow create, update, delete: if kelola('mr') && (isKelola());
     }
+    // Harga jual standar per layanan (kunci dari harga-standar.js): dibaca semua akun Master Rate/Quotation (tanpa modal), ditulis hanya master/admin.
+    // Daftar field dan tipe dikunci; harga angka > 0 dan <= 1e12; diubahOleh = nama akun (bukan email); diubahPada = waktu server.
+    function hargaStandarSah(d) {
+      return d.keys().hasOnly(['lini', 'kunci', 'harga', 'diubahOleh', 'diubahPada'])
+        && d.keys().hasAll(['lini', 'kunci', 'harga', 'diubahOleh', 'diubahPada'])
+        && d.lini is string && d.lini.size() > 0 && d.lini.size() <= 100
+        && d.kunci is string && d.kunci.size() > 0 && d.kunci.size() <= 600
+        && d.harga is number && d.harga > 0 && d.harga <= 1000000000000
+        && d.diubahOleh is string && d.diubahOleh.size() > 0 && d.diubahOleh.size() <= 200 && !d.diubahOleh.matches('.*@.*')
+        && d.diubahPada == request.time;
+    }
+    match /harga_standar/{id} {
+      allow read: if (baca('mr') || baca('qt')) && (aktif());
+      allow create, update: if kelola('mr') && isKelola() && hargaStandarSah(request.resource.data);
+      allow delete: if isMaster();   // admin boleh mengisi/mengubah, tidak menghapus (aturan penghapusan hanya master, 3 Nov 2026)
+    }
     match /satuan_baku/{id} {
       allow read: if (baca('mr') || baca('qt')) && (aktif());
       allow create, update: if kelola('mr') && (isKelola());
@@ -367,6 +383,7 @@ service cloud.firestore {
     match /pengguna/{uid} {
       allow read: if isKelola() || (sesiBerlaku() && request.auth.uid == uid);
       allow create: if (sesiBerlaku() && request.auth.uid == uid
+          && request.resource.data.email == request.auth.token.email.lower()
           && request.resource.data.status == 'menunggu' && request.resource.data.peran == null
           && request.resource.data.keys().hasOnly(['email', 'nama', 'peranDiminta', 'peran', 'status', 'dibuat', 'telepon'])
           && request.resource.data.get('telepon', '') is string && request.resource.data.get('telepon', '').size() <= 15

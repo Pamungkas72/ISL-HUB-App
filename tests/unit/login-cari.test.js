@@ -12,7 +12,8 @@ const simpan = {}, db = { doc: (k) => k, runTransaction: async (fn) => fn({ get:
   eq("kunci lain tidak terpengaruh", await coba("b", 1004), "ok");
   eq("lewat jendela 10 menit, hitungan mulai ulang", await coba("a", 1000 + 10 * 60 * 1000 + 5), "ok");
   eq("dokumen batas memuat hapusPada (Timestamp) untuk TTL", simpan["batas_login/a"].hapusPada.ms === simpan["batas_login/a"].kedaluwarsa, true);
-  eq("IP dari x-forwarded-for (pertama)", ipDari({ rawRequest: { headers: { "x-forwarded-for": "1.2.3.4, 10.0.0.1" }, ip: "9.9.9.9" } }), "1.2.3.4");
+  eq("IP: rawRequest.ip didahulukan dari x-forwarded-for (klien bisa memalsukan yang pertama)", ipDari({ rawRequest: { headers: { "x-forwarded-for": "1.2.3.4, 10.0.0.1" }, ip: "9.9.9.9" } }), "9.9.9.9");
+  eq("IP cadangan: entri terakhir x-forwarded-for", ipDari({ rawRequest: { headers: { "x-forwarded-for": "6.6.6.6, 1.2.3.4" } } }), "1.2.3.4");
   eq("IP dari rawRequest.ip", ipDari({ rawRequest: { headers: {}, ip: "9.9.9.9" } }), "9.9.9.9");
   process.exit(gagal ? 1 : 0);
 })();

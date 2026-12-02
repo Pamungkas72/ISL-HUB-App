@@ -77,6 +77,7 @@ const ADEGAN = [
   ['customer: profil', async p => { await pindah(p, 'customer'); await klikSel(p, '[data-cu="buka"]'); await tunggu(p, 600); }],
   ['customer: form tambah', async p => { await pindah(p, 'customer'); await fab(p); await tunggu(p, 600); }],
   ['master rate', async p => { await pindah(p, 'master-rate'); await tunggu(p, 800); }],
+  ['master rate: harga jual standar (Lini Bisnis)', async p => { await pindah(p, 'master-rate'); await tunggu(p, 600); await p.evaluate(() => { const t = document.querySelector('[data-aksi="tab"][data-v="lini"]'); if (t) t.click(); }); await tunggu(p, 400); await p.evaluate(() => { const m = document.querySelector('[data-aksi="m-aksi-lini"][data-k="depo"]'); if (m) m.click(); }); await tunggu(p, 400); await p.evaluate(() => { const b = document.querySelector('[data-aksi="hs-buka"][data-k="depo"]'); if (b) b.click(); }); await tunggu(p, 500); }],
   ['master rate: form tambah tarif', async p => { await pindah(p, 'master-rate'); await tunggu(p, 600); await klikTeks(p, 'tambah'); await tunggu(p, 700); }],
   ['lembar rekap', async p => { await pindah(p, 'rekap'); await tunggu(p, 600); }],
   ['laporan order dan laba', async p => { await pindah(p, 'laporan'); await tunggu(p, 600); }],

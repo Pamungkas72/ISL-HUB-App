@@ -3150,3 +3150,34 @@ button.bd-btn:hover b { text-decoration: underline; }
 .ttd-form .mr-f:nth-child(7) { grid-column: 1 / -1; }
 .ttd-kertas { background: #fff; color: #1F2D3D; border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-top: 10px; overflow-x: hidden; }
 @media (max-width: 760px) { .ttd-form { grid-template-columns: 1fr; } .ttd-form .mr-f:nth-child(7) { grid-column: auto; } }
+
+/* Daftar akun: teks bantu dan galat username di bawah isian (HP dan desktop, ikut tema) */
+.df-bantu { display: block; margin-top: 4px; font-size: 12px; line-height: 1.4; color: var(--muted); }
+.df-bantu b { color: var(--text, inherit); }
+.df-user-err { margin: 6px 0 0; padding: 6px 10px; font-size: 12px; }
+
+/* Harga jual standar per layanan (Master Rate › Lini Bisnis): tabel di desktop, daftar baris di HP; warna dari variabel tema */
+.hs-kepala { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 6px; }
+.hs-judul { margin: 0; font-size: 16px; color: var(--mr-ink); }
+.hs-ket { margin: 0 0 12px; }
+.hs-tabel { width: 100%; border-collapse: collapse; font-size: 14px; color: var(--mr-ink); }
+.hs-tabel th, .hs-tabel td { text-align: left; padding: 12px 16px; border-top: 1px solid var(--mr-border); vertical-align: middle; }
+.hs-tabel thead th { border-top: 0; font-size: 12px; font-weight: 600; color: var(--mr-muted); background: var(--mr-bg); }
+.hs-tabel tbody th { font-weight: 700; }
+.hs-f { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--mr-border); border-radius: 10px; padding: 0 10px; background: var(--mr-surface); min-height: 38px; }
+.hs-f:focus-within { border-color: var(--mr-navy); }
+.hs-f > span { font-weight: 700; color: var(--mr-ink); }
+.hs-in { border: 0; background: transparent; color: var(--mr-ink); font: inherit; font-weight: 700; width: 120px; padding: 6px 0; outline: none; text-align: left; }
+.hs-in::placeholder { color: var(--mr-muted); font-weight: 400; }
+.hs-v { font-weight: 700; }
+.hs-oto { color: var(--mr-muted); }
+.hs-bawah { margin-left: 6px; white-space: nowrap; }
+.hs-hp .hs-r { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; border-top: 1px solid var(--mr-border); }
+.hs-hp .hs-r:first-child { border-top: 0; }
+.hs-r__t { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.hs-r__t small { color: var(--mr-muted); font-size: 12px; }
+.hs-r__v { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; }
+.hs-hp .hs-in { width: 118px; }
+.hs-hp .hs-r__t { flex: 1; }
+.hs-info { margin: 0; }
+.hs-yatim { margin-left: 6px; white-space: nowrap; font-weight: 400; }

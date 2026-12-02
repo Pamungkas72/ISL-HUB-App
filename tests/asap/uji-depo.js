@@ -32,7 +32,7 @@ async function siapkan(browser, peran, pengaturan) {
     window.__islMR = { tarif: [tarif('t1', 'lolo_full', 'LOLO FULL', 100000, '20ft'), tarif('t2', 'lolo_full', 'LOLO FULL', 150000, '40ft')], vendor: [{ id: 'v1', nama: 'Depo A', aktif: true }], lini: [{ id: 'customs_clearance', nama: 'Customs Clearance' }, { id: 'depo', nama: 'Depo Container' }], satuan: [{ kode: 'per_kontainer', nama: 'per kontainer' }], ref: {}, user: { email: profil.email } };
     window.__ISL_DATA = { customers: [{ id: 'c1', nama: 'PT Lama Terdaftar', status: 'aktif', kontak: [{ nama: 'Andi', utama: true }], legalitas: [], alamat: 'Jakarta' }], rates: [], paket: [], orders: [], counters: [], layanan: [], quotations: [], templates: [], riwayat: [], pengaturan };
   }, { peran, pengaturan });
-  for (const f of ['js/logo.js', 'js/formulir-lini.js', 'js/sales.js', 'js/app-core.js']) await p.addScriptTag({ content: fs.readFileSync(R + f, 'utf8') });
+  for (const f of ['js/harga-standar.js', 'js/logo.js', 'js/formulir-lini.js', 'js/sales.js', 'js/app-core.js']) await p.addScriptTag({ content: fs.readFileSync(R + f, 'utf8') });
   await p.waitForTimeout(400);
   return { p, err };
 }
