@@ -26,4 +26,8 @@ async function tandaiPenuh(now = Date.now()) {
 async function hariPenuh(now = Date.now()) {
   const [h, p] = await Promise.all([ref("h_" + K.hariKey(now)).get(), db().doc("notif_pengaturan/_kuota").get()]); return (h.get("n") || 0) >= K.batas(p.data()).hari;
 }
-module.exports = { reservasi, kembalikan, tandaiPenuh, hariPenuh };
+/** Pemakaian hari ini dan batas hariannya (untuk menyisihkan jatah customer dari email pengingat). */
+async function pakaiHari(now = Date.now()) {
+  const [h, p] = await Promise.all([ref("h_" + K.hariKey(now)).get(), db().doc("notif_pengaturan/_kuota").get()]); return { n: h.get("n") || 0, batas: K.batas(p.data()).hari };
+}
+module.exports = { pakaiHari, reservasi, kembalikan, tandaiPenuh, hariPenuh };

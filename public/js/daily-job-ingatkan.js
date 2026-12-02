@@ -15,8 +15,8 @@ export const nomorWa = (t) => { let d = String(t || "").replace(/\D/g, ""); if (
 export const bolehIngatkan = (j, tingkat, lihatSaja = false) => !lihatSaja && tingkat >= 2 && aktif(j) && !!norm(j.pic);
 /** Menit tersisa sebelum kanal ini boleh dipakai lagi untuk job ini (0 = boleh). */
 export const sisaJeda = (j, kanal, now = Date.now()) => { const l = +((j.pengingatTerakhir || {})[kanal]) || 0; return now - l < JEDA_MS ? Math.ceil((JEDA_MS - (now - l)) / 60e3) : 0; };
-/** Akun PIC dari daftar (anggota kelompok, lalu akun lain): cocok nama tanpa beda huruf besar. */
-export const cariAkun = (pic, ...daftar) => { const n = norm(pic); for (const d of daftar) { const a = (d || []).find((x) => norm(x.nama) === n && x.status !== "nonaktif"); if (a) return a; } return null; };
+/** Akun PIC: anggota aktif kelompok job dengan nama sama, lalu master (bisa jadi PIC di semua kelompok). Hasil: akun, "ganda" bila nama kembar, atau null. */
+export const cariAkun = (pic, anggota, master) => { const n = norm(pic), cari = (d) => (d || []).filter((x) => norm(x.nama) === n && x.status === "aktif"); for (const d of [anggota, master]) { const a = cari(d); if (a.length > 1) return "ganda"; if (a.length) return a[0]; } return null; };
 /** Pesan bawaan ke PIC; tgl dan ket sudah berupa teks ("30 Nov 2026", "terlambat 2 hari"). */
 export const pesanIngat = (pic, judul, tgl, ket, pengirim) => `Halo ${pic}, mohon segera selesaikan job "${judul}" (target ${tgl}, ${ket}). Terima kasih. — ${pengirim}`;
 export const urlWa = (telepon, teks) => `https://wa.me/${nomorWa(telepon)}?text=${encodeURIComponent(teks)}`;

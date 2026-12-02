@@ -1090,10 +1090,14 @@ async function ingatkan(id, kanal) {
   const pic = j.pic, tanda = (r) => { j.pengingatTerakhir = { ...(j.pengingatTerakhir || {}), [kanal]: (r && r.waktu) || Date.now() }; if (S.detail && S.detail.id === id) S.detail.aktivitas.push({ jenis: "pengingat", kanal, oleh: S.u.nama, uid: S.u.uid, waktu: Date.now() }); render(); };
   try {
     if (kanal === "wa") {
-      const akun = IG.cariAkun(pic, await anggotaDari(j.kelompokId), S.akun), no = akun && IG.nomorWa(akun.telepon);
-      if (!no) return toast(`${e(pic)} belum punya nomor WhatsApp. Isi di Pengaturan › Akun dan akses.`, "bahaya");
-      const now = H.hariIni(); window.open(IG.urlWa(akun.telepon, IG.pesanIngat(pic, j.judul, j.tglTarget ? fmtTgl(j.tglTarget) : "belum ada", ketIngat(j, now), S.u.nama)), "_blank");
-      toast(`WhatsApp dibuka untuk ${e(pic)}.`); const r = await panggil("ingatkanPicDJ", { jobId: id, kanal }).catch(() => null); return tanda(r); // dicatat di riwayat job (gagal mencatat tidak menghalangi)
+      const w = window.open("", "_blank"); if (w) w.opener = null; // dibuka sekarang (saat ketukan) agar tidak diblokir popup; tujuan diisi setelah nomor ketemu
+      const tutup = () => { try { if (w) w.close(); } catch (_) { /* sudah tertutup */ } };
+      const akun = IG.cariAkun(pic, await anggotaDari(j.kelompokId), S.akun.filter((a) => a.peran === "master")), no = akun && akun !== "ganda" && IG.nomorWa(akun.telepon);
+      if (akun === "ganda") { tutup(); return toast("Nama PIC ganda di kelompok ini; samakan nama akun di Akun & akses", "bahaya"); }
+      if (!no) { tutup(); return toast(`${e(pic)} belum punya nomor WhatsApp. Isi di Pengaturan › Akun dan akses.`, "bahaya"); }
+      const url = IG.urlWa(akun.telepon, IG.pesanIngat(pic, j.judul, j.tglTarget ? fmtTgl(j.tglTarget) : "belum ada", ketIngat(j, H.hariIni()), S.u.nama));
+      if (w) w.location.href = url; else window.open(url, "_blank");
+      toast(`WhatsApp dibuka untuk ${e(pic)}.`); const r = await panggil("ingatkanPicDJ", { jobId: id, kanal }).catch(() => null); return r && tanda(r); // dicatat di riwayat job; gagal mencatat = tanpa catatan dan jeda lokal
     }
     const r = await panggil("ingatkanPicDJ", { jobId: id, kanal });
     if (r && r.terkirim === false) return toast(r.alasan === "belum-aktif" ? `${e(pic)} belum mengaktifkan notifikasi di perangkatnya.` : "Notifikasi belum terkirim. Coba lagi sebentar lagi.", r.alasan === "belum-aktif" ? "info" : "bahaya");

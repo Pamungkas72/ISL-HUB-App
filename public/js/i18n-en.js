@@ -1813,6 +1813,10 @@
     "Job ini belum punya PIC.": "This job has no PIC yet.",
     "Job tidak ditemukan.": "Job not found.",
     "Job dan kanal pengingat wajib diisi.": "Job and reminder channel are required.",
+    "Kuota email hari ini disisihkan untuk customer; pakai WA atau Notifikasi": "Today's email quota is reserved for customers; use WA or notification",
+    "Batas 20 email pengingat per hari sudah tercapai; pakai WA atau Notifikasi": "The limit of 20 reminder emails per day is reached; use WA or notification",
+    "Nama PIC ganda di kelompok ini; samakan nama akun di Akun & akses": "Duplicate PIC name in this group; make the account names unique in Accounts & access",
+    "Akses Daily Job akun ini lihat saja.": "This account has view-only Daily Job access.",
     /*K-AKHIR*/
   });
   var H = { Senin: "Monday", Selasa: "Tuesday", Rabu: "Wednesday", Kamis: "Thursday", Jumat: "Friday", Sabtu: "Saturday", Minggu: "Sunday" };

@@ -17,7 +17,7 @@ async function buka(browser, email, nama, kepala) {
   p.on('pageerror', e => err.push(e.message));
   await pasang(p, PUBLIK, { email, nama, awal: DATA(kepala) });
   await p.addInitScript(() => {
-    window.__terbuka = []; window.open = u => { window.__terbuka.push(u); return null; }; window.__panggil = [];
+    window.__terbuka = []; window.__tutup = 0; window.open = u => { if (u) window.__terbuka.push(u); return { opener: 1, close() { window.__tutup++; }, location: { set href(v) { window.__terbuka.push(v); } } }; }; window.__panggil = [];
     window.__FN = { djDaftarTim: { anggota: [{ uid: 'u1', nama: 'Dede', telepon: '0812-3456-7890', status: 'aktif' }, { uid: 'u3', nama: 'Fathur', telepon: '', status: 'aktif' }] },
       ingatkanPicDJ: d => { window.__panggil.push(d); if (d.jobId === 'g') throw new Error('PIC belum terhubung ke akun'); return d.jobId === 'd' && d.kanal === 'notif' ? { terkirim: false, alasan: 'belum-aktif' } : { terkirim: true, kanal: d.kanal, waktu: Date.now() }; } };
   });
@@ -43,7 +43,7 @@ const toastAkhir = p => p.evaluate(() => { const t = [...document.querySelectorA
   cek(/^Halo Dede, mohon segera selesaikan job "Job c" \(target .+, terlambat 1 hari\)\. Terima kasih\. — Ega Mulya$/.test(teks), 'WA: isi pesan bawaan: ' + teks);
   cek((await p.evaluate(() => window.__panggil.map(x => x.jobId + x.kanal))).includes('cwa'), 'WA: dicatat lewat callable (kanal wa)');
   await klik(p, 'ing-wa', 'e'); await tunggu(p);
-  cek((await p.evaluate(() => window.__terbuka.length)) === 1 && /Fathur belum punya nomor WhatsApp/.test(await toastAkhir(p)), 'WA tanpa nomor: tidak membuka wa.me, toast menjelaskan: ' + await toastAkhir(p));
+  cek((await p.evaluate(() => window.__terbuka.length)) === 1 && (await p.evaluate(() => window.__tutup)) === 1 && /Fathur belum punya nomor WhatsApp/.test(await toastAkhir(p)), 'WA tanpa nomor: tidak membuka wa.me, toast menjelaskan: ' + await toastAkhir(p));
   // 3. Email dan Notif lewat callable + toast; jeda 30 menit; notif belum aktif tidak menjeda; galat server jadi toast
   await klik(p, 'ing-email', 'c'); await tunggu(p);
   cek(/Pengingat terkirim ke Dede lewat Email\./.test(await toastAkhir(p)) && (await p.evaluate(() => window.__panggil.some(x => x.jobId === 'c' && x.kanal === 'email'))), 'Email: callable dipanggil dan toast sukses: ' + await toastAkhir(p));
