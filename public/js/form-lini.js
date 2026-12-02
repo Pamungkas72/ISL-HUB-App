@@ -6,6 +6,7 @@
 // supaya quotation tetap mencocokkan tarif Distribusi lewat tujuan.
 // ===========================================================
 import { slug, rapikanNama } from "./kunci.js";
+import "./harga-standar.js";
 
 // jenis "rute" = lokasi berupa asal/tujuan; "umum" = lokasi berupa fasilitas (wajib bila lokasi: pilih/open_yard)
 export const FORM_LINI = {
@@ -33,9 +34,9 @@ export const VENDOR_INTERNAL = { id: "internal", nama: "Internal" }; // sama den
 export const markupLini = (liniId, lini) => {
   const t = (lini || []).find((l) => l.id === liniId);
   const v = t && t.targetMargin;
-  return v === undefined || v === null || v === "" ? (liniId === "depo" ? 20 : 15) : Number(v) || 0;
+  return v === undefined || v === null || v === "" ? window.ISLHargaStandar.markupBawaan(liniId) : Number(v) || 0;
 };
-export const saranJual = (modal, pct) => (modal > 0 ? Math.ceil((modal * (1 + pct / 100)) / 1000) * 1000 : null);
+export const saranJual = (modal, pct) => (modal > 0 ? window.ISLHargaStandar.bulat(modal * (1 + pct / 100)) : null);
 
 // Cocokkan teks yang diketik dengan daftar lokasi/zona terdaftar.
 export function cocokkanLokasi(teks, daftar) {

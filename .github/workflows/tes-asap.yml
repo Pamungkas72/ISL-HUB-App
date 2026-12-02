@@ -73,6 +73,7 @@ jobs:
           node tests/unit/uang-jalan-master.test.mjs
           node tests/unit/uang-jalan-impor.test.mjs
           node tests/unit/login-cari.test.js
+          node tests/unit/username-akun.test.js
           node tests/unit/dailyjob-ingatkan.test.js
           node tests/unit/hitung-rute.test.js
           node tests/unit/tanda-tangan-email.test.js
@@ -90,6 +91,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/tes/node_modules
         run: node tests/asap/uji-asap.js
+      - name: Uji harga jual standar per layanan (HP dan desktop)
+        env:
+          NODE_PATH: ${{ runner.temp }}/tes/node_modules
+        run: node tests/asap/uji-harga-standar.js
       - name: Uji tampilan per peran
         env:
           NODE_PATH: ${{ runner.temp }}/tes/node_modules
@@ -159,6 +164,8 @@ jobs:
           node tests/asap/uji-lokasi-titik.js desktop
           node tests/asap/uji-integrasi.js
           node tests/asap/uji-tanda-tangan-email.js
+          node tests/asap/uji-username-daftar.js hp
+          node tests/asap/uji-username-daftar.js desktop
       - name: Uji menu Uang Jalan
         env:
           NODE_PATH: ${{ runner.temp }}/tes/node_modules

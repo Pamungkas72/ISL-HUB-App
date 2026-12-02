@@ -12,7 +12,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/fireba
 import { getAuth, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut, setPersistence, inMemoryPersistence } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-functions.js";
 import { collection, getDocs, doc, getDoc, setDoc, updateDoc, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
-import { kirimResetSandi, sinkronLoginTelepon } from "./auth.js";
+import { kirimResetSandi, sinkronLoginTelepon, aturUsernameSaya, pesanGalatUsername } from "./auth.js";
 import "./pemilih.js";
 import { ikon } from "./ikon.js";
 import { aksesPreset, PERAN, STATUS_AKUN, catatLogAkun, muatLogAkun, kodeUnit, adalahSales, ringkasAkses, bisaBuat } from "./akses.js";
@@ -58,6 +58,8 @@ const bhs = window.ISLBahasa ? window.ISLBahasa.baca() : "id";
     <section class="st-kartu"><h3>Akun saya</h3><p>Masuk sebagai <b>${e(S.email)}</b>.</p>
       <div class="st-stat">Peran: <span class="st-badge ${S.kelola ? "st-badge--ok" : ""}">${e(peranSaya())}</span></div>
       ${S.master || S.admin ? "" : `<div class="st-stat">Akses: <span class="mr-sub">${e(ringkasAkses(S.profil))}</span></div>`}
+      <div class="st-baris"><label for="st-user" class="mr-sub">Username</label><input id="st-user" value="${e((S.profil || {}).username || "")}" maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="mis. budi.santoso" style="flex:1;min-width:140px;max-width:260px"><button class="mr-btn" data-st="username-saya">Simpan username</button></div>
+      <div class="st-stat"><span class="mr-sub">Username: 3-30 karakter huruf kecil, angka, titik, garis bawah, strip. Dipakai untuk masuk, selain email dan nomor WhatsApp.</span></div>
       <div class="st-baris"><button class="mr-btn" data-st="sandi-saya">Ubah kata sandi lewat email</button><span class="mr-sub">Tautan atur kata sandi dikirim ke ${e(S.email)}.</span></div>
     </section>`;
   const kAkses = S.kelola ? htmlAkun() : "";
@@ -427,6 +429,13 @@ document.addEventListener("click", async (ev) => {
     } catch (er) { toast(`<b>Gagal.</b> ${e(er.message || er.code)}`, "bahaya"); }
     t.disabled = false; return; }
   if (a === "tim-toggle") { t.disabled = true; try { await httpsCallable(getFunctions(app, "asia-southeast2"), "divisiAturAnggota")({ uid: t.dataset.uid, aksi: t.dataset.aktif === "1" ? "nonaktif" : "aktif" }); toast("Status anggota diperbarui."); await muatDivisiSaya(); } catch (er) { t.disabled = false; toast(`<b>Gagal.</b> ${e(er.message || er.code)}`, "bahaya"); } return; }
+  if (a === "username-saya") {
+    const u = String(($("#st-user") || {}).value || "").trim().toLowerCase();
+    if (!/^[a-z0-9][a-z0-9._-]{2,29}$/.test(u)) return toast("Username 3-30 karakter: huruf kecil, angka, titik, garis bawah, strip.", "bahaya");
+    t.disabled = true;
+    try { const r = await aturUsernameSaya(u); if (S.profil) S.profil.username = r.username; if (window.__ISL_PROFIL) window.__ISL_PROFIL.username = r.username; toast(`Username kamu sekarang <b>${e(r.username)}</b>.`); render(); }
+    catch (er) { toast(e(pesanGalatUsername(er)), "bahaya"); t.disabled = false; }
+    return; }
   if (a === "sandi-saya") { t.disabled = true; try { await kirimResetSandi(S.email); toast(`Email atur kata sandi terkirim ke <b>${e(S.email)}</b>. Periksa juga folder spam.`); } catch (er) { toast(`Email belum terkirim (${e(er.code || er.message)}).`, "bahaya"); } t.disabled = false; return; }
   if (a === "bersih-koreksi") {
     if (!S.master) return;

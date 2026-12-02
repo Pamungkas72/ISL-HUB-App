@@ -61,6 +61,18 @@ export async function kirimResetSandi(email) {
   auth.languageCode = "id";
   await sendPasswordResetEmail(auth, email);
 }
+/* Callable ke server (asia-southeast2). Dipisah supaya halaman daftar dan Pengaturan memakai jalur yang sama. */
+async function panggil(nama, data) {
+  await siapAuth;
+  const { getFunctions, httpsCallable } = await import("https://www.gstatic.com/firebasejs/10.13.0/firebase-functions.js");
+  return (await httpsCallable(getFunctions(app, "asia-southeast2"), nama)(data)).data;
+}
+/* Cek username sebelum daftar (belum login): {tersedia, saran}. */
+export const cekUsernameDaftar = (username) => panggil("cekUsernameDaftar", { username });
+/* Atur username akun sendiri; kosong = otomatis dari email. Mengembalikan {username}. */
+export const aturUsernameSaya = (username) => panggil("aturUsernameSaya", { username });
+/* Pesan galat callable username untuk pengguna (kode functions/...). */
+export const pesanGalatUsername = (er) => { const k = String((er && er.code) || ""); return k.includes("already-exists") ? "Username sudah dipakai." : k.includes("invalid-argument") ? "Username 3-30 karakter: huruf kecil, angka, titik, garis bawah, strip." : k.includes("resource-exhausted") ? "Terlalu banyak percobaan. Coba lagi beberapa menit lagi." : "Username belum bisa diperiksa. Coba lagi."; };
 export async function daftarUser(nama, email, password) {
   const c = await createUserWithEmailAndPassword(auth, email, password);
   try { await updateProfile(c.user, { displayName: nama }); } catch (_) {}

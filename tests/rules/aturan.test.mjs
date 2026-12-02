@@ -514,3 +514,29 @@ describe("Tanda tangan email (pengaturan_umum/tanda_tangan_email)", () => {
   });
   it("dokumen lain dan hapus ditolak", async () => { await assertFails(setDoc(doc(master(), "pengaturan_umum/lain"), sah())); await assertFails(deleteDoc(ref(master))); });
 });
+
+describe("Harga jual standar per layanan (harga_standar): semua akun membaca, hanya master dan admin menulis", () => {
+  const sah = () => ({ lini: "depo", kunci: "depo|k:lolo|ukuran=20ft|per_kontainer|", harga: 450000, diubahOleh: "Ega", diubahPada: serverTimestamp() });
+  const ref = (db, id = "hs-uji") => doc(db, "harga_standar", id);
+  before(async () => { await env.withSecurityRulesDisabled(async (c) => { await setDoc(doc(c.firestore(), "harga_standar/hs-ada"), { lini: "depo", kunci: "depo|k:lolo|ukuran=40ft|per_kontainer|", harga: 600000, diubahOleh: "Ega", diubahPada: new Date() }); }); });
+  it("master dan admin menulis", async () => { await assertSucceeds(setDoc(ref(master()), sah())); await assertSucceeds(setDoc(ref(admin(), "hs-admin"), sah())); });
+  it("sales dan lihat saja membaca tetapi tidak menulis", async () => {
+    await assertSucceeds(getDoc(doc(sales(), "harga_standar/hs-ada"))); await assertSucceeds(getDoc(doc(lihat(), "harga_standar/hs-ada")));
+    await assertFails(setDoc(ref(sales(), "hs-s"), sah())); await assertFails(setDoc(ref(lihat(), "hs-l"), sah()));
+    await assertFails(updateDoc(doc(sales(), "harga_standar/hs-ada"), { harga: 1, diubahPada: serverTimestamp() })); await assertFails(deleteDoc(doc(sales(), "harga_standar/hs-ada")));
+  });
+  it("harga harus angka > 0 dan <= 1e12", async () => {
+    for (const harga of [0, -5, 1e13, "450000", null]) await assertFails(setDoc(ref(master(), "hs-bad"), { ...sah(), harga }));
+    await assertSucceeds(setDoc(ref(master(), "hs-maks"), { ...sah(), harga: 1e12 }));
+  });
+  it("field dikunci: tidak boleh ada tambahan atau kurang, tipe harus benar", async () => {
+    await assertFails(setDoc(ref(master(), "hs-bad"), { ...sah(), x: 1 }));
+    const { diubahOleh, ...kurang } = sah(); await assertFails(setDoc(ref(master(), "hs-bad"), kurang));
+    await assertFails(setDoc(ref(master(), "hs-bad"), { ...sah(), lini: 5 })); await assertFails(setDoc(ref(master(), "hs-bad"), { ...sah(), kunci: "" }));
+  });
+  it("diubahOleh nama akun, bukan email; diubahPada waktu server", async () => {
+    await assertFails(setDoc(ref(master(), "hs-bad"), { ...sah(), diubahOleh: "ega@isl.test" }));
+    await assertFails(setDoc(ref(master(), "hs-bad"), { ...sah(), diubahPada: new Date("2020-01-01") }));
+  });
+  it("master dan admin boleh menghapus (kembali otomatis)", async () => { await assertSucceeds(deleteDoc(ref(master()))); await assertSucceeds(deleteDoc(ref(admin(), "hs-admin"))); });
+});

@@ -112,7 +112,7 @@ export function bukaTambahItem({ S, DB, peta, namaLini, render, vendorKunci, kem
 
     pasangCombo($("#t-nama-wrap", panel), () => namaLayanan.map((n) => ({ nama: n })));
     if (rute) ["asal", "tujuan"].forEach((id) => pasangCombo($(`#t-${id}-wrap`, panel), () => daftarRute.map((z) => ({ nama: z.nama }))));
-    const lama = { modal: val("modal"), jsaran: val("jsaran"), manual: $("#t-jsaran", panel) ? $("#t-jsaran", panel).dataset.manual : "", metode: val("metode"), catatan: val("catatan"), satuan: val("satuan") };
+    const lama = { modal: val("modal"), metode: val("metode"), catatan: val("catatan"), satuan: val("satuan") };
     const s = susunSatuan(liniId, S.satuan);
     const daftarSatuan = () => { const x = susunSatuan(liniId, S.satuan); return [...x.utama, ...x.lain]; };
     const bawaan = (S.satuan.find((x) => (x.kode || x.id) === s.bawaan) || {}).nama || "";
@@ -120,7 +120,6 @@ export function bukaTambahItem({ S, DB, peta, namaLini, render, vendorKunci, kem
       <div class="mr-form">
         <label class="mr-f mr-f--lebar"><span>Satuan *</span>${htmlPilihSatuan("t-satuan", lama.satuan || bawaan)}</label>
         <label class="mr-f"><span>Modal (Rupiah)</span><div class="mr-f__awalan"><span class="mr-f__rp">Rp</span><input id="t-modal" inputmode="decimal" placeholder="Belum diisi" value="${e(lama.modal)}"></div></label>
-        <label class="mr-f"><span>Harga jual rekomendasi (Rp)</span><div class="mr-f__awalan"><span class="mr-f__rp">Rp</span><input id="t-jsaran" inputmode="decimal" placeholder="Otomatis dari modal + markup" value="${e(lama.jsaran)}" ${lama.manual ? 'data-manual="1"' : ""}></div></label>
         <p class="mr-hint mr-f--lebar" id="t-margin">Isi modal untuk melihat margin.</p>
         ${liniId === LINI_ASING ? htmlNilaiAsing("t") : ""}
         <details class="mr-lainnya mr-f--lebar"><summary>Lainnya (metode harga, catatan)</summary><div class="mr-form" style="margin-top:10px">
@@ -185,7 +184,7 @@ export function bukaTambahItem({ S, DB, peta, namaLini, render, vendorKunci, kem
     if (n === 2) return (liniId || belum) ? bangunItem(liniId, ambilV(), ref()).salah || [] : [];
     const s = [];
     if (!satuanTerpilih().kode) s.push("isi satuan");
-    [angka("modal", "modal"), angka("jsaran", "harga jual rekomendasi", true)].forEach((a) => a.salah && s.push(a.salah));
+    [angka("modal", "modal")].forEach((a) => a.salah && s.push(a.salah));
     return s;
   }
 
@@ -202,14 +201,11 @@ export function bukaTambahItem({ S, DB, peta, namaLini, render, vendorKunci, kem
     if (!liniId && !belum) return;
     const cfg = konfigLini(liniId);
 
-    // harga jual rekomendasi otomatis (modal + markup lini) selama belum diubah manual, dan margin
+    // harga jual saran tidak diisi per tarif: memakai harga jual standar layanan (Lini Bisnis) atau otomatis modal + markup lini
     const modal = angka("modal", "modal").val;
     const pct = markupLini(liniId, S.lini);
-    const js = $("#t-jsaran", panel);
-    if (isiOtomatis && js && !js.dataset.manual) { const sj = saranJual(modal, pct); js.value = sj ? formatInputAngka(sj) : ""; }
-    const jual = angka("jsaran", "jual", true).val;
     const m = $("#t-margin", panel);
-    if (m) m.textContent = modal > 0 && jual ? `Margin ${formatRp(jual - modal)} · ${(((jual - modal) / jual) * 100).toFixed(1).replace(".", ",")}% dari harga jual (markup lini ${pct}% → saran ${formatRp(saranJual(modal, pct))}). ${js && js.dataset.manual ? "Harga manual ini dipakai di quotation." : "Otomatis mengikuti markup lini di quotation."}` : "Isi modal untuk melihat margin; harga jual rekomendasi terisi otomatis dan bisa diubah.";
+    if (m) m.textContent = modal > 0 ? `Saran harga jual otomatis ${formatRp(saranJual(modal, pct))} (modal + markup lini ${pct}%), kecuali layanan ini punya harga jual standar di Master Rate › Lini Bisnis.` : "Isi modal untuk melihat saran harga jual otomatis.";
 
     // petunjuk lokasi/zona: terdaftar atau baru
     const daftarRef = cfg.jenis === "rute" ? (cfg.koleksi === "trucking_trailer_zona" ? S.ref.zona : S.ref.lokasiDistribusi) : S.ref.openYard;
@@ -263,8 +259,6 @@ export function bukaTambahItem({ S, DB, peta, namaLini, render, vendorKunci, kem
     const vend = vendorTerpilih();
     const satPilih = satuanTerpilih(), sat = satPilih.kode;
     const modal = angka("modal", "modal").val;
-    // hanya angka yang diketik user yang disimpan; kalau otomatis, quotation menghitung modal + markup lini saat dipakai
-    const jualSaran = $("#t-jsaran", panel).dataset.manual ? angka("jsaran", "jual", true).val : null;
     const kunci = buatKunci(liniId, vend.id, hasil.lokasiId, hasil.layanan, hasil.dimensi, sat, null);
     if (peta().has(kunci)) return segarkan();
     const mirip = cariMirip(S.tarif, { kunci, liniBisnisId: liniId, vendorId: vend.id, satuanKode: sat, lokasiId: hasil.lokasiId, layanan: hasil.layanan, layananNama: hasil.layananNama, dimensi: hasil.dimensi });
@@ -281,7 +275,7 @@ export function bukaTambahItem({ S, DB, peta, namaLini, render, vendorKunci, kem
       mataUang: "IDR",
       nilaiAsing: asing.val,
       modal,
-      hargaJualSaran: jualSaran,
+      hargaJualSaran: null, // tidak dipakai lagi (harga jual standar per layanan di Lini Bisnis)
       metodeHarga: val("metode"),
       hargaJualReferensi: null,
       referensiSumber: null,
@@ -339,7 +333,7 @@ export function bukaTambahItem({ S, DB, peta, namaLini, render, vendorKunci, kem
   }
 
   // ---------- pasang event ----------
-  panel.addEventListener("focusin", (ev) => { if (ev.target.id === "t-modal" || ev.target.id === "t-jsaran") pasangRibuan(ev.target); });
+  panel.addEventListener("focusin", (ev) => { if (ev.target.id === "t-modal") pasangRibuan(ev.target); });
   // saran kategori dari nama layanan, selama belum dipilih manual
   const saranKat = () => {
     const sel = $("#t-kat", panel);
@@ -349,7 +343,6 @@ export function bukaTambahItem({ S, DB, peta, namaLini, render, vendorKunci, kem
   };
   panel.addEventListener("input", (ev) => {
     if (ev.target.id === "t-nama") saranKat();
-    if (ev.target.id === "t-jsaran") ev.target.dataset.manual = ev.target.value.trim() ? "1" : "";
     segarkan(ev.target.id === "t-modal");
   });
   panel.addEventListener("change", (ev) => {

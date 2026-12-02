@@ -76,6 +76,8 @@ exports.ingatkanPicDJ = require("./dailyjob-ingatkan").ingatkanPicDJ;
 Object.assign(exports, require("./dailyjob-akun"));
 exports.cariLogin = require("./login-cari").cariLogin;
 exports.cekUsernameDj = require("./login-cari").cekUsernameDj;
+exports.cekUsernameDaftar = require("./username-akun").cekUsernameDaftar;
+exports.aturUsernameSaya = require("./username-akun").aturUsernameSaya;
 exports.emailCustomerDailyJob = require("./dailyjob-email").emailCustomerDailyJob;
 Object.assign(exports, require("./dailyjob-vendor-trigger"));
 Object.assign(exports, require("./dailyjob-email-kirim"));

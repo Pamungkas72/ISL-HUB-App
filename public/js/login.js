@@ -1,4 +1,6 @@
-import { loginUser, loginIdentitas, daftarUser, mapAuthError, watchAuthState, kirimResetSandi } from "./auth.js";
+import { loginUser, loginIdentitas, daftarUser, mapAuthError, watchAuthState, kirimResetSandi, cekUsernameDaftar, aturUsernameSaya, pesanGalatUsername } from "./auth.js";
+import { muatProfil } from "./akses.js";
+import { auth } from "./firebase-config.js";
 import { catatAktif } from "./sesi.js";
 import { WA_ADMIN_TAMPILAN, linkWaAdmin, pesanDaftarSales, normalisasiWa } from "./kontak-admin.js";
 
@@ -27,6 +29,31 @@ tog.addEventListener("click", (e) => {
   tog.textContent = modeDaftar ? "Sudah punya akun? Masuk" : TEKS_TOGGLE;
   document.getElementById("login-judul").textContent = modeDaftar ? TEKS_DAFTAR : "Masuk"; document.getElementById("login-sub").textContent = modeDaftar ? "Isi data di bawah. Master akan menyetujui akunmu sebelum bisa dipakai." : TEKS_SUB;
 });
+/* Username daftar: contoh otomatis dari email (sama dengan aturan server turunkanUsername) dan cek ketersediaan saat keluar dari isian. */
+const turunkan = (em) => { let s = String(em || "").split("@")[0].trim().toLowerCase().replace(/[^a-z0-9._-]/g, ".").replace(/\.{2,}/g, ".").replace(/^[._-]+|[._-]+$/g, "").slice(0, 30).replace(/[._-]+$/, ""); if (!s) s = "user"; if (/^[0-9.-]+$/.test(s)) s = ("u" + s).slice(0, 30); while (s.length < 3) s += "0"; return s; };
+const USER_OK = /^[a-z0-9][a-z0-9._-]{2,29}$/, dfEmail = document.getElementById("df-email"), dfUser = document.getElementById("df-user"), dfErr = document.getElementById("df-user-err"), dfBantu = document.getElementById("df-user-bantu");
+let userTerpakai = ""; // username yang terakhir dinyatakan terpakai/tidak valid oleh server
+const bantuUser = () => {
+  const em = dfEmail.value.trim(), c = em.includes("@") ? turunkan(em) : "";
+  dfUser.placeholder = c || "username"; dfBantu.textContent = "";
+  if (!c) return void (dfBantu.textContent = "Kosongkan agar dibuat otomatis dari email. Bisa diubah nanti di Pengaturan.");
+  const b = document.createElement("b"); b.textContent = c;
+  dfBantu.append("Kosongkan untuk memakai ", b, " (dari email). Bisa diubah nanti di Pengaturan.");
+};
+const galatUser = (t) => { dfErr.textContent = t || ""; dfErr.classList.toggle("hidden", !t); };
+dfEmail.addEventListener("input", bantuUser); bantuUser();
+dfUser.addEventListener("input", () => { userTerpakai = ""; galatUser(""); });
+async function periksaUser() { // true bila kosong atau tersedia
+  const u = dfUser.value.trim().toLowerCase(); galatUser("");
+  if (!u) return true;
+  if (!USER_OK.test(u)) { userTerpakai = u; galatUser("Username 3-30 karakter: huruf kecil, angka, titik, garis bawah, strip."); return false; }
+  try {
+    const r = await cekUsernameDaftar(u);
+    if (r.tersedia) return true;
+    userTerpakai = u; galatUser(r.saran ? `Username sudah dipakai. Coba ${r.saran}.` : "Username sudah dipakai."); return false;
+  } catch (er) { galatUser(pesanGalatUsername(er)); return true; } // gagal cek: server tetap memeriksa saat daftar
+}
+dfUser.addEventListener("blur", periksaUser);
 fd.addEventListener("submit", async (e) => {
   e.preventDefault(); errorBox.classList.add("hidden");
   const nama = document.getElementById("df-nama").value.trim(), email = document.getElementById("df-email").value.trim(), pass = document.getElementById("df-pass").value, telepon = normalisasiWa(document.getElementById("df-wa").value);
@@ -35,10 +62,19 @@ fd.addEventListener("submit", async (e) => {
   if (!email) return galat("Isi email.");
   if (telepon.length < 10 || telepon.length > 15) return galat("Isi nomor WhatsApp yang valid (contoh: 081234567890).");
   if (pass.length < 6) return galat("Kata sandi minimal 6 karakter.");
+  const user = dfUser.value.trim().toLowerCase();
+  if (user && (user === userTerpakai || !USER_OK.test(user) || !(await periksaUser()))) return dfUser.focus();
   const b = document.getElementById("df-submit"); b.disabled = true; b.textContent = "Mendaftar..."; sedangDaftar = true;
-  try { try { sessionStorage.setItem("islhub-telepon-daftar", telepon); } catch (_) {} await daftarUser(nama, email, pass); popupSetelahDaftar({ nama, email }); }
+  try { try { sessionStorage.setItem("islhub-telepon-daftar", telepon); } catch (_) {} await daftarUser(nama, email, pass); await tetapkanUsername(user); popupSetelahDaftar({ nama, email }); }
   catch (err) { sedangDaftar = false; galat(mapAuthError(err.code, "daftar")); b.disabled = false; b.textContent = "Daftar"; }
 });
+
+/* Setelah akun jadi: buat profil (status menunggu), lalu server menetapkan username (kosong = otomatis). Gagal tidak membatalkan pendaftaran; username bisa diatur di Pengaturan. */
+async function tetapkanUsername(user) {
+  try { await muatProfil(auth.currentUser); } catch (er) { console.warn("Profil belum tersimpan:", er && er.code); return; }
+  try { await aturUsernameSaya(user); }
+  catch (er) { if (user) { try { await aturUsernameSaya(""); } catch (_) {} } console.warn("Username belum tersimpan:", er && er.code); } // bentrok mendadak: pakai otomatis
+}
 
 /* Lupa kata sandi: kirim tautan atur ulang ke email yang sudah diisi di form masuk. */
 const lupaSandi = document.getElementById("lupa-sandi"), lupaInfo = document.getElementById("lupa-info");
