@@ -25,6 +25,11 @@ Catatan dari pemilik proyek (4 Nov 2026). Berlaku untuk semua sesi berikutnya.
 - Teks statis lini yang baru ditambahkan di `formulir-lini.js` atau `app-core.js` **wajib punya terjemahan** di `DOK_EN` / `DOK_EN_POLA` (app-core.js) atau `FL.TNC_LINI_EN` (S&K bawaan lini). Uji asap `tests/asap/uji-asap.js` merender dokumen English tiap lini dan gagal bila masih ada teks Indonesia; tambahkan kata Indonesia baru ke pola `ID` di tes itu bila perlu.
 
 
+## Bahasa tampilan ID/EN (aturan pemilik, 2 Des 2026)
+- **Seluruh UI wajib bisa dipakai dalam Indonesia dan English**, dipilih per akun (Pengaturan › Tampilan dan akun; desktop juga tombol 🌐 ID/EN di topbar, HP hanya lewat Pengaturan). Mekanisme: `js/i18n.js` + kamus `js/i18n-en.js`.
+- **Setiap halaman, fitur, desain, dialog, toast, dan teks UI baru wajib langsung punya terjemahan English** di kamus (frasa atau pola). Halaman HTML baru wajib memuat `js/i18n.js` setelah `tema.js`. Isian pengguna dan dokumen quotation/PDF tidak diterjemahkan oleh UI (dokumen punya bahasa sendiri, lihat bagian Bahasa dokumen); wadahnya ditandai `data-no-i18n`.
+- Dijaga `tests/asap/uji-i18n.js` (mode English, gagal bila ada teks Indonesia tersisa). Usulan desain bergambar menyertakan juga versi English bila teksnya baru.
+
 ## Gaya respon (aturan pemilik, 9 Nov 2026)
 1. **Langsung ke inti.** Tanpa kalimat pembuka, penutup, atau penjelasan yang tidak diminta.
 2. **Format ringkas.** Poin pendek; tabel bila membandingkan.
