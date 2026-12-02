@@ -19,7 +19,7 @@ import "./tanggal.js";
 import { e, $, $$, angka, tgl, toast, bukaLayer, tutupLayer, konfirmasi, konfirmasiKetik } from "./ui.js";
 import { bukaTambahItem } from "./form-tambah.js";
 import { bukaVendor, statusBerlaku, kurangVendor } from "./form-vendor.js";
-import { htmlTabProfil, htmlTabProfilHP, infoFilterProfil, infoJenisProfil, hapusProfilLangsung, ubahStatusProfil, bukaProfil, bukaDetailProfil, kartuProfil, filterProfil, isiContohProfil, daftarProfil, profilTampil, segarPeta, pilihPeta } from "./profil-fasilitas.js";
+import { htmlTabProfil, htmlTabProfilHP, infoFilterProfil, infoJenisProfil, hapusProfilLangsung, ubahStatusProfil, bukaProfil, bukaDetailProfil, kartuProfil, filterProfil, isiContohProfil, isiTitikSemua, daftarProfil, profilTampil, segarPeta, pilihPeta } from "./profil-fasilitas.js";
 import { bukaLaporan } from "./laporan-ui.js";
 import { vendorUntukLini, kelompokkan, kunciKelompok } from "./tampilan-data.js";
 import { hueVendor, inisial } from "./warna.js";
@@ -1754,6 +1754,7 @@ function pasangEvent() {
     else if (a === "lini-hapus") S.master && hapusLiniDariKartu(k);
     else if (a === "lini-sk") bukaSkTipe(k);
     else if (a === "lokasi-tambah") S.kelola && bukaProfil({ S, DB, render });
+    else if (a === "pf-isi-titik") S.kelola && isiTitikSemua({ S, DB, render, tombol: el });
     else if (a === "lokasi-edit") S.kelola && bukaProfil({ S, DB, id: k, render });
     else if (a === "pf-detail") bukaDetailProfil({ S, DB, id: k, namaVendor, render });
     else if (a === "pf-kartu") { const p = daftarProfil(S).find((x) => x.id === k); if (p) kartuProfil(p, el); }

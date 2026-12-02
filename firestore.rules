@@ -384,6 +384,12 @@ service cloud.firestore {
             && request.resource.data.get('akses', {}) is map
             && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['targetBulanan']) || request.resource.data.targetBulanan == null))
         || (sesiBerlaku() && request.auth.uid == uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nama', 'telepon', 'ttd']))
+        // bahasa tampilan (ID/EN) per akun: semua akun aktif, hanya kunci pengaturanPribadi.bahasa (2 Des 2026)
+        || (sesiBerlaku() && request.auth.uid == uid && aktifDJ()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pengaturanPribadi'])
+            && request.resource.data.pengaturanPribadi is map
+            && request.resource.data.pengaturanPribadi.diff(resource.data.get('pengaturanPribadi', {})).affectedKeys().hasOnly(['bahasa'])
+            && request.resource.data.pengaturanPribadi.bahasa in ['id', 'en'])
         || (sesiBerlaku() && (isSales() || isAdmin()) && request.auth.uid == uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pengaturanPribadi', 'sembunyi'])
             // sembunyi: daftar item yang disembunyikan dari tampilan akun ini (admin tidak boleh menghapus, jadi menyembunyikan; 3 Nov 2026)
@@ -485,6 +491,15 @@ service cloud.firestore {
     match /dj_login/{kunci} {
       allow get: if true; // PERALIHAN: ditutup (read false) setelah cariLogin terbukti aktif di produksi
       allow list, write: if false;
+    }
+    // Kunci Google Maps dan cache rute (server saja, 1 Des 2026): klien tidak pernah membaca; hanya master menulis kunci, dan hanya tiga field.
+    match /pengaturan_server/{id} {
+      allow read: if false;
+      allow create, update: if isMaster() && id == 'google' && request.resource.data.keys().hasOnly(['apiKey', 'diubahOleh', 'diubahPada']) && request.resource.data.apiKey is string && request.resource.data.apiKey.size() <= 200;
+      allow delete: if false;
+    }
+    match /cache_rute/{hash} {
+      allow read, write: if false;
     }
     // Penghitung batas percobaan cariLogin (server saja).
     match /batas_login/{kunci} {

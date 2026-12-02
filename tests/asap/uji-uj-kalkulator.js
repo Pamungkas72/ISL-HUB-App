@@ -16,6 +16,9 @@ const gagal = []; const cek = (k, m) => { if (!k) gagal.push(`[${LAYAR}] ${m}`);
   p.on('pageerror', e => err.push('PAGE ' + e.message)); p.on('console', m => { if (m.type() === 'error') err.push('CON ' + m.text().slice(0, 200)); });
   await pasang(p, PUBLIK, { awal });
   await p.addInitScript(t => { try { localStorage.setItem('isl-tema', t); } catch (e) {} }, GELAP ? 'gelap' : 'terang');
+  const kode = (v) => { v = Math.round(v * 1e5); v = v < 0 ? ~(v << 1) : v << 1; let o = ''; while (v >= 32) { o += String.fromCharCode((32 | (v & 31)) + 63); v >>= 5; } return o + String.fromCharCode(v + 63); };
+  const poly = (t) => { let a = 0, b = 0, o = ''; for (const [x, y] of t) { o += kode(x - a) + kode(y - b); a = x; b = y; } return o; }; // encoder polyline Google (kebalikan decodePolyline)
+  await p.addInitScript(pl => { window.__logRute = []; window.__nPin = 0; window.__FN = { hitungRuteUJ: async (d) => { window.__logRute.push(d); if (window.__lambat) await new Promise(r => setTimeout(r, window.__lambat)); return { jarakKm: 58.9, durasiMenit: 80, tolGol1: 92500, polyline: pl, sumber: 'google' }; }, geocodeAlamat: async (d) => ({ alamatFormat: 'Jl. Pin Uji ' + (++window.__nPin), kawasan: 'Uji' }) }; }, poly([[-6.3, 107.15], [-6.22, 107.0], [-6.1, 106.88]]));
   await p.addInitScript(() => { window.__terbuka = []; window.open = (u) => { window.__terbuka.push(u); return null; }; });
   await p.goto('http://isl.test/app.html#master-rate'); await p.waitForTimeout(2500);
   const w = ms => p.waitForTimeout(ms);
@@ -111,6 +114,54 @@ const gagal = []; const cek = (k, m) => { if (!k) gagal.push(`[${LAYAR}] ${m}`);
   cek(await p.evaluate(() => [...document.querySelectorAll('[data-kc="rute"]')].some(i => /Tg\. Priok/.test(i.value))), 'draf hilang setelah muat ulang (localStorage)');
   cek(!await luapHalaman(), 'overflow horizontal halaman setelah muat ulang');
   await foto('draf');
+
+
+  // 8. panel Rute (Google, tiruan): hitung -> rincian + peta, terapkan -> jarak PP dan tol terisi berlabel "auto"; pin klik-pindah -> alamat ikut, edit manual tidak ditimpa
+  if (hp) { await klik('[data-aksi="uj-k-aktif"][data-i="0"]'); await w(300); }
+  // isi kode lalu langsung ke Rute (tanpa Tab): ketikan rute tidak hilang karena gambar ulang
+  { const sel = '[data-kc="kode"]:visible', rsel = '[data-kc="rute"]:visible';
+        const ori = await p.inputValue(rsel), kori = await p.inputValue(sel);
+    await p.click(sel); await p.keyboard.type('PRJ-FOKUS'); await p.click(rsel); await p.keyboard.type('Bekasi'); await w(400);
+    const rv = () => p.evaluate((q) => [...document.querySelectorAll(q.replace(':visible', ''))].map((x) => x.value).join('|'), rsel);
+    cek(/Bekasi/.test(await rv()), 'rute yang diketik tepat setelah isi kode tidak boleh hilang: ' + await rv()); 
+    await p.fill(sel, kori); await p.fill(rsel, ori); await p.keyboard.press('Tab'); await w(500); }
+  const bukaPanelRute = async () => { cek(await klik(`[data-aksi="uj-k-rute"][data-r="${id}"]`), 'tombol Rute tidak ada'); await w(500); cek(await p.evaluate(() => !!document.querySelector('.mr-panel--rute')), 'panel Rute tidak terbuka'); };
+  await bukaPanelRute();
+  cek(await p.inputValue('#ujr-asal') === 'Cikarang' && await p.inputValue('#ujr-tujuan') === 'Tg. Priok', 'asal/tujuan harus diambil dari teks rute');
+  await klik('#ujr-hitung'); await w(2500);
+  const rinci = (await teks('#ujr-rinci')).replace(/\s/g, '');
+  cek(/58,9km/.test(rinci) && /1j20m/.test(rinci) && /118km/.test(rinci) && /Rp92\.500/.test(rinci) && /Gol2×1,5/.test(rinci) && /Rp277\.500/.test(rinci), 'rincian rute salah: ' + rinci.slice(0, 220));
+  cek(await p.evaluate(() => document.querySelectorAll('.pp-pin').length === 2 && !!document.querySelector('#ujr-peta path.leaflet-interactive')), 'peta harus memuat dua pin dan jalur');
+  if (gambar) await p.screenshot({ path: `${gambar}/rt-rute-${LAYAR}-${GELAP ? 'gelap' : 'terang'}.png` });
+  cek(!await luapHalaman(), 'overflow horizontal dengan panel Rute');
+  await klik('#ujr-terapkan'); await w(600);
+  cek(await p.inputValue(`[data-kc="jarak"][data-r="${id}"]`) === '118' && await p.inputValue(`[data-kc="tol"][data-r="${id}"]`) === '277.500', 'jarak PP 118 dan tol 277.500 harus terisi');
+  cek(await p.evaluate(() => document.querySelectorAll('.ujk-ba').length) === 2, 'dua label "auto" harus tampil');
+  await isi(`[data-kc="jarak"][data-r="${id}"]`, '120'); await w(150);
+  cek(await p.evaluate(() => document.querySelectorAll('.ujk-ba').length) === 1, 'edit manual jarak harus menghapus label auto jarak');
+  // pin: klik peta dekat pin B memindahkannya; alamat tujuan terisi dari reverse geocode, lalu edit manual tidak ditimpa
+  await bukaPanelRute(); await klik('#ujr-hitung'); await w(2500);
+  const klikPeta = async (tunggu = 2200, dx = -30) => { const b = await p.evaluate(() => { const r = document.querySelector('.pp-pin--tujuan').getBoundingClientRect(), m = document.querySelector('#ujr-peta').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, mx: m.x, my: m.y, mw: m.width, mh: m.height }; }); await p.mouse.click(Math.max(b.mx + 8, Math.min(b.mx + b.mw - 8, b.x + dx)), Math.min(b.my + b.mh - 8, b.y + 30)); await w(tunggu); };
+  p.__n0 = await p.evaluate(() => window.__logRute.length); await klikPeta();
+  cek(await p.inputValue('#ujr-tujuan') === 'Jl. Pin Uji 1', 'alamat tujuan harus terisi dari pin: ' + await p.inputValue('#ujr-tujuan'));
+  cek(await p.evaluate(() => { const l = window.__logRute[window.__logRute.length - 1]; return window.__logRute.length > 2 && l.tujuanLL && l.asalLL && typeof l.tujuanLL.lat === 'number'; }), 'rute harus dihitung ulang dengan koordinat pin');
+  await isi('#ujr-tujuan', 'Gate 3 Priok (manual)'); await klikPeta();
+  cek(await p.inputValue('#ujr-tujuan') === 'Gate 3 Priok (manual)', 'edit manual tidak boleh ditimpa: ' + await p.inputValue('#ujr-tujuan'));
+  cek(/Pakai alamat dari pin: Jl\. Pin Uji 2/.test(await teks('#ujr-stujuan')), 'saran alamat dari pin harus muncul: ' + await teks('#ujr-stujuan'));
+  if (gambar) await p.screenshot({ path: `${gambar}/rt-pin-rute-${LAYAR}-${GELAP ? 'gelap' : 'terang'}.png` });
+  await klik('#ujr-stujuan [data-saran]'); await w(150);
+  cek(await p.inputValue('#ujr-tujuan') === 'Jl. Pin Uji 2' && await p.evaluate(() => document.querySelector('#ujr-stujuan').hidden), 'menekan saran harus mengisi alamat dan menyembunyikan saran');
+  // geser cepat saat rute sedang dihitung: respons lama dibuang, dihitung ulang dari pin terakhir
+  await p.evaluate(() => { window.__lambat = 1000; window.__logRute.length = 0; });
+  await klikPeta(800, 40); await klikPeta(800, -40); await w(3500);
+  cek(await p.evaluate(() => { const l = window.__logRute; return l.length === 2 && JSON.stringify([l[0].asalLL, l[0].tujuanLL]) !== JSON.stringify([l[1].asalLL, l[1].tujuanLL]); }), 'geser cepat: harus ada hitung ulang dari pin terakhir: ' + await p.evaluate(() => JSON.stringify(window.__logRute.map((x) => [x.asalLL, x.tujuanLL]))));
+  cek(!await p.evaluate(() => document.querySelector('#ujr-terapkan').disabled || document.querySelector('#ujr-hitung').disabled), 'geser cepat: tombol Terapkan dan Hitung harus aktif lagi');
+  await p.evaluate(() => { window.__lambat = 0; });
+  // Hitung segera setelah pin digeser membatalkan pengisian alamat dari pin yang menggantung
+  const n0 = await p.evaluate(() => window.__nPin), t0 = await p.inputValue('#ujr-tujuan');
+  await klikPeta(150); await klik('#ujr-hitung'); await w(2500);
+  cek(await p.evaluate(() => window.__nPin) === n0 && await p.inputValue('#ujr-tujuan') === t0, 'Hitung harus membatalkan alamat-dari-pin yang menggantung: ' + await p.inputValue('#ujr-tujuan'));
+  await klik('[data-aksi="tutup-layer"]'); await w(300);
 
   const bising = err.filter(e => !/favicon|net::ERR|Failed to load resource|ERR_BLOCKED/.test(e)); cek(!bising.length, 'galat halaman: ' + bising.slice(0, 3).join(' | '));
   await browser.close();

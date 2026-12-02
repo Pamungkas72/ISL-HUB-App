@@ -7,6 +7,7 @@ const EMAIL_LOKAL = 'uji.admin@isl.test';
 
 async function halaman(browser, opsi = {}, sebar = null) { // sebar(awal): tambah dokumen awal (data tiruan tidak dimuat ulang saat pindah rute)
   const ctx = await browser.newContext(opsi);
+  await ctx.addInitScript(() => { try { localStorage.setItem('isl-bahasa', 'id'); } catch (e) {} }); // Chromium berlocale en-US: uji memakai bahasa id
   const p = await ctx.newPage();
   if (LOKAL) {
     const { pasang } = require('../audit/firebase-tiruan.js');

@@ -19,6 +19,7 @@ import {
   writeBatch,
   serverTimestamp,
   deleteField,
+  arrayUnion,
   query,
   where,
 } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
@@ -302,6 +303,14 @@ export const muatUangJalan = async () => {
   const [master, proyek, peng] = await Promise.all([bacaKoleksi("uj_master"), bacaKoleksi("uj_project"), getDocFromServer(doc(db, "uj_pengaturan", "umum")).then((d) => (d.exists() ? normalisasi(d.data()) : null)).catch(() => null)]);
   return { master, proyek, peng };
 };
+// Harga solar baru: entri riwayat ditambahkan lewat arrayUnion (tidak menimpa riwayat dari perangkat lain).
+export async function simpanSolarUJ(entri, solar, { oleh }) {
+  try {
+    pastikanSegar(); const ref = doc(db, "uj_pengaturan", "umum"), b = writeBatch(db);
+    b.set(ref, { solar, riwayatSolar: arrayUnion(tanpaUndefined(entri)), ...cap(oleh) }, { merge: true });
+    await dengBatasWaktu(b.commit(), "Simpan");
+  } catch (err) { throw galatIzin(err); }
+}
 export const simpanUJ = (id, data, opsi) => simpanDokumen("uj_master", id, data, opsi);
 // uj_project/{kode}: template komponen per kode project (rasio, mel, insentif, tol, kolom tambahan)
 export const simpanProjectUJ = (kode, data, opsi) => simpanDokumen("uj_project", kode, data, opsi);

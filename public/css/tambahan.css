@@ -3104,3 +3104,31 @@ button.bd-btn:hover b { text-decoration: underline; }
 .ujm-plus--hp { justify-self: start; width: auto; margin-top: 8px; padding: 0 14px; border: 1px dashed var(--mr-muted); border-radius: 999px; color: var(--mr-ink); font-size: 13px; font-weight: 600; opacity: 1; }
 .mr-alat__dua.ujm-dua3 { grid-template-columns: repeat(3, 1fr); } .ujm-dua3 .mr-btn { padding-inline: 6px; justify-content: center; }
 .ujm-dua3 .mr-btn:nth-child(3) { grid-column: auto; }
+
+/* Jarak & tol otomatis (panel Rute Kalkulator Uang Jalan) */
+.ujk-grid td.ujk-n { position: relative; } .ujk-ba { position: absolute; left: 6px; top: 3px; font-size: 9px; font-weight: 700; line-height: 1; text-transform: uppercase; letter-spacing: .04em; color: var(--mr-info); background: var(--mr-info-bg); border-radius: 4px; padding: 2px 4px; pointer-events: none; }
+.ujm-in:has(.ujk-ba) { position: relative; } .ujm-in .ujk-ba { left: auto; right: 38px; top: 50%; transform: translateY(-50%); }
+.ujk-bt { width: 116px !important; }
+.mr-panel--rute { width: min(460px, 100%); }
+.ujr-form { grid-template-columns: 1fr 1fr; } .ujr-hitung { margin: 12px 0; }
+.ujr-peta { height: 240px; border-radius: var(--mr-rl); border: 1px solid var(--mr-border); background: var(--mr-navy-soft); overflow: hidden; margin-bottom: 8px; position: relative; z-index: 0; }
+.ujr-pesan { margin: 0; padding: 18px; color: var(--mr-muted); font-size: 13px; text-align: center; }
+.ujr-faktor { color: var(--mr-muted); font-size: 13px; } .ujr-info { margin-top: 10px; }
+@media (max-width: 760px) {
+  .mr-panel--rute { top: auto; width: 100%; max-height: 88vh; border-radius: 16px 16px 0 0; }
+  .ujr-peta { height: 200px; }
+  .ujr-form { grid-template-columns: 1fr; }
+}
+.pp-pin span { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--mr-navy); color: var(--mr-surface); font: 700 12px/1 system-ui, sans-serif; border: 2px solid var(--mr-surface); box-shadow: 0 2px 6px rgba(0,0,0,.35); cursor: grab; }
+.pp-pin--tujuan span { background: var(--mr-accent); color: #1b2a3a; }
+.ujr-saran { margin: 4px 0 0; } .ujr-saran .mr-link { text-align: left; }
+.pf-peta-mini { height: 220px; margin-top: 10px; } .pf-titik .st-baris { margin-top: 0; }
+.ujs-dampak { background: var(--mr-info-bg); border: 1px solid var(--mr-border); border-radius: var(--mr-rl); padding: 12px 14px; margin: 14px 0; } .ujs-dampak h4 { margin: 0 0 6px; font-size: 15px; color: var(--mr-ink); }
+.ujs-naik { color: var(--mr-bahaya); } .ujs-turun { color: var(--mr-ok); }
+.ujs-aksi { display: flex; flex-wrap: wrap; gap: 8px; } .ujs-h { margin: 18px 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--mr-muted); }
+.ujs-riwayat { list-style: none; margin: 0; padding: 0; } .ujs-riwayat li { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--mr-border); color: var(--mr-ink); font-size: 14px; } .ujs-riwayat small { color: var(--mr-muted); }
+.in-p { display: block; margin: 0 0 12px; line-height: 1.55; } .in-h { margin: 14px 0 6px; font-size: 14px; }
+
+/* Tombol cepat bahasa di bilah atas (desktop saja; di HP lewat Pengaturan) */
+.tb-btn--bahasa { font-weight: 700; letter-spacing: .02em; }
+@media (max-width: 760px) { .tb-btn--bahasa { display: none; } }

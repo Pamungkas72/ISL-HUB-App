@@ -2,13 +2,14 @@
 // Desktop: formulir bergulir bagian bernomor (F1). HP: komponen ditambah lewat chip + pratinjau slip (F3). Hitungan: uang-jalan-hitung.js.
 // Tiap baris otomatis tercatat di tab Tarif (vendor Internal, lini Uang Jalan). Koleksi: uj_master, uj_riwayat, uj_pengaturan/umum (db-firebase.js).
 import { ikon } from "./ikon.js";
+import { hariIni } from "./daily-job-hitung.js";
 import { e, $, $$, tgl, toast, bukaLayer, tutupLayer, konfirmasi } from "./ui.js";
 import { buatKunci, slug } from "./kunci.js";
 import { bacaFile, buatRencanaAuto, unduhTemplateRute, eksporMatriks } from "./uang-jalan-impor.js";
-import { ARMADA, GRUP_BARU, KONTAINER, OPSIONAL, SOLAR_AWAL, BULAT_AWAL, adaTrailer, armadaDari, rp, angkaRp, desimal, rasioAwal, kunciUJ, namaRute, hitung, rincianSingkat, normKode, kodeTampil, namaKontainer, JENIS, TAMBAHAN_IMPOR, jenisDari, namaTambahan, hitungGrid, pecahRute, templateDariBaris } from "./uang-jalan-hitung.js";
+import { ARMADA, GRUP_BARU, KONTAINER, OPSIONAL, SOLAR_AWAL, BULAT_AWAL, adaTrailer, armadaDari, rp, angkaRp, desimal, rasioAwal, kunciUJ, namaRute, hitung, rincianSingkat, normKode, kodeTampil, namaKontainer, JENIS, TAMBAHAN_IMPOR, jenisDari, namaTambahan, hitungGrid, pecahRute, templateDariBaris, golArmada, faktorGol } from "./uang-jalan-hitung.js";
 import { pasangKalk, htmlKalk, htmlKalkHP, aksiKalk, bukaDiKalk } from "./uang-jalan-kalkulator.js";
 
-const U = { muat: "belum", pesan: "", master: [], proyek: [], sub: "master", menu: false, peng: { solar: SOLAR_AWAL, bulat: BULAT_AWAL, rasio: {} }, f: { cari: "", kode: "semua", grup: "semua", jenis: "semua" } };
+const U = { muat: "belum", pesan: "", master: [], proyek: [], sub: "master", menu: false, peng: { solar: SOLAR_AWAL, bulat: BULAT_AWAL, rasio: {}, golongan: {}, faktorGol: {}, riwayatSolar: [] }, f: { cari: "", kode: "semua", grup: "semua", jenis: "semua" } };
 let X = null, F = null, panelAktif = null; // X = konteks master-rate.js { S, DB, HP, render }; F = isian formulir yang sedang terbuka
 const fmt = (n) => Math.round(n || 0).toLocaleString("id-ID");
 const ribu = (v) => (angkaRp(v) ? fmt(angkaRp(v)) : "");
@@ -30,7 +31,7 @@ export async function muatUJ(paksa = false) {
   try {
     const d = await X.DB.muatUangJalan();
     U.master = d.master.map((r) => ({ ...r, id: r.id })); U.proyek = d.proyek || []; const p = d.peng || {};
-    U.peng = { solar: angkaRp(p.solar) || SOLAR_AWAL, bulat: p.bulat === undefined || p.bulat === null ? BULAT_AWAL : angkaRp(p.bulat), rasio: p.rasio || {} };
+    U.peng = { solar: angkaRp(p.solar) || SOLAR_AWAL, bulat: p.bulat === undefined || p.bulat === null ? BULAT_AWAL : angkaRp(p.bulat), rasio: p.rasio || {}, golongan: p.golongan || {}, faktorGol: p.faktorGol || {}, riwayatSolar: Array.isArray(p.riwayatSolar) ? p.riwayatSolar : [] };
     U.muat = "siap";
   } catch (err) { U.muat = "gagal"; U.pesan = err.message || String(err); }
   X.render();
@@ -50,7 +51,7 @@ function barisMatriks() {
   return [...m.values()].sort((a, b) => String(a.rute).localeCompare(String(b.rute), "id") || a.kode.localeCompare(b.kode) || a.kont.localeCompare(b.kont));
 }
 const hasilBaris = (r) => hitung({ ...r, opsi: r.opsi, manual: r.manual });
-const pilSolar = () => `<button type="button" class="ujm-pil" data-aksi="uj-peng">Solar <b>${rp(U.peng.solar)}</b>/liter · Ubah</button>`;
+const pilSolar = () => `<button type="button" class="ujm-pil" data-aksi="uj-peng">Solar <b>${rp(U.peng.solar)}</b>/liter · Ubah</button><button type="button" class="ujm-pil" data-aksi="uj-peng-lain">Rasio, pembulatan, golongan tol</button>`;
 const lencanaJenis = (r) => { const n = namaTambahan(r); return jenisDari(r) === "murni" ? '<span class="ujm-tag ujm-tag--j">Murni</span>' : `<span class="ujm-tag ujm-tag--a">${n.length ? "+ " + e(n.join(", ")) : "Additional"}</span>`; };
 const tagJenis = (r) => (jenisDari(r) === "murni" ? '<span class="ujm-tag ujm-tag--j">Murni</span>' : '<span class="ujm-tag ujm-tag--a">+Add</span>');
 const sel = (r) => `<button type="button" class="ujm-sel" data-aksi="uj-buka" data-k="${e(r.id)}" aria-label="Rincian ${e(r.armadaNama)}, ${rp(r.total)}"><b>${rp(r.total)}</b>${tagJenis(r)}</button>`;
@@ -359,17 +360,20 @@ async function simpanTpl(r, kolom, nama) {
 function bukaPeng() {
   if (!X.S.kelola) return;
   const p = bukaLayer(`<header class="mr-panel__kepala"><div><h2>Pengaturan uang jalan</h2><p class="mr-sub">Berlaku untuk uang jalan baru. Baris lama bisa dihitung ulang setelah disimpan.</p></div><button class="mr-ikonbtn" data-aksi="tutup-layer" aria-label="Tutup">${ikon("tutup")}</button></header>
-    <div class="mr-panel__isi"><div class="ujm-sec"><div class="mr-form"><label class="mr-f"><span>Harga solar (Rp per liter)</span><div class="ujm-in ujm-in--rp"><em>Rp</em><input id="ujp-solar" data-ribuan-live inputmode="numeric" value="${e(ribu(U.peng.solar))}" autocomplete="off"></div></label>
-    <label class="mr-f"><span>Pembulatan total</span><select id="ujp-bulat">${[[0, "Tanpa pembulatan"], [500, "Rp500 terdekat"], [1000, "Rp1.000 terdekat"], [5000, "Rp5.000 terdekat"]].map(([v, t]) => `<option value="${v}" ${U.peng.bulat === v ? "selected" : ""}>${t}</option>`).join("")}</select></label></div></div>
-    <div class="ujm-sec"><h5>Rasio BBM (1 liter = … km)</h5><div class="mr-form">${daftarArmada().map((a) => `<label class="mr-f"><span>${e(a.nama)}</span><div class="ujm-in"><input data-ujr="${a.k}" inputmode="decimal" value="${e(String(rasioAwal(a.k, U.peng)).replace(".", ","))}" autocomplete="off" aria-label="Rasio ${e(a.nama)}"><em>km/liter</em></div></label>`).join("")}</div></div><p class="mr-galat" id="ujp-galat" hidden></p></div>
+    <div class="mr-panel__isi"><div class="ujm-sec"><div class="mr-form"><label class="mr-f"><span>Pembulatan total</span><select id="ujp-bulat">${[[0, "Tanpa pembulatan"], [500, "Rp500 terdekat"], [1000, "Rp1.000 terdekat"], [5000, "Rp5.000 terdekat"]].map(([v, t]) => `<option value="${v}" ${U.peng.bulat === v ? "selected" : ""}>${t}</option>`).join("")}</select></label></div></div>
+    <div class="ujm-sec"><h5>Rasio BBM (1 liter = … km)</h5><div class="mr-form">${daftarArmada().map((a) => `<label class="mr-f"><span>${e(a.nama)}</span><div class="ujm-in"><input data-ujr="${a.k}" inputmode="decimal" value="${e(String(rasioAwal(a.k, U.peng)).replace(".", ","))}" autocomplete="off" aria-label="Rasio ${e(a.nama)}"><em>km/liter</em></div></label>`).join("")}</div></div><div class="ujm-sec"><h5>Golongan tol per armada</h5><p class="mr-hint">Tarif tol Google = Gol I. Tol dipakai = tarif Gol I × faktor golongan × 2 (PP).</p><div class="mr-form">${daftarArmada().map((a) => `<label class="mr-f"><span>${e(a.nama)}</span><div class="ujm-in"><select data-ujg="${a.k}" aria-label="Golongan ${e(a.nama)}">${[1, 2, 3, 4, 5].map((g) => `<option value="${g}" ${golArmada(a.k, U.peng) === g ? "selected" : ""}>Gol ${g}</option>`).join("")}</select></div></label>`).join("")}</div>
+    <h5>Faktor per golongan</h5><div class="mr-form">${[1, 2, 3, 4, 5].map((g) => `<label class="mr-f"><span>Gol ${g}</span><div class="ujm-in"><em>×</em><input data-ujf="${g}" inputmode="decimal" value="${e(String(faktorGol(g, U.peng)).replace(".", ","))}" autocomplete="off" aria-label="Faktor Gol ${g}"></div></label>`).join("")}</div></div>
+    <p class="mr-galat" id="ujp-galat" hidden></p></div>
     <footer class="mr-panel__kaki"><button type="button" class="mr-btn" data-aksi="tutup-layer">Batal</button><button type="button" class="mr-btn mr-btn--utama" id="ujp-simpan">Simpan pengaturan</button></footer>`);
   $("#ujp-simpan", p).onclick = async (ev) => {
-    const g = $("#ujp-galat", p), solar = angkaRp($("#ujp-solar", p).value), bulat = angkaRp($("#ujp-bulat", p).value), rasio = {};
+    const g = $("#ujp-galat", p), solar = U.peng.solar, bulat = angkaRp($("#ujp-bulat", p).value), rasio = {};
     p.querySelectorAll("[data-ujr]").forEach((i) => { rasio[i.dataset.ujr] = desimal(i.value); });
-    if (!(solar > 0) || Object.values(rasio).some((v) => !(v > 0))) { g.textContent = "Harga solar dan semua rasio BBM harus lebih dari 0."; g.hidden = false; return; }
+    const golongan = {}, fg = {}; p.querySelectorAll("[data-ujg]").forEach((i) => { golongan[i.dataset.ujg] = +i.value; }); p.querySelectorAll("[data-ujf]").forEach((i) => { fg[i.dataset.ujf] = desimal(i.value); });
+    if (Object.values(fg).some((v) => !(v > 0))) { g.textContent = "Faktor golongan harus lebih dari 0."; g.hidden = false; return; }
+    if (!(solar > 0) || Object.values(rasio).some((v) => !(v > 0))) { g.textContent = "Semua rasio BBM harus lebih dari 0."; g.hidden = false; return; }
     ev.target.disabled = true; ev.target.textContent = "Menyimpan…";
     const lama = U.peng;
-    try { await X.DB.simpanPengUJ({ solar, bulat, rasio }, { oleh: X.S.user.email }); U.peng = { solar, bulat, rasio }; }
+    try { await X.DB.simpanPengUJ({ solar, bulat, rasio, golongan, faktorGol: fg }, { oleh: X.S.user.email }); U.peng = { ...U.peng, solar, bulat, rasio, golongan, faktorGol: fg }; }
     catch (err) { g.textContent = "GAGAL menyimpan: " + err.message; g.hidden = false; ev.target.disabled = false; ev.target.textContent = "Simpan pengaturan"; return; }
     tutupLayer(); X.render();
     const hitungUlang = U.master.filter((r) => !r.manual && (solar !== lama.solar || bulat !== lama.bulat));
@@ -377,13 +381,54 @@ function bukaPeng() {
     else toast("<b>Pengaturan tersimpan.</b>", "ok");
   };
 }
-async function hitungUlangSemua(rows) {
+// ---------- harga solar: dampak dulu, lalu simpan (riwayat di uj_pengaturan.riwayatSolar), hitung ulang opsional ----------
+const dapatHitung = (r) => !r.manual && r.sumber !== "impor" && r.rincian !== false && desimal(r.jarak) > 0 && desimal(r.rasio) > 0; // BBM dihitung dari jarak, rasio, solar
+const namaPengubah = (x) => (window.__islNama ? window.__islNama.namaDari({ uid: x.uid, email: x.oleh }) : "—");
+function dampakSolar(solar) {
+  const rows = U.master.filter(dapatHitung).map((r) => ({ r, baru: hitung({ ...r, solar, bulat: U.peng.bulat, opsi: r.opsi, manual: 0 }).total })).filter((x) => x.baru !== x.r.total);
+  const pct = rows.filter((x) => x.r.total > 0).map((x) => (x.baru - x.r.total) / x.r.total * 100), rata = pct.length ? pct.reduce((a, b) => a + b, 0) / pct.length : 0;
+  return { rows: rows.map((x) => x.r), rata, contoh: rows[0] || null, semua: U.master.filter(dapatHitung).length };
+}
+function bukaSolar() {
+  if (!X.S.kelola) return;
+  const riwayat = [...(U.peng.riwayatSolar || [])].sort((a, b) => String(b.waktu).localeCompare(String(a.waktu)));
+  const p = bukaLayer(`<header class="mr-panel__kepala"><div><h2>Harga solar</h2><p class="mr-sub">Dipakai untuk BBM semua uang jalan hitungan</p></div><button class="mr-ikonbtn" data-aksi="tutup-layer" aria-label="Tutup">${ikon("tutup")}</button></header>
+    <div class="mr-panel__isi"><div class="mr-form"><label class="mr-f"><span>Harga solar baru (Rp/liter)</span><div class="ujm-in ujm-in--rp"><em>Rp</em><input id="ujs-harga" data-ribuan-live inputmode="numeric" value="${e(ribu(U.peng.solar))}" autocomplete="off"></div></label>
+      <label class="mr-f"><span>Berlaku mulai</span><div class="ujm-in"><input id="ujs-berlaku" type="date" value="${hariIni()}"></div></label></div>
+      <div class="ujs-dampak" id="ujs-dampak" role="status"></div><p class="mr-galat" id="ujs-galat" hidden></p>
+      <div class="ujs-aksi"><button type="button" class="mr-btn" id="ujs-simpan">Simpan tanpa hitung ulang</button><button type="button" class="mr-btn mr-btn--utama" id="ujs-hitung">Simpan &amp; hitung ulang</button></div>
+      <h5 class="ujs-h">Riwayat</h5>${riwayat.length ? `<ul class="ujs-riwayat">${riwayat.map((x) => `<li><span>${rp(x.harga)} <small>· ${e(tgl(x.berlaku))}</small></span><small>${e(namaPengubah(x))}</small></li>`).join("")}</ul>` : '<p class="mr-sub">Belum ada perubahan tercatat.</p>'}</div>
+    <footer class="mr-panel__kaki"><button type="button" class="mr-btn" data-aksi="tutup-layer">Tutup</button></footer>`);
+  let d = dampakSolar(U.peng.solar);
+  const baru = () => angkaRp($("#ujs-harga", p).value);
+  const segar = () => {
+    d = dampakSolar(baru()); const nilai = baru() > 0 && baru() !== U.peng.solar, c = d.contoh;
+    $("#ujs-dampak", p).innerHTML = `<h4>Dampak bila diterapkan</h4><div class="ujk-sr"><span>Uang jalan terpengaruh</span><b data-n>${d.rows.length} baris</b></div>
+      <div class="ujk-sr"><span>Rata-rata ${d.rata < 0 ? "penurunan" : "kenaikan"}</span><b class="${d.rata < 0 ? "ujs-turun" : "ujs-naik"}">${nilai && d.rows.length ? (d.rata > 0 ? "+" : "") + d.rata.toFixed(1).replace(".", ",") + "%" : "-"}</b></div>
+      ${nilai && c ? `<div class="ujk-sr"><span>Contoh: ${e(c.r.rute)} · ${e(c.r.armadaNama || "")}</span><b>${rp(c.r.total)} → ${rp(c.baru)}</b></div>` : ""}<p class="mr-sub">Baris hasil impor dan angka manual tidak ikut dihitung ulang (${d.semua} baris dihitung dari BBM).</p>`;
+    $("#ujs-hitung", p).textContent = `Simpan & hitung ulang ${d.rows.length}`; $("#ujs-hitung", p).disabled = !(nilai && d.rows.length);
+  };
+  $("#ujs-harga", p).addEventListener("input", segar); segar();
+  const simpan = async (ev, hitungUlang) => {
+    const g = $("#ujs-galat", p), solar = baru(), berlaku = $("#ujs-berlaku", p).value; g.hidden = true;
+    if (!(solar > 0) || !berlaku) { g.textContent = "Isi harga solar (lebih dari 0) dan tanggal berlaku."; g.hidden = false; return; }
+    if (solar === U.peng.solar) { g.textContent = "Harga sama dengan yang sekarang."; g.hidden = false; return; }
+    const tombol = [$("#ujs-simpan", p), $("#ujs-hitung", p)]; tombol.forEach((b) => { b.disabled = true; }); const rows = d.rows;
+    const entri = { harga: solar, berlaku, oleh: X.S.user.email, uid: X.S.user.uid || "", waktu: new Date().toISOString() }, riw = [...(U.peng.riwayatSolar || []), entri];
+    try { await X.DB.simpanSolarUJ(entri, solar, { oleh: X.S.user.email }); U.peng = { ...U.peng, solar, riwayatSolar: riw }; }
+    catch (err) { g.textContent = "GAGAL menyimpan: " + err.message; g.hidden = false; tombol.forEach((b) => { b.disabled = false; }); return; }
+    tutupLayer(); X.render();
+    if (hitungUlang) await hitungUlangSemua(rows, "hitung ulang solar"); else toast(`<b>Harga solar tersimpan.</b> ${rows.length} baris belum dihitung ulang.`, "ok");
+  };
+  $("#ujs-simpan", p).onclick = (ev) => simpan(ev, false); $("#ujs-hitung", p).onclick = (ev) => simpan(ev, true);
+}
+async function hitungUlangSemua(rows, jenisRiwayat = "hitung ulang") {
   let n = 0, gagal = 0; const ubah = [];
   for (const r of rows) {
     const h = hitung({ ...r, solar: U.peng.solar, bulat: U.peng.bulat, opsi: r.opsi, manual: 0 }); if (h.total === r.total && r.solar === U.peng.solar) continue;
     try {
       const d = { solar: U.peng.solar, bulat: U.peng.bulat, bbm: h.bbm, subtotal: h.subtotal, pembulatan: h.pembulatan, total: h.total }, t = await X.DB.simpanUJ(r.id, d, { baru: false, oleh: X.S.user.email });
-      X.DB.catatRiwayatUJ({ kunci: r.id, rute: r.rute, armadaNama: r.armadaNama, jenis: "hitung ulang", lamaTotal: r.total, baruTotal: h.total }, { oleh: X.S.user.email }).catch(() => {});
+      X.DB.catatRiwayatUJ({ kunci: r.id, rute: r.rute, armadaNama: r.armadaNama, jenis: jenisRiwayat, lamaTotal: r.total, baruTotal: h.total }, { oleh: X.S.user.email }).catch(() => {});
       const nr = { ...r, ...t, id: r.id }; U.master[U.master.findIndex((x) => x.id === r.id)] = nr; ubah.push(nr); n++;
     } catch (err) { gagal++; }
   }
@@ -475,7 +520,8 @@ export function aksiUJ(a, el) {
   else if (a === "uj-filter") { U.f[el.dataset.g] = el.dataset.v; X.render(); }
   else if (a === "uj-chip") { U.f[el.dataset.v] = "semua"; X.render(); }
   else if (a === "uj-baru") bukaBaru(el.dataset);
-  else if (a === "uj-peng") bukaPeng();
+  else if (a === "uj-peng") bukaSolar();
+  else if (a === "uj-peng-lain") bukaPeng();
   else if (a === "uj-impor") bukaImpor();
   else if (a === "uj-muat") muatUJ(true);
 }

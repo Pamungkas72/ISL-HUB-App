@@ -14,7 +14,8 @@ const OUT = process.env.AUDIT_OUT || '/tmp/audit/'; if (GAMBAR) fs.mkdirSync(OUT
 
 const tunggu = (p, ms = 350) => p.waitForTimeout(ms);
 const klikSel = async (p, sel) => p.evaluate(s => { const e = document.querySelector(s); if (e) { e.click(); return true; } return false; }, sel);
-const klikTeks = async (p, teks, sel = 'button,a,[role=button],summary') => p.evaluate(({ teks, sel }) => { const e = [...document.querySelectorAll(sel)].find(x => x.offsetParent !== null && (x.textContent || x.getAttribute('aria-label') || '').trim().toLowerCase().includes(teks.toLowerCase())); if (e) { e.click(); return true; } return false; }, { teks, sel });
+const TEKS_EN = { tambah: 'add', lainnya: 'more', 'pengaturan dokumen': 'document settings', setuju: 'approve', tolak: 'reject', 'tidak dipakai': 'not used', revisi: 'revise', duplikat: 'duplicate' }; // padanan saat uji berbahasa English (uji-i18n.js)
+const klikTeks = async (p, teks, sel = 'button,a,[role=button],summary') => p.evaluate(({ teks, sel, alt }) => { const e = [...document.querySelectorAll(sel)].find(x => x.offsetParent !== null && [teks, alt].filter(Boolean).some(k => (x.textContent || x.getAttribute('aria-label') || '').trim().toLowerCase().includes(k.toLowerCase()))); if (e) { e.click(); return true; } return false; }, { teks, sel, alt: process.env.BAHASA === 'en' ? TEKS_EN[teks] : '' });
 const tutupLapisan = async p => { await p.evaluate(() => { if (window.__qt) { window.__qt._Q.edit = null; window.__qt._Q.kotor = false; window.__qt._Q.view = 'list'; } document.querySelectorAll('[data-aksi="tutup-layer"]').forEach(b => b.click()); document.querySelectorAll('.mr-konfirm,.mr-toast,#qt-sheet').forEach(b => b.remove()); document.body.classList.remove('mr-kunci-scroll'); }); await tunggu(p, 200); };
 /* pindah halaman lewat hash, persis seperti pengguna menekan menu (app-boot.js memasang rute dari location.hash) */
 const pindah = async (p, id) => { await p.evaluate(i => { location.hash = '#' + i; }, id); await tunggu(p, 800); };
@@ -162,7 +163,8 @@ const ADEGAN = [
   ['menu lainnya (HP)', async p => { await pindah(p, 'beranda'); await klikTeks(p, 'lainnya', '.app-nav a,.app-nav button'); await tunggu(p, 400); }],
 ];
 
-(async () => {
+module.exports = { ADEGAN, tunggu, pindah, tutupLapisan };
+if (require.main === module) (async () => {
   const browser = await chromium.launch();
   const hp = LAYAR === 'hp';
   const ctx = await browser.newContext({ viewport: hp ? { width: 390, height: 844 } : { width: 1280, height: 800 }, deviceScaleFactor: 1, isMobile: hp, hasTouch: hp, colorScheme: TEMA === 'gelap' ? 'dark' : 'light' });

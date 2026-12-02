@@ -71,6 +71,24 @@ export function rincianSingkat(h) {
   return `BBM ${f(b("bbm"))} · Tol ${f(b("tol"))} · Mel ${f(b("mel"))}${lain.length ? " · " + lain.join(", ") : ""}`;
 }
 
+// ---------- jarak & tol otomatis (Google Routes): golongan tol per armada, faktor per golongan, polyline ----------
+// Golongan bawaan; faktor = pengali tarif Gol I. Keduanya bisa diubah di Pengaturan Uang Jalan (uj_pengaturan: golongan, faktorGol).
+export const GOL_AWAL = { bv: 1, cde: 1, cdel: 1, cdd: 2, cddl: 2, fu: 2, tr: 3, te: 3, tt: 3, t20: 3, t40: 3 };
+export const FAKTOR_GOL_AWAL = { 1: 1, 2: 1.5, 3: 1.5, 4: 2, 5: 2 };
+export const golArmada = (k, peng) => Math.min(5, Math.max(1, parseInt((peng && peng.golongan && peng.golongan[k]) || GOL_AWAL[k] || 1, 10) || 1));
+export const faktorGol = (g, peng) => desimal(peng && peng.faktorGol && peng.faktorGol[g]) || FAKTOR_GOL_AWAL[g] || 1;
+// Tol PP = tarif Gol I sekali jalan x faktor golongan armada x 2; null bila Google tidak memberi tarif.
+export const tolDipakai = (tolGol1, armada, peng) => (tolGol1 === null || tolGol1 === undefined || !isFinite(tolGol1) ? null : Math.round(tolGol1 * faktorGol(golArmada(armada, peng), peng) * 2));
+export const jarakPP = (kmSekali) => Math.round(2 * (Number(kmSekali) || 0));
+export const durasiTeks = (menit) => { const m = Math.round(menit || 0), j = Math.floor(m / 60); return j ? `${j} j ${m % 60} m` : `${m} m`; };
+// Decode encoded polyline Google (presisi 1e5) menjadi [[lat, lng], ...].
+export function decodePolyline(t) {
+  const s = String(t || ""), out = []; let i = 0, lat = 0, lng = 0;
+  const baca = () => { let h = 0, g = 0, b; do { b = s.charCodeAt(i++) - 63; h |= (b & 31) << g; g += 5; } while (b >= 32); return h & 1 ? ~(h >> 1) : h >> 1; };
+  while (i < s.length) { lat += baca(); lng += baca(); out.push([lat / 1e5, lng / 1e5]); }
+  return out;
+}
+
 // ---------- kalkulator (grid): satu baris = satu rute; kolom tambahan = komponen bebas ----------
 // baris: { kode, rute, armada, kontainer, jarak, solar, rasio, mel, insentif, tol, x:{idKolom:nominal} }; kolom: [{id,nama}]; tpl: template project (uj_project) atau null.
 export const rasioEfektif = (r, tpl, peng) => desimal(r.rasio) || desimal(tpl && tpl.rasio && tpl.rasio[r.armada]) || rasioAwal(r.armada, peng);
@@ -86,8 +104,14 @@ export function pecahRute(t) {
   return { pickup: m[0] || "", tujuan: m.slice(1).join(" - ") };
 }
 // Salinan satu baris untuk tiap armada baru (rasio ikut armada), untuk membandingkan uang jalan antar armada.
+// Tol otomatis ikut golongan armada: hitung ulang dari tarif Gol I (tolGol1); tanpa tolGol1, label auto dilepas dan nilai dibiarkan.
+export function tolAuto(r, armada, peng) {
+  if (!r.at) return {};
+  const t = r.tolGol1 === undefined ? null : tolDipakai(r.tolGol1, armada, peng);
+  return t === null ? { at: false } : { tol: Math.round(t).toLocaleString("id-ID"), at: true };
+}
 export function semuaArmada(r, idBaru, peng, tpls = {}) {
-  return ARMADA_BARU.map((a, i) => ({ ...r, id: idBaru(i), armada: a.k, rasio: "", kontainer: adaTrailer(a.k) ? r.kontainer || "" : "", pilih: a.k === r.armada, x: { ...(r.x || {}) } }));
+  return ARMADA_BARU.map((a, i) => ({ ...r, ...tolAuto(r, a.k, peng), id: idBaru(i), armada: a.k, rasio: "", kontainer: adaTrailer(a.k) ? r.kontainer || "" : "", pilih: a.k === r.armada, x: { ...(r.x || {}) } }));
 }
 // Template project dari satu baris: nilai bawaan mel/insentif/tol + rasio armada + kolom tambahan.
 export const templateDariBaris = (r, kolom, nama, tplLama) => ({ kode: normKode(r.kode), nama: nama || (tplLama && tplLama.nama) || normKode(r.kode), rasio: { ...((tplLama && tplLama.rasio) || {}), ...(desimal(r.rasio) ? { [r.armada]: desimal(r.rasio) } : {}) },
