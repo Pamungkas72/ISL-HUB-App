@@ -58,6 +58,7 @@ jobs:
           node tests/unit/daily-job-trailer.test.mjs
           node tests/unit/daily-job-pdf-trailer.test.mjs
           node tests/unit/daily-job-pdf-distribusi.test.mjs
+          node tests/unit/notif-kelompok.test.js
           node tests/unit/daily-job-ekspor.test.mjs
           node tests/unit/daily-job-huruf.test.mjs
           node tests/unit/daily-job-pic.test.mjs
