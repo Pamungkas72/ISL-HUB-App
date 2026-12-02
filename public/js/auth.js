@@ -4,8 +4,6 @@
 // cukup ubah di sini, HTML/CSS tidak perlu disentuh.
 // ===========================================================
 import { app, auth, db, siapAuth } from "./firebase-config.js";
-import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
-import { kunciLogin } from "./daily-job-hitung.js";
 import { adalahMaster } from "./config-akses.js";
 import { hapusSemuaSalinan } from "./cache-lokal.js";
 import { muatProfil, tampilGerbang, simpanProfilSaya, muatKegiatan, tambahKegiatan, ubahKegiatan, hapusKegiatan, muatSemuaKegiatan, muatVolume, tambahVolumeBanyak, hapusVolume, muatSemuaVolume } from "./akses.js";
@@ -16,8 +14,14 @@ export function loginUser(email, password) {
   return signInWithEmailAndPassword(auth, email, password);
 }
 
-/* Masuk dengan email, username, atau nomor telepon. Akun anggota tim Daily Job (dibuat kepala divisi) dicari lewat dj_login;
-   selain itu masukan dianggap email biasa. */
+// Peralihan sampai cariLogin aktif di produksi: baca dj_login per kunci seperti sebelumnya.
+async function cariLoginLama(t) {
+  const [{ doc, getDoc }, { kunciLogin }] = await Promise.all([import("https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js"), import("./daily-job-hitung.js")]);
+  const k = kunciLogin(t); if (k) { try { const s = await getDoc(doc(db, "dj_login", k)); if (s.exists()) return s.data().email; } catch (_) { /* tanpa alias */ } }
+  return t.includes("@") ? t : null;
+}
+/* Masuk dengan email, username, atau nomor telepon. Akun anggota tim Daily Job (dibuat kepala divisi) dicari lewat callable cariLogin
+   (server, dibatasi per IP); email tanpa alias dipakai apa adanya. */
 /* Daftarkan nomor telepon akun sebagai kunci masuk (Cloud Function). uid kosong = semua akun (admin/master). Gagal tidak mengganggu pekerjaan lain. */
 export async function sinkronLoginTelepon(uid) {
   try { const { getFunctions, httpsCallable } = await import("https://www.gstatic.com/firebasejs/10.13.0/firebase-functions.js"); return (await httpsCallable(getFunctions(app, "asia-southeast2"), "loginTeleponSinkron")(uid ? { uid } : {})).data; }
@@ -25,10 +29,16 @@ export async function sinkronLoginTelepon(uid) {
 }
 export async function loginIdentitas(masukan, password) {
   await siapAuth;
-  const t = String(masukan || "").trim(), kunci = kunciLogin(t); let email = t.includes("@") ? t : "";
-  if (kunci) { try { const s = await getDoc(doc(db, "dj_login", kunci)); if (s.exists()) email = s.data().email; } catch (_) { /* tanpa alias: dicoba sebagai email */ } }
-  if (!email) { const err = new Error("Akun tidak ditemukan"); err.code = "auth/invalid-credential"; throw err; }
-  return signInWithEmailAndPassword(auth, email, password);
+  const t = String(masukan || "").trim(); let email = null;
+  try {
+    const { getFunctions, httpsCallable } = await import("https://www.gstatic.com/firebasejs/10.13.0/firebase-functions.js");
+    email = (await httpsCallable(getFunctions(app, "asia-southeast2"), "cariLogin")({ identitas: t })).data.email || null;
+  } catch (er) {
+    if (er.code === "functions/resource-exhausted" || er.code === "functions/invalid-argument") { const e2 = new Error(er.message); e2.code = er.code === "functions/resource-exhausted" ? "auth/too-many-requests" : "auth/missing-email"; throw e2; }
+    email = await cariLoginLama(t); // tahap peralihan: fungsi belum aktif → baca alias langsung (ditutup di rilis berikutnya)
+  }
+  // Tidak ditemukan: tetap coba masuk dengan email tak bertuan agar galat dan waktunya sama dengan kata sandi salah.
+  return signInWithEmailAndPassword(auth, email || "tidak-ada@dj.isl-hub.app", password);
 }
 
 export function logoutUser() {
@@ -51,6 +61,18 @@ export async function kirimResetSandi(email) {
   auth.languageCode = "id";
   await sendPasswordResetEmail(auth, email);
 }
+/* Callable ke server (asia-southeast2). Dipisah supaya halaman daftar dan Pengaturan memakai jalur yang sama. */
+async function panggil(nama, data) {
+  await siapAuth;
+  const { getFunctions, httpsCallable } = await import("https://www.gstatic.com/firebasejs/10.13.0/firebase-functions.js");
+  return (await httpsCallable(getFunctions(app, "asia-southeast2"), nama)(data)).data;
+}
+/* Cek username sebelum daftar (belum login): {tersedia, saran}. */
+export const cekUsernameDaftar = (username) => panggil("cekUsernameDaftar", { username });
+/* Atur username akun sendiri; kosong = otomatis dari email. Mengembalikan {username}. */
+export const aturUsernameSaya = (username) => panggil("aturUsernameSaya", { username });
+/* Pesan galat callable username untuk pengguna (kode functions/...). */
+export const pesanGalatUsername = (er) => { const k = String((er && er.code) || ""); return k.includes("already-exists") ? "Username sudah dipakai." : k.includes("invalid-argument") ? "Username 3-30 karakter: huruf kecil, angka, titik, garis bawah, strip. Tidak boleh hanya angka." : k.includes("not-found") ? "Profil akun belum siap. Muat ulang lalu coba lagi." : k.includes("unauthenticated") ? "Sesi berakhir. Masuk lagi." : k.includes("failed-precondition") ? "Username bisa diubah setelah akun disetujui." : k.includes("permission-denied") ? "Akun ini tidak bisa mengubah username." : k.includes("resource-exhausted") ? "Terlalu banyak percobaan. Coba lagi beberapa menit lagi." : "Username belum bisa diperiksa. Coba lagi."; };
 export async function daftarUser(nama, email, password) {
   const c = await createUserWithEmailAndPassword(auth, email, password);
   try { await updateProfile(c.user, { displayName: nama }); } catch (_) {}

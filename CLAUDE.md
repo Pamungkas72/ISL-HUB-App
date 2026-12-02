@@ -12,8 +12,18 @@ Catatan dari pemilik proyek (4 Nov 2026). Berlaku untuk semua sesi berikutnya.
 - Warna komponen memakai variabel tema; jangan menulis latar terang langsung. Kertas dokumen (pratinjau PDF) boleh tetap putih.
 - **Setiap usulan desain tampilan wajib disajikan dua versi sekaligus: HP dan desktop** (aturan pemilik, 13 Nov 2026). Tiap opsi desain = gambar HP + gambar desktop; revisi dan keputusan berlaku untuk keduanya. Pemilik tidak perlu memintanya lagi.
 - Pertanyaan dan pilihan kepada pemilik lewat pop-up pilihan, dengan jawaban yang direkomendasikan di urutan pertama. Untuk perubahan visual besar, tunjukkan 3 desain dalam bentuk gambar dulu.
+- **Setiap pilihan yang menyangkut UX atau isi tampilan wajib disertai gambar** (aturan pemilik, 2 Des 2026): tata letak, isian/kolom form, metrik atau kartu dashboard, label, urutan, dan juga **ide/rekomendasi fitur dari sesi**. Kirim gambar HP + desktop tiap opsi (`SendUserFile`) **sebelum** pop-up, dan pop-up menyebut opsi yang sama. Pilihan yang murni teknis/non-visual (penyedia API, aturan data) boleh tanpa gambar. Pemilik tidak perlu mengingatkan lagi.
+
+## Sepakati dulu, baru bangun (aturan pemilik, 2 Des 2026)
+Berlaku untuk **fitur, konsep, menu, atau logika baru** (bukan perbaikan bug kecil yang jelas). Tujuan: tidak membangun lalu merevisi ulang karena beda persepsi. Kode **tidak boleh ditulis** sebelum tahap 4.
+1. **Ringkasan pemahaman** (5–10 poin): tujuan, pengguna/peran, alur langkah demi langkah, aturan dan sumber data, **yang tidak termasuk**. Pemilik mengoreksi.
+2. **Gambar alur lengkap** HP + desktop untuk setiap langkah (bukan satu layar), termasuk keadaan kosong, galat, dan beda hak akses; opsi desain dipilih/direvisi di tahap ini. **Fitur besar** (menu/halaman baru atau alur lebih dari 2 layar) ditambah **prototipe yang bisa diklik** (Artifact HTML, data contoh) sebelum dibangun.
+3. **Tabel logika**: contoh kasus "jika … maka …" (siapa boleh, kapan muncul, angka dari mana, batas/kuota).
+4. **Persetujuan eksplisit** lewat pop-up ("Sepakat, bangun" di urutan pertama). Tanpa itu, jangan mulai membangun.
+5. **Dokumen kesepakatan** `docs/kesepakatan/<fitur>.md` (ringkasan + gambar/prototipe + tabel logika + keputusan). Jadi acuan builder sub-agent dan pemeriksaan akhir. Bila saat membangun perlu menyimpang, **berhenti dan tanya** dulu.
 
 ## Bertanya bila ragu (aturan pemilik, 4 Nov 2026)
+- **Sebelum mengubah kode untuk revisi yang bisa ditafsirkan berbeda, tanyakan dulu** dengan rekomendasi jawaban (dicatat ulang 1 Des 2026), supaya kode tidak diubah berulang karena beda persepsi.
 - **Selalu tanyakan** hal yang masih membingungkan atau butuh keputusan pemilik, jangan ditebak. Contoh: data asli yang tidak bisa diakses, dua tafsir yang sama masuk akal, urutan penggabungan PR.
 - Tanyakan **lewat pop-up pilihan** (`AskUserQuestion`), bukan di teks biasa, dan **taruh jawaban yang direkomendasikan di urutan pertama** dengan label "(Recommended)".
 - Hal yang sudah jelas dari permintaan, kode, atau aturan di berkas ini tidak perlu ditanyakan.
@@ -23,13 +33,19 @@ Catatan dari pemilik proyek (4 Nov 2026). Berlaku untuk semua sesi berikutnya.
 - Teks statis lini yang baru ditambahkan di `formulir-lini.js` atau `app-core.js` **wajib punya terjemahan** di `DOK_EN` / `DOK_EN_POLA` (app-core.js) atau `FL.TNC_LINI_EN` (S&K bawaan lini). Uji asap `tests/asap/uji-asap.js` merender dokumen English tiap lini dan gagal bila masih ada teks Indonesia; tambahkan kata Indonesia baru ke pola `ID` di tes itu bila perlu.
 
 
+## Bahasa tampilan ID/EN (aturan pemilik, 2 Des 2026)
+- **Seluruh UI wajib bisa dipakai dalam Indonesia dan English**, dipilih per akun (Pengaturan › Tampilan dan akun; desktop juga tombol 🌐 ID/EN di topbar, HP hanya lewat Pengaturan). Mekanisme: `js/i18n.js` + kamus `js/i18n-en.js`.
+- **Setiap halaman, fitur, desain, dialog, toast, dan teks UI baru wajib langsung punya terjemahan English** di kamus (frasa atau pola). Halaman HTML baru wajib memuat `js/i18n.js` setelah `tema.js`. Isian pengguna dan dokumen quotation/PDF tidak diterjemahkan oleh UI (dokumen punya bahasa sendiri, lihat bagian Bahasa dokumen); wadahnya ditandai `data-no-i18n`.
+- Dijaga `tests/asap/uji-i18n.js` (mode English, gagal bila ada teks Indonesia tersisa). Usulan desain bergambar menyertakan juga versi English bila teksnya baru.
+
 ## Gaya respon (aturan pemilik, 9 Nov 2026)
 1. **Langsung ke inti.** Tanpa kalimat pembuka, penutup, atau penjelasan yang tidak diminta.
 2. **Format ringkas.** Poin pendek; tabel bila membandingkan.
 3. **Kalimat aktif pendek.** Buang kata sifat, keterangan, dan teori yang tidak ditanyakan.
 4. **Tanpa repetisi.** Jangan mengulang instruksi pemilik atau merangkum isi chat.
 5. **Tebal hanya untuk kata kunci/jawaban utama.**
-6. **Selaraskan dengan gaya coding pemilik** (lihat aturan di atas dan kode yang ada): ringkas, komentar satu baris, variabel tema, Bahasa Indonesia.
+6. **Semua teks penjelasan ke pemilik wajib Bahasa Indonesia** (aturan pemilik, 2 Des 2026), termasuk pesan status singkat, laporan progres, dan keterangan gambar. Istilah teknis/nama kode boleh tetap.
+7. **Selaraskan dengan gaya coding pemilik** (lihat aturan di atas dan kode yang ada): ringkas, komentar satu baris, variabel tema, Bahasa Indonesia.
 
 ## PR dan push (aturan pemilik, 9 Nov 2026)
 - **PR dibuat otomatis**, tanpa bertanya, setelah perubahan selesai (bila belum ada PR untuk branch itu). Dicatat ulang 18 Nov 2026 atas permintaan pemilik: sesi selalu membuat PR, dan catatan sesi bisa dibuat sebagian.
@@ -43,12 +59,16 @@ Catatan dari pemilik proyek (4 Nov 2026). Berlaku untuk semua sesi berikutnya.
 - Satu tombol global (`js/ke-atas.js`, gaya `.ke-atas` di `tambahan.css`): **tengah bawah, melayang, transparan, muncul hanya setelah halaman digulir**. Berlaku di semua halaman; halaman atau fitur baru yang punya daftar/gulir otomatis memakainya. Jangan membuat tombol ke atas sendiri atau memindahkan posisinya per halaman.
 - Di dasar halaman (`body.di-dasar`, ditandai `ke-atas.js`) tombol Ke atas dan tombol + (FAB) memudar, dan ruang bawah halaman tipis (menu bawah + 16 px, lewat `app-main`): **scroll harus berakhir tepat di baris terakhir tanpa ruang kosong** (aturan pemilik, 19 Nov 2026). Halaman baru tidak boleh menambah `padding-bottom` besar untuk menghindari tombol melayang.
 
-## Peringatan, banner, dan notifikasi hilang otomatis (aturan pemilik, 25 dan 26 Nov 2026)
-- **Semua peringatan galat, notifikasi kegagalan, dan banner (kecuali lonceng) hilang sendiri setelah 10 detik, atau 15 detik bila informasinya penting**, tanpa menekan X. Penting = banner peringatan/bahaya (`.mr-banner--peringatan`, `.mr-banner--bahaya`, `.dj-alert--bahaya`) atau atribut `data-penting`. Berlaku di semua halaman dan fitur, termasuk fitur yang akan datang.
-- Diatur terpusat oleh `js/galat-otomatis.js` (mengamati DOM; cocok dengan toast, `.mr-galat`, `.login-error`, `.ip-status.is-gagal`, `role="alert"`, `.galat-otomatis`, `data-galat`). **Fitur baru cukup memakai toast atau salah satu penanda itu untuk pesan galatnya**; jangan membuat pesan galat permanen sendiri. Pesan yang berisi tombol atau tautan aksi (mis. "Coba lagi") tidak dihilangkan karena bagian dari halaman.
+## Peringatan, banner, dan notifikasi hilang otomatis (aturan pemilik, 25/26 Nov dan 1 Des 2026)
+- **Semua peringatan galat, notifikasi kegagalan, dan banner (kecuali lonceng) hilang sendiri, maksimal 30 detik**, tanpa menekan X: **10 detik** biasa, **15 detik** penting, **30 detik** bila berisi tombol/tautan aksi (mis. "Daftarkan sekarang", pengingat Daily Job). Penting = banner peringatan/bahaya (`.mr-banner--peringatan`, `.mr-banner--bahaya`, `.dj-alert--bahaya`) atau atribut `data-penting`. Berlaku di semua halaman dan fitur, termasuk fitur yang akan datang.
+- Diatur terpusat oleh `js/galat-otomatis.js` (mengamati DOM; cocok dengan toast, `.mr-galat`, `.login-error`, `.ip-status.is-gagal`, `role="alert"`, `.galat-otomatis`, `data-galat`). **Fitur baru cukup memakai toast atau salah satu penanda itu untuk pesan galatnya**; jangan membuat pesan galat permanen sendiri. Pesan bertombol aksi ikut hilang setelah 30 detik dan muncul lagi saat halaman digambar/dibuka ulang. Jangan membuat durasi sendiri di atas 30 detik.
 - **Setiap halaman HTML baru wajib memuat** `<script src="js/galat-otomatis.js"></script>` setelah `tema.js`. Dijaga `tests/asap/uji-galat-otomatis.js` (gagal bila ada halaman tanpa skrip itu).
 - **Pemantauan Sentry** (project `isl-hub`, 28 Nov 2026): setiap halaman HTML baru juga memuat `<script src="js/sentry.js"></script>` setelah `galat-otomatis.js`. Mati di localhost. Domain Sentry sudah masuk CSP (`firebase.json`, `public/_headers`); dijaga uji yang sama.
 
+
+## Animasi indikator persen (aturan pemilik, 2 Des 2026)
+- Semua indikator persentase/kelengkapan/progres (bilah, cincin, angka %) **bergerak dari 0 ke nilainya saat halaman atau tab dibuka**, diatur global oleh `js/animasi-progres.js` (MutationObserver, ~0,8 detik, mati saat `prefers-reduced-motion`).
+- Halaman HTML baru wajib memuat `<script src="js/animasi-progres.js" defer></script>` setelah `sentry.js` (dijaga `uji-galat-otomatis.js`). Indikator baru: tambahkan selektornya ke `INDIKATOR` di skrip itu, atau beri atribut `data-animasi-persen`. Jangan membuat animasi persen sendiri per halaman.
 
 ## Orkestrator Opus dan sub-agent (aturan pemilik, 27 Nov 2026)
 - **Opus = orkestrator** (model bawaan sesi, `.claude/settings.json`). Opus memecah tugas dan memilih agent yang paling cocok dengan kemampuan dan karakternya, demi efisiensi token.
@@ -62,6 +82,22 @@ Catatan dari pemilik proyek (4 Nov 2026). Berlaku untuk semua sesi berikutnya.
 
 - **Versi dikunci di 5.5** (`.claude/settings.json`: `model` dan `ANTHROPIC_DEFAULT_*_MODEL`), jadi alias opus/sonnet/haiku tidak ikut naik sendiri. Bila Claude merilis versi baru, jangan ganti otomatis: periksa harga per token, kecepatan, dan kemampuannya (skill `claude-api`), lalu usulkan ke pemilik lewat pop-up. Pilih yang paling hemat token dengan kemampuan cukup untuk subtugasnya.
 
+- **Susunan tim per proyek/fitur besar** (aturan pemilik, 2 Des 2026; jumlah menyesuaikan kebutuhan):
+
+| Peran | Model | Jumlah | Tugas |
+|---|---|---|---|
+| Orkestrator | Opus (sesi) | 1 | pecah tugas, rancang, tanya pemilik (gambar), tinjau akhir, commit/PR |
+| Peninjau | Opus | 1 per PR besar | code review + security review diff sebelum merge (read-only) |
+| Pembangun | Sonnet | 2–4 paralel | tulis kode + uji; **satu pembangun = satu kelompok berkas** (atau `isolation: worktree`) agar tidak bentrok |
+| Pengintai | Haiku (Explore) | 1–2 | petakan kode/alur sebelum membangun |
+| QA | Haiku | 1–2 | jalankan uji asap/audit/tangkapan, rangkum kegagalan |
+| Pemeriksa aturan | Haiku (Explore) | 1 | cocokkan hasil dengan checklist berkas ini (tema, HP+desktop, galat otomatis, i18n, Ke atas, nama bukan email) |
+
+  Batasi **paling banyak 4 pembangun aktif** sekaligus (batas pemakaian 5 jam); bila sub-agent terhenti karena batas, lanjutkan dengan SendMessage setelah pulih, jangan mulai ulang.
+- **Terapkan di setiap sesi** (ditegaskan 1 Des 2026): pencarian lintas banyak berkas → Explore/Haiku; penulisan dan pengujian kode yang besar → general-purpose/Sonnet; Opus merancang, bertanya ke pemilik, meninjau, dan menggabung.
+- **Hemat token (aturan pemilik, 2 Des 2026)**: Haiku dipakai **sebanyak mungkin**. Pembangun Sonnet hanya menjalankan uji fokus fiturnya; uji luas (i18n, audit tema 4 kombinasi, asap lengkap) dijalankan agent **QA Haiku**; pemetaan kode lintas berkas oleh **Explore Haiku**; cek checklist aturan oleh **Haiku** sebelum tiap PR. Opus tidak menjalankan uji panjang sendiri.
+- **Naik kelas bila perlu (aturan pemilik, 2 Des 2026)**: bila Haiku tidak mampu atau hasilnya tidak layak (laporan keliru, uji tidak tuntas, tugas butuh penalaran/perubahan kode), Opus **melanjutkan dengan model lebih kuat**: Sonnet dulu, Opus bila Sonnet juga tidak memadai. Mulai dari model termurah yang cukup, naik hanya bila terbukti perlu. Berlaku di semua sesi.
+- **Arsip percakapan selesai (aturan pemilik, 2 Des 2026)**: setiap revisi/perubahan selesai (PR merged + deploy, tidak ada pertanyaan terbuka), sesi **segera mengarsipkan** percakapan (sesi) lain yang sudah selesai atau tidak terpakai (`archive_session`), agar tidak dibuka dan dibaca ulang sehingga token terbuang. Keputusan yang masih tertunda di sesi itu dicatat dulu di laporan ke pemilik. Arsip bisa dibuka kembali. Komentar prototipe yang sudah diterapkan juga dibalas lalu ditandai selesai.
 - Opus yang menentukan perlu tidaknya sub-agent per tugas. Sub-agent mulai tanpa konteks, jadi beri prompt lengkap dan ringkas; edit kecil dan pertanyaan singkat dikerjakan langsung.
 - Bagian independen dijalankan paralel. Laporan sub-agent diperiksa Opus sebelum dipakai.
 - Aturan lain di berkas ini tetap berlaku untuk semua sub-agent (data tiruan, gaya kode, tampilan, bahasa).

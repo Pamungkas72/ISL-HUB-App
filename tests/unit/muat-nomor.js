@@ -5,7 +5,7 @@ const src = fs.readFileSync(require('path').join(__dirname, '../../public/js/app
 const ambil = (a, b) => src.slice(a - 1, b).join('\n');
 // bagian: seriBawaan..AQ (1384-1396), R.nomorResmi (1414-1419 dibungkus), Repo parsial, uraiNomor..bentrokNomor
 const find = (re, from = 0) => src.findIndex((l, i) => i >= from && re.test(l)) + 1;
-const aStart = find(/^const seriBawaan/), aEnd = find(/^  markupBawaan/);
+const aStart = find(/^const seriBawaan/), aEnd = find(/^  status: \{ draf/);
 const nStart = find(/^function uraiNomor/), nEnd = find(/^const htmlBentrok/);
 const fStart = find(/^function nomorDariNamaFile/), fEnd = find(/^function panelUnggahRiwayat/);
 const cStart = find(/^const LOMPAT_NOMOR/), cEnd = find(/^async function simpanRiwayat/);

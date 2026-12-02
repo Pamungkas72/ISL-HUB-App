@@ -4,7 +4,7 @@
 // sementara (sessionStorage: kembali muncul saat login ulang / tab baru), dan mengarahkan ke sumber masalah.
 // Untuk menambah jenis peringatan baru: tambahkan satu fungsi di KUMPULKAN.
 // ===========================================================
-import { quotationGantung, tarifPerluVerifikasi, riwayatPerluTindak, labelUmur, pembaruanTerakhir, hariIni } from "./pengingat.js";
+import { quotationGantung, tarifPerluVerifikasi, riwayatPerluTindak, labelUmur, pembaruanTerakhir, hariIni, berlakuSampai } from "./pengingat.js";
 import { muatSemua as muatMaster, muatReferensi } from "./db.js";
 import { muatSemua as muatApp } from "./app-store.js";
 import { adalahMaster } from "./config-akses.js";
@@ -13,6 +13,7 @@ import { statusKontrak, BATAS_HARI } from "./legal-hitung.js";
 import { auth, db } from "./firebase-config.js";
 import { bukaPendaftarAksi } from "./pendaftar-aksi.js";
 import { collection, doc, getDoc, getDocs, onSnapshot, query, setDoc, where } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
+import { namaDari } from "./nama-akun.js";
 
 // Aturan tampilan: peringatan di layar (Beranda, banner) hanya muncul paling lama LAMA_LAYAR_MS sejak login, atau
 // sampai ditutup dengan X. Setelahnya tetap ada di lonceng, yang menyimpan semua pemberitahuan yang masih perlu perhatian.
@@ -28,7 +29,7 @@ export const tutupSementara = (id) => { const s = ditutup(); s.add(id); tulis(K_
 export const resetTutup = () => { try { sessionStorage.removeItem(K_TUTUP); sessionStorage.removeItem(K_CACHE); sessionStorage.removeItem(K_LOGIN); } catch (e) {} };
 
 const initial = (t) => String(t || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0] || "").join("").toUpperCase();
-const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const hariDari = (tgl) => { const d = String(tgl || "").slice(0, 10); return d ? Math.round((new Date(new Date().toDateString()) - new Date(d + "T00:00:00")) / 864e5) : null; };
 
 // ---------- pengumpul: tiap fungsi mengembalikan daftar item { id, level, judul, ket, tujuan:{jenis, ...} } ----------
@@ -68,22 +69,28 @@ function dariTarif(tarif, vendor, lini = []) {
 // ---------- kelengkapan Master Rate dan quotation (hanya master/admin) ----------
 const kelola = () => { const u = auth.currentUser; return !!u && !!(window.__ISL_KELOLA ?? adalahMaster(u.email)); };
 // Tarif lengkap tidak dihitung; harga jual saran kosong = otomatis (modal + markup lini), jadi bukan masalah.
+// Judul/keterangan lonceng memuat nama data, jadi template disusun per bahasa di sini (kamus tak bisa mencocokkan kalimat campuran)
+const EN = () => !!(window.ISLBahasa && window.ISLBahasa.baca() === "en");
+const tr = (x) => (!EN() || !window.ISLBahasa.terjemah ? x : /^Dokumen /.test(x) ? "Documents " + x.slice(8).split(", ").map((d) => window.ISLBahasa.terjemah(d)).join(", ") : window.ISLBahasa.terjemah(x));
+const daftarKurang = (k, maks) => { const a = k.slice(0, maks || k.length).map(tr).join(", "), sisa = maks && k.length > maks ? k.length - maks : 0; return a + (sisa ? (EN() ? ` and ${sisa} more` : ` dan ${sisa} lainnya`) : ""); };
 async function dariMaster(m, ref) {
   if (!kelola()) return [];
   const out = [], aktif = (m.tarif || []).filter((t) => t.aktif !== false);
   const tarif = (id, level, n, teks, ket) => n && out.push({ id: "mr:" + id, jenis: "tarif", grup: "tarif", level, judul: `${n} tarif ${teks}`, ket, tujuan: { jenis: "tarif", filter: id } });
   tarif("tanpalini", "warn", aktif.filter((t) => !t.liniBisnisId).length, "belum punya lini bisnis", "Tarif tetap bisa dipakai · buat lini bisnis lalu lengkapi lewat Edit tarif");
   tarif("tanpavendor", "warn", aktif.filter((t) => !t.vendorId).length, "belum ditentukan vendornya", "Pilih vendor atau Internal lewat Edit tarif");
+  const vd = new Map((m.vendor || []).map((v) => [v.id, v])), habis = aktif.map((t) => berlakuSampai(t, vd.get(t.vendorId))).filter((x) => x.status !== "ok");
+  tarif("berlaku", habis.some((x) => x.status === "kedaluwarsa") ? "bahaya" : "warn", habis.length, "kedaluwarsa / segera habis masa berlakunya", "Minta penawaran terbaru ke vendor, lalu perbarui tarif dan tandai valid");
   tarif("kosong", "warn", aktif.filter((t) => t.modal === null || t.modal === undefined).length, "belum ada modal", "Isi modal agar margin dan harga jual saran bisa dihitung");
   const { kurangVendor } = await import("./form-vendor.js");
   (m.vendor || []).forEach((v) => {
     const k = kurangVendor(v); if (!k.length) return;
-    out.push({ id: "vd:" + v.id, jenis: "vendor", grup: "vendor", level: k.some((x) => x === "Legalitas berakhir") ? "bahaya" : k.includes("Draf") ? "warn" : "info", judul: `${v.nama || v.id} belum lengkap`, ket: `Kurang: ${k.join(", ")}`, kurang: k, tujuan: { jenis: "vendor", id: v.id } });
+    out.push({ id: "vd:" + v.id, jenis: "vendor", grup: "vendor", level: k.some((x) => x === "Legalitas berakhir") ? "bahaya" : k.includes("Draf") ? "warn" : "info", judul: EN() ? `${v.nama || v.id} is incomplete` : `${v.nama || v.id} belum lengkap`, ket: `${EN() ? "Missing" : "Kurang"}: ${daftarKurang(k)}`, kurang: k, tujuan: { jenis: "vendor", id: v.id } });
   });
   const { skor, butirKelengkapan } = await import("./profil-fasilitas.js");
   ((ref && ref.profil) || []).filter((p) => p.status !== "tersedia" && p.status !== "tidak_tersedia" && p.status !== "nonaktif").forEach((p) => {
     const k = butirKelengkapan(p).filter(([, ok]) => !ok).map(([n]) => n);
-    out.push({ id: "lk:" + p.id, jenis: "lokasi", grup: "lokasi", level: "warn", judul: `${p.nama || p.id} masih Draf · ${skor(p)}% lengkap`, ket: `Kurang: ${k.slice(0, 4).join(", ")}${k.length > 4 ? ` dan ${k.length - 4} lainnya` : ""}`, kurang: k, tujuan: { jenis: "lokasi", id: p.id } });
+    out.push({ id: "lk:" + p.id, jenis: "lokasi", grup: "lokasi", level: "warn", judul: EN() ? `${p.nama || p.id} is still a Draft · ${skor(p)}% complete` : `${p.nama || p.id} masih Draf · ${skor(p)}% lengkap`, ket: `${EN() ? "Missing" : "Kurang"}: ${daftarKurang(k, 4)}`, kurang: k, tujuan: { jenis: "lokasi", id: p.id } });
   });
   return out;
 }
@@ -93,7 +100,7 @@ function dariHargaMin(quotations) {
   return (quotations || []).filter((q) => q.hargaDiBawahMin && q.status !== "draf" && q.status !== "tidak_dipakai" && !q.digantikanOleh).map((q) => {
     const h = q.hargaDiBawahMin;
     return { id: "hm:" + q.id, jenis: "quotation", grup: "quotation", level: h.maksPersen >= 10 ? "bahaya" : "warn", judul: `${q.nomor || "Quotation"} terbit di bawah harga minimum`,
-      ket: `${perihalTeks(q.judul)}${q.customerNama || "Tanpa customer"} · ${h.n} layanan, sampai ${h.maksPersen}% di bawah minimum${q.pemilikNama ? " · " + q.pemilikNama : ""}`, tujuan: { jenis: "quotation", id: q.id } };
+      ket: `${perihalTeks(q.judul)}${q.customerNama || "Tanpa customer"} · ${h.n} layanan, sampai ${h.maksPersen}% di bawah minimum${namaDari({ uid: q.pemilikUid, email: q.pemilikEmail, nama: q.pemilikNama }) !== "—" ? " · " + namaDari({ uid: q.pemilikUid, email: q.pemilikEmail, nama: q.pemilikNama }) : ""}`, tujuan: { jenis: "quotation", id: q.id } };
   });
 }
 // Draf quotation yang sudah lewat sehari tapi belum punya customer atau perihal
@@ -102,7 +109,7 @@ function dariQuotationLengkap(quotations) {
   return (quotations || []).filter((q) => q.status === "draf" && !q.arsip && !q.digantikanOleh).flatMap((q) => {
     const k = [!q.customerId && !q.customerNama && "Customer", !String(q.judul || "").trim() && "Perihal"].filter(Boolean), p = pembaruanTerakhir(q);
     if (!k.length || !p || hariDari(p) < 1) return [];
-    return [{ id: "ql:" + q.id, jenis: "quotation", grup: "quotation", level: "info", judul: `${q.nomor || q.labelDraf || "Draf"} belum lengkap`, ket: `Kurang: ${k.join(", ")} · lengkapi lalu terbitkan atau hapus`, kurang: k, tujuan: { jenis: "quotation", id: q.id } }];
+    return [{ id: "ql:" + q.id, jenis: "quotation", grup: "quotation", level: "info", judul: EN() ? `${q.nomor || q.labelDraf || "Draft"} is incomplete` : `${q.nomor || q.labelDraf || "Draf"} belum lengkap`, ket: EN() ? `Missing: ${daftarKurang(k)} · complete it, then issue or delete` : `Kurang: ${k.join(", ")} · lengkapi lalu terbitkan atau hapus`, kurang: k, tujuan: { jenis: "quotation", id: q.id } }];
   });
 }
 function dariCadangan() {

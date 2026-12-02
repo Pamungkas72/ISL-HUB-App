@@ -8,16 +8,18 @@ import { renderNav } from "./nav.js";
 import * as DB from "./db.js";
 import { ambilSalinan, simpanSalinan, bannerSinkron } from "./cache-lokal.js";
 import { adalahMaster, emailMasterBelumDiisi, labelAkun } from "./config-akses.js";
+import { mulaiNamaAkun, namaDari, padaNamaAkun } from "./nama-akun.js";
 import { adalahKelola } from "./akses.js";
 import { slug, buatKunci, parseAngka, formatRp, dimensiTampil, formatInputAngka, pasangRibuan, bedaField, perubahanBesar, dimensiKeTeks, teksKeDimensi, rapikanNama, METODE_HARGA } from "./kunci.js";
 import { bacaFile, bacaFileLengkap, buatRencana, eksporTarif } from "./excel.js";
 import { ikon } from "./ikon.js";
+import { cocokVendor, teksTarifVendor } from "./vendor-profil.js";
 import NAV from "./riwayat.js";
 import "./tanggal.js";
 import { e, $, $$, angka, tgl, toast, bukaLayer, tutupLayer, konfirmasi, konfirmasiKetik } from "./ui.js";
 import { bukaTambahItem } from "./form-tambah.js";
 import { bukaVendor, statusBerlaku, kurangVendor } from "./form-vendor.js";
-import { htmlTabProfil, htmlTabProfilHP, infoFilterProfil, hapusProfilLangsung, ubahStatusProfil, bukaProfil, bukaDetailProfil, kartuProfil, filterProfil, isiContohProfil, daftarProfil, profilTampil } from "./profil-fasilitas.js";
+import { htmlTabProfil, htmlTabProfilHP, infoFilterProfil, infoJenisProfil, hapusProfilLangsung, ubahStatusProfil, bukaProfil, bukaDetailProfil, kartuProfil, filterProfil, isiContohProfil, isiTitikSemua, daftarProfil, profilTampil, segarPeta, pilihPeta } from "./profil-fasilitas.js";
 import { bukaLaporan } from "./laporan-ui.js";
 import { vendorUntukLini, kelompokkan, kunciKelompok } from "./tampilan-data.js";
 import { hueVendor, inisial } from "./warna.js";
@@ -25,11 +27,13 @@ import { gabungTnc, labelKategoriTnc } from "./form-vendor.js";
 import { STANDAR_LINI, STANDAR_SATUAN, KERANGKA, URUTAN_LINI, KELOMPOK_LINI } from "./standar.js";
 import { htmlPilihSatuan, pasangPilihSatuan, resolveSatuan } from "./satuan-combo.js";
 import { konfigLini } from "./form-lini.js";
+import { saranKategori, usulanKategoriAwal, buatIdKategori, bangunMatriks, opsiKategoriHtml } from "./kategori-layanan.js";
+import "./harga-standar.js";
 import { htmlFasilitas, isiOpsiFasilitas, pasangFasilitas, pilihFasilitasBaru, JENIS_FASILITAS } from "./fasilitas.js";
 import { LINI_ASING, htmlNilaiAsing, pasangNilaiAsing, bacaNilaiAsing, teksNilaiAsing } from "./asing.js";
-import { tarifPerluVerifikasi, acuanVerifikasi, labelUmur, ATURAN_PENGINGAT } from "./pengingat.js";
+import { tarifPerluVerifikasi, acuanVerifikasi, labelUmur, ATURAN_PENGINGAT, berlakuSampai } from "./pengingat.js";
 import { ambilTujuan } from "./notifikasi.js";
-import { pasangUJ, muatUJ, htmlUJ, htmlUJHP, cariDesk, cariHPUJ, aksiUJ } from "./uang-jalan-master.js";
+import { pasangUJ, muatUJ, htmlUJ, htmlUJHP, cariDesk, cariHPUJ, aksiUJ, subUJ, ujFilter, ujReset, sheetUJ, sheetMenuUJ } from "./uang-jalan-master.js";
 
 const DEMO = DB.MODE === "demo";
 const PER_HALAMAN = 50;
@@ -44,9 +48,12 @@ const KET_TAB = {
 };
 
 const S = {
+  namaOleh: (email, nama) => namaDari({ email, nama }), // direktori nama_akun didahulukan atas nama tersimpan; email tidak pernah tampil
   tarif: [],
   vendor: [],
   lini: [],
+  hargaStandar: [], // harga jual standar per layanan (koleksi harga_standar)
+  hsLini: null, // lini yang sedang dibuka di bagian Harga jual standar
   satuan: [],
   ref: { zona: [], lokasiDistribusi: [], depo: [], warehouse: [], openYard: [], profil: [], gagal: false },
   user: null,
@@ -109,10 +116,13 @@ function labelDim(k, v) {
   return String(v);
 }
 const vendorObj = (id) => S.vendor.find((x) => x.id === id) || { id, nama: namaVendor(id) };
+// masa berlaku tarif (penawaran vendor atau akhir tahun) dan lencana untuk yang segera habis / kedaluwarsa
+const masa = (t) => berlakuSampai(t, vendorObj(t.vendorId));
+const lencanaMasa = (m) => m.status === "kedaluwarsa" ? '<span class="mr-tag mr-tag--mati">Kedaluwarsa</span>' : m.status === "segera" ? `<span class="mr-tag mr-tag--spek">Habis ${m.sisa} hr lagi</span>` : "";
 const hueDari = (id) => hueVendor(vendorObj(id));
 const badgeVendor = (id) => `<span class="mr-vbadge" style="--vh:${hueDari(id)}"><i>${e(inisial(namaVendor(id)))}</i>${e(namaVendor(id))}</span>`;
 // Peringatan sementara: tampil LAMA_BANNER_MS sejak pertama muncul (per muat halaman), lalu hilang sendiri
-const LAMA_BANNER_MS = 10000;
+const LAMA_BANNER_MS = 30000; // banner peringatan bertombol: sama dengan galat-otomatis.js (30 dtk)
 const mulaiBanner = new Map();
 const sisaBanner = (k) => {
   if (!mulaiBanner.has(k)) { mulaiBanner.set(k, Date.now()); setTimeout(() => render(), LAMA_BANNER_MS + 50); }
@@ -158,7 +168,7 @@ function hitung() {
     baru: S.tarif.filter(baruDiubah).length,
     tanpaLini: S.tarif.filter((t) => !t.liniBisnisId).length,
     tanpaVendor: S.tarif.filter((t) => !t.vendorId).length,
-    jualKosong: aktif.filter((t) => !t.hargaJualSaran).length,
+    berlaku: aktif.filter((t) => masa(t).status !== "ok").length,
     kelengkapanVendor: kelengkapanVendorRata(),
   };
 }
@@ -170,7 +180,7 @@ function tarifTampil() {
     if (S.f.vendor === "__belum__" ? t.vendorId : S.f.vendor !== "semua" && t.vendorId !== S.f.vendor) return false;
     if (S.f.kosong && !kosongModal(t)) return false;
     if (S.f.baru && !baruDiubah(t)) return false;
-    if (S.f.jualKosong && (t.aktif === false || t.hargaJualSaran)) return false;
+    if (S.f.berlaku && (t.aktif === false || masa(t).status === "ok")) return false;
     if (q) {
       const gudang = [t.layananNama, t.layanan, namaVendor(t.vendorId), t.lokasiId, dimensiKeTeks(t.dimensi), Object.entries(t.dimensi || {}).map(([k, v]) => labelDim(k, v)).join(" "), t.catatan,
         namaSatuan(t.satuanKode), METODE_HARGA.find((m) => m.v === (t.metodeHarga || "tetap"))?.t, kosongModal(t) ? "belum diisi" : `${formatRp(t.modal)} ${t.modal}`].join(" ").toLowerCase();
@@ -237,22 +247,23 @@ function render() {
   if (h.tanpaVendor > 0) banners.push(`<div class="mr-banner mr-banner--peringatan">${ikon("peringatan")}<div style="flex:1"><strong>${angka(h.tanpaVendor)} tarif belum ditentukan vendornya.</strong> Tarif tetap bisa dipakai. Lengkapi vendornya lewat Edit tarif, atau pakai vendor Internal untuk tarif milik perusahaan.<br><button class="mr-btn mr-btn--kecil" data-aksi="stat" data-v="tanpavendor" style="margin-top:6px">Lihat tarif ini</button></div></div>`);
   if (h.tanpaLini > 0 && sisaBanner("tanpaLini") > 0) banners.push(`<div class="mr-banner mr-banner--peringatan">${ikon("peringatan")}<div style="flex:1"><strong>${angka(h.tanpaLini)} tarif belum punya lini bisnis.</strong> Tarif tetap bisa dipakai. Buat lini bisnisnya, lalu lengkapi lewat Edit tarif.<br><button class="mr-btn mr-btn--kecil" data-aksi="stat" data-v="tanpalini" style="margin-top:6px">Lihat tarif ini</button>${S.kelola ? ` <button class="mr-btn mr-btn--kecil" data-aksi="kategori-baru" style="margin-top:6px">Buat lini bisnis</button>` : ""}</div></div>`);
 
-  if (HP()) { const htmlMobil = htmlHP(h, banners); if (window.ISLMorph) window.ISLMorph(root, htmlMobil); else root.innerHTML = htmlMobil; return; }
+  if (HP()) { const htmlMobil = htmlHP(h, banners); if (window.ISLMorph) window.ISLMorph(root, htmlMobil); else root.innerHTML = htmlMobil; if (S.tab === "lokasi") segarPeta(S, namaVendor); return; }
   const isiHtml = `
     ${banners.join("")}
     <div class="mr-tabs" role="tablist">
       ${[["tarif", "Tarif", "tarif"], ["vendor", "Vendor", "vendor"], ["lini", "Lini Bisnis", "lini"], ["lokasi", "Lokasi", "pin"], ...(S.kelola ? [["uj", "Uang Jalan", "truk"]] : [])]
         .map(([id, label, ic]) => `<button role="tab" class="mr-tab ${S.tab === id ? "is-aktif" : ""}" data-aksi="tab" data-v="${id}" data-ket="${e(KET_TAB[id] || "")}">${ikon(ic, 16)}${label}</button>`)
         .join("")}
-      ${S.tab === "tarif" ? `<label class="mr-cari mr-cari--atas">${ikon("cari", 16)}<input id="mr-cari" type="search" placeholder="Cari layanan, vendor, lokasi…" value="${e(S.f.cari)}" autocomplete="off"></label>` : S.tab === "uj" ? cariDesk() : ""}
+      ${S.tab === "uj" ? cariDesk() : ""}
     </div>
     ${S.kelola && S.tab === "tarif" ? `<button type="button" class="mr-fab fab-d fab--tarif" data-aksi="tambah" aria-label="Tambah item">${ikon("koin", 24)}<span class="fab-teks">Tambah item</span></button>` : ""}
-    ${S.kelola && S.tab === "vendor" ? `<button type="button" class="mr-fab fab-d fab--tarif" data-aksi="vendor-tambah" aria-label="Tambah vendor">${ikon("vendor", 24)}<span class="fab-teks">Tambah vendor</span></button>` : ""}
-    ${S.kelola && S.tab === "lokasi" ? `<button type="button" class="mr-fab fab-d fab--tarif" data-aksi="lokasi-tambah" aria-label="Tambah fasilitas">${ikon("pin", 24)}<span class="fab-teks">Tambah fasilitas</span></button>` : ""}
-    ${S.kelola && S.tab === "uj" && !HP() ? `<button type="button" class="mr-fab fab-d fab--tarif" data-aksi="uj-tambah" aria-label="Tambah uang jalan">${ikon("truk", 24)}<span class="fab-teks">Tambah uang jalan</span></button>` : ""}
-    ${S.kelola && S.tab === "lini" ? `<button type="button" class="mr-fab fab-d fab--tarif" data-aksi="lini-tambah" aria-label="Tambah lini bisnis">${ikon("lini", 24)}<span class="fab-teks">Tambah lini bisnis</span></button>` : ""}
+    ${S.kelola && S.tab === "vendor" ? `<button type="button" class="mr-fab fab-d fab--tarif fab--hp" data-aksi="vendor-tambah" aria-label="Tambah vendor">${ikon("vendor", 24)}<span class="fab-teks">Tambah vendor</span></button>` : ""}
+    ${S.kelola && S.tab === "lokasi" ? `<button type="button" class="mr-fab fab-d fab--tarif fab--hp" data-aksi="lokasi-tambah" aria-label="Tambah fasilitas">${ikon("pin", 24)}<span class="fab-teks">Tambah fasilitas</span></button>` : ""}
+    ${S.kelola && S.tab === "uj" && subUJ() === "master" && !HP() ? `<button type="button" class="mr-fab fab-d fab--tarif" data-aksi="uj-tambah" aria-label="Tambah uang jalan">${ikon("truk", 24)}<span class="fab-teks">Tambah uang jalan</span></button>` : ""}
+    ${S.kelola && S.tab === "lini" && !S.hsLini ? `<button type="button" class="mr-fab fab-d fab--tarif" data-aksi="lini-tambah" aria-label="Tambah lini bisnis">${ikon("lini", 24)}<span class="fab-teks">Tambah lini bisnis</span></button>` : ""}
     <div id="mr-isi">${S.tab === "tarif" ? htmlTarif() : S.tab === "vendor" ? htmlVendor() : S.tab === "lini" ? htmlLini() : S.tab === "uj" ? htmlUJ() : barPilihTab(S.pilihLok.size, profilTampil(S, namaVendor).filter((p) => !p.lama).length) + htmlTabProfil(S, namaVendor)}</div>`;
   if (window.ISLMorph) window.ISLMorph(root, isiHtml); else root.innerHTML = isiHtml;
+  if (S.tab === "lokasi") segarPeta(S, namaVendor);
 }
 
 // Kartu KPI halaman awal: selalu bisa diklik dan membawa langsung ke datanya (lihat aksi "stat").
@@ -263,16 +274,15 @@ function baris(t, tampilLini) {
   const metode = t.metodeHarga && t.metodeHarga !== "tetap" ? `<span class="mr-tag mr-tag--metode">${e(METODE_HARGA.find((m) => m.v === t.metodeHarga)?.t || t.metodeHarga)}</span>` : "";
   const bukanIdr = t.nilaiAsing ? `<span class="mr-tag mr-tag--asing" title="Nilai asing untuk referensi, total tetap dalam Rupiah">${e(teksNilaiAsing(t.nilaiAsing))}</span>` : (t.mataUang && t.mataUang !== "IDR" ? `<span class="mr-tag mr-tag--mati" title="Tercatat dalam ${e(t.mataUang)}. Isi modal dalam Rupiah.">${e(t.mataUang)}</span>` : "");
   const modalHtml = kosongModal(t) ? `<span class="mr-kosongpil">Belum diisi</span>` : `<span class="mr-uang">${e(formatRp(t.modal, t.mataUang || "IDR"))}</span>${bukanIdr}`;
-  const jualSaran = t.hargaJualSaran ? `<div class="mr-sub mr-jual-saran">Jual saran <b class="mr-uang">${e(formatRp(t.hargaJualSaran))}</b></div>` : "";
   const modalSel = S.kelola ? `<button class="mr-modal-btn" data-aksi="edit-cepat" data-k="${e(t.kunci)}" title="Klik untuk ubah cepat">${modalHtml}${ikon("edit", 13)}</button>` : modalHtml;
   return `<tr class="${t.aktif === false ? "is-nonaktif" : ""} ${S.pilih.has(t.kunci) ? "is-dipilih" : ""}" data-k="${e(t.kunci)}" style="--vh:${hueDari(t.vendorId)}">
     ${S.kelola ? `<td class="mr-td-cek"><input type="checkbox" data-pilih="${e(t.kunci)}" ${S.pilih.has(t.kunci) ? "checked" : ""} aria-label="Pilih baris"></td>` : ""}
-    <td class="mr-td-nama"><div class="mr-nama">${e(t.layananNama || t.layanan)}${t.aktif === false ? ' <span class="mr-tag mr-tag--mati">Nonaktif</span>' : ""}${t.perluUpdate ? ' <span class="mr-tag mr-tag--mati">Perlu update</span>' : ""}</div><div class="mr-sub">${dim}${t.lokasiId ? `<span class="mr-lokasi">${ikon("vendor", 12)}${e(namaLokasi(t.lokasiId))}</span>` : `<span class="mr-lokasi mr-lokasi--kosong">Tidak terikat lokasi</span>`}</div></td>
+    <td class="mr-td-nama"><div class="mr-nama">${e(t.layananNama || t.layanan)}${t.aktif === false ? ' <span class="mr-tag mr-tag--mati">Nonaktif</span>' : ""}${t.perluUpdate ? ' <span class="mr-tag mr-tag--mati">Perlu update</span>' : ""}</div><div class="mr-sub">${dim}${t.lokasiId ? `<span class="mr-lokasi">${ikon("vendor", 12)}${e(namaLokasi(t.lokasiId))}</span>` : JENIS_FASILITAS[t.liniBisnisId] ? `<span class="mr-lokasi mr-lokasi--kosong">Tidak terikat lokasi</span>` : ""}</div></td>
     <td class="mr-td-lini" data-label="Lini bisnis"><span class="mr-tag mr-tag--lini" title="${e(kelompokLini(S.lini.find((l) => l.id === t.liniBisnisId) || { id: t.liniBisnisId }))}">${e(namaLini(t.liniBisnisId))}</span></td>
     <td class="mr-td-vendor" data-label="Vendor">${badgeVendor(t.vendorId)}</td>
     <td class="mr-td-satuan" data-label="Satuan">${e(namaSatuan(t.satuanKode))}</td>
-    <td class="mr-td-modal" data-label="Modal"><div class="mr-modal-sel">${modalSel}${metode}</div>${jualSaran}</td>
-    <td class="mr-td-upd" data-label="Diperbarui">${t.diperbaruiPada ? `${e(tgl(t.diperbaruiPada))}<div class="mr-sub">${e((t.diperbaruiOleh || "").split("@")[0])}</div>` : '<span class="mr-sub">-</span>'}</td>
+    <td class="mr-td-modal" data-label="Modal"><div class="mr-modal-sel">${modalSel}${metode}</div></td>
+    <td class="mr-td-upd" data-label="Diperbarui">${t.diperbaruiPada ? `${e(tgl(t.diperbaruiPada))}<div class="mr-sub">${e(S.namaOleh(t.diperbaruiOleh, t.diperbaruiOlehNama))}</div>` : '<span class="mr-sub">-</span>'}<div class="mr-sub">Berlaku s.d. ${e(tgl(masa(t).tgl))} ${lencanaMasa(masa(t))}</div></td>
     <td class="mr-td-aksi"><button class="mr-ikonbtn" title="Riwayat harga" aria-label="Riwayat harga" data-aksi="riwayat" data-k="${e(t.kunci)}">${ikon("riwayat")}</button>${S.kelola ? `<button class="mr-ikonbtn" title="Edit" aria-label="Edit" data-aksi="edit" data-k="${e(t.kunci)}">${ikon("edit")}</button><button class="mr-ikonbtn mr-ikonbtn--bahaya" title="Hapus permanen" aria-label="Hapus permanen" data-aksi="hapus" data-k="${e(t.kunci)}">${ikon("tong")}</button>` : ""}</td>
   </tr>`;
 }
@@ -289,6 +299,8 @@ function htmlTarif() {
 
   if (!daftar.length) {
     isi = `<div class="mr-kosong">${ikon("cari", 28)}<p>${S.tarif.some((t) => linio && t.liniBisnisId === S.f.lini) || !linio ? "Tidak ada tarif yang cocok dengan filter ini." : `Lini <b>${e(namaLini(S.f.lini))}</b> belum punya tarif.${KERANGKA[S.f.lini] && S.kelola ? " Gunakan <b>Kerangka tarif</b> untuk membuat daftar komponen standarnya." : ""}`}</p><button class="mr-btn mr-btn--kecil" data-aksi="reset-filter">Reset filter</button></div>`;
+  } else if (view === "bandingkan") {
+    isi = htmlBandingkan(daftar);
   } else if (view === "kelompok") {
     const grup = kelompokkan(daftar, labelDim, namaLini);
     const hal = bagiHalaman(grup, (g) => (S.tutup.has(g.kunci) ? 1 : g.rows.length + 1));
@@ -296,13 +308,13 @@ function htmlTarif() {
     if (S.hal > jumlahHal) S.hal = jumlahHal;
     const potong = hal[S.hal - 1];
     const kol = S.kelola ? 8 : 7;
-    isi = `<div class="mr-kartu mr-tabelkartu"><table class="mr-table mr-table--grup">${kepalaTabel(potong.filter((g) => !S.tutup.has(g.kunci)).flatMap((g) => g.rows))}<tbody>${potong
+    isi = `<div class="mr-kartu mr-tabelkartu"><table class="mr-table mr-table--grup">${kepalaTabel(potong.filter((g) => !S.tutup.has(g.kunci)).flatMap((g) => g.rows))}${potong
       .map((g) => {
         const tutup = S.tutup.has(g.kunci);
         const vendorGrup = [...new Set(g.rows.map((r) => r.vendorId))];
-        return `<tr class="mr-grup"><td colspan="${kol}"><button class="mr-grup__btn" data-aksi="grup" data-g="${e(g.kunci)}" aria-expanded="${!tutup}">${ikon(tutup ? "maju" : "turun", 16)}<b>${e(g.label)}</b><span class="mr-grup__n">${g.rows.length}</span><span class="mr-grup__v">${vendorGrup.map((v) => `<i class="mr-dot" style="--vh:${hueDari(v)}" title="${e(namaVendor(v))}"></i>`).join("")}</span></button></td></tr>${tutup ? "" : g.rows.map((r) => baris(r, !linio)).join("")}`;
+        return `<tbody><tr class="mr-grup"><td colspan="${kol}"><button class="mr-grup__btn" data-aksi="grup" data-g="${e(g.kunci)}" aria-expanded="${!tutup}">${ikon(tutup ? "maju" : "turun", 16)}<b>${e(g.label)}</b><span class="mr-grup__n">${g.rows.length}</span><span class="mr-grup__v">${vendorGrup.map((v) => `<i class="mr-dot" style="--vh:${hueDari(v)}" title="${e(namaVendor(v))}"></i>`).join("")}</span></button></td></tr>${tutup ? "" : g.rows.map((r) => baris(r, !linio)).join("")}</tbody>`;
       })
-      .join("")}</tbody></table></div>`;
+      .join("")}</table></div>`;
     infoHal = `${angka(potong.length)} kelompok di halaman ini · ${angka(daftar.length)} tarif`;
   } else {
     const hal = bagiHalaman(daftar, () => 1);
@@ -335,33 +347,66 @@ function htmlTarif() {
   const cacahLini = {};
   S.tarif.forEach((t) => (cacahLini[t.liniBisnisId] = (cacahLini[t.liniBisnisId] || 0) + 1));
   return `
-    <div class="mr-toolbar mr-bar">
+    ${(() => {
+      const hh = hitung(), r = [["kosong", "Belum ada modal", hh.kosong, S.f.kosong], ["tanpalini", "Belum punya lini bisnis", hh.tanpaLini, S.f.lini === "__belum__"], ["baru", `Baru diubah (${HARI_BARU} hari)`, hh.baru, S.f.baru], ["berlaku", "Masa berlaku habis / segera habis", hh.berlaku, S.f.berlaku], ...(S.kelola ? [["verifikasi", "Perlu validasi (3 bulan)", hh.verifikasi, false]] : [])].filter(([, , n, on]) => n > 0 || on), tot = hh.kosong + hh.tanpaLini + hh.berlaku + (S.kelola ? hh.verifikasi : 0);
+      const chip = [...(S.f.lini !== "semua" ? [["lini", S.f.lini === "__belum__" ? "Lini belum diatur" : namaLini(S.f.lini)]] : []), ...(S.f.vendor !== "semua" ? [["vendor", S.f.vendor === "__belum__" ? "Vendor belum ditentukan" : namaVendor(S.f.vendor)]] : []), ...(S.f.kosong ? [["kpi", "Belum ada modal"]] : []), ...(S.f.baru ? [["kpi", `Diperbarui ${HARI_BARU} hari`]] : []), ...(S.f.berlaku ? [["kpi", "Masa berlaku habis"]] : [])];
+      const nF = chip.length, grup = view === "kelompok" ? kelompokkan(daftar, labelDim, namaLini) : [], semuaTutup = grup.length > 0 && grup.every((g) => S.tutup.has(g.kunci));
+      return `<div class="mr-toolbar mr-bar">
       <label class="mr-cari mr-cari--bar">${ikon("cari", 16)}<input id="mr-cari-bar" type="search" placeholder="Cari layanan, vendor, lokasi…" value="${e(S.f.cari)}" autocomplete="off"></label>
-      <div class="mr-bar__filter">
-        <select id="mr-f-lini" class="mr-select" aria-label="Filter lini bisnis"><option value="semua">Semua lini bisnis</option>${cacahLini[""] ? `<option value="__belum__" ${S.f.lini === "__belum__" ? "selected" : ""}>Belum diatur (${angka(cacahLini[""])})</option>` : ""}${daftarKelompok().filter((g) => g.isi.length).map((g) => `<optgroup label="${e(g.judul)}">${g.isi.map((l) => `<option value="${e(l.id)}" ${S.f.lini === l.id ? "selected" : ""}>${e(namaLini(l.id))} (${angka(cacahLini[l.id] || 0)})</option>`).join("")}</optgroup>`).join("")}</select>
-        ${S.f.kosong || S.f.baru || S.f.jualKosong ? `<button type="button" class="mr-chip is-aktif mr-filter-aktif" data-aksi="kpi-hapus" title="Hapus filter ini">${S.f.kosong ? "Belum ada modal" : S.f.jualKosong ? "Belum ada harga jual saran" : `Diperbarui ${HARI_BARU} hari`} ✕</button>` : ""}
-        <select id="mr-f-vendor" class="mr-select" aria-label="Filter vendor"><option value="semua">Semua vendor</option>${S.tarif.some((t) => !t.vendorId) ? `<option value="__belum__" ${S.f.vendor === "__belum__" ? "selected" : ""}>Belum ditentukan (${angka(S.tarif.filter((t) => !t.vendorId).length)})</option>` : ""}${vendorTersedia.map((v) => `<option value="${e(v.id)}" ${S.f.vendor === v.id ? "selected" : ""}>${e(v.nama || v.id)}</option>`).join("")}</select>
-      </div>
-      ${(() => { const hh = hitung(), r = [["kosong", "Belum ada modal", hh.kosong, S.f.kosong], ["jualkosong", "Belum ada harga jual saran", hh.jualKosong, S.f.jualKosong], ["tanpalini", "Belum punya lini bisnis", hh.tanpaLini, S.f.lini === "__belum__"], ["baru", `Baru diubah (${HARI_BARU} hari)`, hh.baru, S.f.baru], ...(S.kelola ? [["verifikasi", "Perlu verifikasi", hh.verifikasi, false]] : [])].filter(([, , n, on]) => n > 0 || on), tot = hh.kosong + hh.tanpaLini + (S.kelola ? hh.verifikasi : 0);
-        return r.length ? `<details class="mr-alat mr-prh"><summary class="mr-btn ${tot ? "is-perhatian" : ""}">${ikon("peringatan", 14)}Perlu perhatian${tot ? ` <b class="mr-prh__n">${angka(tot)}</b>` : ""}</summary><div class="mr-alat__isi">${r.map(([v, t, n, on]) => `<button type="button" class="mr-btn ${on ? "is-aktif" : ""}" data-aksi="stat" data-v="${v}" aria-pressed="${!!on}"><span>${t}</span><b>${angka(n)}</b></button>`).join("")}</div></details>` : ""; })()}
-      <div class="mr-bar__tampil">
-        <div class="mr-seg mr-seg--kecil" id="mr-view" role="group" aria-label="Tampilan">${[["kelompok", "Kelompok"], ["daftar", "Daftar"]].map(([v, t]) => `<button type="button" class="mr-seg__btn ${view === v ? "is-aktif" : ""}" data-aksi="view" data-v="${v}" ${v === "perbandingan" && !linio ? 'disabled title="Pilih satu lini bisnis dulu"' : ""}>${t}</button>`).join("")}</div>
-      </div>
-      <div class="mr-bar__aksi">
-        ${view === "kelompok" ? (() => { const grup = kelompokkan(daftar, labelDim, namaLini); const semuaTutup = grup.length > 0 && grup.every((g) => S.tutup.has(g.kunci)); return `<button type="button" class="mr-btn mr-btn--kecil" data-aksi="grup-semua" data-v="${semuaTutup ? "buka" : "tutup"}">${semuaTutup ? "Buka semua tarif" : "Lipat semua tarif"}</button>`; })() : ""}
-        <details class="mr-alat">
-          <summary class="mr-btn">${ikon("turun", 14)}Alat lain</summary>
-          <div class="mr-alat__isi">
-            ${S.kelola ? `<button class="mr-btn" data-aksi="verifikasi">${ikon("peringatan", 16)}Verifikasi vendor${tarifPerluVerifikasi(S.tarif, S.vendor).length ? ` <b>${angka(tarifPerluVerifikasi(S.tarif, S.vendor).length)}</b>` : ""}</button>` : ""}
-            <button class="mr-btn" data-aksi="laporan">${ikon("download", 16)}Laporan</button>
-            ${S.kelola ? `${KERANGKA[S.f.lini] ? `<button class="mr-btn" data-aksi="kerangka">${ikon("lini", 16)}Kerangka tarif</button>` : ""}<button class="mr-btn" data-aksi="import">${ikon("upload", 16)}Import Excel</button>` : ""}
-          </div>
-        </details>
-      </div>
+      <details class="mr-alat mr-alat--filter" id="mr-filter" ${S.fBuka ? "open" : ""}>
+        <summary class="mr-btn" aria-label="Filter${nF ? `, ${nF} aktif` : ""}${tot ? ", ada yang perlu perhatian" : ""}">${ikon("filter", 16)}Filter${nF ? `<b class="mr-bar__n">${angka(nF)}</b>` : ""}${tot ? '<i class="mr-bar__titik" aria-hidden="true"></i>' : ""}</summary>
+        <div class="mr-alat__isi">
+          <label class="mr-alat__lbl" for="mr-f-lini">Lini bisnis</label>
+          <select id="mr-f-lini" class="mr-select" aria-label="Filter lini bisnis"><option value="semua">Semua lini bisnis</option>${cacahLini[""] ? `<option value="__belum__" ${S.f.lini === "__belum__" ? "selected" : ""}>Belum diatur (${angka(cacahLini[""])})</option>` : ""}${daftarKelompok().filter((g) => g.isi.length).map((g) => `<optgroup label="${e(g.judul)}">${g.isi.map((l) => `<option value="${e(l.id)}" ${S.f.lini === l.id ? "selected" : ""}>${e(namaLini(l.id))} (${angka(cacahLini[l.id] || 0)})</option>`).join("")}</optgroup>`).join("")}</select>
+          <label class="mr-alat__lbl" for="mr-f-vendor">Vendor</label>
+          <select id="mr-f-vendor" class="mr-select" aria-label="Filter vendor"><option value="semua">Semua vendor</option>${S.tarif.some((t) => !t.vendorId) ? `<option value="__belum__" ${S.f.vendor === "__belum__" ? "selected" : ""}>Belum ditentukan (${angka(S.tarif.filter((t) => !t.vendorId).length)})</option>` : ""}${vendorTersedia.map((v) => `<option value="${e(v.id)}" ${S.f.vendor === v.id ? "selected" : ""}>${e(v.nama || v.id)}</option>`).join("")}</select>
+          ${r.length ? `<div class="mr-alat__lbl mr-alat__lbl--prh">${ikon("peringatan", 14)}Perlu perhatian</div><div class="mr-prh">${r.map(([v, t, n, on]) => `<button type="button" class="mr-btn ${on ? "is-aktif" : ""}" data-aksi="stat" data-v="${v}" aria-pressed="${!!on}"><span>${t}</span><b>${angka(n)}</b></button>`).join("")}</div>` : ""}
+        </div>
+      </details>
+      <details class="mr-alat mr-alat--menu">
+        <summary class="mr-bar__ib" aria-label="Alat lain" data-tip="Alat lain">${ikon("titik", 18)}</summary>
+        <div class="mr-alat__isi">
+          <div class="mr-alat__lbl">Tampilan</div>
+          <div class="mr-alat__dua">${[["kelompok", "Kelompok"], ["daftar", "Daftar"], ["bandingkan", "Bandingkan vendor"]].map(([v, t]) => `<button type="button" class="mr-btn ${view === v ? "is-aktif" : ""}" data-aksi="view" data-v="${v}" aria-pressed="${view === v}">${t}</button>`).join("")}</div>
+          ${grup.length ? `<button type="button" class="mr-btn" data-aksi="grup-semua" data-v="${semuaTutup ? "buka" : "tutup"}">${ikon("lipat", 16)}${semuaTutup ? "Buka semua tarif" : "Lipat semua tarif"}</button>` : ""}
+          <hr>
+          ${S.kelola ? `<button class="mr-btn" data-aksi="verifikasi">${ikon("peringatan", 16)}Verifikasi vendor${tarifPerluVerifikasi(S.tarif, S.vendor).length ? ` <b>${angka(tarifPerluVerifikasi(S.tarif, S.vendor).length)}</b>` : ""}</button>` : ""}
+          <button class="mr-btn" data-aksi="laporan">${ikon("download", 16)}Laporan</button>
+          ${S.kelola ? `${KERANGKA[S.f.lini] ? `<button class="mr-btn" data-aksi="kerangka">${ikon("lini", 16)}Kerangka tarif</button>` : ""}<button class="mr-btn" data-aksi="import">${ikon("upload", 16)}Import Excel</button>` : ""}
+        </div>
+      </details>
     </div>
+    ${nF ? `<div class="mr-chips-bar" role="group" aria-label="Filter aktif">${chip.map(([k, t]) => `<button type="button" class="mr-chip is-aktif" data-aksi="chip-hapus" data-v="${k}" aria-label="Hapus filter ${e(t)}">${e(t)} <span aria-hidden="true">✕</span></button>`).join("")}</div>` : ""}`;
+    })()}
     ${pilihBar}
     ${isi}
-    ${daftar.length ? `<div class="mr-halaman"><span>${infoHal}</span><div><button class="mr-ikonbtn" data-aksi="hal" data-v="-1" ${S.hal <= 1 ? "disabled" : ""} aria-label="Sebelumnya">${ikon("kembali")}</button><b>${S.hal} / ${jumlahHal}</b><button class="mr-ikonbtn" data-aksi="hal" data-v="1" ${S.hal >= jumlahHal ? "disabled" : ""} aria-label="Berikutnya">${ikon("maju")}</button></div></div>` : ""}`;
+    ${daftar.length && view !== "bandingkan" ? `<div class="mr-halaman"><span>${infoHal}</span><div><button class="mr-ikonbtn" data-aksi="hal" data-v="-1" ${S.hal <= 1 ? "disabled" : ""} aria-label="Sebelumnya">${ikon("kembali")}</button><b>${S.hal} / ${jumlahHal}</b><button class="mr-ikonbtn" data-aksi="hal" data-v="1" ${S.hal >= jumlahHal ? "disabled" : ""} aria-label="Berikutnya">${ikon("maju")}</button></div></div>` : ""}`;
+}
+
+// ---------- bandingkan vendor: matriks kategori layanan x vendor ----------
+const kategoriLini = (id) => (S.lini.find((l) => l.id === id) || {}).kategoriLayanan || [];
+// Akun yang melihat modal membandingkan modal; sales membandingkan harga jual saran (atau batas aman) yang memang terlihat.
+const nilaiBd = (t) => (S.kelola ? (typeof t.modal === "number" ? t.modal : null) : typeof t.hargaMin === "number" ? t.hargaMin : null);
+function htmlBandingkan(daftar) {
+  const lid = S.f.lini;
+  if (lid === "semua" || lid === "__belum__") {
+    const cacah = {}; S.tarif.forEach((t) => t.liniBisnisId && (cacah[t.liniBisnisId] = (cacah[t.liniBisnisId] || 0) + 1));
+    return `<div class="mr-kosong">${ikon("lini", 28)}<p>Pilih satu lini bisnis untuk membandingkan harga antar vendor.</p><div class="bd-pilih">${S.lini.filter((l) => cacah[l.id]).map((l) => `<button type="button" class="mr-chip" data-aksi="bd-lini" data-v="${e(l.id)}">${e(namaLini(l.id))}<span>${angka(cacah[l.id])}</span></button>`).join("")}</div></div>`;
+  }
+  const rute = konfigLini(lid).jenis === "rute", kat = kategoriLini(lid);
+  const m = bangunMatriks(daftar.filter((t) => t.aktif !== false), { kategori: kat, rute, nilai: nilaiBd, kunciDari: (t) => window.ISLHargaStandar.kunci(t), teksDim: (d) => Object.entries(d).filter(([k]) => !(rute && k === "tujuan")).map(([k, v]) => labelDim(k, v)).join(" · ") });
+  const tt = (b, v) => (b.sel[v] || []).find((t) => nilaiBd(t) === b.harga[v]);
+  const info = (b) => [b.dim, namaSatuan(b.satuanKode), b.tujuan ? `ke ${labelDim("tujuan", b.tujuan)}` : ""].filter(Boolean).join(" · ");
+  const rp = (n) => e(formatRp(n));
+  const sel = (b, v) => { const t = tt(b, v); if (!t) return '<span class="bd-kos">-</span>'; const isi = `<b class="mr-uang">${rp(b.harga[v])}</b><small>${e(t.layananNama || t.layanan)}</small>`; return S.kelola ? `<button type="button" class="bd-btn" data-aksi="bd-edit" data-k="${e(t.kunci)}">${isi}</button>` : `<div class="bd-btn">${isi}</div>`; };
+  const selisih = (b) => (b.selisih === null ? '<span class="bd-kos">-</span>' : `<span class="bd-selisih">+${b.selisih}%</span>`);
+  const kelola = S.kelola ? `<button type="button" class="mr-btn mr-btn--kecil" data-aksi="bd-kelola" data-k="${e(lid)}">${ikon("edit", 14)}Kelola kategori</button>` : "";
+  let isi = "";
+  if (!m.baris.length) isi = `<div class="mr-kosong">${ikon("lini", 28)}<p>${kat.length ? "Belum ada tarif berkategori yang cocok dengan filter." : `Lini <b>${e(namaLini(lid))}</b> belum punya kategori layanan.`}</p>${kelola}</div>`;
+  else if (HP()) isi = m.baris.map((b) => { const vs = Object.keys(b.harga).sort((x, y) => b.harga[x] - b.harga[y]); return `<section class="mr-m-box bd-hp"><header><b>${e(b.kategori)}</b><small>${e(info(b))}</small>${b.selisih === null ? "" : `<span class="bd-selisih">+${b.selisih}%</span>`}</header>${vs.map((v) => `<div class="bd-hp__r ${b.termurah.includes(v) ? "bd-min" : ""}" style="--vh:${hueDari(v)}"><span class="bd-hp__v"><i class="mr-dot"></i>${e(namaVendor(v))}</span><span class="bd-hp__h">${sel(b, v)}</span></div>`).join("")}</section>`; }).join("");
+  else isi = `<div class="mr-kartu bd-kartu"><table class="bd-tabel"><thead><tr><th class="bd-k">Layanan</th>${m.vendor.map((v) => `<th>${e(namaVendor(v))}</th>`).join("")}<th>Selisih</th></tr></thead><tbody>${m.baris.map((b) => `<tr><th class="bd-k" scope="row"><b>${e(b.kategori)}</b><small>${e(info(b))}</small></th>${m.vendor.map((v) => `<td class="${b.termurah.includes(v) ? "bd-min" : ""}">${sel(b, v)}</td>`).join("")}<td>${selisih(b)}</td></tr>`).join("")}</tbody></table></div>`;
+  const tanpa = m.tanpaKategori.length ? `<section class="mr-kartu bd-tanpa"><header><b>Belum berkategori (${angka(m.tanpaKategori.length)})</b>${kelola}</header>${m.tanpaKategori.map((t) => `<div class="bd-tanpa__r"><span>${e(t.layananNama || t.layanan)}<small>${e(namaVendor(t.vendorId))}</small></span><span class="mr-uang">${nilaiBd(t) === null ? "-" : rp(nilaiBd(t))}</span></div>`).join("")}</section>` : "";
+  return `<p class="mr-sub bd-cat">Harga ${S.kelola ? "= modal vendor" : "= batas harga aman"} · hijau = termurah · ${e(namaLini(lid))}</p>${isi}${tanpa}`;
 }
 
 // ---------- kategori lini bisnis ----------
@@ -392,17 +437,30 @@ function kepalaTabel(rowsHalaman = []) {
 }
 
 const statusVendor = (v) => (v.aktif === false ? "nonaktif" : v.status === "draf" ? "draf" : v.mitra ? "mitra" : "aktif");
+const COCOK_V = new Map(); // id vendor → {skor, label} hasil pencarian terakhir
 function vendorTampil() {
-  const q = S.fv.cari.trim().toLowerCase();
+  const q = S.fv.cari.trim();
+  COCOK_V.clear();
+  const tt = q ? teksTarifVendor(S.tarif, (t) => [t.layananNama, t.layanan, namaLokasi(t.lokasiId), dimensiKeTeks(t.dimensi), Object.entries(t.dimensi || {}).map(([k, v]) => labelDim(k, v)).join(" ")].join(" ")) : null;
   return S.vendor.filter((v) => {
     if (S.fv.status === "lengkapi" ? !kurangVendor(v).length : S.fv.status !== "semua" && statusVendor(v) !== S.fv.status) return false;
     if (S.fv.lini !== "semua" && !(v.liniBisnis || []).includes(S.fv.lini) && !S.tarif.some((t) => t.vendorId === v.id && t.liniBisnisId === S.fv.lini)) return false;
     if (q) {
-      const teks = [v.nama, v.namaLengkap, v.emailUmum, v.terminBayar, ...(v.pic || []).flatMap((p) => [p.nama, p.jabatan, p.telepon, p.email])].join(" ").toLowerCase();
-      if (!teks.includes(q)) return false;
+      const teksNama = [v.nama, v.alias, v.namaLengkap, v.emailUmum, v.terminBayar, ...(v.pic || []).flatMap((p) => [p.nama, p.jabatan, p.telepon, p.email])].join(" ");
+      const c = cocokVendor(v, q, { namaLini, namaVendor, tarifTeks: tt[v.id] || [], teksNama });
+      if (!c) return false;
+      COCOK_V.set(v.id, c);
     }
     return true;
   });
+}
+// urutan lama; saat mencari, skor tertinggi dulu
+const urutVendor = (a, b) => (COCOK_V.size ? (COCOK_V.get(b.id)?.skor || 0) - (COCOK_V.get(a.id)?.skor || 0) : 0) || (b.aktif !== false) - (a.aktif !== false) || String(a.nama).localeCompare(String(b.nama));
+// chip keahlian/wilayah (maks 3, sisanya +n), ringkasan satu baris, dan label "Cocok:" saat mencari
+function profilRingkas(v) {
+  const tag = [...(v.keahlian || []), ...(v.wilayah || [])], c = COCOK_V.get(v.id);
+  if (!tag.length && !v.ringkasan && !(c && c.label)) return "";
+  return `<div class="vp-ring">${tag.length ? `<div class="vp-chips">${tag.slice(0, 3).map((t) => `<span class="vp-chip">${e(t)}</span>`).join("")}${tag.length > 3 ? `<span class="vp-chip vp-chip--lebih" title="${e(tag.slice(3).join(", "))}">+${tag.length - 3}</span>` : ""}</div>` : ""}${v.ringkasan ? `<div class="vp-teks" title="${e(v.ringkasan)}">${e(v.ringkasan)}</div>` : ""}${c && c.label ? `<div class="vp-cocok">Cocok: ${e(c.label)}</div>` : ""}</div>`;
 }
 // tombol kontak cepat PIC pertama yang punya telepon/email
 function kontakCepat(v) {
@@ -519,19 +577,28 @@ async function hapusPilihTab() {
 function htmlVendor() {
   const cacah = {};
   S.tarif.forEach((t) => (cacah[t.vendorId] = (cacah[t.vendorId] || 0) + 1));
-  const urut = vendorTampil().sort((a, b) => (b.aktif !== false) - (a.aktif !== false) || String(a.nama).localeCompare(String(b.nama)));
+  const urut = vendorTampil().sort(urutVendor);
   const nStatus = (st) => S.vendor.filter((v) => statusVendor(v) === st).length;
   return `
-    <div class="mr-vbar">
-      <label class="mr-cari">${ikon("cari", 16)}<input id="mr-v-cari" type="search" placeholder="Cari vendor, PIC, telepon…" value="${e(S.fv.cari)}" autocomplete="off"></label>
-      <div class="mr-vbar__filter">
-  <select id="mr-v-lini" class="mr-select" aria-label="Filter lini bisnis"><option value="semua">Semua lini</option>${S.lini.map((l) => `<option value="${e(l.id)}" ${S.fv.lini === l.id ? "selected" : ""}>${e(namaLini(l.id))}</option>`).join("")}</select>
-      </div>
-      ${(() => { const lg = S.vendor.filter((v) => kurangVendor(v).length).length, st = [["semua", "Semua", S.vendor.length], ["aktif", "Aktif", nStatus("aktif")], ["mitra", "Mitra", nStatus("mitra")], ["draf", "Draf", nStatus("draf")], ["nonaktif", "Nonaktif", nStatus("nonaktif")]], row = (v, t, n) => `<button type="button" class="mr-btn ${S.fv.status === v ? "is-aktif" : ""}" data-aksi="m-vstatus" data-v="${v}" aria-pressed="${S.fv.status === v}"><span>${t}</span><b>${angka(n)}</b></button>`;
-        return `<details class="mr-alat mr-prh"><summary class="mr-btn ${lg ? "is-perhatian" : ""}">${ikon(lg ? "peringatan" : "filter", 14)}Status${lg ? ` <b class="mr-prh__n">${angka(lg)}</b>` : ""}</summary><div class="mr-alat__isi">${lg ? `${row("lengkapi", "Perlu dilengkapi", lg)}<hr>` : ""}${st.map(([v, t, n]) => row(v, t, n)).join("")}</div></details>`; })()}
-      <span class="mr-vbar__info">${angka(urut.length)} dari ${angka(S.vendor.length)} vendor</span>
+    ${(() => {
+      const lg = S.vendor.filter((v) => kurangVendor(v).length).length, st = [["semua", "Semua", S.vendor.length], ["aktif", "Aktif", nStatus("aktif")], ["mitra", "Mitra", nStatus("mitra")], ["draf", "Draf", nStatus("draf")], ["nonaktif", "Nonaktif", nStatus("nonaktif")]], row = (v, t, n) => `<button type="button" class="mr-btn ${S.fv.status === v ? "is-aktif" : ""}" data-aksi="m-vstatus" data-v="${v}" aria-pressed="${S.fv.status === v}"><span>${t}</span><b>${angka(n)}</b></button>`;
+      const nmSt = { lengkapi: "Perlu dilengkapi", aktif: "Aktif", mitra: "Mitra", draf: "Draf", nonaktif: "Nonaktif" };
+      const chip = [...(S.fv.lini !== "semua" ? [["vlini", namaLini(S.fv.lini)]] : []), ...(S.fv.status !== "semua" ? [["vstatus", nmSt[S.fv.status] || S.fv.status]] : [])], nF = chip.length;
+      return `<div class="mr-toolbar mr-bar">
+      <label class="mr-cari mr-cari--bar">${ikon("cari", 16)}<input id="mr-v-cari" type="search" placeholder="Cari vendor, keahlian, wilayah, PIC…" value="${e(S.fv.cari)}" autocomplete="off"></label>
+      <details class="mr-alat mr-alat--filter" id="mr-filter" ${S.fBuka ? "open" : ""}>
+        <summary class="mr-btn" aria-label="Filter${nF ? `, ${nF} aktif` : ""}${lg ? ", ada yang perlu perhatian" : ""}">${ikon("filter", 16)}Filter${nF ? `<b class="mr-bar__n">${angka(nF)}</b>` : ""}${lg ? '<i class="mr-bar__titik" aria-hidden="true"></i>' : ""}</summary>
+        <div class="mr-alat__isi">
+          <label class="mr-alat__lbl" for="mr-v-lini">Lini bisnis</label>
+          <select id="mr-v-lini" class="mr-select" aria-label="Filter lini bisnis"><option value="semua">Semua lini</option>${S.lini.map((l) => `<option value="${e(l.id)}" ${S.fv.lini === l.id ? "selected" : ""}>${e(namaLini(l.id))}</option>`).join("")}</select>
+          ${lg ? `<div class="mr-alat__lbl mr-alat__lbl--prh">${ikon("peringatan", 14)}Perlu perhatian</div><div class="mr-prh">${row("lengkapi", "Perlu dilengkapi", lg)}</div>` : ""}
+          <div class="mr-alat__lbl">Status</div><div class="mr-prh">${st.map(([v, t, n]) => row(v, t, n)).join("")}</div>
+        </div>
+      </details>
       ${S.kelola ? `<button class="mr-btn mr-btn--utama mr-vbar__tambah" data-aksi="vendor-tambah">${ikon("plus", 16)}Tambah vendor</button>` : ""}
     </div>
+    <div class="mr-chips-bar mr-chips-bar--info"><span class="mr-sub">${angka(urut.length)} dari ${angka(S.vendor.length)} vendor</span>${chip.length ? `<span role="group" aria-label="Filter aktif" class="mr-chips-bar__isi">${chip.map(([k, t]) => `<button type="button" class="mr-chip is-aktif" data-aksi="chip-hapus" data-v="${k}" aria-label="Hapus filter ${e(t)}">${e(t)} <span aria-hidden="true">✕</span></button>`).join("")}</span>` : ""}</div>`;
+    })()}
     ${barPilihTab(S.pilihV.size, urut.length)}
     ${urut.length ? `<div class="mr-kartu mr-tabelkartu"><table class="mr-table mr-table--sederhana"><thead><tr>${S.kelola ? `<th class="mr-th-cek"><input type="checkbox" data-pilih-v-semua aria-label="Pilih semua vendor di daftar ini"></th>` : ""}<th>Vendor</th><th>Lini bisnis</th><th>Kontak PIC</th><th>Legalitas</th><th>Termin dan tarif</th><th></th></tr></thead><tbody>
     ${urut
@@ -548,7 +615,7 @@ function htmlVendor() {
         return `<tr class="${v.aktif === false ? "is-nonaktif" : ""} ${S.pilihV.has(v.id) ? "is-dipilih" : ""}" style="--vh:${hueVendor(v)}">
         ${S.kelola ? `<td class="mr-td-cek"><input type="checkbox" data-pilih-v="${e(v.id)}" ${S.pilihV.has(v.id) ? "checked" : ""} aria-label="Pilih vendor ${e(v.nama)}"></td>` : ""}
         <td class="mr-td-nama" data-label="Vendor"><div><div class="mr-nama">${badgeVendor(v.id)}<span class="mr-status ${kelasSt}">${pilL}</span></div>
-          <div class="mr-sub"><span class="mr-vnama">${v.namaLengkap ? e(v.namaLengkap) : kosong("Nama lengkap belum diisi")}</span>${kurang.length ? `<span class="mr-kurang mr-vkurang" title="Perlu: ${e(kurang.join(", "))}"> · Perlu ${kurang.length} data</span>` : ""}</div></div>${bilahVendor(Math.round(kelengkapanVendor(v) * 100))}</div></td>
+          <div class="mr-sub"><span class="mr-vnama">${v.namaLengkap ? e(v.namaLengkap) : kosong("Nama lengkap belum diisi")}</span>${kurang.length ? `<span class="mr-kurang mr-vkurang" title="Perlu: ${e(kurang.join(", "))}"> · Perlu ${kurang.length} data</span>` : ""}</div>${profilRingkas(v)}</div>${bilahVendor(Math.round(kelengkapanVendor(v) * 100))}</div></td>
         <td data-label="Lini bisnis" class="mr-vlini">${lini.slice(0, 2).map((l) => `<span class="mr-tag">${e(namaLini(l))}</span>`).join("") || kosong("Belum ada lini")}${lini.length > 2 ? `<span class="mr-tag mr-vlebih" title="${e(lini.slice(2).map(namaLini).join(", "))}">+${lini.length - 2}</span>` : ""}</td>
         <td data-label="Kontak PIC"><div class="mr-vpic">${pic ? `${e(pic.nama || "-")}<span class="mr-sub mr-vtelp"> · ${e(pic.telepon || pic.email || "")}</span>` : kosong("Belum ada PIC")}</div><span class="mr-vkontak">${kontakCepat(v)}</span></td>
         <td data-label="Legalitas" class="mr-vlegal"><div>${(v.legalitas || []).length ? `${(v.legalitas || []).length} dokumen${buruk ? ` <span class="mr-status mr-status--${buruk.kelas}">${e(buruk.teks)}</span>` : ""}` : kosong("Belum ada dokumen")}${(v.tnc || []).length ? ` <span class="mr-sub">· T&amp;C ${(v.tnc || []).length}</span>` : ""}</div></td>
@@ -605,7 +672,76 @@ async function hapusLiniDariKartu(id) {
   }
 }
 
+// ---------- harga jual standar per layanan (tab Lini Bisnis › lini) ----------
+// Satu harga per layanan (kunci lini + kategori/layanan + ukuran + satuan, sama dengan baris Bandingkan). Kosong = otomatis (modal tertinggi + markup lini). Aturan hitung: harga-standar.js.
+const HS = () => window.ISLHargaStandar;
+const rpHS = (n) => `Rp${Number(n).toLocaleString("id-ID")}`;
+// ringkas seperti rancangan: 42rb, 600rb, 1,25jt
+const rbJt = (n) => (n >= 1e6 ? `${String(+(n / 1e6).toFixed(2)).replace(".", ",")}jt` : n >= 1000 ? `${String(+(n / 1000).toFixed(1)).replace(".", ",")}rb` : String(n));
+function dataHS(lid) {
+  const H = HS(), l = S.lini.find((x) => x.id === lid) || {}, mk = l.targetMargin === undefined || l.targetMargin === null || l.targetMargin === "" ? H.markupBawaan(lid) : Number(l.targetMargin);
+  const kat = new Map(kategoriLini(lid).map((k) => [k.id, k.nama])), peta = H.peta(S.hargaStandar);
+  const baris = [...H.kelompok(S.tarif.filter((t) => t.liniBisnisId === lid && t.aktif !== false))].map(([kunci, ts]) => {
+    const t0 = ts[0], dim = Object.entries(t0.dimensi || {}).filter(([k]) => k !== "tujuan").map(([k, v]) => labelDim(k, v)).join(" · "), tj = (t0.dimensi || {}).tujuan;
+    return { kunci, lini: lid, nama: kat.get(t0.kategoriId) || t0.layananNama || t0.layanan, ukuran: [dim, tj ? `ke ${labelDim("tujuan", tj)}` : ""].filter(Boolean).join(" · "), satuan: namaSatuan(t0.satuanKode),
+      ...H.saran({ standar: peta.get(kunci), grup: ts, markup: mk, kelola: S.kelola, berlaku: (t) => masa(t).status !== "kedaluwarsa" }) };
+  }).sort((a, b) => `${a.nama} ${a.ukuran}`.localeCompare(`${b.nama} ${b.ukuran}`, "id", { numeric: true }));
+  // harga standar yatim: tarif layanannya sudah tidak ada/nonaktif; ditampilkan supaya master bisa menghapusnya
+  const ada = new Set(baris.map((r) => r.kunci));
+  const yatim = S.hargaStandar.filter((d) => d.lini === lid && d.kunci && !ada.has(d.kunci) && Number(d.harga) > 0).map((d) => {
+    const [, k = "", dim = "", sat = ""] = d.kunci.split("|"), nama = k.startsWith("k:") ? kat.get(k.slice(2)) || k.slice(2) : k.replace(/^l:/, "").replace(/_/g, " ");
+    return { kunci: d.kunci, lini: lid, nama, ukuran: dim.replace(/;/g, " · ").replace(/\w+=/g, ""), satuan: namaSatuan(sat), standar: Number(d.harga), otomatis: null, nilai: Number(d.harga), dibawah: false, yatim: true };
+  });
+  return [...baris, ...yatim];
+}
+
+// info baca-saja di form tarif
+function infoHargaStandar(t) {
+  const r = t.liniBisnisId ? dataHS(t.liniBisnisId).find((x) => x.kunci === HS().kunci(t)) : null;
+  if (!r) return "";
+  return `Harga jual standar layanan: ${r.standar ? `<b>${rpHS(r.standar)}</b>` : r.otomatis ? `otomatis <b>${rpHS(r.otomatis)}</b>` : "belum ada (modal belum diisi)"}. Diatur di Lini Bisnis › ${e(namaLini(t.liniBisnisId))}.`;
+}
+function isiHS(r) {
+  const nama = `${r.nama}${r.ukuran ? " " + r.ukuran : ""}`, ph = r.otomatis ? `otomatis ${rbJt(r.otomatis)}` : "otomatis -";
+  if (!S.kelola) return r.standar ? `<span class="hs-v">${rpHS(r.standar)}</span>` : `<span class="hs-oto">${r.otomatis ? `otomatis ${rbJt(r.otomatis)}` : "belum ada"}</span>`;
+  return `<label class="hs-f"><span>Rp</span><input class="hs-in" data-hs="${e(r.kunci)}" data-lini="${e(r.lini)}" data-ribuan-live inputmode="decimal" autocomplete="off" value="${r.standar ? e(formatInputAngka(r.standar)) : ""}" placeholder="${e(ph)}" aria-label="Harga standar ${e(nama)}"></label>${r.dibawah ? ' <span class="mr-tag mr-tag--mati hs-bawah">di bawah batas bawah</span>' : ""}`;
+}
+function barisHS(r) {
+  const bb = S.kelola && r.otomatis ? rbJt(r.otomatis) : "";
+  if (HP()) return `<div class="hs-r" data-hsrow data-hs-k="${e(r.kunci)}"><div class="hs-r__t"><b>${e(r.nama)}${r.ukuran ? " " + e(r.ukuran) : ""}</b>${r.yatim ? '<span class="mr-tag mr-tag--mati hs-yatim">tidak ada tarif</span>' : ""}<small><span>${e(r.satuan)}</span>${bb ? ` · <span>batas bawah ${bb}</span>` : ""}</small></div><div class="hs-r__v">${isiHS(r)}</div></div>`;
+  return `<tr data-hsrow data-hs-k="${e(r.kunci)}"><th scope="row">${e(r.nama)}${r.yatim ? ' <span class="mr-tag mr-tag--mati hs-yatim">tidak ada tarif</span>' : ""}</th><td>${e(r.ukuran) || "-"}</td><td>${e(r.satuan)}</td>${S.kelola ? `<td>${bb || "-"}</td>` : ""}<td class="hs-td-v">${isiHS(r)}</td></tr>`;
+}
+function htmlHargaStandar() {
+  const lid = S.hsLini, rows = dataHS(lid), mk = (S.lini.find((x) => x.id === lid) || {}).targetMargin;
+  const ket = S.kelola ? `Satu harga jual per layanan, dipakai sebagai saran di Quotation. Kosong = otomatis: modal vendor tertinggi + markup lini ${mk === undefined || mk === null || mk === "" ? HS().markupBawaan(lid) : Number(mk)}%, dibulatkan ke atas Rp1.000.` : "Harga jual per layanan yang disarankan di Quotation. Otomatis = dihitung dari Master Rate.";
+  const kepala = `<div class="hs-kepala"><button type="button" class="mr-btn mr-btn--kecil" data-aksi="hs-tutup">${ikon("kembali", 14)}Semua lini bisnis</button><h3 class="hs-judul">${e(namaLini(lid))} · Harga jual standar</h3></div><p class="mr-sub hs-ket">${ket}</p>`;
+  if (!rows.length) return `${kepala}<div class="mr-kosong">${ikon("lini", 28)}<p>Lini ini belum punya tarif aktif, jadi belum ada layanan untuk diberi harga standar.</p></div>`;
+  if (HP()) return `${kepala}<section class="mr-m-box hs-hp">${rows.map(barisHS).join("")}</section>`;
+  return `${kepala}<div class="mr-kartu hs-kartu"><table class="hs-tabel"><thead><tr><th>Layanan</th><th>Ukuran</th><th>Satuan</th>${S.kelola ? "<th>Batas bawah</th>" : ""}<th>Harga standar</th></tr></thead><tbody>${rows.map(barisHS).join("")}</tbody></table></div>`;
+}
+async function simpanHS(input) {
+  if (!S.kelola) return;
+  const kunci = input.dataset.hs, lini = input.dataset.lini, mentah = input.value.trim(), lama = HS().peta(S.hargaStandar).get(kunci) ?? null;
+  const pulih = () => { input.value = lama ? formatInputAngka(lama) : ""; };
+  let nilai = null;
+  if (mentah !== "") {
+    const p = parseAngka(mentah);
+    if (!p.ok || !(p.val > 0) || p.val > 1e12) { toast(`<b>Harga standar "${e(mentah)}" harus angka lebih dari 0.</b>`, "bahaya"); return pulih(); }
+    nilai = p.val;
+  }
+  if (nilai === lama) return pulih();
+  input.disabled = true;
+  try {
+    const h = await DB.simpanHargaStandar(lini, kunci, nilai);
+    S.hargaStandar = S.hargaStandar.filter((d) => d.kunci !== kunci).concat(h ? [h] : []);
+    if (window.__islMR) window.__islMR.hargaStandar = S.hargaStandar; // Quotation memakai angka yang sama tanpa muat ulang
+    toast(nilai ? `<b>Harga standar tersimpan dan terverifikasi.</b> ${rpHS(nilai)}` : "<b>Harga standar dihapus.</b> Kembali otomatis.", "ok");
+  } catch (err) { toast(`<b>GAGAL menyimpan harga standar.</b><br>${e(err.message)}`, "bahaya"); input.disabled = false; return pulih(); }
+  const baris = dataHS(lini).find((x) => x.kunci === kunci), el = input.closest("[data-hsrow]");
+  if (el) { if (baris) el.outerHTML = barisHS(baris); else el.remove(); } // baris yatim yang dihapus hilang dari daftar
+}
 function htmlLini() {
+  if (S.hsLini && S.lini.some((l) => l.id === S.hsLini)) return htmlHargaStandar();
   const cacah = {};
   const vend = {};
   S.tarif.forEach((t) => {
@@ -619,7 +755,7 @@ function htmlLini() {
         (l) => `<div class="mr-kartu mr-lini ${l.aktif === false ? "is-nonaktif" : ""}"><div class="mr-lini__atas"><span class="mr-stat__ikon">${ikon("lini")}</span>${S.kelola ? `<button class="mr-ikonbtn" title="Edit" aria-label="Edit" data-aksi="lini-edit" data-k="${e(l.id)}">${ikon("edit")}</button>` : ""}${S.master ? `<button class="mr-ikonbtn mr-ikonbtn--bahaya" title="Hapus lini bisnis" aria-label="Hapus ${e(namaLini(l.id))}" data-aksi="lini-hapus" data-k="${e(l.id)}">${ikon("tong")}</button>` : ""}</div>
         <h3>${e(namaLini(l.id))}</h3><p class="mr-sub">${e(kelompokLini(l))} · ${l.kategori === "request_based" ? "Berdasarkan permintaan" : l.kategori === "harga_tetap" ? "Harga tetap" : e(l.id)}</p>
         <div class="mr-lini__angka"><span><b>${angka(cacah[l.id] || 0)}</b> tarif</span><span><b>${angka((vend[l.id] || new Set()).size)}</b> vendor</span></div>
-        <button class="mr-btn mr-btn--kecil" data-aksi="lihat-lini" data-k="${e(l.id)}">${cacah[l.id] ? "Lihat tarif" : "Buka lini"}</button>${SK_TIPE[l.id] ? `<button class="mr-btn mr-btn--kecil" data-aksi="lini-sk" data-k="${e(l.id)}" title="${e(SK_TIPE[l.id].ket)}">${ikon("file", 14)} ${e(SK_TIPE[l.id].tombol)} <span class="mr-sub" style="display:inline">${skTerisi(l)}</span></button>` : ""}</div>`
+        <button class="mr-btn mr-btn--kecil" data-aksi="lihat-lini" data-k="${e(l.id)}">${cacah[l.id] ? "Lihat tarif" : "Buka lini"}</button><button class="mr-btn mr-btn--kecil" data-aksi="hs-buka" data-k="${e(l.id)}">${ikon("koin", 14)} Harga jual standar</button>${SK_TIPE[l.id] ? `<button class="mr-btn mr-btn--kecil" data-aksi="lini-sk" data-k="${e(l.id)}" title="${e(SK_TIPE[l.id].ket)}">${ikon("file", 14)} ${e(SK_TIPE[l.id].tombol)} <span class="mr-sub" style="display:inline">${skTerisi(l)}</span></button>` : ""}</div>`
       )
       .join("")}</div>`).join("")}`;
 }
@@ -818,7 +954,7 @@ function mulaiEditCepat(kunci, nilaiAwal) {
 // Lini berbasis lokasi wajib punya lokasi (depo, warehouse, open yard). Lini lain boleh kosong.
 const lokasiWajib = (lini) => ["pilih", "open_yard"].includes(konfigLini(lini).lokasi);
 
-function bukaEdit(kunci) {
+function bukaEdit(kunci, kembali) {
   const row = peta().get(kunci);
   if (!row) return;
   // dokumen penawaran yang diunggah di detail vendor, untuk ditautkan sebagai sumber harga tarif ini
@@ -842,26 +978,26 @@ function bukaEdit(kunci) {
       <div class="mr-form">
         <h4 class="mr-form__sec">Layanan</h4>
         <label class="mr-f mr-f--lebar"><span>Nama layanan *</span><input id="f-nama" value="${e(row.layananNama || row.layanan)}" autocomplete="off"></label>
+        <label class="mr-f mr-f--lebar" id="f-kat-w" hidden><span>Kategori layanan</span><select id="f-kat"></select></label>
         <label class="mr-f"><span>Lini bisnis</span><select id="f-lini"><option value="" ${row.liniBisnisId ? "" : "selected"}>Belum diatur</option>${S.lini.filter((l) => l.aktif !== false || l.id === row.liniBisnisId).map((l) => `<option value="${e(l.id)}" ${l.id === row.liniBisnisId ? "selected" : ""}>${e(namaLini(l.id))}${l.aktif === false ? " (nonaktif)" : ""}</option>`).join("")}</select></label>
         <label class="mr-f"><span>Vendor</span><select id="f-vendor"><option value="" ${row.vendorId ? "" : "selected"}>Belum ditentukan</option>${vendorOpsi.map((v) => `<option value="${e(v.id)}" ${v.id === row.vendorId ? "selected" : ""}>${e(v.nama || v.id)}${v.id === VENDOR_INTERNAL ? " (perusahaan sendiri)" : ""}</option>`).join("")}</select></label>
         <label class="mr-f"><span>Satuan</span>${htmlPilihSatuan("f-satuan", namaSatuan(row.satuanKode))}</label>
         ${htmlFasilitas("f", row.liniBisnisId, S, row.lokasiId || "", { kosong: "Tidak terikat lokasi", label: "Lokasi" })}
         <h4 class="mr-form__sec">Harga dan status</h4>
         <label class="mr-f mr-f--lebar"><span>Modal (Rupiah)</span><div class="mr-f__awalan"><span class="mr-f__rp">Rp</span><input id="f-modal" inputmode="decimal" value="${e(modalIsi)}" placeholder="Kosong = belum diisi"></div><small>0 = gratis. Angka negatif = potongan. Mengubah modal otomatis menandai tarif ini sudah diverifikasi hari ini.</small>${row.mataUang && row.mataUang !== "IDR" && !fflegacy ? `<small class="mr-galat-kecil">Tarif ini tercatat dalam ${e(row.mataUang)}. Isi modal dalam Rupiah sebelum menyimpan.</small>` : ""}</label>
-        <label class="mr-f mr-f--lebar"><span>Harga jual rekomendasi (Rp)</span><div class="mr-f__awalan"><span class="mr-f__rp">Rp</span><input id="f-jsaran" inputmode="decimal" value="${e(formatInputAngka(row.hargaJualSaran ?? ""))}" placeholder="Kosong = modal + markup lini"></div><small>Dipakai sebagai saran harga jual saat membuat quotation. Kosong berarti modal + markup lini.</small></label>        <div id="f-asing-blok" ${row.liniBisnisId === LINI_ASING ? "" : "hidden"}>${htmlNilaiAsing("f", asingMata, asingIsi)}</div>
+        <p class="mr-sub mr-f--lebar hs-info" id="f-hs-info">${infoHargaStandar(row)}</p>        <div id="f-asing-blok" ${row.liniBisnisId === LINI_ASING ? "" : "hidden"}>${htmlNilaiAsing("f", asingMata, asingIsi)}</div>
         <label class="mr-f"><span>Metode harga</span><select id="f-metode">${METODE_HARGA.map((m) => `<option value="${m.v}" ${(row.metodeHarga || "tetap") === m.v ? "selected" : ""}>${m.t}</option>`).join("")}</select></label>
         <label class="mr-f"><span>Status</span><select id="f-aktif"><option value="1" ${row.aktif !== false ? "selected" : ""}>Aktif</option><option value="0" ${row.aktif === false ? "selected" : ""}>Nonaktif</option></select></label>
-        <label class="mr-f"><span>Harga jual referensi (info)</span><div class="mr-f__awalan"><span class="mr-f__rp">Rp</span><input id="f-hjr" inputmode="decimal" value="${e(formatInputAngka(row.hargaJualReferensi ?? ""))}" placeholder="Opsional"></div><small>Hanya catatan (mis. harga jual lama). Harga jual saran Quotation tetap modal + markup.</small></label>
+        <label class="mr-f"><span>Harga jual referensi (info)</span><div class="mr-f__awalan"><span class="mr-f__rp">Rp</span><input id="f-hjr" inputmode="decimal" value="${e(formatInputAngka(row.hargaJualReferensi ?? ""))}" placeholder="Opsional"></div><small>Hanya catatan (mis. harga jual lama). Saran harga jual Quotation memakai harga jual standar layanan (Lini Bisnis).</small></label>
         <h4 class="mr-form__sec">Sumber dan catatan</h4>
         <label class="mr-f"><span>Sumber harga (penawaran vendor)</span><input id="f-sumber" list="dl-penawaran" value="${e(row.referensiSumber || "")}" placeholder="Pilih atau ketik nomor penawaran" autocomplete="off"><datalist id="dl-penawaran">${pen.map((x) => `<option value="${e(x.judul)}">${e([x.tanggal, x.catatan].filter(Boolean).join(" · "))}</option>`).join("")}</datalist><small id="f-sumber-info">${infoSumber(row.referensiSumber)}</small></label>
         <label class="mr-f mr-f--lebar"><span>Catatan</span><textarea id="f-catatan" rows="3">${e(row.catatan || "")}</textarea></label>
       </div>
       <p class="mr-galat" id="f-galat" hidden></p>
     </div>
-    <footer class="mr-panel__kaki"><button class="mr-btn mr-btn--hapus" id="f-hapus">${ikon("tong", 16)}Hapus</button><span class="mr-ruang"></span><button class="mr-btn" data-aksi="tutup-layer">Batal</button><button class="mr-btn mr-btn--utama" id="f-simpan">Simpan perubahan</button></footer>`);
+    <footer class="mr-panel__kaki"><button class="mr-btn mr-btn--hapus" id="f-hapus">${ikon("tong", 16)}Hapus</button><span class="mr-ruang"></span><button class="mr-btn" data-aksi="tutup-layer">Batal</button><button class="mr-btn mr-btn--utama" id="f-simpan">Simpan perubahan</button></footer>`, { onTutup: kembali || null });
   pasangRibuan($("#f-modal", panel));
   pasangRibuan($("#f-hjr", panel));
-  pasangRibuan($("#f-jsaran", panel));
   pasangPilihSatuan($("#f-satuan-wrap", panel), () => S.satuan);
   pasangNilaiAsing(panel, "f");
   $("#f-lini", panel).addEventListener("change", (ev) => { $("#f-asing-blok", panel).hidden = ev.target.value !== LINI_ASING; });
@@ -876,6 +1012,14 @@ function bukaEdit(kunci) {
   };
   aturLokasi();
   $("#f-lini", panel).addEventListener("change", aturLokasi);
+  // kategori layanan: pilihan mengikuti lini; terisi otomatis dari nama bila masih kosong dan belum dipilih manual
+  let katManual = false;
+  const saranKat = () => { const k = saranKategori($("#f-nama", panel).value, kategoriLini(liniSekarang())); if (k && !$("#f-kat", panel).value) $("#f-kat", panel).value = k.id; };
+  const isiKat = () => { const kat = kategoriLini(liniSekarang()); $("#f-kat-w", panel).hidden = !kat.length; $("#f-kat", panel).innerHTML = opsiKategoriHtml(kat, liniSekarang() === row.liniBisnisId ? row.kategoriId || "" : ""); katManual = false; saranKat(); };
+  isiKat();
+  $("#f-lini", panel).addEventListener("change", isiKat);
+  $("#f-kat", panel).addEventListener("change", () => (katManual = true));
+  $("#f-nama", panel).addEventListener("input", () => { if (!katManual) saranKat(); });
   pasangFasilitas(panel, "f", liniSekarang, { S, DB, onBaru: (id, nama) => { pilihFasilitasBaru(panel, "f", id, nama); } });
   $("#f-sumber", panel).addEventListener("input", (ev) => { $("#f-sumber-info", panel).innerHTML = infoSumber(ev.target.value); });
   $("#f-hapus", panel).onclick = async () => {
@@ -921,13 +1065,6 @@ function bukaEdit(kunci) {
     const mataUang = "IDR";
     const asing = $("#f-lini", panel).value === LINI_ASING ? bacaNilaiAsing(panel, "f") : { ok: true, val: null };
     if (!asing.ok) return gagal(asing.pesan);
-    const mentahJsaran = $("#f-jsaran", panel).value.trim();
-    let jsaran = null;
-    if (mentahJsaran !== "") {
-      const p = parseAngka(mentahJsaran);
-      if (!p.ok || p.val <= 0) return gagal(`Harga jual rekomendasi "${mentahJsaran}" harus angka lebih dari 0.`);
-      jsaran = p.val;
-    }
     const mentahHjr = $("#f-hjr", panel).value.trim();
     let hjr = null;
     if (mentahHjr !== "") {
@@ -935,9 +1072,9 @@ function bukaEdit(kunci) {
       if (!p.ok) return gagal(`Harga jual referensi "${mentahHjr}" bukan angka yang valid.`);
       hjr = p.val;
     }
+    const kid = $("#f-kat-w", panel).hidden ? (lini !== row.liniBisnisId ? null : row.kategoriId ?? null) : $("#f-kat", panel).value || null;
     const baru = {
       modal,
-      hargaJualSaran: jsaran,
       mataUang,
       nilaiAsing: asing.val,
       metodeHarga: $("#f-metode", panel).value,
@@ -945,8 +1082,9 @@ function bukaEdit(kunci) {
       catatan: $("#f-catatan", panel).value.trim(),
       hargaJualReferensi: hjr,
       referensiSumber: $("#f-sumber", panel).value.trim() || null,
+      kategoriId: kid,
     };
-    const lama = { ...row, hargaJualSaran: row.hargaJualSaran ?? null, mataUang: row.mataUang || "IDR", nilaiAsing: row.nilaiAsing ?? null, metodeHarga: row.metodeHarga || "tetap", aktif: row.aktif !== false, catatan: row.catatan || "", modal: row.modal ?? null, hargaJualReferensi: row.hargaJualReferensi ?? null, referensiSumber: row.referensiSumber || null };
+    const lama = { ...row, mataUang: row.mataUang || "IDR", nilaiAsing: row.nilaiAsing ?? null, metodeHarga: row.metodeHarga || "tetap", aktif: row.aktif !== false, catatan: row.catatan || "", modal: row.modal ?? null, hargaJualReferensi: row.hargaJualReferensi ?? null, referensiSumber: row.referensiSumber || null };
     const perubahanHarga = bedaField(lama, baru);
 
     // --- perbedaan identitas ---
@@ -978,7 +1116,7 @@ function bukaEdit(kunci) {
       ...dasar,
       liniBisnisId: lini, vendorId: vendor, lokasiId: lokasiBaru, layanan: layananBaru, layananNama: nama, dimensi: dimBaru, satuanKode: satuan,
       mataUang, nilaiAsing: baru.nilaiAsing, metodeHarga: baru.metodeHarga, aktif: baru.aktif, catatan: baru.catatan, hargaJualReferensi: hjr, referensiSumber: baru.referensiSumber,
-      customerId: row.customerId ?? null, kunci: kunciBaru,
+      customerId: row.customerId ?? null, kunci: kunciBaru, ...(kid || row.kategoriId ? { kategoriId: kid } : {}),
       diverifikasiPada: modalBerubah ? DB.hariIniLokal() : (row.diverifikasiPada ?? null),
     };
     const perubahanSemua = [...perubahanIdentitas, ...perubahanHarga, ...(kunciBerubah ? [{ field: "kunci", lama: row.kunci, baru: kunciBaru }] : [])];
@@ -1111,7 +1249,7 @@ function bukaSalinVendor(kunciList) {
 }
 
 // ---------- drawer: verifikasi ulang tarif ke vendor ----------
-// Tarif yang terakhir dicek >= 1 tahun dikelompokkan per vendor, lengkap dengan kontak PIC
+// Tarif yang terakhir dicek >= 3 bulan dikelompokkan per vendor, lengkap dengan kontak PIC
 // (WhatsApp / email berisi daftar tarifnya). Setelah vendor mengonfirmasi, tarif ditandai
 // "sudah dicek" (diverifikasiPada = hari ini, tercatat di riwayat). Harga berubah? Edit modalnya:
 // itu otomatis juga dihitung sebagai verifikasi.
@@ -1178,7 +1316,7 @@ function bukaVerifikasi(fokusVendor) {
     else if (vv) bukaVendor({ S, DB, id: vv.dataset.vfVendor, namaLini, render });
   });
   $("#vf-tidak", panel).onclick = async () => {
-    // tanggal verifikasi dibekukan ke acuan yang sekarang, supaya hitungan 1 tahun tidak mulai ulang
+    // tanggal verifikasi dibekukan ke acuan yang sekarang, supaya hitungan 3 bulan tidak mulai ulang
     const items = [...dipilih].map((k) => peta().get(k)).filter(Boolean).map((t) => ({ jenis: "ubah", kunci: t.kunci, perubahan: [{ field: "perluUpdate", lama: !!t.perluUpdate, baru: true }, { field: "diverifikasiPada", lama: t.diverifikasiPada || null, baru: acuanVerifikasi(t) }], liniBisnisId: t.liniBisnisId, vendorId: t.vendorId }));
     if (!items.length) return;
     const btn = $("#vf-tidak", panel);
@@ -1246,7 +1384,7 @@ async function bukaRiwayat(kunci) {
       ? `<ol class="mr-riwayat">${riw
           .map(
             (r) => `<li><span class="mr-riwayat__titik"></span><div class="mr-riwayat__kepala"><b>${e(tgl(r.tanggal))}</b><span class="mr-tag">${e(LABEL_SUMBER[r.sumber] || r.sumber || "")}</span></div>
-            <div class="mr-sub">${e((r.oleh || "").split("@")[0] || "—")}${r.jenis === "dibuat" ? " · item dibuat" : r.jenis === "dihapus" ? " · item dihapus" : ""}</div>
+            <div class="mr-sub">${e(S.namaOleh(r.oleh, r.olehNama))}${r.jenis === "dibuat" ? " · item dibuat" : r.jenis === "dihapus" ? " · item dihapus" : ""}</div>
             ${(r.perubahan || []).map((p) => `<div class="mr-riwayat__baris"><span>${e(LABEL_FIELD[p.field] || p.field)}</span><span>${nilaiRiwayat(p.field, p.lama)} <em>→</em> ${nilaiRiwayat(p.field, p.baru)}</span></div>`).join("")}</li>`
           )
           .join("")}</ol>`
@@ -1259,7 +1397,7 @@ async function bukaRiwayat(kunci) {
 
 
 // ---------- drawer: lini bisnis ----------
-function bukaLini(id, { kelompok = "", kategoriBaru = false, pilihSetelah = false } = {}) {
+function bukaLini(id, { kelompok = "", kategoriBaru = false, pilihSetelah = false, fokusKategori = false } = {}) {
   const lama = id ? S.lini.find((l) => l.id === id) : null;
   const grupAda = daftarKelompok().map((g) => g.judul);
   const grupAwal = lama ? kelompokLini(lama) : kelompok || (S.f.lini !== "semua" && S.lini.find((l) => l.id === S.f.lini) ? kelompokLini(S.lini.find((l) => l.id === S.f.lini)) : grupAda[0] || LAIN);
@@ -1271,8 +1409,9 @@ function bukaLini(id, { kelompok = "", kategoriBaru = false, pilihSetelah = fals
       <label class="mr-f" id="l-grupbaru-w" ${kategoriBaru ? "" : "hidden"}><span>Nama kategori baru *</span><input id="l-grupbaru" placeholder="Mis. Jasa gudang" autocomplete="off"></label>
       <label class="mr-f"><span>Jenis harga</span><select id="l-kat"><option value="harga_tetap" ${lama?.kategori !== "request_based" ? "selected" : ""}>Harga tetap</option><option value="request_based" ${lama?.kategori === "request_based" ? "selected" : ""}>Berdasarkan permintaan</option></select></label>
       <label class="mr-f"><span>Status</span><select id="l-aktif"><option value="1" ${lama?.aktif !== false ? "selected" : ""}>Aktif</option><option value="0" ${lama?.aktif === false ? "selected" : ""}>Nonaktif</option></select></label>
-    </div><p class="mr-galat" id="l-galat" hidden></p></div>
+    </div>${lama && S.kelola ? `<section class="kt" id="kt"><h4 class="mr-form__sec">Kategori layanan</h4><p class="mr-sub">Nama layanan tiap vendor bisa beda; kategori baku ini yang dibandingkan di tampilan Bandingkan vendor.</p><div id="kt-isi"></div></section>` : ""}<p class="mr-galat" id="l-galat" hidden></p></div>
     <footer class="mr-panel__kaki lini-kaki">${lama && S.master ? `<button class="mr-btn mr-btn--hapus" id="l-hapus">${ikon("tong", 16)}Hapus lini</button>` : ""}</footer>`);
+  if (lama && S.kelola) { pasangKategori(panel, lama.id); if (fokusKategori) setTimeout(() => $("#kt", panel)?.scrollIntoView({ block: "start" }), 60); }
   $("#l-grup", panel).addEventListener("change", (ev) => { $("#l-grupbaru-w", panel).hidden = ev.target.value !== "__baru__"; if (ev.target.value === "__baru__") $("#l-grupbaru", panel).focus(); });
   if (kategoriBaru) setTimeout(() => $("#l-grupbaru", panel).focus(), 50);
   const hapusLini = $("#l-hapus", panel);
@@ -1342,6 +1481,75 @@ function bukaLini(id, { kelompok = "", kategoriBaru = false, pilihSetelah = fals
       tombol.textContent = "Simpan lini bisnis";
     }
   };
+}
+
+// Kelola kategori layanan satu lini: daftar, usulan otomatis (disetujui admin), simpan + kaitkan tarif massal.
+function pasangKategori(panel, liniId) {
+  const wadah = $("#kt-isi", panel), tarifLini = S.tarif.filter((t) => t.liniBisnisId === liniId);
+  let draf = kategoriLini(liniId).map((k) => ({ ...k })), usul = null;
+  const kaitan = new Map(); // kunci tarif -> kategoriId, ditulis saat Simpan
+  const kid = (t) => (kaitan.has(t.kunci) ? kaitan.get(t.kunci) : t.kategoriId || "");
+  const pakai = (id) => tarifLini.filter((t) => kid(t) === id).length;
+  const gambar = () => {
+    wadah.innerHTML = `<div class="kt-daftar">${draf.map((k, i) => `<div class="kt-r"><input class="kt-nama" data-i="${i}" value="${e(k.nama)}" aria-label="Nama kategori" autocomplete="off"><span class="mr-sub">${angka(pakai(k.id))} tarif</span><button type="button" class="mr-ikonbtn mr-ikonbtn--bahaya" data-kt="hapus" data-i="${i}" aria-label="Hapus kategori ${e(k.nama)}" ${pakai(k.id) ? `disabled title="Masih dipakai ${pakai(k.id)} tarif"` : ""}>${ikon("tong")}</button></div>`).join("") || '<p class="mr-sub">Belum ada kategori.</p>'}</div>
+      <div class="kt-tambah"><input id="kt-baru" placeholder="Nama kategori baru" autocomplete="off"><button type="button" class="mr-btn" data-kt="tambah">Tambah</button></div>
+      <button type="button" class="mr-btn kt-usul-btn" data-kt="usul">${ikon("lini", 16)}Usulkan dari nama layanan</button>
+      ${usul ? `<div class="kt-usul"><p class="mr-sub">Centang yang dipakai dan ubah namanya bila perlu.</p>${usul.map((u, i) => `<div class="kt-u"><input type="checkbox" data-u="${i}" ${u.pilih ? "checked" : ""} aria-label="Pakai usulan ${e(u.nama)}"><input class="kt-unama" data-u="${i}" value="${e(u.nama)}" aria-label="Nama usulan" autocomplete="off"><span class="mr-sub">${angka(u.anggota.length)} tarif · ${e([...new Set(u.anggota.map((t) => t.layananNama || t.layanan))].slice(0, 3).join(", "))}</span></div>`).join("")}<button type="button" class="mr-btn mr-btn--utama" data-kt="terapkan">Terapkan usulan terpilih</button></div>` : ""}
+      <div class="kt-simpan"><button type="button" class="mr-btn mr-btn--utama" data-kt="simpan" id="kt-simpan">Simpan kategori</button>${kaitan.size ? `<span class="mr-sub">${angka(kaitan.size)} tarif akan dikaitkan</span>` : ""}</div>`;
+  };
+  wadah.addEventListener("input", (ev) => {
+    const t = ev.target;
+    if (t.classList.contains("kt-nama")) draf[+t.dataset.i].nama = t.value;
+    else if (t.classList.contains("kt-unama")) usul[+t.dataset.u].nama = t.value;
+  });
+  wadah.addEventListener("change", (ev) => { if (ev.target.dataset.u !== undefined && ev.target.type === "checkbox") usul[+ev.target.dataset.u].pilih = ev.target.checked; });
+  wadah.addEventListener("click", async (ev) => {
+    const b = ev.target.closest("[data-kt]");
+    if (!b) return;
+    const a = b.dataset.kt;
+    if (a === "hapus") { draf.splice(+b.dataset.i, 1); gambar(); }
+    else if (a === "tambah") {
+      const nama = $("#kt-baru", wadah).value.trim().replace(/\s+/g, " ");
+      if (!nama) return toast("Isi nama kategori dulu.", "bahaya");
+      if (draf.some((k) => k.nama.toLowerCase() === nama.toLowerCase())) return toast(`Kategori <b>${e(nama)}</b> sudah ada.`, "bahaya");
+      draf.push({ id: buatIdKategori(nama, draf), nama }); gambar();
+    } else if (a === "usul") {
+      const sisa = tarifLini.filter((t) => !kid(t));
+      usul = usulanKategoriAwal(sisa).map((u) => ({ ...u, pilih: true }));
+      if (!usul.length) { usul = null; toast("Tidak ada tarif tanpa kategori untuk diusulkan.", "ok"); }
+      gambar();
+    } else if (a === "terapkan") {
+      usul.filter((u) => u.pilih && u.nama.trim()).forEach((u) => {
+        const nama = u.nama.trim().replace(/\s+/g, " ");
+        let k = draf.find((x) => x.nama.toLowerCase() === nama.toLowerCase());
+        if (!k) draf.push((k = { id: buatIdKategori(nama, draf), nama }));
+        u.anggota.forEach((t) => kaitan.set(t.kunci, k.id));
+      });
+      usul = null; gambar();
+    } else if (a === "simpan") {
+      const nama = draf.map((k) => k.nama.trim().replace(/\s+/g, " "));
+      if (nama.some((n) => !n)) return toast("Nama kategori tidak boleh kosong.", "bahaya");
+      if (new Set(nama.map((n) => n.toLowerCase())).size < nama.length) return toast("Ada nama kategori yang kembar.", "bahaya");
+      draf.forEach((k, i) => (k.nama = nama[i]));
+      b.disabled = true; b.textContent = "Menyimpan…";
+      try {
+        const t = await DB.simpanLini(liniId, { kategoriLayanan: draf.map(({ id, nama: n }) => ({ id, nama: n })) }, { baru: false, oleh: S.user.email });
+        const i = S.lini.findIndex((l) => l.id === liniId);
+        if (i >= 0) S.lini[i] = { ...S.lini[i], ...t };
+        const items = [...kaitan].map(([kunci, baru]) => { const r = peta().get(kunci); return { jenis: "ubah", kunci, perubahan: [{ field: "kategoriId", lama: r.kategoriId ?? null, baru }], liniBisnisId: r.liniBisnisId, vendorId: r.vendorId }; });
+        let gagal = 0;
+        if (items.length) {
+          const h = await DB.terapkanBanyak(items, { oleh: S.user.email, sumber: "kategori" });
+          h.berhasil.forEach((k) => { const r = peta().get(k); if (r) r.kategoriId = kaitan.get(k); kaitan.delete(k); });
+          gagal = h.gagal.length;
+        }
+        toast(gagal ? `<b>Kategori tersimpan, ${angka(gagal)} tarif gagal dikaitkan.</b> Coba simpan lagi.` : `<b>Kategori layanan tersimpan.</b> ${items.length ? `${angka(items.length)} tarif dikaitkan.` : ""}`, gagal ? "bahaya" : "ok");
+        render();
+      } catch (err) { toast(`<b>GAGAL menyimpan kategori.</b><br>${e(err.message)}`, "bahaya"); }
+      gambar();
+    }
+  });
+  gambar();
 }
 
 // ---------- import Excel ----------
@@ -1531,15 +1739,20 @@ function ganti(pilihBersih = true) {
 function pasangEvent() {
   document.addEventListener("click", (ev) => {
     if (window.__rute !== "master-rate") return; // hanya saat halaman ini sedang tampil
+    document.querySelectorAll("details.mr-alat[open]").forEach((d) => { if (!d.contains(ev.target)) ((d.open = false), d.id === "mr-filter" && (S.fBuka = false)); }); // klik di luar menutup panel
     const el = ev.target.closest("[data-aksi]");
+    if (el?.closest(".mr-alat--menu")) el.closest("details").open = false;
     if (!el || el.matches("input") || ev.target.matches("input")) return; // klik kotak centang tidak membuka baris
     const a = el.dataset.aksi;
     const k = el.dataset.k;
     const v = el.dataset.v;
-    if (a === "tutup-layer") return tutupLayer();
+    if (a === "tutup-layer") return tutupLayer({ pengguna: true });
     if (a.indexOf("uj-") === 0) return aksiUJ(a, el);
-    if (a === "tab") (ganti(false), (S.tab = v), render(), v === "uj" && muatUJ());
+    if (a === "tab") (ganti(false), (S.tab = v), (S.hsLini = null), render(), v === "uj" && muatUJ());
     else if (a === "view") ((S.view = v), (S.hal = 1), render());
+    else if (a === "bd-lini") ((S.f.lini = v), (S.f.vendor = "semua"), ganti(), render());
+    else if (a === "bd-edit") S.kelola && bukaEdit(k);
+    else if (a === "bd-kelola") S.kelola && bukaLini(k, { fokusKategori: true });
     else if (a === "grup") {
       const g = el.dataset.g;
       S.tutup.has(g) ? S.tutup.delete(g) : S.tutup.add(g);
@@ -1571,14 +1784,15 @@ function pasangEvent() {
     else if (a === "daftar-standar") S.kelola && daftarkanStandar();
     else if (a === "import") S.kelola && bukaImport();
     else if (a === "verifikasi") S.kelola && bukaVerifikasi();
-    else if (a === "kpi-hapus") { S.f = { ...S.f, kosong: false, baru: false, jualKosong: false }; ganti(); render(); }
+    else if (a === "chip-hapus") { if (v === "vlini") S.fv.lini = "semua"; else if (v === "vstatus") S.fv.status = "semua"; else if (v === "lini") (S.f.lini = "semua"), (S.f.vendor = "semua"); else if (v === "vendor") S.f.vendor = "semua"; else if (v === "pjenis") filterProfil("jenis", "semua"); else if (v === "pstatus") filterProfil("status", "semua"); else S.f = { ...S.f, kosong: false, baru: false, berlaku: false }; ganti(); render(); }
+    else if (a === "kpi-hapus") { S.f = { ...S.f, kosong: false, baru: false, berlaku: false }; ganti(); render(); }
     else if (a === "stat") {
-      const fBersih = { lini: "semua", vendor: "semua", cari: "", kosong: false, baru: false, jualKosong: false };
+      const fBersih = { lini: "semua", vendor: "semua", cari: "", kosong: false, baru: false, berlaku: false };
       if (v === "kosong") { const aktif = S.tab === "tarif" && S.f.kosong; S.tab = "tarif"; S.f = { ...fBersih, kosong: !aktif }; ganti(); } // klik lagi = matikan filter
       else if (v === "baru") { const aktif = S.tab === "tarif" && S.f.baru; S.tab = "tarif"; S.f = { ...fBersih, baru: !aktif }; S.view = aktif ? S.view : "daftar"; ganti(); }
       else if (v === "total") ((S.tab = "tarif"), (S.f = fBersih), ganti());
       else if (v === "tanpavendor") { const aktif = S.tab === "tarif" && S.f.vendor === "__belum__"; S.tab = "tarif"; S.f = { ...fBersih, vendor: aktif ? "semua" : "__belum__" }; ganti(); }
-      else if (v === "jualkosong") { const aktif = S.tab === "tarif" && S.f.jualKosong; S.tab = "tarif"; S.f = { ...fBersih, jualKosong: !aktif }; S.view = aktif ? S.view : "daftar"; ganti(); }
+      else if (v === "berlaku") { const aktif = S.tab === "tarif" && S.f.berlaku; S.tab = "tarif"; S.f = { ...fBersih, berlaku: !aktif }; S.view = aktif ? S.view : "daftar"; ganti(); }
       else if (v === "tanpalini") { const aktif = S.tab === "tarif" && S.f.lini === "__belum__"; S.tab = "tarif"; S.f = { ...fBersih, lini: aktif ? "semua" : "__belum__" }; ganti(); }
       else if (v === "lengkapi") { const aktif = S.tab === "vendor" && S.fv.status === "lengkapi"; S.tab = "vendor"; S.fv = { cari: "", lini: "semua", status: aktif ? "semua" : "lengkapi" }; ganti(false); }
       else if (v === "verifikasi") { S.tab = "tarif"; render(); return S.kelola && bukaVerifikasi(); }
@@ -1589,8 +1803,8 @@ function pasangEvent() {
     else if (a === "lihat-vendor") ((S.tab = "tarif"), (S.f = { lini: "semua", vendor: k, cari: "", kosong: false }), ganti(), render());
     else if (a === "reset-vendor") ((S.fv = { cari: "", status: "semua", lini: "semua" }), render());
     else if (a === "laporan") bukaLaporan({ S, DB, namaLini, namaVendor, namaSatuan, awalLini: S.f.lini });
-    else if (a === "vendor-tambah") S.kelola && bukaVendor({ S, DB, namaLini, render });
-    else if (a === "vendor-edit") bukaVendor({ S, DB, id: k, namaLini, render });
+    else if (a === "vendor-tambah") S.kelola && bukaVendor({ S, DB, namaLini, render, bukaEdit });
+    else if (a === "vendor-edit") bukaVendor({ S, DB, id: k, namaLini, render, bukaEdit });
     else if (a === "lini-tambah") S.kelola && bukaLini(null, { kelompok: v || "", pilihSetelah: S.tab === "tarif" });
     else if (a === "kategori-baru") S.kelola && bukaLini(null, { kategoriBaru: true, pilihSetelah: true });
     else if (a === "lipat-grup") (lipatGrup(v), render());
@@ -1605,14 +1819,18 @@ function pasangEvent() {
       try { localStorage.setItem(K_GRUP, JSON.stringify([...grupBuka])); } catch (err) { /* abaikan */ }
       render();
     }
+    else if (a === "hs-buka") ((S.tab = "lini"), (S.hsLini = k), render(), window.scrollTo(0, 0))
+    else if (a === "hs-tutup") ((S.hsLini = null), render())
     else if (a === "lini-edit") S.kelola && bukaLini(k);
     else if (a === "lini-hapus") S.master && hapusLiniDariKartu(k);
     else if (a === "lini-sk") bukaSkTipe(k);
     else if (a === "lokasi-tambah") S.kelola && bukaProfil({ S, DB, render });
+    else if (a === "pf-isi-titik") S.kelola && isiTitikSemua({ S, DB, render, tombol: el });
     else if (a === "lokasi-edit") S.kelola && bukaProfil({ S, DB, id: k, render });
     else if (a === "pf-detail") bukaDetailProfil({ S, DB, id: k, namaVendor, render });
     else if (a === "pf-kartu") { const p = daftarProfil(S).find((x) => x.id === k); if (p) kartuProfil(p, el); }
-    else if (a === "pf-jenis") (filterProfil("jenis", el.dataset.v), render());
+    else if (a === "pf-jenis") (filterProfil("jenis", el.dataset.v), (S.fBuka = true), render());
+    else if (a === "pf-pt") pilihPeta(k, true);
     else if (a === "pf-mode") (filterProfil("mode", el.dataset.v), render());
     else if (a === "pf-status") (filterProfil("status", el.dataset.v), render());
     else if (a === "pf-contoh") S.kelola && isiContohProfil({ S, DB, render });
@@ -1641,14 +1859,16 @@ function pasangEvent() {
       }, 200);
     }
   });
+  document.addEventListener("toggle", (ev) => { if (ev.target.id === "mr-filter") S.fBuka = ev.target.open; }, true);
   document.addEventListener("change", (ev) => {
     if (window.__rute !== "master-rate") return; // hanya saat halaman ini sedang tampil
     const t = ev.target;
-    if (t.id === "pf-status") (filterProfil("status", t.value), render());
-    else if (t.id === "mr-f-vendor") ((S.f.vendor = t.value), ganti(), render());
-    else if (t.id === "mr-f-lini") ((S.f.lini = t.value), (S.f.vendor = "semua"), ganti(), render());
+    if (t.matches("[data-hs]")) simpanHS(t);
+    else if (t.id === "pf-status") (filterProfil("status", t.value), (S.fBuka = true), render());
+    else if (t.id === "mr-f-vendor") ((S.f.vendor = t.value), (S.fBuka = true), ganti(), render());
+    else if (t.id === "mr-f-lini") ((S.f.lini = t.value), (S.f.vendor = "semua"), (S.fBuka = true), ganti(), render());
     else if (t.id === "mr-v-status") ((S.fv.status = t.value), render());
-    else if (t.id === "mr-v-lini") ((S.fv.lini = t.value), render());
+    else if (t.id === "mr-v-lini") ((S.fv.lini = t.value), (S.fBuka = true), render());
     else if (t.matches("[data-pilih]")) {
       t.checked ? S.pilih.add(t.dataset.pilih) : S.pilih.delete(t.dataset.pilih);
       render();
@@ -1674,7 +1894,8 @@ function pasangEvent() {
   });
   document.addEventListener("keydown", (ev) => {
     if (window.__rute !== "master-rate") return; // hanya saat halaman ini sedang tampil
-    if (ev.key === "Escape" && $("#mr-layer.is-open") && !$(".mr-konfirm")) tutupLayer();
+    if (ev.key === "Enter" && ev.target.matches && ev.target.matches("[data-hs]")) { ev.preventDefault(); ev.target.blur(); }
+    if (ev.key === "Escape" && $("#mr-layer.is-open") && !$(".mr-konfirm")) tutupLayer({ pengguna: true });
   });
 }
 
@@ -1704,7 +1925,7 @@ const pilihBarHP = (n, total, tipe) => {
       : `<button type="button" class="mr-btn" data-aksi="tab-nonaktif">${ikon("tutup", 15)}Nonaktifkan</button>${S.master ? `<button type="button" class="mr-btn mr-btn--hapus" data-aksi="tab-hapus">${ikon("tong", 15)}Hapus permanen</button>` : ""}`}</div>` : `<p class="mr-m-pb__h">Ketuk untuk memilih. Tombol aksi muncul di sini.</p>`}</div>`;
 };
 const fabHP = () => {
-  if (!S.kelola || pilihAktif()) return "";
+  if (!S.kelola || pilihAktif() || (S.tab === "uj" && subUJ() !== "master")) return "";
   const [aksi, label, ik] = { tarif: ["tambah", "Tambah item", "koin"], vendor: ["vendor-tambah", "Tambah vendor", "vendor"], lokasi: ["lokasi-tambah", "Tambah fasilitas", "pin"], lini: ["lini-tambah", "Tambah lini bisnis", "lini"], uj: ["uj-tambah", "Tambah uang jalan", "truk"] }[S.tab];
   return `<button type="button" class="mr-fab fab-d fab--tarif mr-fab--m" data-aksi="${aksi}" aria-label="${label}">${ikon(ik, 24)}</button>`;
 };
@@ -1730,22 +1951,24 @@ function barisTarifHP(t, { pilih, intip, tampilLini }) {
       <div class="mr-m-tengah">
         <div class="mr-m-a"><b>${e(t.layananNama || t.layanan)}</b></div>
         <div class="mr-m-b">${badgeVendor(t.vendorId)}<span>${e(namaSatuan(t.satuanKode))}</span>${tampilLini ? `<span class="mr-m-lini">${e(namaLini(t.liniBisnisId))}</span>` : ""}</div>
-        <div class="mr-m-c">${t.aktif === false ? '<span class="mr-tag mr-tag--mati">Nonaktif</span>' : ""}${t.perluUpdate ? '<span class="mr-tag mr-tag--mati">Perlu update</span>' : ""}${dim}${t.lokasiId ? `<span class="mr-lokasi">${ikon("vendor", 12)}${e(namaLokasi(t.lokasiId))}</span>` : `<span class="mr-lokasi mr-lokasi--kosong">Tidak terikat lokasi</span>`}</div>
+        <div class="mr-m-c">${lencanaMasa(masa(t))}${t.aktif === false ? '<span class="mr-tag mr-tag--mati">Nonaktif</span>' : ""}${t.perluUpdate ? '<span class="mr-tag mr-tag--mati">Perlu update</span>' : ""}${dim}${t.lokasiId ? `<span class="mr-lokasi">${ikon("vendor", 12)}${e(namaLokasi(t.lokasiId))}</span>` : JENIS_FASILITAS[t.liniBisnisId] ? `<span class="mr-lokasi mr-lokasi--kosong">Tidak terikat lokasi</span>` : ""}</div>
       </div>
-      <div class="mr-m-p">${harga}${metode}${asing}${t.hargaJualSaran ? `<span class="mr-m-sub">Jual saran ${e(formatRp(t.hargaJualSaran))}</span>` : ""}${S.f.baru && t.diperbaruiPada ? `<span class="mr-m-sub">Diubah ${e(tgl(t.diperbaruiPada))}</span>` : ""}</div>
+      <div class="mr-m-p">${harga}${metode}${asing}${S.f.baru && t.diperbaruiPada ? `<span class="mr-m-sub">Diubah ${e(tgl(t.diperbaruiPada))}</span>` : ""}</div>
     </div></div>`;
 }
 
 function htmlTarifHP(h) {
   const daftar = tarifTampil(), linio = S.f.lini !== "semua", view = S.view === "perbandingan" ? "kelompok" : S.view, pilih = pilihAktif();
   const filterLuar = S.f.lini !== "semua" || S.f.vendor !== "semua";
-  const qfSemua = !S.f.kosong && !S.f.baru && !S.f.jualKosong;
+  const qfSemua = !S.f.kosong && !S.f.baru && !S.f.berlaku;
   let isi = "", infoHal = "", jumlahHal = 1, nGrup = 0, intipPakai = false;
   let intip = false;
   if (!MH.intipSelesai && S.kelola) { try { intip = !localStorage.getItem("islmr-geser"); } catch { intip = false; } if (intip) setTimeout(() => { MH.intipSelesai = true; try { localStorage.setItem("islmr-geser", "1"); } catch { /* abaikan */ } }, 3500); }
   const baris = (r) => { const i = intip && !intipPakai && !pilih; if (i) intipPakai = true; return barisTarifHP(r, { pilih, intip: i, tampilLini: !linio && view === "daftar" }); };
   if (!daftar.length) {
     isi = `<div class="mr-kosong">${ikon("cari", 28)}<p>${S.tarif.some((t) => linio && t.liniBisnisId === S.f.lini) || !linio ? "Tidak ada tarif yang cocok dengan filter ini." : `Lini <b>${e(namaLini(S.f.lini))}</b> belum punya tarif.${KERANGKA[S.f.lini] && S.kelola ? " Gunakan <b>Kerangka tarif</b> di menu ⋯ untuk membuat daftar komponen standarnya." : ""}`}</p><button type="button" class="mr-btn mr-btn--kecil" data-aksi="reset-filter">Reset filter</button></div>`;
+  } else if (view === "bandingkan") {
+    isi = htmlBandingkan(daftar);
   } else if (view === "kelompok") {
     const grup = kelompokkan(daftar, labelDim, namaLini); nGrup = grup.length;
     const hal = bagiHalaman(grup, (g) => (S.tutup.has(g.kunci) ? 1 : g.rows.length + 1));
@@ -1763,14 +1986,12 @@ function htmlTarifHP(h) {
     infoHal = `Menampilkan ${angka(awal + 1)}-${angka(awal + potong.length)} dari ${angka(daftar.length)}`;
   }
   const semuaTutup = view === "kelompok" && nGrup > 0 && kelompokkan(daftar, labelDim, namaLini).every((g) => S.tutup.has(g.kunci));
-  const aktifQf = [["kosong", "Belum ada modal", h.kosong, true], ["jualKosong", "Belum jual saran", h.jualKosong], ["baru", "Baru diubah", h.baru]].filter(([k]) => S.f[k]);
+  const aktifQf = [["kosong", "Belum ada modal", h.kosong, true], ["baru", "Baru diubah", h.baru], ["berlaku", "Masa berlaku habis", h.berlaku]].filter(([k]) => S.f[k]);
   return `${aktifQf.length ? `<div class="mr-m-chips" role="group" aria-label="Filter aktif">${aktifQf.map(([k, t, n, w]) => chipHP(true, t, n, "m-qf", k, w)).join("")}</div>` : ""}
-    <div class="mr-m-meta"><span>${angka(daftar.length)} tarif${nGrup ? ` · ${angka(nGrup)} kelompok` : ""}</span><span class="mr-ruang"></span>
-      ${S.kelola && daftar.length ? `<button type="button" class="mr-m-link" data-aksi="m-pilih-mode">${ikon("cek", 15)}${pilih ? "Selesai memilih" : "Pilih"}</button>` : ""}
-      ${view === "kelompok" && nGrup ? `<button type="button" class="mr-m-link" data-aksi="grup-semua" data-v="${semuaTutup ? "buka" : "tutup"}">${ikon("lipat", 15)}${semuaTutup ? "Buka semua" : "Lipat semua"}</button>` : ""}</div>
+    <div class="mr-m-meta"><span>${angka(daftar.length)} tarif${nGrup ? ` · ${angka(nGrup)} kelompok` : ""}</span></div>
     ${pilihBarHP(S.pilih.size, daftar.length, "tarif")}
     ${isi}
-    ${daftar.length ? `<div class="mr-halaman"><span>${infoHal}</span><div><button type="button" class="mr-ikonbtn" data-aksi="hal" data-v="-1" ${S.hal <= 1 ? "disabled" : ""} aria-label="Sebelumnya">${ikon("kembali")}</button><b>${S.hal} / ${jumlahHal}</b><button type="button" class="mr-ikonbtn" data-aksi="hal" data-v="1" ${S.hal >= jumlahHal ? "disabled" : ""} aria-label="Berikutnya">${ikon("maju")}</button></div></div>` : ""}`;
+    ${daftar.length && view !== "bandingkan" ? `<div class="mr-halaman"><span>${infoHal}</span><div><button type="button" class="mr-ikonbtn" data-aksi="hal" data-v="-1" ${S.hal <= 1 ? "disabled" : ""} aria-label="Sebelumnya">${ikon("kembali")}</button><b>${S.hal} / ${jumlahHal}</b><button type="button" class="mr-ikonbtn" data-aksi="hal" data-v="1" ${S.hal >= jumlahHal ? "disabled" : ""} aria-label="Berikutnya">${ikon("maju")}</button></div></div>` : ""}`;
 }
 
 function barisVendorHP(v, cacah, pilih) {
@@ -1788,6 +2009,7 @@ function barisVendorHP(v, cacah, pilih) {
       <div class="mr-m-vr__h">${pilih ? `<span class="mr-m-cek ${sel ? "is-on" : ""}" aria-hidden="true">${sel ? ikon("cek", 16) : ""}</span>` : ""}<span class="mr-m-av">${e(inisial(namaVendor(v.id)))}</span>
         <div class="mr-m-vr__t"><b>${e(namaVendor(v.id))}<span class="mr-m-vst mr-m-vst--${st}">${pilL}</span></b><small>${v.namaLengkap ? e(v.namaLengkap) : kosong("Nama lengkap belum diisi")}</small></div>
         <span class="mr-m-kontak" data-aksi="m-noop">${pilih ? "" : kontakCepat(v)}</span></div>
+      ${profilRingkas(v)}
       <div class="mr-m-vr__tag">${lini.slice(0, 2).map((l) => `<span class="mr-tag">${e(namaLini(l))}</span>`).join("") || kosong("Belum ada lini")}${lini.length > 2 ? `<span class="mr-tag">+${lini.length - 2}</span>` : ""}</div>
       <div class="mr-m-vr__f"><span>${pic ? `${e(pic.nama || "-")}` : kosong("Belum ada PIC")}${buruk ? ` · <b class="mr-m-warn">${e(buruk.teks)}</b>` : ""}</span><span>${v.terminBayar ? e(v.terminBayar) : kosong("Termin belum diisi")} · ${cacah[v.id] ? `<button type="button" class="mr-m-link" data-aksi="lihat-vendor" data-k="${id}">${angka(cacah[v.id])} tarif ›</button>` : "0 tarif"}</span></div>
       <div class="mr-m-vr__b"><div class="mr-m-bar"><i style="width:${pct}%" class="${pct < 60 ? "is-rendah" : ""}"></i></div><span>${pct}%${kurang.length ? ` · <em>Perlu ${kurang.length} data</em>` : ""}</span></div>
@@ -1795,10 +2017,10 @@ function barisVendorHP(v, cacah, pilih) {
 }
 function htmlVendorHP() {
   const cacah = {}; S.tarif.forEach((t) => (cacah[t.vendorId] = (cacah[t.vendorId] || 0) + 1));
-  const urut = vendorTampil().sort((a, b) => (b.aktif !== false) - (a.aktif !== false) || String(a.nama).localeCompare(String(b.nama)));
+  const urut = vendorTampil().sort(urutVendor);
   const nSt = (st) => S.vendor.filter((v) => statusVendor(v) === st).length, pilih = pilihAktif();
   const lengkapi = S.vendor.filter((v) => kurangVendor(v).length).length;
-  return `<div class="mr-m-meta"><span>${angka(urut.length)} dari ${angka(S.vendor.length)} vendor</span><span class="mr-ruang"></span>${S.kelola && urut.length ? `<button type="button" class="mr-m-link" data-aksi="m-pilih-mode">${ikon("cek", 15)}${pilih ? "Selesai memilih" : "Pilih"}</button>` : ""}</div>
+  return `<div class="mr-m-meta"><span>${angka(urut.length)} dari ${angka(S.vendor.length)} vendor</span></div>
     ${pilihBarHP(S.pilihV.size, urut.length, "vendor")}
     ${urut.length ? `<section class="mr-m-box">${urut.map((v) => barisVendorHP(v, cacah, pilih)).join("")}</section>` : `<div class="mr-kosong">${ikon("cari", 28)}<p>Tidak ada vendor yang cocok dengan filter ini.</p><button type="button" class="mr-btn mr-btn--kecil" data-aksi="reset-vendor">Reset filter</button></div>`}`;
 }
@@ -1819,6 +2041,7 @@ function barisLiniHP(l, cacah, vend, pilih) {
       ${pilih ? "" : `<button type="button" class="mr-m-link" data-aksi="lihat-lini" data-k="${id}">${cacah[l.id] ? "Lihat" : "Buka"} ›</button>`}</div></div>`;
 }
 function htmlLiniHP() {
+  if (S.hsLini && S.lini.some((l) => l.id === S.hsLini)) return htmlHargaStandar();
   const cacah = {}, vend = {}, pilih = pilihAktif();
   S.tarif.forEach((t) => { cacah[t.liniBisnisId] = (cacah[t.liniBisnisId] || 0) + 1; (vend[t.liniBisnisId] = vend[t.liniBisnisId] || new Set()).add(t.vendorId); });
   const q = MH.cariLini.trim().toLowerCase(), tampil = liniTampilHP();
@@ -1841,7 +2064,7 @@ function htmlHP(h, banners) {
   }
   const perlu = h.kosong + h.tanpaLini + (S.kelola ? h.verifikasi : 0);
   const cari = S.tab === "tarif" ? cariHP({ id: "mr-cari-bar", ph: "Cari layanan, vendor, lokasi…", nilai: S.f.cari, filterAktif: S.f.lini !== "semua" || S.f.vendor !== "semua", menu: true, badge: perlu })
-    : S.tab === "vendor" ? cariHP({ id: "mr-v-cari", ph: "Cari vendor, PIC, telepon…", nilai: S.fv.cari, filterAktif: S.fv.lini !== "semua" || S.fv.status !== "semua", menu: S.kelola, badge: S.vendor.filter((v) => kurangVendor(v).length).length })
+    : S.tab === "vendor" ? cariHP({ id: "mr-v-cari", ph: "Cari vendor, keahlian, wilayah…", nilai: S.fv.cari, filterAktif: S.fv.lini !== "semua" || S.fv.status !== "semua", menu: S.kelola, badge: S.vendor.filter((v) => kurangVendor(v).length).length })
     : S.tab === "uj" ? cariHPUJ()
     : S.tab === "lini" ? `<div class="mr-m-cari"><label class="mr-cari mr-m-cari__in">${ikon("cari", 16)}<input id="mr-l-cari" type="search" placeholder="Cari lini bisnis…" value="${e(MH.cariLini)}" autocomplete="off" enterkeyhint="search"></label></div>` : "";
   return `<div class="mr-m">${banners.join("")}${cari}${tabsHP()}<div id="mr-isi">${isi}</div></div>${fabHP()}`;
@@ -1868,13 +2091,13 @@ function sheetFilter() {
     const n = tarifTampil().length, linio = S.f.lini !== "semua";
     const lini = S.f.lini === "__belum__" ? "Belum diatur" : linio ? namaLini(S.f.lini) : "Semua lini bisnis", vend = S.f.vendor === "__belum__" ? "Belum ditentukan" : S.f.vendor !== "semua" ? namaVendor(S.f.vendor) : "Semua vendor";
     const view = S.view === "perbandingan" ? "kelompok" : S.view, h = hitung();
-    const prh = [["kosong", "Belum ada modal", h.kosong, !!S.f.kosong], ["jualKosong", "Belum ada harga jual saran", h.jualKosong, !!S.f.jualKosong], ["tanpaLini", "Belum punya lini bisnis", h.tanpaLini, S.f.lini === "__belum__"], ["baru", `Baru diubah (${HARI_BARU} hari)`, h.baru, !!S.f.baru]]
-      .filter(([, , c, on]) => c > 0 || on).map(([v, t, c, on]) => barisPilih("m-qfs", v, t, c, on)).join("") + (S.kelola && h.verifikasi ? itemMR("m-verif", "tameng", "Perlu verifikasi", "Cek ulang tarif ke vendor", "", "").replace("</span></button>", `</span><em class="mr-sheet__bdg">${angka(h.verifikasi)}</em></button>`) : "");
+    const prh = [["kosong", "Belum ada modal", h.kosong, !!S.f.kosong], ["tanpaLini", "Belum punya lini bisnis", h.tanpaLini, S.f.lini === "__belum__"], ["baru", `Baru diubah (${HARI_BARU} hari)`, h.baru, !!S.f.baru], ["berlaku", "Masa berlaku habis / segera habis", h.berlaku, !!S.f.berlaku]]
+      .filter(([, , c, on]) => c > 0 || on).map(([v, t, c, on]) => barisPilih("m-qfs", v, t, c, on)).join("") + (S.kelola && h.verifikasi ? itemMR("m-verif", "tameng", "Perlu validasi (3 bulan)", "Cek ulang tarif ke vendor", "", "").replace("</span></button>", `</span><em class="mr-sheet__bdg">${angka(h.verifikasi)}</em></button>`) : "");
     bukaSheetMR({ judul: "Filter tarif", sub: `Menampilkan ${angka(n)} dari ${angka(S.tarif.length)} tarif`, isi: `
       ${prh ? `<div class="mr-m-fs"><h4>Perlu perhatian</h4>${prh}</div>` : ""}
       <div class="mr-m-fs"><h4>Lini bisnis</h4><button type="button" class="mr-m-sel" data-aksi="m-pick" data-v="lini"><span>${e(lini)}</span>${ikon("maju", 16)}</button></div>
       <div class="mr-m-fs"><h4>Vendor</h4><button type="button" class="mr-m-sel" data-aksi="m-pick" data-v="vendor"><span>${e(vend)}</span>${ikon("maju", 16)}</button></div>
-      <div class="mr-m-fs"><h4>Tampilan daftar</h4><div class="mr-m-seg">${[["kelompok", "Kelompok", "lini"], ["daftar", "Daftar", "file"]].map(([v, t, ic]) => `<button type="button" class="${view === v ? "is-on" : ""}" data-aksi="m-view" data-v="${v}">${ikon(ic, 16)}${t}</button>`).join("")}</div></div>
+      <div class="mr-m-fs"><h4>Tampilan daftar</h4><div class="mr-m-seg">${[["kelompok", "Kelompok", "lini"], ["daftar", "Daftar", "file"], ["bandingkan", "Bandingkan", "tukar"]].map(([v, t, ic]) => `<button type="button" class="${view === v ? "is-on" : ""}" data-aksi="m-view" data-v="${v}">${ikon(ic, 16)}${t}</button>`).join("")}</div></div>
       <div class="mr-m-fs__aksi"><button type="button" class="mr-btn" data-aksi="m-freset">Hapus filter</button><button type="button" class="mr-btn mr-btn--utama" data-aksi="m-tutup">Tampilkan ${angka(n)} tarif</button></div>` });
   } else if (S.tab === "vendor") {
     const n = vendorTampil().length;
@@ -1882,11 +2105,13 @@ function sheetFilter() {
       <div class="mr-m-fs"><h4>Status</h4><div class="mr-m-pils">${[["semua", "Semua"], ["aktif", "Aktif"], ["mitra", "Mitra"], ["draf", "Draf"], ["nonaktif", "Nonaktif"], ["lengkapi", "Perlu dilengkapi"]].map(([v, t]) => pilMR("m-vstatus", v, t, S.fv.status === v)).join("")}</div></div>
       <div class="mr-m-fs"><h4>Lini bisnis</h4><button type="button" class="mr-m-sel" data-aksi="m-pick" data-v="vlini"><span>${S.fv.lini === "semua" ? "Semua lini" : e(namaLini(S.fv.lini))}</span>${ikon("maju", 16)}</button></div>
       <div class="mr-m-fs__aksi"><button type="button" class="mr-btn" data-aksi="m-freset">Hapus filter</button><button type="button" class="mr-btn mr-btn--utama" data-aksi="m-tutup">Tampilkan ${angka(n)} vendor</button></div>` });
-  } else if (S.tab === "lokasi") {
+  } else if (S.tab === "uj") bukaSheetMR(sheetUJ());
+  else if (S.tab === "lokasi") {
     const f = infoFilterProfil();
     bukaSheetMR({ judul: "Filter lokasi", sub: `Menampilkan ${angka(profilTampil(S, namaVendor).length)} dari ${angka(daftarProfil(S).length)} fasilitas`, isi: `
       <div class="mr-m-fs"><h4>Status</h4><div class="mr-m-pils">${[["semua", "Semua"], ["tersedia", "Tersedia"], ["draf", "Draf"], ["tidak_tersedia", "Tidak tersedia"]].map(([v, t]) => pilMR("m-lstatus", v, t, f.status === v)).join("")}</div></div>
-      <div class="mr-m-fs"><h4>Tampilan</h4><div class="mr-m-seg">${[["kartu", "Kartu", "grid"], ["ringkas", "Ringkasan", "lini"]].map(([v, t, ic]) => `<button type="button" class="${(f.mode === "ringkas" ? "ringkas" : "kartu") === v ? "is-on" : ""}" data-aksi="m-lmode" data-v="${v}">${ikon(ic, 16)}${t}</button>`).join("")}</div></div>
+      <div class="mr-m-fs"><h4>Jenis fasilitas</h4><div class="mr-m-pils">${[["semua", "Semua"], ...infoJenisProfil()].map(([v, t]) => pilMR("m-ljenis", v, t, f.jenis === v)).join("")}</div></div>
+      <div class="mr-m-fs"><h4>Tampilan</h4><div class="mr-m-seg">${[["galeri", "Galeri", "grid"], ["peta", "Peta", "pin"], ["ringkas", "Ringkasan", "daftar"]].map(([v, t, ic]) => `<button type="button" class="${f.mode === v ? "is-on" : ""}" data-aksi="m-lmode" data-v="${v}">${ikon(ic, 16)}${t}</button>`).join("")}</div></div>
       <div class="mr-m-fs__aksi"><button type="button" class="mr-btn" data-aksi="m-freset">Hapus filter</button><button type="button" class="mr-btn mr-btn--utama" data-aksi="m-tutup">Selesai</button></div>` });
   }
 }
@@ -1906,10 +2131,13 @@ function sheetPick(jenis) {
 }
 function sheetMenu() {
   MH.sheet = "menu";
+  if (S.tab === "uj") return bukaSheetMR({ judul: "Menu uang jalan", isi: sheetMenuUJ().map(([aksi, ik, j, ket, on]) => on ? itemMR(aksi, ik, j, ket, 'data-tutup="1"') : `<div class="mr-sheet__i is-off">${ikon(ik, 20)}<span><b>${j}</b><small>${ket}</small></span></div>`).join("") });
   const adaKerangka = !!KERANGKA[S.f.lini], nVf = S.kelola ? tarifPerluVerifikasi(S.tarif, S.vendor).length : 0;
   const vf = S.kelola ? itemMR("verifikasi", "tameng", "Verifikasi vendor", "Cek ulang tarif yang lama tidak dikonfirmasi", "", "") .replace("</span></button>", `</span>${nVf ? `<em class="mr-sheet__bdg">${angka(nVf)}</em>` : ""}</button>`) : "";
-  if (S.tab === "vendor") return bukaSheetMR({ judul: "Menu vendor", isi: vf || '<p class="mr-m-sm">Tidak ada menu untuk akun ini.</p>' });
-  bukaSheetMR({ judul: "Menu tarif", isi: `${vf}${itemMR("laporan", "download", "Laporan", "Perbandingan harga dan ringkasan, unduh PDF atau Excel")}
+  if (S.tab === "vendor") { const pv = S.kelola && vendorTampil().length ? itemMR("m-pilih-mode", "cek", pilihAktif() ? "Selesai memilih" : "Pilih beberapa vendor", "Centang vendor untuk aksi massal", 'data-tutup="1"') : ""; return bukaSheetMR({ judul: "Menu vendor", isi: pv + vf || '<p class="mr-m-sm">Tidak ada menu untuk akun ini.</p>' }); }
+  const dt = tarifTampil(), view = S.view === "perbandingan" ? "kelompok" : S.view, grup = view === "kelompok" ? kelompokkan(dt, labelDim, namaLini) : [], semuaTutup = grup.length > 0 && grup.every((g) => S.tutup.has(g.kunci)), T = 'data-tutup="1"';
+  const tampil = `${S.kelola && dt.length ? itemMR("m-pilih-mode", "cek", pilihAktif() ? "Selesai memilih" : "Pilih beberapa tarif", "Centang tarif untuk duplikat, salin, atau hapus", T) : ""}${grup.length ? itemMR("grup-semua", "lipat", semuaTutup ? "Buka semua kelompok" : "Lipat semua kelompok", "Buka atau lipat seluruh kelompok tarif", `${T} data-v="${semuaTutup ? "buka" : "tutup"}"`) : ""}${[["kelompok", "lini", "Tampilan Kelompok", "Kelompokkan tarif per lini atau layanan"], ["daftar", "tarif", "Tampilan Daftar", "Satu daftar datar, tanpa kelompok"], ["bandingkan", "tukar", "Bandingkan vendor", "Matriks harga antar vendor per kategori layanan"]].filter(([v]) => v !== view).map(([v, ic, t, ket]) => itemMR("m-view", ic, t, ket, `${T} data-v="${v}"`)).join("")}`;
+  bukaSheetMR({ judul: "Menu tarif", isi: `${tampil}${vf}${itemMR("laporan", "download", "Laporan", "Perbandingan harga dan ringkasan, unduh PDF atau Excel")}
     ${S.kelola ? (adaKerangka ? itemMR("kerangka", "lini", "Kerangka tarif", "Buat daftar komponen standar untuk lini ini") : `<div class="mr-sheet__i is-off">${ikon("lini", 20)}<span><b>Kerangka tarif</b><small>Pilih satu lini bisnis dulu di Filter</small></span></div>`) + itemMR("import", "upload", "Import Excel", "Pratinjau dulu, disimpan setelah Anda konfirmasi") : ""}` });
 }
 function sheetAksiTarif(t) {
@@ -1919,7 +2147,7 @@ function sheetAksiTarif(t) {
 }
 function sheetAksiLini(l) {
   const k = `data-k="${e(l.id)}"`, n = S.tarif.filter((t) => t.liniBisnisId === l.id).length, nonaktif = l.aktif === false;
-  bukaSheetMR({ judul: namaLini(l.id), sub: `${angka(n)} tarif${nonaktif ? " · Nonaktif" : ""}`, isi: `${itemMR("lihat-lini", "tarif", n ? `Lihat ${angka(n)} tarif` : "Buka lini", "Tampilkan tarif lini ini di tab Tarif", k)}${S.kelola ? itemMR("lini-edit", "edit", "Ubah lini bisnis", "Nama, kategori, kelompok, dan status", k) : ""}
+  bukaSheetMR({ judul: namaLini(l.id), sub: `${angka(n)} tarif${nonaktif ? " · Nonaktif" : ""}`, isi: `${itemMR("lihat-lini", "tarif", n ? `Lihat ${angka(n)} tarif` : "Buka lini", "Tampilkan tarif lini ini di tab Tarif", k)}${itemMR("hs-buka", "koin", "Harga jual standar", S.kelola ? "Harga jual per layanan untuk saran Quotation" : "Lihat harga jual standar per layanan", k)}${S.kelola ? itemMR("lini-edit", "edit", "Ubah lini bisnis", "Nama, kategori, kelompok, dan status", k) : ""}
     ${SK_TIPE[l.id] ? itemMR("lini-sk", "file", SK_TIPE[l.id].tombol, `${skTerisi(l)} terisi${SK_TIPE[l.id].wajib ? " · wajib untuk penawaran" : ""}`, k) : ""}
     ${S.kelola ? itemMR("m-aktif", nonaktif ? "cek" : "tutup", nonaktif ? "Aktifkan lagi" : "Nonaktifkan", nonaktif ? "Lini tampil kembali di pilihan Quotation" : "Disembunyikan dari pilihan baru, tarif tetap tersimpan", `${k} data-jenis="lini" data-v="${nonaktif ? 1 : 0}"`) + itemMR("m-pilih-mulai", "cek", "Pilih beberapa", "Mulai memilih banyak lini bisnis", `${k} data-tipe="n"`) : ""}
     ${S.master ? itemMR("m-hapus", "tong", "Hapus lini bisnis", n ? `Masih punya ${angka(n)} tarif · lihat pilihan` : "Tidak bisa dibatalkan", `${k} data-jenis="lini"`, "is-bahaya") : ""}` });
@@ -2031,6 +2259,7 @@ function pasangEventHP() {
     if (window.__rute !== "master-rate") return;
     const b = ev.target.closest("[data-aksi]"); if (!b) return;
     const a = b.dataset.aksi, d = b.dataset;
+    if (d.tutup) tutupSheetMR(); // item menu ⋯ menutup lembar sebelum aksinya jalan
     if (a.indexOf("m-") === 0) {
       const ulang = () => { render(); sheetKonteks(); };
       if (a === "m-tutup") tutupSheetMR();
@@ -2039,7 +2268,7 @@ function pasangEventHP() {
       else if (a === "m-qf") { const on = !S.f[d.v]; S.f = { ...S.f, [d.v]: on }; if (on && d.v !== "kosong") S.view = "daftar"; ganti(); render(); }
       else if (a === "m-qfs") { if (d.v === "tanpaLini") { S.f.lini = S.f.lini === "__belum__" ? "semua" : "__belum__"; S.f.vendor = "semua"; } else { const on = !S.f[d.v]; S.f = { ...S.f, [d.v]: on }; if (on && d.v !== "kosong") S.view = "daftar"; } ganti(); render(); sheetFilter(); }
       else if (a === "m-verif") { tutupSheetMR(); S.kelola && bukaVerifikasi(); }
-      else if (a === "m-vstatus") { S.fv.status = d.v; render(); if ($("#mr-sheet")) sheetFilter(); }
+      else if (a === "m-vstatus") { S.fv.status = d.v; if (!$("#mr-sheet")) S.fBuka = true; render(); if ($("#mr-sheet")) sheetFilter(); }
       else if (a === "m-batal") { S.pilih.clear(); S.pilihV.clear(); S.pilihLok.clear(); S.pilihLini.clear(); MH.pilih = false; render(); }
       else if (a === "m-pilih-mode") { const aktif = pilihAktif(); if (aktif) { pilihTabAktif().clear(); MH.pilih = false; } else { MH.pilih = true; MH.pilihTab = S.tab; } render(); }
       else if (a === "m-pilih") { const set = d.tipe === "v" ? S.pilihV : d.tipe === "l" ? S.pilihLok : d.tipe === "n" ? S.pilihLini : S.pilih; if (set.has(d.k)) set.delete(d.k); else set.add(d.k); render(); }
@@ -2064,9 +2293,12 @@ function pasangEventHP() {
       else if (a === "m-set-vlini") { S.fv.lini = d.v; render(); sheetFilter(); }
       else if (a === "m-view") { S.view = d.v; S.hal = 1; ulang(); }
       else if (a === "m-lstatus") { filterProfil("status", d.v); ulang(); }
+      else if (a === "m-ljenis") { filterProfil("jenis", d.v); ulang(); }
       else if (a === "m-lmode") { filterProfil("mode", d.v); ulang(); }
+      else if (a === "m-ujf") { ujFilter(d.g, d.v); ulang(); }
       else if (a === "m-freset") {
-        if (S.tab === "tarif") { S.f = { lini: "semua", vendor: "semua", cari: "", kosong: false }; ganti(); }
+        if (S.tab === "uj") ujReset();
+        else if (S.tab === "tarif") { S.f = { lini: "semua", vendor: "semua", cari: "", kosong: false }; ganti(); }
         else if (S.tab === "vendor") S.fv = { cari: "", status: "semua", lini: "semua" };
         else if (S.tab === "lokasi") { filterProfil("status", "semua"); filterProfil("jenis", "semua"); filterProfil("q", ""); }
         ulang();
@@ -2155,6 +2387,7 @@ async function muatData() {
       DB.simpanVendor(VENDOR_INTERNAL, data, { baru: true, oleh: S.user.email }).then(() => { S.vendor.push({ id: VENDOR_INTERNAL, ...data }); render(); }).catch(() => {});
     }
     S.lini = d.lini;
+    S.hargaStandar = d.hargaStandar || [];
     // salah ketik "Werehouse" pada nama lini diperbaiki sekali (hanya akun pengelola)
     if (S.kelola) S.lini.filter((x) => /^werehouse\b/i.test(x.nama || "") || /^werehouse\b/i.test(x.namaLengkap || "")).forEach((x) => {
       const data = {}; ["nama", "namaLengkap"].forEach((f) => { if (/^werehouse\b/i.test(x[f] || "")) data[f] = x[f].replace(/^werehouse/i, "Warehouse"); });
@@ -2198,6 +2431,8 @@ export function mulaiMR(user, profil) {
   if (profil && profil.peran === "sales" && !(profil.akses && profil.akses.mr >= 1)) { location.hash = "#quotation"; return; }
   try { const tujuan = localStorage.getItem("islhub-sk-buka"); if (tujuan) { window.__skBuka = tujuan; localStorage.removeItem("islhub-sk-buka"); } } catch (e) { /* abaikan */ }
   S.user = user;
+  if (!S.namaPasang && (S.namaPasang = true)) padaNamaAkun(() => render()); // nama akun berubah: kolom Diperbarui dan riwayat ikut
+  mulaiNamaAkun(user, profil);
   if (window.__islMR && window.__islMR.satuan) S.satuan = window.__islMR.satuan; // satuan dikelola di Quotation: pakai daftar yang sama
   S.master = adalahMaster(user.email);
   S.kelola = S.master || adalahKelola(profil);
@@ -2205,7 +2440,7 @@ export function mulaiMR(user, profil) {
   pasangUJ({ S, DB, HP, render });
   renderNav("master-rate"); // menu menyesuaikan peran setelah profil diketahui
   const el = $("#user-email");
-  if (el) el.textContent = labelAkun(user.email, user.displayName);
+  if (el) el.textContent = labelAkun(user.email, user.displayName, profil);
   if (!mulai) {
     mulai = true;
     muatData();
@@ -2214,10 +2449,10 @@ export function mulaiMR(user, profil) {
 // Dari pemberitahuan: buka tarif yang bermasalah (master: form edit; lihat saja: filter ke tarifnya).
 window.__islBukaMR = (t) => {
   // dari halaman Pemberitahuan: filter tarif, vendor, atau fasilitas yang perlu dilengkapi
-  const bersih = { lini: "semua", vendor: "semua", cari: "", kosong: false, baru: false, jualKosong: false };
+  const bersih = { lini: "semua", vendor: "semua", cari: "", kosong: false, baru: false, berlaku: false };
   if (t.filter) {
-    S.tab = "tarif"; S.f = { ...bersih, ...({ tanpalini: { lini: "__belum__" }, tanpavendor: { vendor: "__belum__" }, kosong: { kosong: true }, jualkosong: { jualKosong: true } }[t.filter] || {}) };
-    if (t.filter === "jualkosong") S.view = "daftar";
+    S.tab = "tarif"; S.f = { ...bersih, ...({ tanpalini: { lini: "__belum__" }, tanpavendor: { vendor: "__belum__" }, kosong: { kosong: true }, berlaku: { berlaku: true } }[t.filter] || {}) };
+    if (t.filter === "berlaku") S.view = "daftar";
     ganti(); render(); return;
   }
   if (t.jenis === "vendor") { S.tab = "vendor"; S.fv = { cari: "", lini: "semua", status: "semua" }; render(); bukaVendor({ S, DB, id: t.id, namaLini, render }); return; }

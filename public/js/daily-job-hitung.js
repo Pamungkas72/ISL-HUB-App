@@ -272,7 +272,7 @@ export function teksBagikan(jobs, fmt = (s) => s || "-") {
 
 /* ---------- Identitas login anggota tim (salinan functions/dailyjob-akun-util.js; harus sama) ---------- */
 export const normalUsername = (s) => String(s || "").trim().toLowerCase();
-export const usernameValid = (s) => /^[a-z0-9][a-z0-9._-]{2,29}$/.test(s);
+export const usernameValid = (s) => /^[a-z0-9][a-z0-9._-]{2,29}$/.test(s) && !(/^[0-9.-]+$/.test(s) && s.replace(/\D/g, "").length >= 7); // angka saja terbaca nomor telepon (sama dengan server)
 export function normalTelepon(s) {
   let d = String(s || "").replace(/[^0-9]/g, ""); if (!d) return "";
   if (d.startsWith("0")) d = "62" + d.slice(1); else if (d.startsWith("8")) d = "62" + d;

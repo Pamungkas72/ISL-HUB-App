@@ -1,7 +1,9 @@
 // Cloud Function: master mengatur kata sandi akun lain (Firebase hanya mengizinkannya dari server).
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const admin = require("firebase-admin");
+require("./admin-ns");
 admin.initializeApp();
+const { gantiUsername } = require("./akun-username");
 
 // Galat tak terduga dikirim ke klien beserta penyebabnya (bukan "internal" saja), dan dicatat di log fungsi.
 const onCallJelas = (opsi, fn) => onCall(opsi, async (req) => { try { return await fn(req); } catch (er) { if (er instanceof HttpsError) throw er; console.error(er); throw new HttpsError("internal", `${er.code || "galat"}: ${er.message || er}`); } });
@@ -36,25 +38,28 @@ exports.hapusAkun = onCallJelas({ region: "asia-southeast2" }, async (req) => {
   if (email === EMAIL_MASTER || uid === a.uid) throw new HttpsError("permission-denied", "Akun master tidak bisa dihapus.");
   await admin.auth().deleteUser(uid).catch((err) => { if (err.code !== "auth/user-not-found") throw err; });
   await admin.firestore().doc(`sales_publik/${uid}`).delete();
+  const kunciLogin = [...new Set([...(profil.get("alias") || []), ...(profil.get("username") ? [`u_${profil.get("username")}`] : [])])]; // lepas username dan alias login agar bisa dipakai akun lain
+  await Promise.all(kunciLogin.map((k) => admin.firestore().doc(`dj_login/${k}`).delete().catch(() => {})));
   await ref.delete();
   await admin.firestore().collection("pengguna_log").add({ uid, email, aksi: "hapus", dari: { peran: profil.get("peran") ?? null, status: profil.get("status") ?? null }, ke: null, oleh: a.token.email, waktu: admin.firestore.FieldValue.serverTimestamp() });
   return { ok: true };
 });
-// Master mengubah nama, email login, dan WhatsApp akun lain (email login hanya bisa diganti dari server).
+// Master mengubah nama, username, email login, dan WhatsApp akun (email login hanya bisa diganti dari server). Akun master sendiri: hanya nama, username, WhatsApp.
 exports.ubahAkun = onCallJelas({ region: "asia-southeast2" }, async (req) => {
   const a = req.auth;
   if (!a || String(a.token.email || "").toLowerCase() !== EMAIL_MASTER || Date.now() / 1000 - a.token.auth_time > BATAS_SESI_DETIK)
     throw new HttpsError("permission-denied", "Hanya master.");
   const d = req.data || {}, uid = String(d.uid || ""), nama = String(d.nama || "").trim().slice(0, 80), email = String(d.email || "").trim().toLowerCase(), telepon = String(d.telepon || "").trim().slice(0, 20);
-  if (!uid || !nama || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpsError("invalid-argument", "Nama dan email wajib valid.");
-  const ref = admin.firestore().doc(`pengguna/${uid}`), profil = await ref.get();
-  if (!profil.exists) throw new HttpsError("not-found", "Akun tidak ada di daftar aplikasi.");
-  const lama = String(profil.get("email") || "").toLowerCase();
-  if (lama === EMAIL_MASTER) throw new HttpsError("permission-denied", "Akun master tidak diubah dari sini.");
-  if (email !== lama) { await admin.auth().updateUser(uid, { email }); await admin.auth().revokeRefreshTokens(uid); }
-  await ref.update({ nama, email, telepon: telepon || admin.firestore.FieldValue.delete() });
-  if (profil.get("peran") === "sales") await admin.firestore().doc(`sales_publik/${uid}`).set({ nama }, { merge: true });
-  await admin.firestore().collection("pengguna_log").add({ uid, email, aksi: "ubah", dari: { nama: profil.get("nama") ?? null, email: lama }, ke: { nama, email }, oleh: a.token.email, waktu: admin.firestore.FieldValue.serverTimestamp() });
+  const dirinya = uid === a.uid, ref = admin.firestore().doc(`pengguna/${uid}`), profil = await ref.get();
+  if (!uid || !nama || (!dirinya && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) throw new HttpsError("invalid-argument", "Nama dan email wajib valid.");
+  if (!profil.exists && !dirinya) throw new HttpsError("not-found", "Akun tidak ada di daftar aplikasi.");
+  const lama = dirinya ? EMAIL_MASTER : String(profil.get("email") || "").toLowerCase();
+  if (dirinya ? email && email !== EMAIL_MASTER : lama === EMAIL_MASTER) throw new HttpsError("permission-denied", "Email dan peran akun master tidak diubah dari sini.");
+  if (d.username !== undefined) await gantiUsername(admin.firestore(), admin.firestore.FieldValue, { uid, lama: profil.exists ? profil.get("username") || "" : "", baru: d.username, email: lama, alias: profil.exists ? profil.get("alias") : [] }); // sebelum nama: galat username membatalkan semuanya
+  if (!dirinya && email !== lama) { await admin.auth().updateUser(uid, { email }); await admin.auth().revokeRefreshTokens(uid); }
+  const isi = { nama, email: lama === EMAIL_MASTER ? lama : email, telepon: telepon || admin.firestore.FieldValue.delete() };
+  if (profil.exists) await ref.update(isi); else await ref.set({ ...isi, peran: "master", status: "aktif" }); // nama_akun, sales_publik, dan catatan lama disusul pemicu sinkronNamaAkun
+  await admin.firestore().collection("pengguna_log").add({ uid, email: isi.email, aksi: "ubah", dari: { nama: profil.get("nama") ?? null, email: lama }, ke: { nama, email: isi.email }, oleh: a.token.email, waktu: admin.firestore.FieldValue.serverTimestamp() });
   return { ok: true };
 });
 // Waktu login terakhir tiap akun (hanya master dan admin aktif); data ada di Firebase Authentication, bukan di Firestore.
@@ -67,9 +72,17 @@ exports.loginTerakhir = onCallJelas({ region: "asia-southeast2" }, async (req) =
   for (let r = await admin.auth().listUsers(1000); ; r = await admin.auth().listUsers(1000, r.pageToken)) { r.users.forEach((u) => { if (u.metadata.lastSignInTime) masuk[u.uid] = new Date(u.metadata.lastSignInTime).toISOString(); }); if (!r.pageToken) break; }
   return { masuk };
 });
+Object.assign(exports, require("./nama-akun"));
 exports.notifDailyJob = require("./dailyjob").notifDailyJob;
+exports.ingatkanPicDJ = require("./dailyjob-ingatkan").ingatkanPicDJ;
 Object.assign(exports, require("./dailyjob-akun"));
+exports.cariLogin = require("./login-cari").cariLogin;
+exports.cekUsernameDj = require("./login-cari").cekUsernameDj;
+exports.cekUsernameDaftar = require("./username-akun").cekUsernameDaftar;
+exports.aturUsernameSaya = require("./username-akun").aturUsernameSaya;
 exports.emailCustomerDailyJob = require("./dailyjob-email").emailCustomerDailyJob;
 Object.assign(exports, require("./dailyjob-vendor-trigger"));
 Object.assign(exports, require("./dailyjob-email-kirim"));
 Object.assign(exports, { kirimLaporanBerkala: require("./notif-laporan-jalan").kirimLaporanBerkala, laporanUji: require("./notif-laporan-jalan").laporanUji });
+Object.assign(exports, { hitungRuteUJ: require("./hitung-rute").hitungRuteUJ, ujiKunciGoogle: require("./hitung-rute").ujiKunciGoogle, statusKunciGoogle: require("./hitung-rute").statusKunciGoogle });
+Object.assign(exports, { geocodeAlamat: require("./geocode").geocodeAlamat });

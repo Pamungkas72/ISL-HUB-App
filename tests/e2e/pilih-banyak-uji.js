@@ -7,10 +7,10 @@ const fs = require('fs');
 
 const email = process.env.UJI_EMAIL;
 const pass = process.env.UJI_PASSWORD;
-const BASE = 'https://system-marketing-bd-isl-2026.web.app';
+const { LOKAL, BASE, halaman, masuk } = require('./lokal.js');
 const out = process.env.HASIL_DIR || 'hasil';
 
-if (!email || !pass) {
+if (!LOKAL && (!email || !pass)) {
   console.error('Secret UJI_EMAIL dan UJI_PASSWORD belum diisi di GitHub.');
   process.exit(1);
 }
@@ -20,7 +20,12 @@ const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
 
 (async () => {
   const b = await chromium.launch();
-  const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
+  const idVendor = 'uji-v-' + stamp;
+  const idLokasi = 'uji-lok-' + stamp;
+  const p = await halaman(b, { viewport: { width: 1280, height: 900 }, locale: 'id-ID' }, awal => {
+    awal.vendor[idVendor] = { nama: 'UJI vendor pilih ' + idVendor, namaLengkap: '', aktif: true, status: 'terverifikasi', liniBisnis: [], pic: [], legalitas: [], tnc: [] };
+    awal.profil_fasilitas = { [idLokasi]: { nama: 'UJI lokasi pilih ' + idLokasi, jenis: 'depo', status: 'draf', pemilik: 'mitra', vendorId: '', fasilitas: {}, pic: {}, fotos: [], lampiran: [] } };
+  });
   const galat = [];
   const langkah = [];
   p.on('pageerror', e => galat.push('PAGE ' + e.message));
@@ -29,28 +34,24 @@ const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
     console.log(`${ok ? 'LULUS' : 'GAGAL'} ${nama}${catatan ? ' - ' + catatan : ''}`);
   };
   const bukaTab = async (tab) => {
-    await p.goto(BASE + '/app.html#master-rate', { waitUntil: 'load' });
+    // Lokal: data tiruan ada di memori halaman, jadi pindah rute lewat hash (goto akan mengosongkannya).
+    if (LOKAL) { await p.evaluate(() => { location.hash = '#beranda'; }); await p.waitForTimeout(500); await p.evaluate(() => { location.hash = '#master-rate'; }); }
+    else await p.goto(BASE + '/app.html#master-rate', { waitUntil: 'load' });
     await p.waitForSelector(`[data-aksi="tab"][data-v="${tab}"]`, { timeout: 60000 });
+    if (!LOKAL) await p.waitForFunction(() => window.__islSegar !== false, null, { timeout: 60000 }).catch(() => {}); // tampil dari salinan dulu: tunggu data server
     await p.click(`[data-aksi="tab"][data-v="${tab}"]`);
     await p.waitForTimeout(1500);
   };
   const jumlahDipilih = () => p.evaluate(() => { const el = document.querySelector('.mr-pilihbar__jml'); return el ? Number(el.textContent.replace(/\D/g, '')) : 0; });
   const konfirmasiOk = async () => { await p.waitForSelector('.mr-konfirm [data-x="ok"]', { timeout: 10000 }); await p.click('.mr-konfirm [data-x="ok"]'); await p.waitForTimeout(3000); };
 
-  const idVendor = 'uji-v-' + stamp;
-  const idLokasi = 'uji-lok-' + stamp;
   try {
-    await p.goto(BASE + '/index.html', { waitUntil: 'load' });
-    if (await p.isVisible('#portal-masuk')) await p.click('#portal-masuk');
-    await p.fill('#email', email);
-    await p.fill('#password', pass);
-    await p.click('#btn-submit');
-    await p.waitForURL(/app\.html/, { timeout: 45000 });
+    await masuk(p, email, pass);
     await p.goto(BASE + '/app.html#master-rate', { waitUntil: 'load' });
     await p.waitForTimeout(4000);
 
     // 1. Data uji: satu vendor dan satu lokasi, dibuat lewat modul db yang sama dengan layar.
-    const buat = await p.evaluate(async ({ v, l }) => {
+    const buat = LOKAL ? '' : await p.evaluate(async ({ v, l }) => {
       try {
         const DB = await import('/js/db.js');
         const oleh = 'uji';
@@ -93,7 +94,7 @@ const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
     // 4. Lokasi: pilih, nonaktifkan, periksa status.
     // Data lokasi dimuat dari salinan lalu disegarkan dari server; muat ulang sampai lokasi uji muncul.
     await bukaTab('lokasi');
-    for (let i = 0; i < 8 && !(await p.$(`[data-pilih-lok="${idLokasi}"]`)); i++) {
+    for (let i = 0; i < (LOKAL ? 0 : 8) && !(await p.$(`[data-pilih-lok="${idLokasi}"]`)); i++) {
       await p.waitForTimeout(4000);
       await p.reload({ waitUntil: 'load' });
       await p.waitForTimeout(3000);
@@ -108,14 +109,11 @@ const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
       cek('pilih satu lokasi: bar menampilkan 1 dipilih', (await jumlahDipilih()) === 1);
       await p.click('[data-aksi="tab-nonaktif"]');
       await konfirmasiOk();
-      // Bila layar masih dari salinan lokal, aplikasi menunggu data server dulu sebelum menyimpan; beri waktu.
-      // Polling biasa, bukan waitForFunction: CSP aplikasi memblokir evaluasi string di halaman (lihat admin-uji.js).
-      let tidakTersedia = false;
-      for (let i = 0; i < 30 && !tidakTersedia; i++) {
-        tidakTersedia = await p.evaluate((id) => (document.querySelector(`[data-id="${id}"]`)?.textContent || '').includes('Tidak tersedia'), idLokasi);
-        if (!tidakTersedia) await p.waitForTimeout(1000);
-      }
-      cek('Nonaktifkan menandai lokasi uji Tidak tersedia', tidakTersedia);
+      // Galeri kartu: lencana "Tidak tersedia" (.mr-gal__st) di dalam article[data-id]. Simpan + verifikasi server bisa lambat, jadi tunggu sampai 20 dtk.
+      const bacaKartu = () => p.evaluate((id) => { const a = document.querySelector(`article.mr-gal[data-id="${id}"]`); return { ada: !!a, st: a ? (a.querySelector('.mr-gal__st')?.textContent || '').trim() : '', toast: [...document.querySelectorAll('.mr-toast')].map(t => t.textContent.trim()).join(' | ').slice(0, 160) }; }, idLokasi);
+      let kartu = await bacaKartu();
+      for (let i = 0; i < 20 && kartu.st !== 'Tidak tersedia'; i++) { await p.waitForTimeout(1000); kartu = await bacaKartu(); }
+      cek('Nonaktifkan menandai lokasi uji Tidak tersedia', kartu.st === 'Tidak tersedia', kartu.st === 'Tidak tersedia' ? '' : `kartu ada=${kartu.ada}, lencana="${kartu.st}", toast="${kartu.toast}"`);
       await p.click('[data-aksi="tab-batal"]').catch(() => {});
     }
     await p.screenshot({ path: out + '/pilih-banyak-lokasi.png' }).catch(() => {});

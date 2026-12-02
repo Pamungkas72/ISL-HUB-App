@@ -14,7 +14,8 @@ const OUT = process.env.AUDIT_OUT || '/tmp/audit/'; if (GAMBAR) fs.mkdirSync(OUT
 
 const tunggu = (p, ms = 350) => p.waitForTimeout(ms);
 const klikSel = async (p, sel) => p.evaluate(s => { const e = document.querySelector(s); if (e) { e.click(); return true; } return false; }, sel);
-const klikTeks = async (p, teks, sel = 'button,a,[role=button],summary') => p.evaluate(({ teks, sel }) => { const e = [...document.querySelectorAll(sel)].find(x => x.offsetParent !== null && (x.textContent || x.getAttribute('aria-label') || '').trim().toLowerCase().includes(teks.toLowerCase())); if (e) { e.click(); return true; } return false; }, { teks, sel });
+const TEKS_EN = { tambah: 'add', lainnya: 'more', 'pengaturan dokumen': 'document settings', setuju: 'approve', tolak: 'reject', 'tidak dipakai': 'not used', revisi: 'revise', duplikat: 'duplicate' }; // padanan saat uji berbahasa English (uji-i18n.js)
+const klikTeks = async (p, teks, sel = 'button,a,[role=button],summary') => p.evaluate(({ teks, sel, alt }) => { const e = [...document.querySelectorAll(sel)].find(x => x.offsetParent !== null && [teks, alt].filter(Boolean).some(k => (x.textContent || x.getAttribute('aria-label') || '').trim().toLowerCase().includes(k.toLowerCase()))); if (e) { e.click(); return true; } return false; }, { teks, sel, alt: process.env.BAHASA === 'en' ? TEKS_EN[teks] : '' });
 const tutupLapisan = async p => { await p.evaluate(() => { if (window.__qt) { window.__qt._Q.edit = null; window.__qt._Q.kotor = false; window.__qt._Q.view = 'list'; } document.querySelectorAll('[data-aksi="tutup-layer"]').forEach(b => b.click()); document.querySelectorAll('.mr-konfirm,.mr-toast,#qt-sheet').forEach(b => b.remove()); document.body.classList.remove('mr-kunci-scroll'); }); await tunggu(p, 200); };
 /* pindah halaman lewat hash, persis seperti pengguna menekan menu (app-boot.js memasang rute dari location.hash) */
 const pindah = async (p, id) => { await p.evaluate(i => { location.hash = '#' + i; }, id); await tunggu(p, 800); };
@@ -26,7 +27,7 @@ const bukaDraf = async (p, lini) => { await p.evaluate(l => { window.__qt._Q.edi
 /* membuat satu quotation Terkirim lewat repositori aplikasi (untuk mode baca, dokumen terbit, dan dialog keputusan) */
 const buatTerkirim = p => p.evaluate(async () => {
   const Q = window.__qt._Q, Repo = window.__qt._Repo; window.__qt.baru('c1'); const e = Q.edit; window.ISLFL.terapkanAwal(e, 'depo');
-  e.formLini.s.rows[0][0].h20 = 45000; e.formLini.s.rows[0][0].h40 = 60000; e.customerNama = 'PT Sinar Makmur Abadi'; e.customerId = 'c1'; e.picNama = 'Budi'; e.judul = 'Penawaran Tarif Depo (audit)'; e.berlakuSampai = '2026-12-30'; window.ISLFL.sinkron(e);
+  e.formLini.s.rows[0][0].h20 = 45000; e.formLini.s.rows[0][0].h40 = 60000; e.customerNama = 'PT Sinar Makmur Abadi'; e.customerId = 'c1'; e.picNama = 'Budi'; e.judul = 'Penawaran Tarif Depo (audit)'; e.berlakuSampai = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10); window.ISLFL.sinkron(e);
   await Repo.simpanDraf(e); const x = await Repo.kirim(Repo.baca(e.id)); Q.edit = null; Q.kotor = false; return x.id;
 });
 const ADEGAN = [
@@ -76,6 +77,7 @@ const ADEGAN = [
   ['customer: profil', async p => { await pindah(p, 'customer'); await klikSel(p, '[data-cu="buka"]'); await tunggu(p, 600); }],
   ['customer: form tambah', async p => { await pindah(p, 'customer'); await fab(p); await tunggu(p, 600); }],
   ['master rate', async p => { await pindah(p, 'master-rate'); await tunggu(p, 800); }],
+  ['master rate: harga jual standar (Lini Bisnis)', async p => { await pindah(p, 'master-rate'); await tunggu(p, 600); await p.evaluate(() => { const t = document.querySelector('[data-aksi="tab"][data-v="lini"]'); if (t) t.click(); }); await tunggu(p, 400); await p.evaluate(() => { const m = document.querySelector('[data-aksi="m-aksi-lini"][data-k="depo"]'); if (m) m.click(); }); await tunggu(p, 400); await p.evaluate(() => { const b = document.querySelector('[data-aksi="hs-buka"][data-k="depo"]'); if (b) b.click(); }); await tunggu(p, 500); }],
   ['master rate: form tambah tarif', async p => { await pindah(p, 'master-rate'); await tunggu(p, 600); await klikTeks(p, 'tambah'); await tunggu(p, 700); }],
   ['lembar rekap', async p => { await pindah(p, 'rekap'); await tunggu(p, 600); }],
   ['laporan order dan laba', async p => { await pindah(p, 'laporan'); await tunggu(p, 600); }],
@@ -99,6 +101,8 @@ const ADEGAN = [
     await pindah(p, 'quotation'); const id = await buatTerkirim(p);
     await p.evaluate(async i => { const Q = window.__qt._Q; await window.__qt._Repo.setujui(i, { appr: window.__ISL.hariIni(), sampai: null, bentuk: 'terpisah', dokNama: 'ttd.pdf', dokData: 'data:application/pdf;base64,JVBERi0xLjQK', koreksi: null }); Q.view = 'list'; window.__qt.gambar(); window.__qt.buka(i); }, id); await tunggu(p, 700); await periksa('quotation: disetujui (modal kosong)');
     /* tombol file TTD (unduh, WA, email, bagikan) harus jalan untuk data URL dan untuk URL Storage yang gagal di-fetch (tanpa CORS) */
+    /* window.open (wa.me/mailto) dan tautan tab baru kadang menavigasi halaman uji di headless: dicegat selama uji tombol TTD */
+    await p.evaluate(() => { window.__openAsli = window.open; window.open = () => null; window.__klikAsli = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (/^(blob|data):/.test(this.href)) return window.__klikAsli.call(this); }; });
     for (const mode of ['data', 'https']) {
       if (mode === 'https') await p.evaluate(() => { const R = window.__qt._Repo; window.__dokAsli = R.dokData; R.dokData = () => 'https://storage.invalid/ttd.pdf'; });
       for (const j of ['unduh', 'wa', 'email', 'bagikan']) {
@@ -108,6 +112,7 @@ const ADEGAN = [
       }
       if (mode === 'https') await p.evaluate(() => { window.__qt._Repo.dokData = window.__dokAsli; });
     }
+    await p.evaluate(() => { window.open = window.__openAsli; HTMLAnchorElement.prototype.click = window.__klikAsli; });
     await tunggu(p, 1200); await p.evaluate(i => { window.__qt.buka(i); }, id); await tunggu(p, 500); await klikSel(p, '[data-qt="isi-modal"]'); await p.waitForSelector('#im-vendor', { timeout: 8000 }); await tunggu(p, 300); await periksa('quotation: formulir isi modal');
     await p.evaluate(() => { const v = document.querySelector('#im-vendor'); v.value = '__baru'; v.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('#im-vb').value = 'CV Uji Vendor'; document.querySelector('[data-qt="im-simpan"]:not([data-lanjut])').click(); }); await tunggu(p, 1500); await periksa('quotation: setelah modal disimpan');
     await p.evaluate(() => { const q = window.__qt._Q; q.view = 'list'; q.sub = 'daftar'; window.__qt.gambar(); }); await tunggu(p, 500); await periksa('quotation: daftar dengan lencana modal'); return 'sudah';
@@ -162,7 +167,8 @@ const ADEGAN = [
   ['menu lainnya (HP)', async p => { await pindah(p, 'beranda'); await klikTeks(p, 'lainnya', '.app-nav a,.app-nav button'); await tunggu(p, 400); }],
 ];
 
-(async () => {
+module.exports = { ADEGAN, tunggu, pindah, tutupLapisan };
+if (require.main === module) (async () => {
   const browser = await chromium.launch();
   const hp = LAYAR === 'hp';
   const ctx = await browser.newContext({ viewport: hp ? { width: 390, height: 844 } : { width: 1280, height: 800 }, deviceScaleFactor: 1, isMobile: hp, hasTouch: hp, colorScheme: TEMA === 'gelap' ? 'dark' : 'light' });

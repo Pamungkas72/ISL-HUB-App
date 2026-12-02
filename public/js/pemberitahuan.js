@@ -7,7 +7,7 @@
 import { semuaItem, tersembunyi, aturItem, muatUlang, grupDari, GRUP, bukaTujuan, bisaKelola } from "./notifikasi.js";
 import { toast } from "./ui.js";
 
-const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const NAMA_LEVEL = { bahaya: "Mendesak", warn: "Perlu aksi", info: "Info" };
 const AKSI = { tarif: "Lihat tarif", vendor: "Lengkapi vendor", lokasi: "Lengkapi fasilitas", quotation: "Buka quotation", riwayat: "Buka riwayat", cadangan: "Unduh cadangan", pendaftar: "Tinjau akun", halaman: "Buka halaman" };
 const St = { grup: "semua", level: "semua", pilih: null, buka: new Set(), cek: new Set(), mode: false }; // mode: pilih-banyak di HP, aktif lewat tekan lama

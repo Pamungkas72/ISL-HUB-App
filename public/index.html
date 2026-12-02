@@ -10,8 +10,10 @@
 <link rel="manifest" href="manifest.webmanifest" />
 <meta name="theme-color" content="#0A3D66" />
 <script src="js/tema.js"></script>
+<script src="js/i18n.js"></script>
 <script src="js/galat-otomatis.js"></script>
 <script src="js/sentry.js"></script>
+<script src="js/animasi-progres.js" defer></script>
 <title>ISL HUB — Masuk</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -71,7 +73,10 @@
       <form id="daftar-form" class="hidden" novalidate>
         <div class="field"><label for="df-nama">Nama lengkap</label><input type="text" id="df-nama" autocomplete="name" required /></div>
         <div class="field"><label for="df-email">Email</label><input type="email" id="df-email" autocomplete="username" required /></div>
-        <div class="field"><label for="df-wa">Nomor WhatsApp</label><input type="tel" id="df-wa" inputmode="tel" autocomplete="tel" placeholder="08xxxxxxxxxx" required /></div>
+        <div class="field"><label for="df-user">Username (opsional)</label><input type="text" id="df-user" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="30" placeholder="username" aria-describedby="df-user-bantu" />
+          <div class="login-error hidden df-user-err" id="df-user-err" role="alert"></div>
+          <small class="df-bantu" id="df-user-bantu"></small></div>
+        <div class="field"><label for="df-wa">Nomor WhatsApp</label><input type="tel" id="df-wa" inputmode="tel" autocomplete="tel" placeholder="08xxxxxxxxxx" required /><small class="df-bantu">Untuk notifikasi WhatsApp</small></div>
         <div class="field"><label for="df-pass">Kata sandi (min. 6 karakter)</label><input type="password" id="df-pass" autocomplete="new-password" required /></div>
         <button type="submit" class="btn-primary" id="df-submit">Daftar</button>
         <p class="login-hint">Akun baru aktif setelah disetujui master.</p>

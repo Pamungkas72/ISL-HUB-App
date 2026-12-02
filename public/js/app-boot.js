@@ -21,8 +21,11 @@ window.__islUJ = {
 import "./rute-customer-ui.js";
 import { renderNav } from "./nav.js";
 import { adalahMaster, emailMasterBelumDiisi, labelAkun } from "./config-akses.js";
+import { mulaiNamaAkun } from "./nama-akun.js";
 import { adalahSales, adaAksesLain } from "./akses.js";
 import * as MRDB from "./db.js";
+import { berlakuSampai } from "./pengingat.js";
+window.ISLBerlakuTarif = berlakuSampai; // dipakai app-core.js secara sinkron (tarif kedaluwarsa tidak dihitung), tanpa menunggu impor dinamis
 import { buatKunci, slug } from "./kunci.js";
 import { URUTAN_LINI } from "./standar.js";
 import * as store from "./app-store.js";
@@ -50,7 +53,7 @@ function pasangSkrip(src) { return new Promise((ok, gagal) => { const s = docume
 function bangunMR({ mr, ref }, user) {
   const urut = new Map(URUTAN_LINI.map((id, i) => [id, i]));
   return {
-    tarif: mr.tarif.map((t) => ({ ...t, kunci: t.kunci || t.id })), vendor: mr.vendor,
+    tarif: mr.tarif.map((t) => ({ ...t, kunci: t.kunci || t.id })), vendor: mr.vendor, hargaStandar: mr.hargaStandar || [],
     lini: mr.lini.slice().sort((a, b) => (urut.get(a.id) ?? 99) - (urut.get(b.id) ?? 99) || String(a.nama || a.id).localeCompare(String(b.nama || b.id), "id")),
     satuan: mr.satuan, ref: { zona: [], lokasiDistribusi: [], depo: [], warehouse: [], openYard: [], ...ref, gagal: !!ref.gagal }, user: { email: user.email },
   };
@@ -95,7 +98,7 @@ let mulai = false;
 watchAuthState(
   async (user, profil) => {
     if (mulai) return; mulai = true;
-    document.getElementById("user-email").textContent = labelAkun(user.email, user.displayName);
+    document.getElementById("user-email").textContent = labelAkun(user.email, user.displayName, profil); mulaiNamaAkun(user, profil);
     try {
       if (profil && profil.peran === "dj" && profil.status === "aktif" && !adaAksesLain(profil)) return mulaiAnggotaDJ(user, profil); // anggota tim: hanya Daily Job, tanpa memuat data lain
       const master = adalahMaster(user.email);
@@ -113,7 +116,7 @@ watchAuthState(
         return { ...baris, kunci, id: kunci };
       };
       /* Modal yang diisi di quotation disetujui ikut masuk Master Rate: vendor (pilih yang ada atau buat draf), tarif, dan jual rekomendasi. */
-      const modalKeMR = async ({ lini, vendorId, vendorBaru, layanan, nama, satuanKode, modal, jualSaran }) => {
+      const modalKeMR = async ({ lini, vendorId, vendorBaru, layanan, nama, satuanKode, modal }) => {
         const m = window.__islMR; let vid = vendorId;
         if (!vid) {
           const dasar = slug(vendorBaru); let id = dasar, n = 2; while ((m.vendor || []).some((v) => v.id === id)) id = dasar + "_" + n++;
@@ -128,9 +131,8 @@ watchAuthState(
         if (ada) {
           const p = [];
           if ((ada.modal ?? null) !== modal) p.push({ field: "modal", lama: ada.modal ?? null, baru: modal });
-          if (jualSaran != null && (ada.hargaJualSaran ?? null) !== jualSaran) p.push({ field: "hargaJualSaran", lama: ada.hargaJualSaran ?? null, baru: jualSaran });
           if (p.length) item = { jenis: "ubah", kunci, perubahan: p, liniBisnisId: lini, vendorId: vid };
-        } else item = { jenis: "baru", kunci, baris: { liniBisnisId: lini, vendorId: vid, lokasiId: null, layanan, layananNama: nama, dimensi: {}, satuanKode, mataUang: "IDR", nilaiAsing: null, modal, hargaJualSaran: jualSaran ?? null, metodeHarga: "tetap", hargaJualReferensi: null, referensiSumber: null, customerId: null, berlakuDari: null, berlakuSampai: null, aktif: true, catatan: "Ditambahkan dari quotation yang sudah disetujui." } };
+        } else item = { jenis: "baru", kunci, baris: { liniBisnisId: lini, vendorId: vid, lokasiId: null, layanan, layananNama: nama, dimensi: {}, satuanKode, mataUang: "IDR", nilaiAsing: null, modal, hargaJualSaran: null, metodeHarga: "tetap", hargaJualReferensi: null, referensiSumber: null, customerId: null, berlakuDari: null, berlakuSampai: null, aktif: true, catatan: "Ditambahkan dari quotation yang sudah disetujui." } };
         if (item) {
           const h = await MRDB.terapkanBanyak([item], { oleh: user.email, sumber: "quotation" });
           if (h.gagal.length) throw new Error(h.gagal[0].alasan);

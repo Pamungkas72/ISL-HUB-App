@@ -34,7 +34,7 @@ function num(v) {
   else if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, '');
   const n = Number(s.replace(/[^\d.-]/g, '')); return isNaN(n) ? null : n;
 }
-const bulat1000 = n => Math.ceil(Math.round(n * 100) / 100 / 1000) * 1000;
+const bulat1000 = n => window.ISLHargaStandar.bulat(n); /* Rp1.000, satu sumber di harga-standar.js */
 const normT = s => String(s || '').toLowerCase().replace(/²/g, '2').replace(/[^a-z0-9]+/g, ' ').trim();
 const uidF = p => (p || 'f') + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -54,7 +54,7 @@ const hariIni = () => (window.__ISL && window.__ISL.hariIni ? window.__ISL.hariI
 const tambahHari = (s, n) => { const d = new Date(s + 'T00:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 const margin = (jual, modal) => (ada(jual) && ada(modal) && modal > 0) ? (jual - modal) / modal * 100 : null;
 const fmtPct = p => p === null ? '—' : (Math.round(p * 10) / 10).toLocaleString('id-ID') + '%';
-const targetLini = k => { try { const t = C().targetLini ? C().targetLini(k) : null; return ada(t) ? Number(t) : 15; } catch (e) { return 15; } };
+const targetLini = k => { try { const t = C().targetLini ? C().targetLini(k) : null; return ada(t) ? Number(t) : window.ISLHargaStandar.markupBawaan(k); } catch (e) { return window.ISLHargaStandar.markupBawaan(k); } };
 
 /* modal referensi dari Master Rate: yang tertinggi di antara tarif aktif yang cocok (nama layanan, ukuran) */
 /* nama layanan cocok bila sama, saling diawali, atau semua kata penting salah satunya ada di yang lain ("Storage Container Dry" ~ "Storage Dry 20ft") */
@@ -77,7 +77,7 @@ function tarifCocokMR(liniKey, nama, dim = {}) {
   const mr = C().MR ? C().MR() : null; if (!mr || !mr.tarif) return [];
   if (!normT(nama)) return [];
   const vNon = new Set((mr.vendor || []).filter(v => v.aktif === false || v.mitra).map(v => v.id));
-  return mr.tarif.filter(t => t.liniBisnisId === liniKey && t.aktif !== false && !vNon.has(t.vendorId) && (t.mataUang || 'IDR') === 'IDR').filter(t => {
+  return mr.tarif.filter(t => t.liniBisnisId === liniKey && t.aktif !== false && !vNon.has(t.vendorId) && (t.mataUang || 'IDR') === 'IDR' && (!C().tarifBerlaku || C().tarifBerlaku(t))).filter(t => {
     if (!namaCocok(labelTarif(t, mr), nama)) return false;
     return Object.entries(dim).every(([k, v]) => {
       if (!ada(v)) return true;
@@ -90,10 +90,17 @@ function modalMR(liniKey, nama, dim = {}) {
   const cocok = tarifCocokMR(liniKey, nama, dim).filter(t => ada(t.modal));
   if (!cocok.length) return null; return Math.max(...cocok.map(t => Number(t.modal)));
 }
-/* saran harga jual dari Master Rate (kolom "Harga jual rekomendasi"); null bila belum diisi */
+/* saran harga jual = harga jual standar layanan (Master Rate › Lini Bisnis); null bila belum diisi (lalu modal x markup lini).
+   Akun tanpa modal (sales) tanpa standar memakai batas harga aman tertinggi (hargaMin, rumus sama dengan modal x markup). */
+function standarMR(liniKey, nama, dim = {}) {
+  const H = window.ISLHargaStandar, peta = C().petaStandar ? C().petaStandar() : new Map();
+  const std = tarifCocokMR(liniKey, nama, dim).map(t => peta.get(H.kunci(t))).filter(v => v > 0);
+  return std.length ? Math.max(...std) : null;
+}
 function saranMR(liniKey, nama, dim = {}) {
-  const cocok = tarifCocokMR(liniKey, nama, dim).filter(t => ada(t.hargaJualSaran));
-  if (!cocok.length) return null; return Math.max(...cocok.map(t => Number(t.hargaJualSaran)));
+  const sd = standarMR(liniKey, nama, dim); if (sd) return sd;
+  const cocok = tarifCocokMR(liniKey, nama, dim);
+  return cocok.some(t => ada(t.modal)) ? null : window.ISLHargaStandar.otomatis(cocok, 0, false);
 }
 /* Tarif minimum (lini yang cfg.tarifMinimum, mis. Depo) = modal tertinggi di Master Rate + markup lini, dibulatkan ke atas Rp1.000.
    Akun sales tidak menerima modal; untuk mereka dipakai batas harga aman (hargaMin) yang dihitung dari modal dan markup yang sama. Hanya penanda, tidak pernah memblokir. */
@@ -117,9 +124,10 @@ function tarifMinimum(liniKey, nama, dim = {}) { const i = tarifMinimumInfo(lini
 /* harga jual rekomendasi template lini (cfg.rekAwal, dari tim) dan perubahan master (PENG.rekJual): kunci sama dengan tarif minimum (nama layanan + ukuran) */
 const rekAtur = (liniKey, nama, dim) => { const f = C().rekJualAtur, v = f ? f(liniKey, kunciMin(nama, dim)) : null; return ada(v) && Number(v) > 0 ? Number(v) : null; };
 const rekTemplate = (cfg, sp) => { const o = rekAtur(cfg.liniKey, sp.nama, sp.dim); if (o) return o; const d = (cfg.rekAwal || {})[kunciMin(sp.nama, sp.dim)]; return ada(d) && Number(d) > 0 ? Number(d) : null; };
-/* rekomendasi harga jual sel tabel (lini yang punya cfg.rekAwal): angka template (atau ubahan master) mengalahkan harga referensi Master Rate dan modal + markup; bila ada harga yang pernah disetujui customer, yang lebih tinggi dipakai */
+/* rekomendasi harga jual sel tabel (lini yang punya cfg.rekAwal): harga jual standar layanan menang, lalu angka template (atau ubahan master), lalu modal + markup; bila ada harga yang pernah disetujui customer, yang lebih tinggi dipakai */
 function rekSel(cfg, sp) {
   if (!cfg.rekAwal) return null;
+  const sd = standarMR(cfg.liniKey, sp.nama, sp.dim); if (sd) return bulat1000(sd); /* urutan: harga standar layanan > template Depo (ubahan master, lalu bawaan tim) > otomatis modal x markup */
   const t = rekTemplate(cfg, sp), v = rekomendasiJual(t === null ? modalMR(cfg.liniKey, sp.nama, sp.dim) : null, cfg.liniKey, sp.nama, t !== null ? t : saranMR(cfg.liniKey, sp.nama, sp.dim));
   return ada(v) && Number(v) > 0 ? bulat1000(Number(v)) : null;
 }

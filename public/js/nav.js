@@ -59,6 +59,9 @@ function pasangTombolAtas() {
     `<button type="button" class="tb-btn" id="btn-tema" title="${NAMA_TEMA[tema]} (klik untuk ganti)" aria-label="${NAMA_TEMA[tema]}">${svg(IKON_TEMA[tema])}</button>
      <button type="button" class="tb-btn tb-btn--keluar" id="btn-logout-atas" title="Keluar dari akun" aria-label="Keluar">${svg(logoutIcon)}<span>Keluar</span></button>`);
   pasangLonceng(kanan);
+  const bhs = window.ISLBahasa ? window.ISLBahasa.baca() : "id"; // tombol cepat bahasa: hanya desktop (CSS), di kiri lonceng
+  kanan.insertAdjacentHTML("afterbegin", `<button type="button" class="tb-btn tb-btn--bahasa" id="btn-bahasa" title="${bhs === "en" ? "Display language: English (click for Indonesia)" : "Bahasa tampilan: Indonesia (klik untuk English)"}" aria-label="${bhs === "en" ? "Display language" : "Bahasa tampilan"}">🌐 ${bhs.toUpperCase()}</button>`);
+  kanan.querySelector("#btn-bahasa").addEventListener("click", () => { if (window.ISLBahasa) window.ISLBahasa.set(bhs === "en" ? "id" : "en"); });
   kanan.querySelector("#btn-tema").addEventListener("click", () => { if (window.ISLTema) { window.ISLTema.berikut(); pasangTombolAtas(); } });
   kanan.querySelector("#btn-logout-atas").addEventListener("click", keluar);
 }

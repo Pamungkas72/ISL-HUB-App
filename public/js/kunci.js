@@ -42,6 +42,7 @@ export const FIELD_BISA_BERUBAH = [
   "berlakuSampai",
   "aktif",
   "catatan",
+  "kategoriId",
 ];
 
 export const METODE_HARGA = [

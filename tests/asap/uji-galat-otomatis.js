@@ -1,4 +1,4 @@
-// Peringatan galat hilang sendiri setelah 10 detik di semua halaman dan fitur (js/galat-otomatis.js). Di tes memakai 400 ms.
+// Peringatan galat hilang sendiri setelah 10/15/30 detik di semua halaman dan fitur (js/galat-otomatis.js). Di tes memakai 400 ms.
 // Jalankan: NODE_PATH=<node_modules berisi playwright> node tests/asap/uji-galat-otomatis.js
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
@@ -11,6 +11,8 @@ fs.readdirSync(PUBLIK).filter((f) => f.endsWith('.html')).forEach((f) => {
   if (h.includes('location.replace')) return; // halaman pengalih
   cek(`${f} memuat galat-otomatis.js`, h.includes('js/galat-otomatis.js'));
   cek(`${f} memuat sentry.js`, h.includes('js/sentry.js')); // pemantau galat produksi
+  cek(`${f} memuat i18n.js`, h.includes('js/i18n.js')); // bahasa tampilan id/en
+  cek(`${f} memuat animasi-progres.js`, h.includes('js/animasi-progres.js')); // animasi indikator persen
 });
 
 (async () => {
@@ -39,7 +41,7 @@ fs.readdirSync(PUBLIK).filter((f) => f.endsWith('.html')).forEach((f) => {
   await tunggu(500); cek('banner biasa hilang sendiri', !(await tampil('#b1'))); cek('banner penting masih tampil sebelum 15 detik', await tampil('#b2'));
   cek('banner dengan X sendiri ikut hilang', !(await tampil('#b4')));
   await tunggu(300); cek('banner penting hilang setelahnya', !(await tampil('#b2')));
-  cek('banner dengan tautan aksi tetap tampil', await tampil('#b3')); cek('data-tetap tidak dihilangkan', await tampil('#b5'));
+  cek('banner bertautan aksi masih tampil sebelum 30 detik', await tampil('#b3')); cek('data-tetap tidak dihilangkan', await tampil('#b5'));
 
   // toast kegagalan dihapus
   await tambah('<div class="mr-toast mr-toast--bahaya" id="t1"><div class="mr-toast__isi">Ditolak server</div><button class="mr-toast__x">x</button></div>');
@@ -64,7 +66,9 @@ fs.readdirSync(PUBLIK).filter((f) => f.endsWith('.html')).forEach((f) => {
   // pesan dengan tombol aksi tetap tampil; teks biasa tidak disentuh
   await tambah('<div class="mr-galat" id="a1">Data gagal dimuat <button>Coba lagi</button></div><p id="n1">Catatan biasa</p>');
   await tunggu(700);
-  cek('galat dengan tombol aksi tetap tampil', await tampil('#a1'));
+  cek('galat bertombol aksi masih tampil setelah waktu biasa', await tampil('#a1'));
+  await tunggu(700);
+  cek('galat bertombol aksi hilang setelah 3x waktu (30 dtk)', !(await tampil('#a1'))); cek('banner bertautan aksi ikut hilang', !(await tampil('#b3')));
   cek('teks biasa tidak disentuh', await tampil('#n1'));
 
   // banner sinkron: jenis gagal hilang, jenis lain tidak dihitung dengan timer lama

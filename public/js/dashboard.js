@@ -1,6 +1,7 @@
 import { renderNav } from "./nav.js";
 import { navItems as semuaNav, SEMBUNYI_PERAN } from "./nav-config.js";
 import { labelAkun } from "./config-akses.js";
+import { mulaiNamaAkun } from "./nama-akun.js";
 import { itemTersembunyi, levelAkses, MODUL_NAV } from "./akses.js";
 import { semuaItem, muatUlang, bukaTujuan } from "./notifikasi.js";
 import { db } from "./firebase-config.js";
@@ -8,7 +9,7 @@ import * as H from "./daily-job-hitung.js";
 import { collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 
 // Dipanggil router (app.html#beranda). Login dan peran sudah diperiksa di app-boot.
-const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const rp = (n) => (n >= 1e9 ? `Rp ${(n / 1e9).toFixed(2).replace(".", ",")} M` : n >= 1e6 ? `Rp ${Math.round(n / 1e6).toLocaleString("id-ID")} jt` : `Rp ${Math.round(n).toLocaleString("id-ID")}`);
 const PER = [["bulan", "Bulan ini", "Revenue bulan ini"], ["3bulan", "3 bulan", "Revenue 3 bulan terakhir"], ["tahun", "Tahun ini", "Revenue tahun ini"]];
 const St = { per: "bulan", ubahTarget: false, notif: [], dj: null, navItems: semuaNav, nama: "", peran: "" };
@@ -80,7 +81,7 @@ async function muatDJ(profil, kelola) {
 
 export async function mulaiBeranda(u, profil) {
   user = u; root = document.getElementById("bd-root");
-  const nm = document.getElementById("user-email"); if (nm) nm.textContent = labelAkun(u.email, u.displayName);
+  const nm = document.getElementById("user-email"); if (nm) nm.textContent = labelAkun(u.email, u.displayName, profil); mulaiNamaAkun(u, profil);
   St.navItems = semuaNav.filter((i) => !itemTersembunyi(profil, i) && !(MODUL_NAV[i.id] && profil && levelAkses(profil, MODUL_NAV[i.id]) === 0)); // modul yang dimatikan tidak tampil (sama dengan menu)
   St.nama = (profil && profil.nama) || u.displayName || "";
   if (!root.dataset.pasang) {

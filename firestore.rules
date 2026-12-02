@@ -107,6 +107,22 @@ service cloud.firestore {
       allow read: if (baca('mr') || baca('qt')) && (aktif());
       allow create, update, delete: if kelola('mr') && (isKelola());
     }
+    // Harga jual standar per layanan (kunci dari harga-standar.js): dibaca semua akun Master Rate/Quotation (tanpa modal), ditulis hanya master/admin.
+    // Daftar field dan tipe dikunci; harga angka > 0 dan <= 1e12; diubahOleh = nama akun (bukan email); diubahPada = waktu server.
+    function hargaStandarSah(d) {
+      return d.keys().hasOnly(['lini', 'kunci', 'harga', 'diubahOleh', 'diubahPada'])
+        && d.keys().hasAll(['lini', 'kunci', 'harga', 'diubahOleh', 'diubahPada'])
+        && d.lini is string && d.lini.size() > 0 && d.lini.size() <= 100
+        && d.kunci is string && d.kunci.size() > 0 && d.kunci.size() <= 600
+        && d.harga is number && d.harga > 0 && d.harga <= 1000000000000
+        && d.diubahOleh is string && d.diubahOleh.size() > 0 && d.diubahOleh.size() <= 200 && !d.diubahOleh.matches('.*@.*')
+        && d.diubahPada == request.time;
+    }
+    match /harga_standar/{id} {
+      allow read: if (baca('mr') || baca('qt')) && (aktif());
+      allow create, update: if kelola('mr') && isKelola() && hargaStandarSah(request.resource.data);
+      allow delete: if isMaster();   // admin boleh mengisi/mengubah, tidak menghapus (aturan penghapusan hanya master, 3 Nov 2026)
+    }
     match /satuan_baku/{id} {
       allow read: if (baca('mr') || baca('qt')) && (aktif());
       allow create, update: if kelola('mr') && (isKelola());
@@ -198,6 +214,10 @@ service cloud.firestore {
       allow write: if kelola('mr') && (isKelola()); }
     // Master Uang Jalan di Master Rate (24 Nov 2026): satu baris per rute x armada + riwayat angka lama.
     match /uj_master/{id}     { allow read: if baca('mr') && (isKelola());
+      allow create, update: if kelola('mr') && (isKelola());
+      allow delete: if kelola('mr') && (isMaster()); }
+    // Template komponen per kode project (Kalkulator Uang Jalan), aturan sama dengan uj_master.
+    match /uj_project/{id}    { allow read: if baca('mr') && (isKelola());
       allow create, update: if kelola('mr') && (isKelola());
       allow delete: if kelola('mr') && (isMaster()); }
     match /uj_riwayat/{id}    { allow read: if baca('mr') && (isKelola());
@@ -363,6 +383,7 @@ service cloud.firestore {
     match /pengguna/{uid} {
       allow read: if isKelola() || (sesiBerlaku() && request.auth.uid == uid);
       allow create: if (sesiBerlaku() && request.auth.uid == uid
+          && request.resource.data.email == request.auth.token.email.lower()
           && request.resource.data.status == 'menunggu' && request.resource.data.peran == null
           && request.resource.data.keys().hasOnly(['email', 'nama', 'peranDiminta', 'peran', 'status', 'dibuat', 'telepon'])
           && request.resource.data.get('telepon', '') is string && request.resource.data.get('telepon', '').size() <= 15
@@ -380,6 +401,12 @@ service cloud.firestore {
             && request.resource.data.get('akses', {}) is map
             && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['targetBulanan']) || request.resource.data.targetBulanan == null))
         || (sesiBerlaku() && request.auth.uid == uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nama', 'telepon', 'ttd']))
+        // bahasa tampilan (ID/EN) per akun: semua akun aktif, hanya kunci pengaturanPribadi.bahasa (2 Des 2026)
+        || (sesiBerlaku() && request.auth.uid == uid && aktifDJ()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pengaturanPribadi'])
+            && request.resource.data.pengaturanPribadi is map
+            && request.resource.data.pengaturanPribadi.diff(resource.data.get('pengaturanPribadi', {})).affectedKeys().hasOnly(['bahasa'])
+            && request.resource.data.pengaturanPribadi.bahasa in ['id', 'en'])
         || (sesiBerlaku() && (isSales() || isAdmin()) && request.auth.uid == uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pengaturanPribadi', 'sembunyi'])
             // sembunyi: daftar item yang disembunyikan dari tampilan akun ini (admin tidak boleh menghapus, jadi menyembunyikan; 3 Nov 2026)
@@ -390,6 +417,11 @@ service cloud.firestore {
                     && request.resource.data.sembunyi.get('template', []).size() <= 500 && request.resource.data.sembunyi.get('preset', []).size() <= 500
                     && request.resource.data.sembunyi.get('satuan', []).size() <= 500)));
       allow delete: if isMaster();
+    }
+    // Direktori nama akun (nama, username, email, peran): satu nama per akun di semua halaman. Hanya ditulis server (Cloud Function sinkronNamaAkun, Admin SDK).
+    match /nama_akun/{uid} {
+      allow read: if aktifDJ();
+      allow write: if false;
     }
     // Divisi non-Daily Job (Finance, Legal, CS, dll.; Pengaturan > Akun dan akses). Anggotanya ditandai pengguna.divisiId; kepala ada di divisi.kepala.
     match /divisi/{id} {
@@ -472,10 +504,39 @@ service cloud.firestore {
         : (p.get('status', '') == 'aktif' && k is string && p.get('kelompokDJ', null) == k && request.auth.uid in get(/databases/$(database)/documents/dj_kelompok/$(k)).data.get('kepala', []) ? 2 : 1);
     }
     function djTingkat(k) { return isMaster() ? 4 : djTingkatLain(k); }
-    // Alias login anggota tim (username, telepon, email -> email sintetis). Hanya dibaca per kunci (tanpa daftar) oleh halaman masuk; ditulis Cloud Function.
+    // Alias login anggota tim (username, telepon, email -> email login). Hanya server: dibaca lewat callable cariLogin (dibatasi per IP), ditulis Cloud Function.
     match /dj_login/{kunci} {
-      allow get: if true;
+      allow get: if true; // PERALIHAN: ditutup (read false) setelah cariLogin terbukti aktif di produksi
       allow list, write: if false;
+    }
+    // Kunci Google Maps dan cache rute (server saja, 1 Des 2026): klien tidak pernah membaca; hanya master menulis kunci, dan hanya tiga field.
+    match /pengaturan_server/{id} {
+      allow read: if false;
+      allow create, update: if isMaster() && id == 'google' && request.resource.data.keys().hasOnly(['apiKey', 'diubahOleh', 'diubahPada']) && request.resource.data.apiKey is string && request.resource.data.apiKey.size() <= 200;
+      allow delete: if false;
+    }
+    // Tanda tangan email (Pengaturan, 2 Des 2026): master menulis, master/admin membaca; Cloud Functions membaca lewat admin SDK.
+    match /pengaturan_umum/{id} {
+      allow read: if isKelola();
+      allow create, update: if isMaster() && id == 'tanda_tangan_email'
+        && request.resource.data.keys().hasOnly(['nama', 'jabatan', 'jabatanEn', 'telp', 'wa', 'email', 'alamat', 'layanan', 'diubah'])
+        && request.resource.data.nama is string && request.resource.data.nama.size() <= 200
+        && request.resource.data.jabatan is string && request.resource.data.jabatan.size() <= 200
+        && request.resource.data.jabatanEn is string && request.resource.data.jabatanEn.size() <= 200
+        && request.resource.data.telp is string && request.resource.data.telp.size() <= 200
+        && request.resource.data.wa is string && request.resource.data.wa.size() <= 200
+        && request.resource.data.email is string && request.resource.data.email.size() <= 200
+        && request.resource.data.alamat is string && request.resource.data.alamat.size() <= 200
+        && request.resource.data.layanan is list && request.resource.data.layanan.size() <= 10
+        && request.resource.data.layanan.hasOnly(['depo', 'trucking', 'distribusi', 'gudang', 'plb', 'openyard', 'customs', 'forwarding', 'sewaunit', 'sewacontainer']);
+      allow delete: if false;
+    }
+    match /cache_rute/{hash} {
+      allow read, write: if false;
+    }
+    // Penghitung batas percobaan cariLogin (server saja).
+    match /batas_login/{kunci} {
+      allow read, write: if false;
     }
     match /dj_kelompok/{id} {
       allow read: if baca('dj') && (aktifDJ());
@@ -541,6 +602,7 @@ service cloud.firestore {
         && request.resource.data.get('targetTingkat', 1) <= djTingkat(request.resource.data.get('kelompokId', null)));
       allow update: if kelola('dj') && ((isKelola() || (djAnggota(resource.data.get('kelompokId', null)) && djAnggota(request.resource.data.get('kelompokId', null))))
         && request.resource.data.judul is string && request.resource.data.judul.size() > 0 && request.resource.data.judul.size() <= 200
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['pengingatTerakhir']) // jeda pengingat PIC hanya ditulis server (ingatkanPicDJ)
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['review']) || djKepala(resource.data.get('kelompokId', null)))
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['tglTarget', 'targetTingkat'])
             || (djTingkat(resource.data.get('kelompokId', null)) >= resource.data.get('targetTingkat', 1) && request.resource.data.get('targetTingkat', 1) == djTingkat(resource.data.get('kelompokId', null)))));

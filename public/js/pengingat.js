@@ -3,13 +3,13 @@
 // 1. Quotation menggantung: draf/terkirim tanpa pembaruan >= 7 hari.
 //    Status akhir (disetujui, ditolak, tidak dipakai) dan yang sudah digantikan revisi tidak dihitung.
 // 2. Tarif perlu verifikasi ulang ke vendor: terakhir diverifikasi (atau, untuk tarif lama, terakhir
-//    diperbarui) sudah >= 365 hari. Lewat 30 hari dari batas itu = tingkat "lewat".
+//    diperbarui) sudah >= 90 hari (3 bulan). Lewat 30 hari dari batas itu = tingkat "lewat".
 // ===========================================================
 export const ATURAN_PENGINGAT = {
   gantungHari: 7,
   riwayatHari: 3,                          // riwayat PDF terkirim: diingatkan tiap 3 hari
   riwayatStatus: ["terkirim", "belum_respons"],
-  verifikasiHari: 365,                     // tarif diverifikasi ulang ke vendor tiap 1 tahun
+  verifikasiHari: 90,                      // tarif divalidasi ulang ke vendor tiap 3 bulan
   verifikasiLewatHari: 30,                 // sesudah batas + 30 hari: tingkat "lewat"
   statusDihitung: ["draf", "terkirim"],
 };
@@ -35,7 +35,7 @@ export function quotationGantung(daftar, { hari = ATURAN_PENGINGAT.gantungHari, 
 /** Tanggal acuan verifikasi: diverifikasiPada; tarif lama yang belum pernah diverifikasi memakai tanggal pembaruan terakhir. */
 export const acuanVerifikasi = (t) => String(t.diverifikasiPada || t.diperbaruiPada || t.dibuatPada || "").slice(0, 10) || null;
 
-/** Tarif aktif yang sudah >= 1 tahun sejak terakhir diverifikasi ke vendor. */
+/** Tarif aktif yang sudah >= 3 bulan sejak terakhir diverifikasi ke vendor. */
 export function tarifPerluVerifikasi(tarif, vendor, { hari = ATURAN_PENGINGAT.verifikasiHari, sekarang = hariIni() } = {}) {
   const nv = new Map((vendor || []).map((v) => [v.id, v.nama || v.namaLengkap || v.id]));
   return (tarif || [])
@@ -46,7 +46,15 @@ export function tarifPerluVerifikasi(tarif, vendor, { hari = ATURAN_PENGINGAT.ve
     .sort((a, b) => b.umur - a.umur);
 }
 
-const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+/** Masa berlaku tarif: berlakuSampai penawaran vendor terbaru (tanggal <= hari ini), selain itu 31 Des tahun berjalan. status: ok | segera (<= 14 hari) | kedaluwarsa. */
+export function berlakuSampai(t, vendor, { sekarang = hariIni() } = {}) {
+  const p = ((vendor && vendor.penawaran) || []).filter((x) => x && /^\d{4}-\d{2}-\d{2}/.test(x.berlakuSampai || "") && String(x.tanggal || "").slice(0, 10) <= sekarang)
+    .sort((a, b) => String(b.tanggal || "").localeCompare(String(a.tanggal || "")))[0];
+  const tgl = p ? p.berlakuSampai.slice(0, 10) : `${sekarang.slice(0, 4)}-12-31`, sisa = selisih(tgl, sekarang);
+  return { tgl, sisa, status: sisa < 0 ? "kedaluwarsa" : sisa <= 14 ? "segera" : "ok" };
+}
+
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 export const labelUmur = (hari) => (hari >= 365 ? `${Math.floor(hari / 365)} thn ${Math.floor((hari % 365) / 30)} bln` : hari >= 30 ? `${Math.floor(hari / 30)} bln` : `${hari} hari`);
 
 /** Kartu pengingat untuk Beranda. Kosong bila tidak ada yang perlu perhatian. */

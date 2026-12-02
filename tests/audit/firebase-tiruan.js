@@ -6,7 +6,7 @@ export const getAuth = () => window.__AUTH || (window.__AUTH = { currentUser: wi
 export const setPersistence = async () => {};
 export const browserSessionPersistence = {}; export const inMemoryPersistence = {};
 export const onAuthStateChanged = (a, cb) => { setTimeout(() => cb(window.__USER || null), 0); return () => {}; };
-export const signOut = async () => {}; export const signInWithEmailAndPassword = async () => ({ user: window.__USER });
+export const signOut = async () => {}; export const signInWithEmailAndPassword = async (a, e) => { if (e === 'tidak-ada@dj.isl-hub.app') throw Object.assign(new Error('x'), { code: 'auth/invalid-credential' }); return { user: window.__USER }; };
 export const createUserWithEmailAndPassword = async () => ({ user: window.__USER }); export const updateProfile = async () => {}; export const sendPasswordResetEmail = async () => {};
 `;
 const APP = `export const initializeApp = c => ({ c });`;
@@ -22,7 +22,9 @@ export const query = (c, ...k) => ({ ...c, filt: k });
 export const getDocs = async q => snapKol(q.kol, q.filt);
 export const getCountFromServer = async q => ({ data: () => ({ count: snapKol(q.kol, q.filt).size }) });
 export const getDoc = async r => snapDoc(r.kol, r.id, (S()[r.kol] || {})[r.id]); export const getDocFromServer = getDoc;
-export const setDoc = async (r, d, o) => { const s = S(); s[r.kol] = s[r.kol] || {}; s[r.kol][r.id] = o && o.merge ? { ...(s[r.kol][r.id] || {}), ...d } : d; };
+export const arrayUnion = (...v) => ({ __au: v });
+const au = (lama, d) => Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v && v.__au ? [...(lama[k] || []), ...v.__au.filter(x => !(lama[k] || []).some(y => JSON.stringify(y) === JSON.stringify(x)))] : v]));
+export const setDoc = async (r, d, o) => { const s = S(); s[r.kol] = s[r.kol] || {}; const l = s[r.kol][r.id] || {}; s[r.kol][r.id] = o && o.merge ? { ...l, ...au(l, d) } : au({}, d); };
 export const updateDoc = async (r, d) => { const s = S(); s[r.kol] = s[r.kol] || {}; s[r.kol][r.id] = { ...(s[r.kol][r.id] || {}), ...d }; };
 export const deleteDoc = async r => { const s = S(); if (s[r.kol]) delete s[r.kol][r.id]; };
 export const deleteField = () => undefined; export const serverTimestamp = () => new Date().toISOString();
@@ -36,13 +38,14 @@ export const getStorage = () => ({}); export const ref = (s, p) => ({ p });
 export const uploadBytes = async () => ({}); export const uploadString = async () => ({}); export const deleteObject = async () => {};
 export const getDownloadURL = async () => 'data:image/gif;base64,R0lGODlhAQABAAAAACw='; export const getBytes = async () => new ArrayBuffer(0);
 `;
-const FN = `export const getFunctions = () => ({}); export const httpsCallable = (_, n) => async () => ({ data: (globalThis.__FN && globalThis.__FN[n]) || {} });`;
+const FN = `export const getFunctions = () => ({}); export const httpsCallable = (_, n) => async (d) => { const f = globalThis.__FN && globalThis.__FN[n]; return { data: (typeof f === 'function' ? await f(d) : f) || {} }; };`;
 const MODUL = { 'firebase-functions': FN, 'firebase-app': APP, 'firebase-auth': AUTH, 'firebase-firestore': FS, 'firebase-storage': ST };
 
 // Pasang ke sebuah halaman Playwright: berkas aplikasi dari folder public/ di origin http://isl.test, modul Firebase diganti tiruan.
-async function pasang(page, publicDir, { email = 'codcodan1@gmail.com', awal = {}, nama = 'Ega' } = {}) {
+async function pasang(page, publicDir, { email = 'codcodan1@gmail.com', awal = {}, nama = 'Ega', bahasa = 'id' } = {}) {
   const fs = require('fs'), path = require('path');
   const tipe = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon', '.webp': 'image/webp' };
+  await page.addInitScript(b => { try { localStorage.setItem('isl-bahasa', b); } catch (e) {} }, bahasa); // Chromium headless berlocale en-US: uji memakai id kecuali diminta
   await page.addInitScript(({ email, awal, nama }) => {
     window.__USER = { uid: 'u-' + email.split('@')[0], email, displayName: nama, metadata: { lastLoginAt: String(Date.now()) }, getIdToken: async () => 'x' };
     window.__FS_AWAL = awal;
