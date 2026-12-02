@@ -24,6 +24,7 @@ const norm = (s) => String(s || "").trim().replace(/\s+/g, " ").toLowerCase();
   for (const kol of ["dj_job", "dj_kegiatan"]) {
     for (const d of (await db.collection(kol).get()).docs) {
       const up = {}, b = baru(d.get("pic")); if (b) { up.pic = b; nPic++; }
+      const bn = baru(d.get("dibuatNama")); if (bn) { up.dibuatNama = bn; nOleh++; } // nama pembuat job, juga tampil di job selesai
       const r = d.get("review"), rb = r && baru(r.oleh); if (rb) { up["review.oleh"] = rb; nOleh++; }
       const c = d.get("catatan"); if (Array.isArray(c)) { const c2 = c.map((x) => { const xb = x && baru(x.oleh); if (xb) nOleh++; return xb ? { ...x, oleh: xb } : x; }); if (c2.some((x, i) => x !== c[i])) up.catatan = c2; }
       if (Object.keys(up).length) tulis.push([d.ref, up]);
@@ -33,7 +34,7 @@ const norm = (s) => String(s || "").trim().replace(/\s+/g, " ").toLowerCase();
   console.log(`Mode: ${TERAPKAN ? "TERAPKAN" : "LIHAT (tanpa menulis)"} · akun master ${master ? "ditemukan" : "TIDAK ditemukan"} · akun lain bernama Ega: ${egaLain ? "ADA (aturan \"Ega\" polos dilewati)" : "tidak ada"}`);
   console.log("Jumlah nilai yang diganti per aturan:"); jumlah.forEach((n, k) => console.log(`  ${n}× ${k}`));
   console.log(`Ejaan polos saat ini: "Nadia" ${polos.nadia}×, "Nadiya" ${polos.nadiya}× · varian Nadia/Nadiya lain (tidak diubah): ${variasiNadia}`);
-  console.log(`Rincian: PIC ${nPic}, penulis review/catatan/aktivitas ${nOleh}, nama akun ${tulis.filter(([r]) => r.path.startsWith("pengguna/")).length}.`);
+  console.log(`Rincian: PIC ${nPic}, pembuat/penulis review/catatan/aktivitas ${nOleh}, nama akun ${tulis.filter(([r]) => r.path.startsWith("pengguna/")).length}.`);
   if (TERAPKAN) { for (let i = 0; i < tulis.length; i += 400) { const b = db.batch(); tulis.slice(i, i + 400).forEach(([ref, up]) => b.update(ref, up)); await b.commit(); } console.log(`Ditulis: ${tulis.length} dokumen.`); }
   else console.log(`Total dokumen yang akan diubah: ${tulis.length}.`);
 })().catch((e) => { console.error("Gagal:", e.message); process.exit(1); });
