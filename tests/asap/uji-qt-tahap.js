@@ -55,29 +55,51 @@ async function jalan(nama, vp, mobile, b) {
   const aksi = async (v, ns) => { await tab(v); const rs = await baris(); return ns.map(n => (adaNomor(rs, n) || {}).tombol || ['(tidak ada)']); };
   const A = async (v, a, b2) => { const [x, y] = await aksi(v, [a, b2]); return [x.join('|'), y.join('|')]; };
   let [xs, xr] = await A('menunggu', S.menunggu, 'RW-MENUNGGU');
-  cek(`${nama}: Menunggu sistem dan riwayat = Setujui, Tolak${mobile ? ', Lainnya' : ''}`, xs === xr && xs.startsWith('Setujui|Tolak'), `${xs} / ${xr}`);
+  cek(`${nama}: Menunggu sistem dan riwayat = Setujui, Tolak${mobile ? ', Aksi lain' : ''}`, xs === xr && xs.startsWith('Setujui|Tolak'), `${xs} / ${xr}`);
   [xs, xr] = await A('diabaikan', S.abai, 'RW-ABAI'); cek(`${nama}: Diabaikan sistem dan riwayat = Follow up, Setujui`, xs === xr && xs.startsWith('Follow up|Setujui'), `${xs} / ${xr}`);
   [xs, xr] = await A('kedaluwarsa', S.kdl, 'RW-KDL'); cek(`${nama}: Kedaluwarsa = Revisi (PC: Revisi tarif terbaru; riwayat: Buat quotation baru)`, mobile ? xs === xr && xs.startsWith('Revisi') : xs === 'Revisi tarif terbaru' && xr === 'Buat quotation baru', `${xs} / ${xr}`);
   [xs, xr] = await A('disetujui', S.setuju, 'RW-SETUJU'); cek(`${nama}: Disetujui sistem dan riwayat = Bagikan, Unduh`, xs === xr && xs.startsWith('Bagikan|Unduh'), `${xs} / ${xr}`);
-  // pada HP tiap baris diakhiri Lainnya; kolom Aksi PC punya menu ⋯
-  if (mobile) cek('HP: tombol terakhir geser = Lainnya', await p.$$eval('.qt-m-act', a => a.every(x => x.lastElementChild.textContent.includes('Lainnya'))));
+  // pada HP tiap baris diakhiri Aksi lain; kolom Aksi PC punya menu ⋯
+  if (mobile) cek('HP: tombol terakhir geser = Aksi lain', await p.$$eval('.qt-m-act', a => a.every(x => x.lastElementChild.textContent.includes('Aksi lain'))));
   else cek('desktop: tiap baris punya menu ⋯', await p.$$eval('tbody tr.cu-baris', r => r.every(x => x.querySelector('.qt-menu'))));
   // 3. filter lama "terkirim" = seluruh kelompok
   await p.evaluate(() => { window.__qt._Q.fStatus = 'terkirim'; window.__qt.gambar(); }); await p.waitForTimeout(250);
   cek(`${nama}: filter lama "terkirim" memuat semua yang belum diputuskan (7)`, (await baris()).length === 7);
   await p.evaluate(() => { window.__qt._Q.fStatus = ''; window.__qt.gambar(); });
+  // 3b. masa berlaku dibandingkan dengan TANGGAL APPROVE, bukan hari ini: kdl2 sudah lewat hari ini
+  const kdl2 = await buat(-100, 30), idK2 = await idDari(kdl2), berlaku2 = await p.evaluate(i => window.__qt._Repo.baca(i).berlakuSampai, idK2);
+  await p.evaluate(i => { const b = document.createElement('button'); b.dataset.qt = 'setujui-cepat'; b.dataset.id = i; document.body.appendChild(b); b.click(); b.remove(); }, idK2); await p.waitForTimeout(400);
+  cek(`${nama}: kedaluwarsa tetap membuka panel setujui dengan peringatan inline`, /Masa berlaku penawaran habis pada/.test(await p.$eval('.qs-pop', d => d.innerText).catch(() => '')));
+  await p.evaluate(() => { document.querySelector('#qs-ok').disabled = false; document.querySelector('#qs-ok').click(); }); await p.waitForTimeout(500);
+  let dlg = await p.$eval('.mr-konfirm:not(.qs-pop)', d => d.innerText.replace(/\s+/g, ' ')).catch(() => '');
+  cek(`${nama}: konfirmasi dengan tanggal approve > masa berlaku menampilkan dialog kedaluwarsa`, /Tanggal approve yang dipilih/.test(dlg) && /Buat revisi/.test(dlg), dlg.slice(0, 200));
+  await p.evaluate(() => document.querySelector('.mr-konfirm:not(.qs-pop) [data-x="batal"]').click()); await p.waitForTimeout(300);
+  cek(`${nama}: batal dialog, panel setujui tetap terbuka`, !!(await p.$('.qs-pop')));
+  await p.evaluate(() => document.querySelector('[data-qs=tutup]').click());
+  const setujuiPada = (i, appr) => p.evaluate(async ({ i, appr }) => { try { await window.__qt._Repo.setujui(i, { appr, sampai: null, bentuk: 'terpisah', dokNama: 'x.pdf', dokData: 'data:application/pdf;base64,JVBERi0xLjQK', koreksi: null }); return ''; } catch (e) { return e.message; } }, { i, appr });
+  const errHariIni = await setujuiPada(idK2, H);
+  cek(`${nama}: Repo.setujui menolak approve setelah masa berlaku`, /Masa berlaku penawaran sudah habis/.test(errHariIni), errHariIni);
+  const errSebelum = await setujuiPada(idK2, geser(-80));
+  cek(`${nama}: Repo.setujui mengizinkan approve sebelum masa berlaku walau hari ini sudah lewat`, errSebelum === '' && await p.evaluate(i => window.__qt._Repo.baca(i).status === 'disetujui', idK2), errSebelum + ' berlaku ' + berlaku2);
   // 4. persetujuan quotation kedaluwarsa: dialog masa berlaku, bukan panel setujui
-  const idK = await idDari(S.kdl); await tab('kedaluwarsa');
+  const idK = await idDari(S.kdl); await lihat(); await tab('kedaluwarsa');
   if (mobile) { await p.evaluate(i => document.querySelector(`.qt-m-baris[data-mid="${i}"] [data-qt="m-aksi"]`).click(), idK); await p.waitForTimeout(500); await p.evaluate(i => document.querySelector(`.qt-sheet__seg [data-qt="setujui-cepat"][data-id="${i}"]`).click(), idK); }
   else await p.evaluate(i => document.querySelector(`[data-qt="setujui-cepat"][data-id="${i}"]`).click(), idK);
   await p.waitForTimeout(400);
-  let dlg = await p.$eval('.mr-konfirm', d => d.innerText.replace(/\s+/g, ' ')).catch(() => '');
-  cek(`${nama}: setujui kedaluwarsa menampilkan dialog masa berlaku + perbandingan tarif`, /Masa berlaku penawaran sudah habis/.test(dlg) && /tidak tertaut/.test(dlg) && /Buat revisi dengan tarif terbaru/.test(dlg) && !(await p.$('.qs-pop')), dlg.slice(0, 400));
-  await p.evaluate(() => document.querySelector('.mr-konfirm [data-x="ok"]').click()); await p.waitForTimeout(800);
+  await p.evaluate(() => { const o = document.querySelector('#qs-ok'); if (o) { o.disabled = false; o.click(); } }); await p.waitForTimeout(500); // panel terbuka dulu; dialog muncul saat konfirmasi (approve hari ini > masa berlaku)
+  dlg = await p.$eval('.mr-konfirm:not(.qs-pop)', d => d.innerText.replace(/\s+/g, ' ')).catch(() => '');
+  cek(`${nama}: setujui kedaluwarsa menampilkan dialog masa berlaku (quotation form lini: tanpa kolom tarif sekarang)`, /Masa berlaku penawaran sudah habis/.test(dlg) && /Buat revisi \(periksa harga manual\)/.test(dlg) && !/Tarif sekarang|tidak tertaut/.test(dlg), dlg.slice(0, 400));
+  await p.evaluate(() => document.querySelector('.mr-konfirm:not(.qs-pop) [data-x="ok"]').click()); await p.waitForTimeout(800);
   cek(`${nama}: "Buat revisi" membuat draf revisi`, await p.evaluate(i => window.__qt._Repo.semua().some(x => x.indukId === i && x.status === 'draf'), idK));
   // Repo.setujui menolak kedaluwarsa (lapisan data)
   const err = await p.evaluate(async i => { try { await window.__qt._Repo.setujui(i, { appr: window.__ISL.hariIni(), sampai: null, bentuk: 'terpisah', dokNama: 'x.pdf', dokData: 'data:application/pdf;base64,JVBERi0xLjQK', koreksi: null }); return ''; } catch (e) { return e.message; } }, idK);
   cek(`${nama}: Repo.setujui menolak quotation kedaluwarsa`, /Masa berlaku penawaran sudah habis/.test(err), err);
+  // quotation yang digantikan revisi terkirim: hanya di Semua (konsisten dengan KPI "lainnya"), bukan Menunggu/Kedaluwarsa
+  const dik = await p.evaluate(async i => { const Repo = window.__qt._Repo, d = Repo.semua().find(x => x.indukId === i && x.status === 'draf'); d.berlakuSampai = window.__ISL.hariIni().replace(/^\d{4}/, y => +y + 1); try { await Repo.simpanDraf(d); await Repo.kirim(Repo.baca(d.id)); return ''; } catch (e) { return e.message; } }, idK);
+  await lihat(); await tab('menunggu'); const rM = await baris(); await tab('kedaluwarsa'); const rK = await baris(); await tab('');
+  cek(`${nama}: digantikan revisi tidak masuk tab Menunggu/Kedaluwarsa`, !dik && !adaNomor(rM, S.kdl) && !adaNomor(rK, S.kdl) && !!adaNomor(await baris(), S.kdl), dik + ' ' + JSON.stringify(rM.map(r => r.teks.slice(0, 30))));
+  const em = n => p.$eval(`[data-qt="m-tab"][data-v="${n}"] em`, e => e.textContent.trim());
+  cek(`${nama}: hitungan tab Menunggu = daftar (3: awal, riwayat, revisi)`, await em('menunggu') === String(rM.length) && rM.length === 3, await em('menunggu'));
   // riwayat kedaluwarsa: menyetujui lewat dialog status juga diarahkan ke dialog masa berlaku
   await lihat(); await tab('kedaluwarsa');
   await p.evaluate(() => document.querySelector('[data-qt="rw-status"][data-id="rw3"]').click()); await p.waitForTimeout(400);
@@ -86,6 +108,11 @@ async function jalan(nama, vp, mobile, b) {
   cek(`${nama}: riwayat kedaluwarsa tidak bisa disetujui langsung (dialog + Buat quotation baru)`, /Masa berlaku penawaran sudah habis/.test(dlg) && /Buat quotation baru/.test(dlg) && !/tarif sekarang/i.test(dlg), dlg.slice(0, 160));
   await p.evaluate(() => document.querySelector('.mr-konfirm [data-x="batal"]').click());
   cek(`${nama}: status riwayat tidak berubah`, await p.evaluate(() => document.body.innerText.includes('RW-KDL')));
+  // revisi tarif terbaru: tarif valas, tarif nonaktif, dan baris valas dilewati
+  const sk = await p.evaluate(() => { const Q = window.__qt, t = Q._MR().tarif[0], b = { tarifKunci: Q._kunciTarif(t) }, hasil = {}, simpan = [t.mataUang, t.aktif];
+    hasil.biasa = Q._hargaTarifSekarang(b).lewat || ''; t.mataUang = 'USD'; hasil.usd = Q._hargaTarifSekarang(b).lewat; t.mataUang = simpan[0];
+    t.aktif = false; hasil.nonaktif = Q._hargaTarifSekarang(b).lewat; t.aktif = simpan[1]; hasil.asing = Q._hargaTarifSekarang({ ...b, asing: true }).lewat; return hasil; });
+  cek(`${nama}: segar tarif melewati valas, nonaktif, dan baris valas`, sk.biasa === '' && sk.usd === 'valas' && sk.nonaktif === 'nonaktif' && sk.asing === 'valas', JSON.stringify(sk));
   cek(`${nama}: tanpa galat halaman`, galat.length === 0, galat.join(' | '));
   await c.close();
 }
