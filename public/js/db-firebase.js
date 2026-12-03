@@ -355,6 +355,38 @@ export async function simpanBiayaMR({ peng, dok, riwayat = [] }, { oleh, nama })
     await dengBatasWaktu(b.commit(), "Simpan");
   } catch (err) { throw galatIzin(err); }
 }
+// Tarif vendor aktual (ditulis server dari job selesai): mr_tarif_vendor/{jobId}, mr_tarif_vendor_ok/{vendorNorm__asalKode__tujuanKode__unit}, mr_peta_kota/{teksNorm}. Baca/tulis: master/admin saja.
+export const muatTarifVendorMR = async () => { const [tv, ok, peta] = await Promise.all([bacaKoleksi("mr_tarif_vendor"), bacaKoleksi("mr_tarif_vendor_ok"), bacaKoleksi("mr_peta_kota")]); return { tv, ok, peta }; };
+// Satu batch: ubah beberapa catatan (hanya status, alasan, dicekOleh, dicekPada, asalKode, tujuanKode) + tarif terkonfirmasi (ok) + pemetaan kota (peta).
+export async function ubahTarifVendorMR({ ubah = [], ok = null, oks = [], peta = null }, { oleh }) {
+  try {
+    pastikanSegar(); const b = writeBatch(db);
+    ubah.forEach((u) => b.set(doc(db, "mr_tarif_vendor", u.id), tanpaUndefined(u.data), { merge: true }));
+    [...(ok ? [ok] : []), ...oks].forEach((o) => b.set(doc(db, "mr_tarif_vendor_ok", o.id), { ...tanpaUndefined(o.data), ...cap(oleh) }, { merge: true }));
+    if (peta) b.set(doc(db, "mr_peta_kota", peta.id), { ...tanpaUndefined(peta.data), ...cap(oleh) }, { merge: true });
+    await dengBatasWaktu(b.commit(), "Simpan");
+  } catch (err) { throw galatIzin(err); }
+}
+export const kunciTarifOkMR = (r, asalKode = r.asalKode, tujuanKode = r.tujuanKode) => [r.vendorNorm, asalKode, tujuanKode, r.unit].join("__");
+// Kunci pembanding antarvendor (field rute pada tarif terkonfirmasi, dipakai server untuk median pencilan).
+export const ruteTarifMR = (r) => [r.asalKode, r.tujuanKode, r.unit].join("__");
+// Konfirmasi kenaikan: catatan berstatus ok; cost jadi tarif terkonfirmasi hanya bila >= tarif terkonfirmasi saat ini (dibaca dari server; pengiriman lama yang lebih murah tidak menurunkannya). Mengembalikan true bila tarif terkonfirmasi ditulis.
+export async function konfirmasiKenaikanMR(r, { oleh, nama }) {
+  pastikanSegar(); const id = kunciTarifOkMR(r), s = await dengBatasWaktu(getDocFromServer(doc(db, "mr_tarif_vendor_ok", id)), "Cek tarif"), tulis = !s.exists() || !(Number(s.data().cost) > r.cost);
+  await ubahTarifVendorMR({ ubah: [{ id: r.id, data: { status: "ok", dicekOleh: nama || "Pengguna", dicekPada: new Date().toISOString() } }], ok: tulis ? { id, data: { cost: r.cost, tgl: r.tgl, jobId: r.jobId || r.id, rute: ruteTarifMR(r) } } : null }, { oleh });
+  return tulis;
+}
+// Bukan kenaikan / Kecualikan: pengiriman dikecualikan dari statistik dan rekomendasi. ok = tarif terkonfirmasi pengganti (bila pengiriman ini dasar tarif), satu batch.
+export const kecualikanKenaikanMR = (r, alasan, { oleh, nama }, ok = null) => ubahTarifVendorMR({ ubah: [{ id: r.id, data: { status: "dikecualikan", alasan, dicekOleh: nama || "Pengguna", dicekPada: new Date().toISOString() } }], ok }, { oleh });
+// Pakai lagi: status kembali ok; tarif terkonfirmasi hanya dibuat bila kunci ini belum punya (dibaca dari server). Mengembalikan true bila dibuat.
+export async function pakaiLagiMR(r, { oleh, nama }) {
+  pastikanSegar(); const id = kunciTarifOkMR(r), buat = !!(r.asalKode && r.tujuanKode) && !(await dengBatasWaktu(getDocFromServer(doc(db, "mr_tarif_vendor_ok", id)), "Cek tarif")).exists();
+  await ubahTarifVendorMR({ ubah: [{ id: r.id, data: { status: "ok", alasan: "", dicekOleh: nama || "Pengguna", dicekPada: new Date().toISOString() } }], ok: buat ? { id, data: { cost: r.cost, tgl: r.tgl, jobId: r.jobId || r.id, rute: ruteTarifMR(r) } } : null }, { oleh });
+  return buat;
+}
+// Petakan teks kota bebas ke kab/kota: simpan pemetaan dan isi kode pada catatan yang cocok. daftar = [{ id, sisi: "asal"|"tujuan" }].
+// oks = tarif terkonfirmasi awal untuk kunci yang baru dikenali dan belum punya (satu batch dengan pemetaan).
+export const petakanKotaMR = (teksNorm, kode, daftar, { oleh }, oks = []) => ubahTarifVendorMR({ ubah: daftar.map((d) => ({ id: d.id, data: { [d.sisi === "asal" ? "asalKode" : "tujuanKode"]: kode } })), oks, peta: { id: teksNorm, data: { kode } } }, { oleh });
 // Isi awal dari berkas statis saat koleksi kosong (maks 400 dokumen per batch).
 export async function isiAwalMR(kol, daftar, { oleh }) {
   try {

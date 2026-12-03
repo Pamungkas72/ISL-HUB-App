@@ -87,3 +87,4 @@ Object.assign(exports, { kirimLaporanBerkala: require("./notif-laporan-jalan").k
 Object.assign(exports, { hitungRuteUJ: require("./hitung-rute").hitungRuteUJ, ujiKunciGoogle: require("./hitung-rute").ujiKunciGoogle, statusKunciGoogle: require("./hitung-rute").statusKunciGoogle });
 Object.assign(exports, { hitungJarakMR: require("./master-rute").hitungJarakMR });
 Object.assign(exports, { geocodeAlamat: require("./geocode").geocodeAlamat });
+exports.tarifVendorDariJob = require("./master-rute-vendor").tarifVendorDariJob;

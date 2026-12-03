@@ -81,6 +81,21 @@ const ADEGAN_UJ2 = [
     await klk(p, '[data-aksi="uj-tambah"]'); await tunggu(p, 500); await periksa('uang jalan: formulir'); await tutupLapisan(p);
     await klk(p, '[data-aksi="uj-peng"]'); await tunggu(p, 500); await isiIn(p, '#ujs-harga', '7.000'); await tunggu(p, 300); await periksa('uang jalan: pengaturan solar dan golongan'); await p.evaluate(() => { const e = document.querySelector('.mr-panel'); if (e) e.scrollTop = e.scrollHeight; }); await periksa('uang jalan: pengaturan (bawah)'); return 'sudah';
   }],
+  ['master rute: Tarif vendor dan Daftar harga (label sumber)', async (p, periksa) => {
+    // data disuntik di adegan (kecil): 3 catatan Tarif vendor (normal, perlu cek, kota belum dikenali) + satu lokasi bertitik untuk Daftar harga
+    await p.evaluate(() => { const h = new Date().toISOString().slice(0, 10), d = { vendor: 'CV Uji Trans', vendorNorm: 'ujitrans', asalTeks: 'Cikarang', asalKode: '32.16', tujuanTeks: 'Kota Semarang', tujuanKode: '33.74', unit: 'cdd', cost: 2000000, tgl: h, noDo: 'DO-1', customer: 'PT Uji', divisi: 'distribusi', bayar: 'cash', status: 'ok', naik: null, alasan: '' };
+      const FS = window.__FS = window.__FS || {}; FS.mr_tarif_vendor = { j1: { ...d, jobId: 'j1' }, j2: { ...d, jobId: 'j2', cost: 2300000, status: 'perlu-cek', naik: { lama: 2000000, selisih: 300000, persen: 15 } }, j3: { ...d, jobId: 'j3', tujuanTeks: 'Kota Antah', tujuanKode: null, unit: 'tt', divisi: 'trailer' } }; FS.mr_tarif_vendor_ok = {}; FS.mr_peta_kota = {};
+      FS.profil_fasilitas = { pf1: { nama: 'Depo Uji', jenis: 'depo', status: 'tersedia', koordinat: { lat: -6.3269, lng: 107.137, mapsUrl: '' }, fotos: [], lampiran: [], fasilitas: {} } };
+      window.__FN = { ...(window.__FN || {}), hitungJarakMR: d => ({ hasil: d.tujuan.map(t => ({ kode: t.kode, jarakKm: 425, tolPerGol: { I: 100000 }, tolPerArmada: { bv: 1e5, cde: 1e5, cdd: 15e4, fu: 15e4, tr: 2e5, te: 25e4, tt: 25e4 }, sumberTol: 'tabel', tolPerkiraan: false, penyeberangan: [], sumber: 'google' })) }) }; });
+    await pindah(p, 'master-rate'); await tunggu(p, 900); await klk(p, '[data-aksi="tab"][data-v="uj"]'); await tunggu(p, 700); await klk(p, '[data-aksi="uj-sub"][data-v="vendor"]'); await tunggu(p, 1800); await periksa('tarif vendor: daftar');
+    await klk(p, '[data-aksi="uj-v-cekchip"]'); await tunggu(p, 400); await periksa('tarif vendor: filter perlu cek'); await klk(p, '[data-aksi="uj-v-cekchip"]'); await tunggu(p, 300);
+    await klk(p, '[data-aksi="uj-v-detail"]'); await tunggu(p, 600); await periksa('tarif vendor: riwayat'); await tutupLapisan(p);
+    await klk(p, '[data-aksi="uj-v-tolak"]'); await tunggu(p, 500); await periksa('tarif vendor: bukan kenaikan'); await tutupLapisan(p);
+    await klk(p, '[data-aksi="uj-v-petakan"]'); await tunggu(p, 500); await periksa('tarif vendor: petakan'); await tutupLapisan(p);
+    await klk(p, '[data-aksi="uj-sub"][data-v="harga"]'); await tunggu(p, 1500);
+    await p.evaluate(() => { const i = document.querySelector('input[data-mrh="zona"][data-v="Jawa Tengah & DIY"]'); if (i && !i.checked) i.click(); }); await tunggu(p, 2500); await isiIn(p, 'input[data-mrh="cari"]', 'Kota Semarang'); await tunggu(p, 2500); await periksa('daftar harga: sumber');
+    await klk(p, 'button.mrh-src'); await tunggu(p, 500); await periksa('daftar harga: rincian 3 kandidat'); return 'sudah';
+  }],
   ['lokasi: titik peta, isi titik semua', async (p, periksa) => {
     await pindah(p, 'master-rate'); await tunggu(p, 800); await klk(p, '[data-aksi="tab"][data-v="lokasi"]'); await tunggu(p, 700);
     const form = async () => { await klk(p, '[data-aksi="lokasi-tambah"]'); await tunggu(p, 700); await klk(p, '[data-ptahap="lokasi"]'); await tunggu(p, 500); };

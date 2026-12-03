@@ -3247,3 +3247,33 @@ button.bd-btn:hover b { text-decoration: underline; }
 
 /* tanda saran harga jual > 30 hari (formulir lini): kecil, di bawah kolom harga */
 .fl-usang{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;line-height:1.3;text-align:right;color:var(--mr-warn);cursor:help}
+
+/* Master Rute > Tarif vendor (master-rute-vendor.js) */
+.tv { display: grid; gap: 12px; min-width: 0; }
+.tv-kpi { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; } .tv-kpi--hp { grid-template-columns: 1fr 1fr; }
+.tv-kpi > div { background: var(--mr-navy-soft); border-radius: var(--mr-r); padding: 10px 12px; min-width: 0; } .tv-kpi b { display: block; font-size: 20px; color: var(--mr-navy); } .tv-kpi--hp b { font-size: 14px; } .tv-kpi small { color: var(--mr-muted); font-size: 12px; } .tv-kpi b.tv-warn { color: var(--mr-warn); }
+.tv-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .tv-bar .tv-cari { flex: 1 1 220px; min-width: 0; } .tv-bar .mr-ruang { flex: 1; }
+.tv-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; } .tv-chip { flex: none; white-space: nowrap; } .tv-chip.is-aktif { background: var(--mr-navy); color: var(--mr-surface); border-color: var(--mr-navy); }
+.tv-kartu, .tv-cek, .tv-belum { padding: 14px 16px; min-width: 0; } .tv-cek { border-color: var(--mr-warn-garis); }
+.tv-kartu__h { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; } .tv-kartu__n { font-size: 16px; }
+.tv-tags { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 4px; } .tv-pic { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 13px; }
+.tv-top { background: var(--mr-info-bg); color: var(--mr-info); border-color: transparent; } .tv-ok, .tv-m--ok { background: var(--mr-ok-bg); color: var(--mr-ok); border-color: transparent; } .tv-bad, .tv-m--bad { background: var(--mr-bahaya-bg); color: var(--mr-bahaya); border-color: transparent; } .tv-m--r { background: var(--mr-warn-bg); color: var(--mr-warn); border-color: transparent; }
+.tv-wa { color: var(--mr-ok); font-weight: 700; font-size: 12px; text-decoration: none; border: 1px solid var(--mr-ok); border-radius: 999px; padding: 1px 8px; }
+.tv-tabel { overflow-x: auto; margin-top: 8px; } .tv-n { text-align: right; white-space: nowrap; }
+.tv-row { padding: 10px 0; border-top: 1px solid var(--mr-border); min-width: 0; } .tv-row__a { display: flex; justify-content: space-between; gap: 8px; } .tv-row__b { display: flex; gap: 6px; flex-wrap: wrap; margin: 3px 0; }
+.tv-cek__i { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: flex-start; } .tv-aksi { display: flex; gap: 6px; flex-wrap: wrap; }
+.tv-semua { margin-top: 8px; } .tv-cat { margin: 0; }
+.mr-panel--tv { width: min(560px, 100%); } .mr-panel--tvd { width: min(440px, 100%); }
+.tv-riw { display: grid; gap: 10px; align-content: start; } .tv-det { border: 1px solid var(--mr-border); border-radius: var(--mr-r); padding: 8px 12px; } .tv-det summary { display: flex; justify-content: space-between; gap: 8px; cursor: pointer; align-items: flex-start; } .tv-det__r { text-align: right; display: grid; } .tv-det__r small { color: var(--mr-muted); }
+.tv-h { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 6px 0; border-top: 1px solid var(--mr-border); } .tv-h.is-kecuali > :not(.tv-h__aksi) { opacity: .6; } .tv-h .mr-sub, .tv-h__aksi { grid-column: 1 / -1; } .tv-h__aksi { display: flex; justify-content: flex-end; }
+.tv-pt { display: grid; gap: 4px; max-height: 40vh; overflow-y: auto; margin-top: 8px; } .tv-pt__o { display: flex; justify-content: space-between; gap: 8px; text-align: left; font: inherit; color: var(--mr-ink); background: var(--mr-surface); border: 1px solid var(--mr-border); border-radius: var(--mr-r); padding: 8px 10px; cursor: pointer; } .tv-pt__o small { color: var(--mr-muted); } .tv-pt__o.is-aktif { border-color: var(--mr-navy); background: var(--mr-navy-soft); }
+@media (max-width: 760px) {
+  .mr-panel--tv, .mr-panel--tvd { top: auto; width: 100%; max-height: 88vh; border-radius: 16px 16px 0 0; }
+  .tv-kpi { grid-template-columns: 1fr 1fr; }
+}
+/* rekomendasi harga jual: label sumber di bawah harga + kotak 3 kandidat (Daftar harga dan form Tambah tarif) */
+.mrh-src { display: block; margin-left: auto; padding: 2px 4px; border: 0; background: none; font: inherit; font-size: 11.5px; color: var(--mr-muted); text-decoration: underline dotted; cursor: pointer; text-align: right; min-height: 24px; } .mrh-src.is-man { color: var(--mr-warn); } .mrh-src[aria-expanded="true"] { color: var(--mr-ink); }
+.mrh-rkbox { border: 1px solid var(--mr-border); border-radius: 10px; background: var(--mr-navy-soft); padding: 8px 10px; margin-top: 8px; white-space: normal; text-align: left; } .mrh-rkbox .mr-sub { margin: 2px 0 6px; }
+.mrh-rk { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding: 5px 0; border-top: 1px solid var(--mr-border); } .mrh-rk small { display: block; color: var(--mr-muted); font-size: 11.5px; } .mrh-rk__v { white-space: nowrap; } .mrh-rk.is-menang { font-weight: 700; } .mrh-rk.is-menang em { font-style: normal; font-size: 11px; color: var(--mr-ok); } .mrh-rk.is-kosong { opacity: .65; }
+.mrh-rkrow > td { padding-top: 0; }
+.mrh-rkform { grid-column: 1 / -1; } .mrh-rkform__pakai { display: flex; align-items: flex-end; gap: 8px; margin-top: 8px; flex-wrap: wrap; } .mrh-rkform__pakai .mr-f { flex: 1 1 180px; margin: 0; }

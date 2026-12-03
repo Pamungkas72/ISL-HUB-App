@@ -18,6 +18,7 @@ import { htmlFasilitas, pasangFasilitas, pilihFasilitasBaru } from "./fasilitas.
 import { saranKategori, opsiKategoriHtml } from "./kategori-layanan.js";
 import { konfigLini, bangunItem, susunSatuan, VENDOR_INTERNAL, markupLini } from "./form-lini.js";
 import { vendorUntukLini } from "./tampilan-data.js";
+import { unitDariTeks, LINI_REKOMENDASI } from "./rekomendasi-harga.js";
 
 // Tarif "mirip" = lini, vendor, satuan, dan lokasi sama, dengan nama layanan yang hanya beda penulisan
 // (spasi, tanda baca, huruf besar) atau kata-katanya hampir sama. Kunci beda, jadi tidak tertangkap cek kunci.
@@ -79,6 +80,7 @@ export function bukaTambahItem({ S, DB, peta, namaLini, render, vendorKunci, kem
 
   // ---------- bangun bagian yang bergantung pada lini ----------
   function gambarForm() {
+    sigRek = "";
     $("#t-sub", panel).textContent = (vk ? `${vk.nama || vk.id} · ` : "") + (belum ? "Belum diatur (buat lini nanti)" : liniId ? namaLini(liniId) : "Pilih lini bisnis dulu");
     $("#t-simpan", panel).disabled = !liniId && !belum;
     const cfg = konfigLini(liniId);
@@ -121,6 +123,7 @@ export function bukaTambahItem({ S, DB, peta, namaLini, render, vendorKunci, kem
         <label class="mr-f mr-f--lebar"><span>Satuan *</span>${htmlPilihSatuan("t-satuan", lama.satuan || bawaan)}</label>
         <label class="mr-f"><span>Modal (Rupiah)</span><div class="mr-f__awalan"><span class="mr-f__rp">Rp</span><input id="t-modal" inputmode="decimal" placeholder="Belum diisi" value="${e(lama.modal)}"></div></label>
         <p class="mr-hint mr-f--lebar" id="t-margin">Isi modal untuk melihat margin.</p>
+        <div class="mr-f--lebar" id="t-rek"></div>
         ${liniId === LINI_ASING ? htmlNilaiAsing("t") : ""}
         <details class="mr-lainnya mr-f--lebar"><summary>Lainnya (metode harga, catatan)</summary><div class="mr-form" style="margin-top:10px">
           <label class="mr-f mr-f--lebar"><span>Metode harga</span><select id="t-metode">${METODE_HARGA.map((m) => `<option value="${m.v}" ${m.v === lama.metode ? "selected" : ""}>${m.t}</option>`).join("")}</select></label>
@@ -166,7 +169,7 @@ export function bukaTambahItem({ S, DB, peta, namaLini, render, vendorKunci, kem
 
   // angka opsional: "" = kosong; tidak valid = pesan salah
   const angka = (id, label, positif) => {
-    const mentah = val(id).trim();
+    const mentah = (id === "hjr" && !$("#t-hjr", panel) ? hjrIsi : val(id)).trim(); // kotak rekomendasi bisa hilang: nilai yang sudah diketik tetap dipakai
     if (mentah === "") return { val: null };
     const p = parseAngka(mentah);
     return !p.ok || (positif && p.val <= 0) ? { salah: `${label} "${mentah}" ${positif ? "harus angka lebih dari 0" : "bukan angka"}` } : { val: p.val };
@@ -184,8 +187,23 @@ export function bukaTambahItem({ S, DB, peta, namaLini, render, vendorKunci, kem
     if (n === 2) return (liniId || belum) ? bangunItem(liniId, ambilV(), ref()).salah || [] : [];
     const s = [];
     if (!satuanTerpilih().kode) s.push("isi satuan");
-    [angka("modal", "modal")].forEach((a) => a.salah && s.push(a.salah));
+    [angka("modal", "modal"), angka("hjr", "harga jual referensi", true)].forEach((a) => a.salah && s.push(a.salah));
     return s;
+  }
+
+  // ---------- rekomendasi harga jual (Distribusi/Trailer, master/admin): tertinggi dari Master Rute, Master Rate, Aktual vendor ----------
+  let hjrIsi = "", tokenRek = 0, sigRek = "";
+  async function segarRek() {
+    const box = $("#t-rek", panel), tok = ++tokenRek; if (!box) return;
+    const unit = unitDariTeks(val("nama")), v = ambilV(), sembunyi = () => { if (sigRek) { sigRek = ""; box.innerHTML = ""; } };
+    if (!S.kelola || !LINI_REKOMENDASI.includes(liniId) || !unit || !v.asal.trim() || !v.tujuan.trim()) return sembunyi();
+    let r = null;
+    try { const M = await import("./master-rute-harga.js"); await M.muatHarga(); r = tok === tokenRek ? M.rekomendasiForm({ asal: v.asal, tujuan: v.tujuan, unit, lini: liniId, modal: angka("modal", "modal").val }) : null; } catch (err) { r = null; }
+    if (tok !== tokenRek) return;
+    if (!r) return sembunyi();
+    const baris = [["Master Rute", r.A], ["Master Rate", r.B], ["Aktual vendor", r.C]].map(([n, x]) => (x ? `<div class="mrh-rk ${x === r.win ? "is-menang" : ""}"><span><b>${e(x.n)}</b>${x === r.win ? " <em>tertinggi</em>" : ""}<small>${e(x.ket)}</small></span><span class="mrh-rk__v">${e(formatRp(x.v))}</span></div>` : `<div class="mrh-rk is-kosong"><span><b>${n}</b><small>belum ada data untuk rute dan unit ini</small></span><span class="mrh-rk__v">—</span></div>`)).join("");
+    const sig = baris + r.jual; if (sig === sigRek) return; sigRek = sig; box.dataset.jual = r.jual;
+    box.innerHTML = `<div class="mrh-rkbox"><b>Rekomendasi harga jual</b><p class="mr-sub">Tertinggi dari tiga sumber, berubah mengikuti modal yang diisi.</p>${baris}<div class="mrh-rkform__pakai"><label class="mr-f"><span>Harga jual referensi (Rp, opsional)</span><div class="mr-f__awalan"><span class="mr-f__rp">Rp</span><input id="t-hjr" inputmode="decimal" value="${e(hjrIsi)}" placeholder="Isi dari rekomendasi"></div></label><button type="button" class="mr-btn mr-btn--utama" id="t-pakai">Pakai ${e(formatRp(r.jual))} (${e(r.win.n)})</button></div></div>`;
   }
 
   // ---------- segarkan tampilan sesuai isian ----------
@@ -219,6 +237,8 @@ export function bukaTambahItem({ S, DB, peta, namaLini, render, vendorKunci, kem
       h.className = `mr-hint ${ada ? "mr-hint--ok" : "mr-hint--baru"}`;
       if (prov) prov.hidden = !!ada;
     });
+
+    segarRek();
 
     // kunci & duplikat
     const hasil = bangunItem(liniId, ambilV(), ref());
@@ -276,7 +296,7 @@ export function bukaTambahItem({ S, DB, peta, namaLini, render, vendorKunci, kem
       modal,
       hargaJualSaran: null, // tidak dipakai lagi (harga jual standar per layanan di Lini Bisnis)
       metodeHarga: val("metode"),
-      hargaJualReferensi: null,
+      hargaJualReferensi: angka("hjr", "harga jual referensi", true).val,
       referensiSumber: null,
       customerId: null,
       berlakuDari: null,
@@ -332,7 +352,7 @@ export function bukaTambahItem({ S, DB, peta, namaLini, render, vendorKunci, kem
   }
 
   // ---------- pasang event ----------
-  panel.addEventListener("focusin", (ev) => { if (ev.target.id === "t-modal") pasangRibuan(ev.target); });
+  panel.addEventListener("focusin", (ev) => { if (ev.target.id === "t-modal" || ev.target.id === "t-hjr") pasangRibuan(ev.target); });
   // saran kategori dari nama layanan, selama belum dipilih manual
   const saranKat = () => {
     const sel = $("#t-kat", panel);
@@ -342,6 +362,7 @@ export function bukaTambahItem({ S, DB, peta, namaLini, render, vendorKunci, kem
   };
   panel.addEventListener("input", (ev) => {
     if (ev.target.id === "t-nama") saranKat();
+    if (ev.target.id === "t-hjr") { hjrIsi = ev.target.value; return; }
     segarkan(ev.target.id === "t-modal");
   });
   panel.addEventListener("change", (ev) => {
@@ -357,6 +378,7 @@ export function bukaTambahItem({ S, DB, peta, namaLini, render, vendorKunci, kem
     segarkan();
   });
   panel.addEventListener("click", (ev) => {
+    if (ev.target.closest("#t-pakai")) { const j = Number($("#t-rek", panel).dataset.jual) || 0, i = $("#t-hjr", panel); if (i && j) { i.value = formatInputAngka(j); hjrIsi = i.value; } return; }
     if (ev.target.closest("#t-vendor-buka")) {
       vBaru = !vBaru;
       segarkan();
