@@ -5,7 +5,7 @@ Disepakati pemilik ("Sepakat") setelah prototipe v11: `prototipe/master-rute.htm
 ## Ringkasan
 - Tab **Uang Jalan** di Master Rate berganti nama **Master Rute**, berisi sub-tab: **Uang jalan**, **Kalkulator**, **Daftar harga**, **Pengaturan biaya**.
 - Akses: **master dan admin** (cost/margin rahasia).
-- **Uang jalan**: satu baris per rute (asal → kab/kota), kolom per tipe unit (CDE, CDD, Fuso, Tronton, Trailer 20', Trailer 40') berisi nilai uang jalan tersimpan; klik nilai = rincian komponen; sel kosong "— hitung" membuka Kalkulator.
+- **Uang jalan**: satu baris per rute (asal → kab/kota), kolom per tipe unit berisi nilai uang jalan tersimpan; klik nilai = rincian komponen; sel kosong "— hitung" membuka Kalkulator.
 - **Daftar harga** (desktop desain B, HP desain C):
   - Desktop: panel kiri zona tujuan (jumlah kota), asal muat, pilihan kolom tipe unit; kanan tabel rute × tipe unit, harga bisa disesuaikan per sel.
   - HP: strip ringkasan (jumlah rute, margin rata-rata, jumlah estimasi), chip zona geser, kartu per rute (harga 2 kolom), tombol Buat quotation melayang.
@@ -17,6 +17,9 @@ Disepakati pemilik ("Sepakat") setelah prototipe v11: `prototipe/master-rute.htm
 - **Pengingat 3 bulanan** ke master/admin: cek harga solar dan tarif penyeberangan (bukan tol). Banner ringkas satu baris, hilang otomatis 30 detik, + lonceng.
 - **Tidak termasuk (tahap ini)**: isi balik file Excel RFQ customer (tahap 2, menunggu contoh file), pemesanan vendor.
 
+## Tipe unit (keputusan 3 Des 2026)
+7 kolom, sama dengan armada Master Uang Jalan (`uang-jalan-hitung.js` ARMADA): **Blind Van (bv), CDE (cde), CDD (cdd), Fuso (fu), Tronton (tr), Trailer Engkel (te), Trailer Tronton (tt)**. Varian CDE Long/CDD Long dan data lama Trailer 20'/40' tetap terbaca tetapi bukan kolom. Golongan penyeberangan: bv, cde = V; cdd, fu = VI; tr = VII; te, tt = VIII. Golongan tol: GOL_AWAL yang ada.
+
 ## Tabel logika
 | Jika | Maka |
 |---|---|
@@ -24,7 +27,7 @@ Disepakati pemilik ("Sepakat") setelah prototipe v11: `prototipe/master-rute.htm
 | Asal muat | Lokasi di Master Rate (bisa ditambah) |
 | Jarak | **Hanya darat**: Google Routes; rute antar pulau = asal → pelabuhan muat + pelabuhan bongkar → tujuan; jarak laut tidak dihitung; disimpan 30 hari |
 | Tol | Dari Google Routes (golongan sesuai tipe unit); tidak ada tol cadangan manual |
-| Penyeberangan | Tarif pp lintasan yang dilewati × golongan tipe unit (CDE V, CDD/Fuso VI, Tronton VII, Trailer VIII) |
+| Penyeberangan | Tarif pp lintasan yang dilewati × golongan tipe unit (lihat Tipe unit) |
 | Cost (uang jalan) | Solar (jarak darat pp ÷ rasio km/liter × harga solar) + tol + penyeberangan + insentif per trip + komponen tambahan |
 | Harga jual saran | Cost × (1 + markup lini Trailer/Distribusi), dibulatkan ke atas **Rp1.000**; bisa diubah per sel |
 | Margin % | Hanya bila rute + tipe unit punya **uang jalan tersimpan**: (harga jual − uang jalan) ÷ harga jual. Tanpa uang jalan: label "estimasi", tanpa % |
