@@ -51,8 +51,8 @@ const asalJkt = { lat: -6.2, lng: 106.8, nama: "Jakarta" };
   eq("estimasi tabel: hanya ruas di antara asal dan tujuan", M.estimasiTolTabel({ lat: -6.2, lng: 106.8 }, { lat: -6.4, lng: 107.45 }, tabel), { I: 4000, II: 6000, III: 6000, IV: 8000, V: 8000 });
   eq("tabel kosong: null", M.estimasiTolTabel({ lat: 0, lng: 0 }, { lat: 1, lng: 1 }, []), null);
   eq("golongan tipe unit", [M.GOL_TIPE.bv, M.GOL_TIPE.cdd, M.GOL_TIPE.tr, M.GOL_TIPE.te, M.GOL_TIPE.tt], ["I", "II", "III", "IV", "V"]);
-  const ruas = (id, kor, km, tarif, ekstra = {}) => ({ id, koridor: kor, panjangKm: km, tarif, latDari: -6.25, lngDari: 106.9, latKe: -6.3, lngKe: 107.1, ...ekstra });
-  const tbN = { ruas: [ruas("p1", "K", 10, { I: 10000, II: 15000, III: 15000, IV: 20000, V: 20000 }), ruas("p2", "K", 30, { I: 40000, II: 60000, III: 60000, IV: 80000, V: 80000 }), ruas("n", "K", 20, null), ruas("lain", "L", 10, { I: 99999, II: 99999, III: 99999, IV: 99999, V: 99999 }, { latDari: -9, latKe: -9.1 })] };
+  const G = [[-6.25, 106.9], [-6.3, 107.1], [-6.35, 107.3], [-6.4, 107.45]], ruas = (id, kor, km, tarif, ekstra = {}, i = 0) => ({ id, koridor: kor, panjangKm: km, tarif, latDari: G[i][0], lngDari: G[i][1], latKe: G[i + 1][0], lngKe: G[i + 1][1], ...ekstra }); // rantai gerbang searah asal -> tujuan
+  const tbN = { ruas: [ruas("p1", "K", 10, { I: 10000, II: 15000, III: 15000, IV: 20000, V: 20000 }), ruas("p2", "K", 30, { I: 40000, II: 60000, III: 60000, IV: 80000, V: 80000 }, {}, 1), ruas("n", "K", 20, null, {}, 2), ruas("lain", "L", 10, { I: 99999, II: 99999, III: 99999, IV: 99999, V: 99999 }, { latDari: -9, latKe: -9.1 })] };
   const inf = {};
   eq("tarif null: rata-rata/km koridor sama x panjang, bulat Rp500; ditandai", [M.estimasiTolTabel({ lat: -6.2, lng: 106.8 }, { lat: -6.4, lng: 107.45 }, tbN, inf), inf.perkiraan], [{ I: 10000 + 40000 + 25000, II: 15000 + 60000 + 37500, III: 15000 + 60000 + 37500, IV: 20000 + 80000 + 50000, V: 20000 + 80000 + 50000 }, ["n"]]);
   { const tb0 = { ruas: tbN.ruas.map((r) => (r.id === "n" ? { ...r, tarif: { I: 0, II: 0, III: 0, IV: 0, V: 0 } } : r)) }, i0 = {}, a = M.estimasiTolTabel({ lat: -6.2, lng: 106.8 }, { lat: -6.4, lng: 107.45 }, tb0, i0), b = M.estimasiTolTabel({ lat: -6.2, lng: 106.8 }, { lat: -6.4, lng: 107.45 }, tbN, {});
@@ -69,5 +69,27 @@ const asalJkt = { lat: -6.2, lng: 106.8, nama: "Jakarta" };
   eq("Google gagal: jarak estimasi, tol tabel", [r.sumber, r.sumberTol, r.tolPerGol.I], ["estimasi", "tabel", 4000]);
   r = (await M.hitungJarak(db, { asal: asalJkt, tujuan: [{ kode: "T3", lat: -6.4, lng: 107.45, pulau: "Jawa" }] }, { ...opsi, ambil: bebas, tarifTol: [] })).hasil[0];
   eq("tanpa tabel dan tanpa tol Google: tol null", [r.tolPerGol, r.sumberTol], [null, null]);
+  // data nyata: tol jalur terpendek (gol I, sekali jalan) dari Jakarta Utara
+  const W = require("../../public/data/wilayah-kabkota.json"), TT = require("../../public/data/tarif-tol.json"), PY = require("../../public/data/penyeberangan.json");
+  const cari = (n) => W.find((x) => x.nama === n), jkt = cari("Kota Administrasi Jakarta Utara") || W.find((x) => /Jakarta Utara/.test(x.nama));
+  const tolI = (n) => M.estimasiTolTabel(jkt, cari(n), TT).I, nilai = Object.fromEntries(["Kota Bogor", "Kota Bandung", "Kota Semarang", "Kota Surabaya"].map((n) => [n, tolI(n)]));
+  console.log("tol gol I dari Jakarta Utara:", JSON.stringify(nilai));
+  eq("tol Bogor 5k-60k (Jagorawi prorata)", nilai["Kota Bogor"] >= 5000 && nilai["Kota Bogor"] <= 60000, true);
+  eq("tol Bandung 80k-200k", nilai["Kota Bandung"] >= 80000 && nilai["Kota Bandung"] <= 200000, true);
+  eq("tol Semarang < Surabaya", nilai["Kota Semarang"] < nilai["Kota Surabaya"], true);
+  eq("tol Surabaya 300k-1,2jt", nilai["Kota Surabaya"] >= 300000 && nilai["Kota Surabaya"] <= 1200000, true);
+  // rantai penyeberangan dengan pulau rinci: tidak pernah melewati leg laut diam-diam
+  toko.clear();
+  const optNyata = { ambil, wilayah: W, ferries: PY, tarifTol: TT, sekarang: 1000 }, hit = async (n) => (await M.hitungJarak(db, { asal: jkt, tujuan: [{ kode: cari(n).kode, lat: 0, lng: 0, pulau: "Jawa" }] }, optNyata)).hasil[0];
+  const rr = {}; for (const n of ["Kota Pangkal Pinang", "Kota Batam", "Kabupaten Sumbawa", "Kota Kupang", "Kota Ternate", "Kota Mataram", "Kabupaten Manggarai Barat", "Kota Ambon"]) { const h = await hit(n); rr[n] = [h.penyeberangan, h.jarakKm, h.tolPerGol && h.tolPerGol.I, h.catatan || null]; }
+  console.log("rantai:", JSON.stringify(rr));
+  eq("Pangkal Pinang: Merak + Tg Kalian", rr["Kota Pangkal Pinang"].slice(0, 1), [["merak-bakauheni", "tanjung-kalian-tanjung-api-api"]]);
+  eq("Sumbawa: Merak, Ketapang, Padangbai, Kayangan", rr["Kabupaten Sumbawa"][0], ["ketapang-gilimanuk", "padangbai-lembar", "kayangan-pototano"]);
+  eq("Manggarai Barat: sampai Sape-Labuan Bajo", rr["Kabupaten Manggarai Barat"][0].slice(-1), ["sape-labuan-bajo"]);
+  eq("Ternate: lewat Bitung-Ternate (Jawa-Sulawesi dulu)", rr["Kota Ternate"][0].slice(-1), ["bitung-ternate"]);
+  eq("Ambon: tanpa lintasan, tanpa harga", [rr["Kota Ambon"][1], rr["Kota Ambon"][2], rr["Kota Ambon"][3]], [null, null, "tanpa-lintasan"]);
+  eq("Batam dan Kupang: tanpa lintasan (tak ada leg laut diam-diam)", [rr["Kota Batam"][3], rr["Kota Kupang"][3]], ["tanpa-lintasan", "tanpa-lintasan"]);
+  r = (await M.hitungJarak(db, { asal: jkt, armada: ["bv"], tujuan: [{ kode: "31.72", lat: 0, lng: 0 }] }, optNyata)).hasil[0];
+  eq("kode dikenal: koordinat klien diabaikan", r.jarakKm < 50, true);
   process.exit(gagal ? 1 : 0);
 })();
