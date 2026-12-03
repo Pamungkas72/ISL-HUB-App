@@ -1,5 +1,6 @@
 // Tarif vendor aktual (Master Rute): job Daily Job Distribusi/Trailer yang selesai dicatat ke mr_tarif_vendor (trigger dj_job). Acuan: docs/kesepakatan/tarif-vendor.md.
 // Kenaikan cost dari tarif terkonfirmasi (mr_tarif_vendor_ok) ditandai "perlu-cek" + push dan email (antrean dj_email) ke master/admin, sekali per job. Diuji tests/unit/master-rute-vendor.test.js.
+const crypto = require("crypto");
 const { onDocumentWritten } = require("firebase-functions/v2/firestore");
 const admin = require("firebase-admin");
 require("./admin-ns");
@@ -101,26 +102,31 @@ function hitung(q, kode, lama, okDoc, jobId) {
 }
 
 const wilayahBawaan = () => { for (const f of ["./data/wilayah-kabkota.json", "../public/data/wilayah-kabkota.json"]) { try { return require(f); } catch (e) { /* coba berikutnya */ } } return []; };
-let cacheW = null;
+let cacheW = null, cacheDaf = null, cacheDafDari = null; // daftar wilayah siap pakai, dihitung sekali per proses
+const dafWilayah = (wil) => (cacheDafDari === wil ? cacheDaf : (cacheDaf = wil.map(bagianWilayah), cacheDafDari = wil, cacheDaf));
 
-/** Penerima master/admin aktif: uid (push) dan alamat email sah (bukan email sintetis akun divisi). */
+/** Penerima: master + admin aktif yang punya akses Master Rate (akses.mr tidak ditetapkan = tanpa batas, 0 = tidak); uid (push) dan alamat email sah (bukan email sintetis akun divisi). */
 async function penerima(db) {
   const uids = new Set(), email = new Set([EMAIL_MASTER]);
   (await db.collection("pengguna").get()).docs.forEach((d) => {
     const p = d.data(); if (!p || p.status !== "aktif") return;
-    const em = String(p.email || "").toLowerCase(); if (em !== EMAIL_MASTER && p.peran !== "admin") return;
+    const em = String(p.email || "").toLowerCase(); if (em !== EMAIL_MASTER && !(p.peran === "admin" && !(p.akses && Number(p.akses.mr) === 0))) return;
     uids.add(d.id); const a = [p.emailKontak, p.email].map((x) => String(x || "").trim()).find((x) => U.emailValid(x) && !x.toLowerCase().endsWith("@" + U.DOMAIN)); if (a) email.add(a.toLowerCase());
   });
   return { uids, email: [...email] };
 }
-/** Push (token dj_token milik master/admin) dan email (antrean dj_email, id tetap per job) untuk satu kenaikan. */
-async function beritahu(db, rec, namaAsal, namaTujuan, now) {
-  const { uids, email } = await penerima(db), em = susunEmail(rec, namaAsal, namaTujuan);
-  await db.collection("dj_email").doc(`tarif_${rec.jobId}`).create({ jobId: rec.jobId, kelompokId: null, tahap: "tarif-naik", bahasa: "id", customer: rec.customer || "", ke: email.join(", "), kepada: email, subjek: em.subjek, isi: em.isi, status: "antre", kirimPada: now, dibuat: now }).catch((er) => { if (er.code !== 6) throw er; });
+/** Satu notifikasi per kenaikan (kunci tarif + cost baru), bukan per job: 10 job di cost naik yang sama = 1 push + 1 email. */
+const kunciNotif = (kunciOk, cost) => `${crypto.createHash("sha1").update(String(kunciOk)).digest("hex").slice(0, 16)}_${cost}`;
+/** Push (token dj_token penerima) dan email (antrean dj_email, id tetap per kenaikan) untuk satu kenaikan. */
+async function beritahu(db, rec, namaAsal, namaTujuan, now, kunciOk) {
+  const kn = kunciNotif(kunciOk, rec.cost), { uids, email } = await penerima(db), em = susunEmail(rec, namaAsal, namaTujuan);
+  let baru = true;
+  await db.collection("dj_email").doc(`tarif_${kn}`).create({ jobId: rec.jobId, kelompokId: null, tahap: "tarif-naik", bahasa: "id", customer: rec.customer || "", ke: email.join(", "), kepada: email, subjek: em.subjek, isi: em.isi, status: "antre", kirimPada: now, dibuat: now }).catch((er) => { if (er.code !== 6) throw er; baru = false; });
+  if (!baru) return; // kenaikan ini sudah diberitahukan lewat job lain
   const { tetap, usang } = tokenTerbaru((await db.collection("dj_token").get()).docs); await Promise.all(usang.map((d) => d.ref.delete()));
   const mine = tetap.filter((d) => uids.has(d.get("uid")));
   if (mine.length) {
-    const r = await admin.messaging().sendEachForMulticast({ tokens: mine.map((d) => d.get("token")), data: { title: "Tarif vendor naik", body: `${rec.vendor} · ${namaAsal} → ${namaTujuan} · ${UNIT_LABEL[rec.unit]}: ${rp(rec.naik.lama)} → ${rp(rec.cost)} (+${rec.naik.persen}%)`, tag: `tarif-${rec.jobId}`, url: "app.html#master-rate/tarif-vendor" }, webpush: { headers: { Urgency: "high", TTL: "7200" } } });
+    const r = await admin.messaging().sendEachForMulticast({ tokens: mine.map((d) => d.get("token")), data: { title: "Tarif vendor naik", body: `${rec.vendor} · ${namaAsal} → ${namaTujuan} · ${UNIT_LABEL[rec.unit]}: ${rp(rec.naik.lama)} → ${rp(rec.cost)} (+${rec.naik.persen}%)`, tag: `tarif-${kn}`, url: "app.html#master-rate/tarif-vendor" }, webpush: { headers: { Urgency: "high", TTL: "7200" } } });
     await Promise.all(r.responses.map((x, i) => (!x.success && x.error && TOKEN_MATI.includes(x.error.code) ? mine[i].ref.delete() : null)));
   }
   console.log(`tarif vendor naik: push ${mine.length} perangkat, email ${email.length} alamat`); // hanya hitungan, tanpa nama atau alamat
@@ -132,21 +138,27 @@ async function proses(db, jobId, job, opsi = {}) {
   const now = opsi.sekarang || Date.now(), wil = opsi.wilayah || cacheW || (cacheW = wilayahBawaan()), ref = db.doc(`mr_tarif_vendor/${jobId}`);
   const q = kualifikasi(job), lama = (await ref.get()), ld = lama.exists ? lama.data() : null;
   if (!q) { if (ld) await ref.delete(); return "hapus"; }
-  const daf = wil.map(bagianWilayah), peta = {}, cari = async (t) => { const k = normKota(t); if (!k) return null; const p = await db.doc(`mr_peta_kota/${k}`).get(); if (p.exists && p.data().kode) peta[k] = p.data().kode; return cariKode(t, wil, peta, daf); };
+  const daf = dafWilayah(wil), peta = {}, cari = async (t) => { const k = normKota(t); if (!k) return null; const p = await db.doc(`mr_peta_kota/${k}`).get(); if (p.exists && p.data().kode) peta[k] = p.data().kode; return cariKode(t, wil, peta, daf); };
   const sama = (t, k) => ld && ld[k] && normKota(ld[k === "asalKode" ? "asalTeks" : "tujuanTeks"]) === normKota(t); // kode yang dipetakan master pada catatan ini dipertahankan bila teksnya sama
   const kode = { asal: (await cari(q.asalTeks)) || (sama(q.asalTeks, "asalKode") ? ld.asalKode : null), tujuan: (await cari(q.tujuanTeks)) || (sama(q.tujuanTeks, "tujuanKode") ? ld.tujuanKode : null) };
   let okDoc = null, okRef = null;
   if (kode.asal && kode.tujuan) { okRef = db.doc(`mr_tarif_vendor_ok/${q.vendorNorm}__${kode.asal}__${kode.tujuan}__${q.unit}`); const s = await okRef.get(); okDoc = s.exists ? s.data() : null; }
-  const h = hitung(q, kode, ld, okDoc, jobId);
-  if (h.ok && okRef) await okRef.set(h.ok);
+  let h = hitung(q, kode, ld, okDoc, jobId);
+  if (h.ok && okRef) {
+    if (okDoc) await okRef.set(h.ok);
+    else { // pengiriman pertama: create() agar dua job serentak tidak saling menimpa; yang kalah membaca ulang dan dibandingkan sebagai kenaikan biasa
+      try { await okRef.create(h.ok); } catch (er) { if (er.code !== 6) throw er; okDoc = (await okRef.get()).data(); h = hitung(q, kode, ld, okDoc, jobId); if (h.ok) await okRef.set(h.ok); }
+    }
+  }
   const awal = ld ? (({ diperbarui, ...x }) => x)(ld) : null;
   if (!SAMA(awal, JSON.parse(JSON.stringify(h.rec)))) await ref.set({ ...h.rec, diperbarui: admin.firestore.FieldValue.serverTimestamp() });
-  if (h.naikBaru) await beritahu(db, h.rec, namaKab(kode.asal, wil, q.asalTeks), namaKab(kode.tujuan, wil, q.tujuanTeks), now);
+  if (h.naikBaru) await beritahu(db, h.rec, namaKab(kode.asal, wil, q.asalTeks), namaKab(kode.tujuan, wil, q.tujuanTeks), now, h.kunciOk);
   return h.rec.status;
 }
 
 exports.tarifVendorDariJob = onDocumentWritten({ document: "dj_job/{id}", region: REGION }, async (ev) => {
-  const sesudah = ev.data.after.exists ? ev.data.after.data() : null;
+  const sesudah = ev.data.after.exists ? ev.data.after.data() : null, sebelum = ev.data.before.exists ? ev.data.before.data() : null;
+  if (!kualifikasi(sebelum) && !kualifikasi(sesudah)) return; // tidak pernah/tidak lagi layak: tanpa baca Firestore
   await proses(admin.firestore(), ev.params.id, sesudah);
 });
-exports._uji = { normKota, cariKode, kualifikasi, unitDari, divisiJob, hitung, proses, susunEmail };
+exports._uji = { normKota, cariKode, kualifikasi, unitDari, divisiJob, hitung, proses, susunEmail, kunciNotif };

@@ -124,14 +124,18 @@ let idxK = null, idxRec = null, idxTar = null;
 const kota = () => (idxK && idxK.wil === H.wil ? idxK : (idxK = indeksKota(H.wil)));
 const kodeA = {};
 const kodeAsal = (a) => (a.id in kodeA ? kodeA[a.id] : (kodeA[a.id] = kodeTerdekat(a.lat, a.lng, kota())));
-const kodeDari = (t) => kodeKota(t, kota(), H.rek.peta);
+// hasil per teks di-cache (normalisasi + pencarian mahal bila dipanggil ratusan ribu kali); direset saat daftar wilayah atau peta berganti
+let kdC = new Map(), kdK = null, kdP = null, preT = new WeakMap(), acC = new Map();
+const kodeDari = (t) => { const K = kota(); if (kdK !== K || kdP !== H.rek.peta) { kdC = new Map(); preT = new WeakMap(); acC = new Map(); kdK = K; kdP = H.rek.peta; } let v = kdC.get(t); if (v === undefined) { v = kodeKota(t, K, H.rek.peta); kdC.set(t, v); } return v; };
 const namaRef = (id) => { const r = dataMR().ref || {}, z = [...(r.zona || []), ...(r.lokasiDistribusi || [])].find((x) => x.id === id); return z ? z.nama || id : id; };
 // tarif Trucking: teks asal dan tujuan dari dimensi (id zona/lokasi) atau dari nama layanan "Asal – Tujuan"
 function teksTarif(t) {
   const d = t.dimensi || {}, p = String(t.layananNama || t.layanan || "").split(/\s+(?:[–-]|ke)\s+/i).map((x) => x.trim()).filter(Boolean);
   return { as: d.asal ? [namaRef(d.asal)] : p.length > 1 ? [p[0]] : [], tj: [d.tujuan ? namaRef(d.tujuan) : "", ...p.slice(1)].filter(Boolean) };
 }
-const asalCocok = (a, teks) => cocokAsal(a, teks) || (!!kodeDari(teks) && kodeDari(teks) === kodeAsal(a));
+const asalCocok = (a, teks) => { const c = `${a.id}|${teks}`; let v = acC.get(c); if (v === undefined) { const kd = kodeDari(teks); v = cocokAsal(a, teks) || (!!kd && kd === kodeAsal(a)); acC.set(c, v); } return v; };
+// teks asal/tujuan + kode tiap tarif dihitung sekali (bukan per sel matriks)
+const preTarif = (t) => { kodeDari(""); let p = preT.get(t); if (!p) { const x = teksTarif(t); p = { as: x.as, tj: new Set(x.tj.map(kodeDari).filter(Boolean)) }; preT.set(t, p); } return p; };
 const tarifRek = () => { const T = dataMR().tarif || []; return idxTar && idxTar.s === T && idxTar.n === T.length ? idxTar.l : (idxTar = { s: T, n: T.length, l: T.filter((t) => REK.LINI_REKOMENDASI.includes(t.liniBisnisId)) }).l; };
 const recUnit = (k, kode) => {
   if (!idxRec) { idxRec = new Map(); H.rek.recs.forEach((r) => { const kd = r.tujuanKode || kodeDari(r.tujuanTeks); if (kd) (idxRec.get(`${r.unit}|${kd}`) || idxRec.set(`${r.unit}|${kd}`, []).get(`${r.unit}|${kd}`)).push(r); }); }
@@ -141,8 +145,8 @@ const recUnit = (k, kode) => {
 function hitungRek(a, w, k, A, manual, ekstra = []) {
   const HS = window.ISLHargaStandar, src = dataMR(), peta = HS.peta(src.hargaStandar), ka = kodeAsal(a), CU = window.__islCU || {};
   const rate = REK.kandidatRate({ tarif: tarifRek(), unit: k, markupLini: markupId, standarDari: (t) => peta.get(HS.kunci(t)), berlaku: CU.tarifBerlaku, ekstra,
-    cocokTarif: (t) => { const x = teksTarif(t); return x.tj.some((y) => kodeDari(y) === w.kode) && x.as.some((y) => asalCocok(a, y)); } });
-  const aktual = REK.kandidatAktual({ recs: recUnit(k, w.kode), unit: k, markup: markup(k), cocokRec: (r) => (r.asalKode && r.asalKode === ka) || cocokAsal(a, r.asalTeks) || (!!kodeDari(r.asalTeks) && kodeDari(r.asalTeks) === ka) });
+    cocokTarif: (t) => { const x = preTarif(t); return x.tj.has(w.kode) && x.as.some((y) => asalCocok(a, y)); } });
+  const aktual = REK.kandidatAktual({ recs: recUnit(k, w.kode), unit: k, markup: markup(k), cocokRec: (r) => (r.asalKode && r.asalKode === ka) || asalCocok(a, r.asalTeks) });
   return REK.gabung({ rute: A, manual, rate, aktual });
 }
 const sigRek = () => { const T = tarifRek(), hs = dataMR().hargaStandar || []; return JSON.stringify([H.rek.recs.length, H.rek.recs.reduce((t, r) => t + (Number(r.cost) || 0) + (r.status === "dikecualikan" ? 1 : 0), 0), T.length, T.reduce((t, x) => t + (Number(x.modal) || 0), 0), hs.reduce((t, x) => t + (Number(x.harga) || 0), 0)]); };
@@ -153,16 +157,17 @@ function sel(a, idx, w, k) {
   const rek = kelolaAkun() && harga0 > 0 ? hitungRek(a, w, k, { v: harga0, ket: ov ? "harga manual di Master Rute" : `biaya ${rp(b.cost)} × markup ${markup(k)}%` }, !!ov) : null, harga = rek ? rek.jual : harga0;
   return { b, id, harga, rek, ubah: !!ov, uj, margin: uj && uj.total > 0 && harga > 0 ? (harga - uj.total) / harga : null, perkiraan: J.sumber === "estimasi" || !!J.tolPerkiraan || b.tanpaTol || b.kapalHilang };
 }
-// harga untuk quotation (formulir-lini.js): override > hitungan, hanya dari jarak yang sudah ada di cache; null bila belum bisa
-export function hargaSaran(asalNama, tujuanNama, k) {
+// harga untuk quotation (formulir-lini.js): override > hitungan, hanya dari jarak yang sudah ada di cache; null bila belum bisa. Satu sel() per panggilan.
+function selSaran(asalNama, tujuanNama, k) {
   if (H.muat !== "siap" || !KUNCI.includes(k)) return null;
   const a = daftarAsal().find((x) => cocokAsal(x, asalNama)), n = normWilayah(tujuanNama), t = tipeNama(String(tujuanNama).trim());
   if (!a || !n) return null;
   const w = H.wil.find((x) => normWilayah(x.nama) === n && (!t || tipeNama(x.nama) === t)); if (!w) return null;
-  const s = sel(a, new Map(), w, k); return s ? s.harga : null;
+  return sel(a, new Map(), w, k);
 }
+export function hargaSaran(asalNama, tujuanNama, k) { const s = selSaran(asalNama, tujuanNama, k); return s ? s.harga : null; }
 // sama dengan hargaSaran + label sumber pemenang (hanya master/admin yang punya kandidat)
-export function hargaSaranInfo(asalNama, tujuanNama, k) { const v = hargaSaran(asalNama, tujuanNama, k); if (!(v > 0)) return null; const a = daftarAsal().find((x) => cocokAsal(x, asalNama)), n = normWilayah(tujuanNama), t = tipeNama(String(tujuanNama).trim()), w = H.wil.find((x) => normWilayah(x.nama) === n && (!t || tipeNama(x.nama) === t)), s = sel(a, new Map(), w, k); return { v, src: s && s.rek ? s.rek.win.n : "" }; }
+export function hargaSaranInfo(asalNama, tujuanNama, k) { const s = selSaran(asalNama, tujuanNama, k); return s && s.harga > 0 ? { v: s.harga, src: s.rek ? s.rek.win.n : "" } : null; }
 // kotak rekomendasi form Tambah tarif (Master Rate): asal/tujuan teks + tipe unit; modal = yang sedang diisi. null bila rute atau unit belum bisa dikenali.
 export function rekomendasiForm({ asal, tujuan, unit, lini, modal }) {
   if (!kelolaAkun() || H.muat !== "siap" || !KUNCI.includes(unit)) return null;
