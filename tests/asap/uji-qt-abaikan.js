@@ -41,6 +41,7 @@ async function jalan(nama, vp, mobile, b, tema) {
   const lihat = async () => { await p.evaluate(() => { window.__qt._Q.view = 'list'; window.__qt.gambar(); }); await p.waitForTimeout(300); };
   const klik = (sel) => p.evaluate(s => document.querySelector(s).click(), sel);
   const st = id => p.evaluate(i => { const q = window.__qt._Repo.baca(i); if (q) return q.status; return null; }, id);
+  const pilihSatu = i => p.evaluate(i => { const e = document.querySelector(`[data-qt-pilih="${i}"],.qt-m-isi[data-id="${i}"]`); e && e.click(); }, i);
   const stRw = id => p.evaluate(i => (window.__qt._riwayatQ().find(r => r.id === i) || {}).statusRw, id);
   await lihat();
   // 1. tombol Pilih
@@ -99,6 +100,25 @@ async function jalan(nama, vp, mobile, b, tema) {
   await p.evaluate(() => { const e = document.createElement('button'); e.dataset.qt = 'rw-status'; e.dataset.id = 'rw5'; document.body.appendChild(e); e.click(); e.remove(); }); await p.waitForTimeout(400);
   await klik('[data-qt="rw-set"][data-st="terkirim"]'); await p.waitForTimeout(500);
   cek(`${pre}: riwayat kembali ke Terkirim`, await stRw('rw5') === 'terkirim');
+  // revisi dari quotation diabaikan menandai induk digantikan
+  await p.evaluate(() => document.querySelectorAll('.mr-toast').forEach(t => t.remove()));
+  await p.evaluate(i => window.__qt._Repo.abaikan([{ x: window.__qt._Repo.baca(i), rw: false }]), idS);
+  const rev = await p.evaluate(async i => { const Repo = window.__qt._Repo; try { const d = Repo.semua().find(x => x.indukId === i) || await (async () => { window.__qt._Q.id = i; return null; })(); return !!d; } catch (e) { return e.message; } }, idS);
+  const induk = await p.evaluate(async i => { const Repo = window.__qt._Repo, ADA = Repo.baca(i); const b = document.createElement('button'); b.dataset.qt = 'revisi-cepat'; b.dataset.id = i; document.body.appendChild(b); b.click(); b.remove(); await new Promise(r => setTimeout(r, 600));
+    const d = Repo.semua().find(x => x.indukId === i && x.status === 'draf'); if (!d) return 'tanpa draf revisi'; d.berlakuSampai = window.__ISL.hariIni().replace(/^\d{4}/, y => +y + 1); try { await Repo.simpanDraf(d); await Repo.kirim(Repo.baca(d.id)); } catch (e) { return e.message; } return Repo.baca(i).digantikanOleh ? 'ok' : 'induk belum ditandai'; }, idS);
+  cek(`${pre}: revisi dari quotation diabaikan menandai induk digantikan`, induk === 'ok', induk + ' ' + rev);
+  // Laporan Performa penawaran: segmen Diabaikan, jumlah segmen = total
+  await p.evaluate(() => { location.hash = '#laporan'; }); await p.waitForTimeout(1200);
+  const lap = await p.evaluate(() => { const t = document.querySelector('[data-lp="tab"][data-tab="penawaran"]'); if (t) t.click(); return null; }); await p.waitForTimeout(600);
+  const seg = await p.evaluate(() => { const f = [...document.querySelectorAll('.lp-funnel__s')].map(e => [e.querySelector('small').textContent, +e.querySelector('b').textContent]); const k = document.querySelector('.lp-stat .mr-stat__kartu b'); return { f, total: k ? +k.textContent : -1 }; });
+  cek(`${pre}: Laporan penawaran punya segmen Diabaikan dan jumlah segmen = total`, seg.f.some(x => x[0] === 'Diabaikan') && seg.f.reduce((a, x) => a + x[1], 0) === seg.total, JSON.stringify(seg));
+  await p.evaluate(() => { location.hash = '#quotation'; }); await p.waitForTimeout(1000);
+  // pilihan hilang saat tab berubah dan dipangkas ke baris tampil
+  await lihat(); await klik('[data-qt="qt-pilih-mulai"]'); await p.waitForTimeout(200); await pilihSatu('rw1'); await p.waitForTimeout(200);
+  cek(`${pre}: 1 dipilih sebelum ganti tab`, (await p.$eval('.mr-pilihbar__jml', e => e.innerText)).startsWith('1'));
+  await p.evaluate(() => document.querySelector('[data-qt="m-tab"][data-v="disetujui"]').click()); await p.waitForTimeout(400);
+  cek(`${pre}: ganti tab mengosongkan pilihan dan keluar mode pilih`, await p.$('.mr-pilihbar--qt') === null && !await p.$('[data-qt-pilih]'));
+  await klik('[data-qt="m-tab"][data-v=""]').catch(() => {});
   cek(`${pre}: tanpa galat halaman`, p.galat.length === 0, p.galat.join(' | '));
   await p.context().close();
 }

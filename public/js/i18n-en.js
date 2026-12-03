@@ -2189,16 +2189,17 @@
     "Quotation ini tidak berstatus Diabaikan.": "This quotation is not marked as ignored.",
     "Tindak lanjut hanya untuk quotation berstatus Terkirim atau Diabaikan.": "Follow-up is only for quotations that are Sent or Ignored.",
     "Belum ada yang dipilih.": "Nothing is selected yet.",
-    "quotation ditandai diabaikan.": "quotations marked as ignored.",
     "dilewati.": "skipped.",
     "# dilewati.": "# skipped.",
     "# dilewati: hanya quotation Terkirim milikmu yang bisa diabaikan.": "# skipped: only your own Sent quotations can be ignored.",
-    "quotation dikembalikan.": "quotations restored.",
     "GAGAL mengurungkan.": "FAILED to undo.",
     "Ditandai diabaikan": "Marked as ignored",
     "Pengabaian diurungkan": "Ignoring undone",
     "Dikembalikan ke Terkirim": "Returned to Sent",
     "Quotation terpilih": "Selected quotations",
+    "# quotation ditandai diabaikan.": "# quotation§ marked as ignored.",
+    "# quotation dikembalikan.": "# quotation§ restored.",
+    "# dilewati: hanya quotation berstatus Terkirim yang bisa diabaikan.": "# skipped: only quotations with Sent status can be ignored.",
 /*K-AKHIR*/
   });
   var H = { Senin: "Monday", Selasa: "Tuesday", Rabu: "Wednesday", Kamis: "Thursday", Jumat: "Friday", Sabtu: "Saturday", Minggu: "Sunday" };

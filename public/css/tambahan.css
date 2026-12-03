@@ -3341,7 +3341,7 @@ body:has(.dj-ingat) #mr-kontainer { padding-top: 56px; } /* kartu Pengingat Dail
   /* bilah aksi menempel di atas menu bawah; tombol Ke atas dan + disembunyikan selama mode pilih */
   .qt-m .mr-pilihbar--qt { position: fixed; top: auto; left: 10px; right: 10px; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); z-index: 60; flex-direction: column; align-items: stretch; margin: 0; box-shadow: 0 -6px 20px rgba(8, 18, 32, .22); }
   .qt-m .mr-pilihbar--qt .mr-pilihbar__aksi .mr-btn { flex: 1; height: 44px; }
-  .qt-m:has(.mr-pilihbar--qt) { padding-bottom: 150px; }
+  .qt-m:has(.mr-pilihbar--qt) { padding-bottom: 130px; } /* tinggi bilah (~118px) + celah, supaya baris terakhir tidak tertutup */
   body:has(.mr-pilihbar--qt) .ke-atas, body:has(.mr-pilihbar--qt) .qt-fab { display: none; }
 }
 .mr-table th.qt-cek, .mr-table td.qt-cek { display: table-cell; width: 40px; padding: 0 0 0 14px; vertical-align: middle; }

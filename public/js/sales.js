@@ -208,7 +208,7 @@
       const Repo = window.__qt._Repo, q = Repo.baca(a.quotationId); let info = '';
       if (setuju && q) {
         if (['draf', 'ditolak', 'tidak_dipakai'].includes(q.status)) { await Repo.hapusPermanen(q.id); info = 'Quotation dihapus permanen.'; }
-        else if (q.status === 'terkirim') { await Repo.tidakDipakai(q.id, 'Diajukan hapus oleh sales: ' + (a.alasan || ''), ISL().hariIni()); info = 'Ditandai Tidak dipakai; terhapus otomatis setelah 30 hari.'; }
+        else if (['terkirim', 'diabaikan'].includes(q.status)) { await Repo.tidakDipakai(q.id, 'Diajukan hapus oleh sales: ' + (a.alasan || ''), ISL().hariIni()); info = 'Ditandai Tidak dipakai; terhapus otomatis setelah 30 hari.'; }
         else { toast('Quotation sudah <b>disetujui customer</b> dan rate-nya aktif. Ubah lewat Customer > Rate, lalu tolak pengajuan ini.', 'bahaya'); return; }
       }
       await siapkan(); await S.fs.updateDoc(S.fs.doc(S.db, 'qt_ajuan_hapus', id), { status: setuju ? 'disetujui' : 'ditolak', diputuskan: new Date().toISOString() });

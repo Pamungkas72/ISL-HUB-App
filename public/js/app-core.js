@@ -2803,7 +2803,7 @@ Repo.belumMaksimal = () => {
     const qs = DB.list.filter(x => x.customerId === c.id), aktif = qs.some(x => x.status === 'draf' || x.status === 'disetujui' || (x.status === 'terkirim' && !x.digantikanOleh && R.hariGantung(x) === null));
     if (aktif) return;
     if (akunSales() && !qs.length) return;
-    const tolak = qs.filter(x => x.status === 'ditolak').length, tdk = qs.filter(x => x.status === 'tidak_dipakai').length, abai = qs.filter(x => x.status === 'terkirim' && !x.digantikanOleh && R.hariGantung(x) !== null).length;
+    const tolak = qs.filter(x => x.status === 'ditolak').length, tdk = qs.filter(x => x.status === 'tidak_dipakai').length, abai = qs.filter(x => !x.digantikanOleh && (x.status === 'diabaikan' || (x.status === 'terkirim' && R.hariGantung(x) !== null))).length;
     if (!(tolak || tdk || abai || c.belumMaksimal)) return;
     hasil.push({ c, tolak, tdk, abai, lalu: c.belumMaksimal || null });
   });
@@ -2829,8 +2829,8 @@ Repo.kirim = async function (q) {
     q.dokumenModel = R.bangunModel(q, c);   /* isi dokumen dibekukan: unduh ulang selalu identik */
     DB.aset[q.id] = { ttd: ttdPenerbit(), cap: PENG.aset.cap };
     taruh(q);
-    if (q.indukId) { const p = DB.list.find(x => x.id === q.indukId); if (p && p.status === 'terkirim') { p.digantikanOleh = q.id; p.diubahPada = stempel(); } }
-  }, () => { const x = DB.list.find(z => z.id === q.id); return !!x && x.status === 'terkirim' && !!x.nomor && !!x.dokumenModel && x.dokumenModel.nomor === x.nomor && S.customers.some(z => z.id === x.customerId) && (!q.indukId || !DB.list.find(p => p.id === q.indukId && p.status === 'terkirim') || DB.list.find(p => p.id === q.indukId).digantikanOleh === q.id); });
+    if (q.indukId) { const p = DB.list.find(x => x.id === q.indukId); if (p && ['terkirim', 'diabaikan'].includes(p.status)) { p.digantikanOleh = q.id; p.diubahPada = stempel(); } }
+  }, () => { const x = DB.list.find(z => z.id === q.id); return !!x && x.status === 'terkirim' && !!x.nomor && !!x.dokumenModel && x.dokumenModel.nomor === x.nomor && S.customers.some(z => z.id === x.customerId) && (!q.indukId || !DB.list.find(p => p.id === q.indukId && ['terkirim', 'diabaikan'].includes(p.status)) || DB.list.find(p => p.id === q.indukId).digantikanOleh === q.id); });
   const hasil = Repo.baca(q.id); hasil._custBaru = custBaru; hasil._custTerhubung = custTerhubung; return hasil;
 };
 Repo.gantiNomor = async function (id, baru, alasan) {
@@ -3937,36 +3937,42 @@ const tombolPilih = () => bisaEdit() ? `<button type="button" class="mr-btn qt-p
 const bolehAbaikan = (x, rw) => bisaEdit() && (!akunSales() || x.pemilikUid === (window.__ISL || {}).uid) && (rw ? ['terkirim', 'diterima', 'belum_respons'].includes(x.status) : x.status === 'terkirim' && !x.digantikanOleh);
 const cariQtId = id => { const q = DB.list.find(z => z.id === id); if (q) return { x: q, rw: false }; const r = (DB.riwayat || []).find(z => z.id === id); return r ? { x: r, rw: true } : null; };
 Repo.abaikan = async function (daftar) {
-  const sebelum = daftar.map(({ x, rw }) => ({ id: x.id, rw, status: x.status, statusPada: x.statusPada, diubahPada: x.diubahPada }));
-  await tulis(() => sebelum.forEach(s => {
-    const x = (cariQtId(s.id) || {}).x; if (!x || x.status === 'diabaikan') return;
-    if (s.rw) { x.log = x.log || []; x.log.push({ waktu: stempel(), oleh: OLEH(), dari: x.status, ke: 'diabaikan', catatan: 'Ditandai diabaikan' }); x.statusPada = HARI_INI(); }
+  const diubah = []; // status diperiksa ulang di dalam komit; hanya yang benar-benar diubah dicatat dan diverifikasi
+  await tulis(() => { diubah.length = 0; daftar.forEach(({ x: lama }) => {
+    const i = cariQtId(lama.id); if (!i || !bolehAbaikan(i.x, i.rw)) return; const x = i.x;
+    diubah.push({ id: x.id, rw: i.rw, status: x.status, statusPada: x.statusPada, diubahPada: x.diubahPada });
+    if (i.rw) { x.log = x.log || []; x.log.push({ waktu: stempel(), oleh: OLEH(), dari: x.status, ke: 'diabaikan', catatan: 'Ditandai diabaikan' }); x.statusPada = HARI_INI(); }
     else { catat(x, x.status, 'diabaikan', 'Ditandai diabaikan'); x.diubahPada = stempel(); }
     x.status = 'diabaikan';
-  }), () => sebelum.every(s => ((cariQtId(s.id) || {}).x || {}).status === 'diabaikan'));
-  return sebelum;
+  }); }, () => diubah.every(s => ((cariQtId(s.id) || {}).x || {}).status === 'diabaikan'));
+  return diubah;
 };
-/* urungkan: status kembali seperti semula, tanggal acuan hari tanpa kabar ikut dipulihkan */
+/* urungkan: hanya yang masih berstatus diabaikan; status dan tanggal acuan hari tanpa kabar dipulihkan */
 Repo.urungkanAbaikan = async function (sebelum) {
-  await tulis(() => sebelum.forEach(s => {
-    const x = (cariQtId(s.id) || {}).x; if (!x || x.status !== 'diabaikan') return;
-    if (s.rw) { x.log.push({ waktu: stempel(), oleh: OLEH(), dari: 'diabaikan', ke: s.status, catatan: 'Pengabaian diurungkan' }); x.statusPada = s.statusPada; }
+  const pulih = [];
+  await tulis(() => { pulih.length = 0; sebelum.forEach(s => {
+    const x = (cariQtId(s.id) || {}).x; if (!x || x.status !== 'diabaikan') return; pulih.push(s);
+    if (s.rw) { x.log = x.log || []; x.log.push({ waktu: stempel(), oleh: OLEH(), dari: 'diabaikan', ke: s.status, catatan: 'Pengabaian diurungkan' }); x.statusPada = s.statusPada; }
     else { catat(x, 'diabaikan', s.status, 'Pengabaian diurungkan'); x.diubahPada = s.diubahPada; }
     x.status = s.status;
-  }), () => sebelum.every(s => ((cariQtId(s.id) || {}).x || {}).status === s.status));
+  }); }, () => pulih.every(s => ((cariQtId(s.id) || {}).x || {}).status === s.status));
+  return pulih;
 };
 Repo.kembaliTerkirim = async function (id) {
-  await tulis(() => { const x = DB.list.find(z => z.id === id); if (!x || !R.bolehTransisi(x.status, 'terkirim')) throw new Error('Quotation ini tidak berstatus Diabaikan.'); catat(x, 'diabaikan', 'terkirim', 'Dikembalikan ke Terkirim'); x.status = 'terkirim'; x.diubahPada = stempel(); },
+  await tulis(() => { const x = DB.list.find(z => z.id === id); if (!x || x.status !== 'diabaikan') throw new Error('Quotation ini tidak berstatus Diabaikan.'); catat(x, 'diabaikan', 'terkirim', 'Dikembalikan ke Terkirim'); x.status = 'terkirim'; x.diubahPada = stempel(); },
     () => (DB.list.find(z => z.id === id) || {}).status === 'terkirim');
 };
 async function aksiAbaikan(ids) {
-  const ok = ids.map(cariQtId).filter(Boolean).filter(i => bolehAbaikan(i.x, i.rw)), lewat = ids.length - ok.length;
-  if (!ok.length) return toast(ids.length ? `${lewat} dilewati: hanya quotation Terkirim milikmu yang bisa diabaikan.` : 'Belum ada yang dipilih.', 'bahaya');
+  ids = ids.filter(id => QM.idTampil.includes(id)); // hanya baris yang sedang tampil
+  const ok = ids.map(cariQtId).filter(Boolean).filter(i => bolehAbaikan(i.x, i.rw));
+  if (!ok.length) return toast(!ids.length ? 'Belum ada yang dipilih.' : akunSales() ? `${ids.length} dilewati: hanya quotation Terkirim milikmu yang bisa diabaikan.` : `${ids.length} dilewati: hanya quotation berstatus Terkirim yang bisa diabaikan.`, 'bahaya');
   let sebelum; try { sebelum = await Repo.abaikan(ok); } catch (er) { return toast(`<b>GAGAL menyimpan.</b> ${esc(er.message)}`, 'bahaya'); }
+  const lewat = ids.length - sebelum.length;
   PILIH_QT.clear(); QM.pilih = false; gambar();
-  toast(`<b>${ok.length}</b> quotation ditandai diabaikan.${lewat ? ` ${lewat} dilewati.` : ''}`, 'ok', { detik: 10, aksi: { label: 'Urungkan', fn: async () => {
-    try { await Repo.urungkanAbaikan(sebelum); gambar(); toast(`<b>${sebelum.length}</b> quotation dikembalikan.`); } catch (er) { toast(`<b>GAGAL mengurungkan.</b> ${esc(er.message)}`, 'bahaya'); } } } });
+  toast(`<span>${sebelum.length} quotation ditandai diabaikan.</span>${lewat ? `<span> ${lewat} dilewati.</span>` : ''}`, 'ok', { detik: 10, aksi: { label: 'Urungkan', fn: async () => {
+    try { const n = (await Repo.urungkanAbaikan(sebelum)).length; gambar(); toast(`<span>${n} quotation dikembalikan.</span>`); } catch (er) { toast(`<b>GAGAL mengurungkan.</b> ${esc(er.message)}`, 'bahaya'); } } } });
 }
+window.addEventListener('hashchange', () => { PILIH_QT.clear(); QM.pilih = false; }); // pindah halaman: mode pilih berakhir
 const bilahPilihQt = list => {
   QM.idTampil = list.map(({ x }) => x.id);
   if (!modePilih()) return '';
@@ -4045,6 +4051,9 @@ function viewDaftar() {
   const kpiItem = !Q.kpi ? null : Q.kpi === 'draf' ? Repo.semua().filter(q => q.status === 'draf').map(x => ({ x, rw: false, kat: 'draf' })) : kpiTerbitBulanIni().item.filter(it => Q.kpi === 'terbit' || (Q.kpi === 'belum' ? ['menunggu', 'diabaikan', 'kedaluwarsa', 'ditolak'].includes(it.kat) : it.kat === Q.kpi));
   const list = (kpiItem ? kpiItem.map(it => ({ x: it.x, rw: it.rw })) : [...listQ.map(x => ({ x })), ...listRw.map(x => ({ x, rw: true }))])
     .sort((a, b) => tglUrutList(b).localeCompare(tglUrutList(a)) || nomorUrutList(b) - nomorUrutList(a));
+  /* pilihan hilang saat tab, filter, atau pencarian berubah; selain itu dipangkas ke baris yang tampil */
+  const kunciPilih = [Q.fStatus, Q.fSumber, Q.fTahun, Q.kpi, Q.q].join('|');
+  if (kunciPilih !== QM.kunci) { QM.kunci = kunciPilih; PILIH_QT.clear(); QM.pilih = false; } else { const tampil = new Set(list.map(({ x }) => x.id)); [...PILIH_QT].forEach(i => { if (!tampil.has(i)) PILIH_QT.delete(i); }); }
   const bannerKpi = kpiItem ? `<div class="mr-banner">${ik('info')}<div>Menampilkan quotation terbit bulan ini · <b>${{ terbit: 'semua hasil', belum: 'belum disetujui', draf: 'draf', disetujui: 'disetujui' }[Q.kpi]}</b> (${list.length}). Filter lain tidak ikut. <button type="button" class="qt-link" data-qt="kpi-reset">Tampilkan semua</button></div></div>` : '';
   const gagalRw = window.__islGagalBaca && window.__islGagalBaca.has('qt_riwayat') ? `<div class="mr-banner mr-banner--peringatan">${ik('peringatan')}<div><b>Riwayat PDF belum bisa dibaca.</b> Quotation yang diunggah lewat PDF tidak tampil sampai data dibaca. Cek koneksi dan aturan Firebase di Pengaturan dokumen, lalu muat ulang halaman.</div></div>` : '';
   const nSb = SB.jumlah('quotation', semuaAll) + SB.jumlah('riwayat', rw);
@@ -4404,6 +4413,7 @@ function sheetKepala(q) {
 }
 
 function viewDetail() {
+  PILIH_QT.clear(); QM.pilih = false; // keluar dari mode pilih saat pindah ke detail
   const q = Q.edit || Repo.baca(Q.id); if (!q) { Q.view = 'list'; return viewDaftar(); }
   const ed = !!Q.edit && bisaEdit(), c = cust(q.customerId), induk = q.indukId ? Repo.baca(q.indukId) : null;
   return `
@@ -6983,12 +6993,12 @@ function isiVolume() {
 function dataPenawaran() {
   const [a, b] = LAP.rentang(LP.per, LP.dari, LP.sampai);
   const Q_ = Repo.semua().filter(q => q.dikirim && q.dikirim >= a && q.dikirim <= b && (!LP.cust.size || LP.cust.has(q.customerId)) && (!LP.lini.size || q.baris.some(x => LP.lini.has(x.liniKey))));
-  const st = s => Q_.filter(q => q.status === s), disetujui = st('disetujui'), ditolak = st('ditolak'), tdk = st('tidak_dipakai'), menunggu = Q_.filter(q => q.status === 'terkirim' && !q.digantikanOleh), digantikan = Q_.filter(q => q.status === 'terkirim' && q.digantikanOleh);
+  const st = s => Q_.filter(q => q.status === s), disetujui = st('disetujui'), ditolak = st('ditolak'), tdk = st('tidak_dipakai'), menunggu = Q_.filter(q => q.status === 'terkirim' && !q.digantikanOleh), digantikan = Q_.filter(q => ['terkirim', 'diabaikan'].includes(q.status) && q.digantikanOleh), abai = Q_.filter(q => q.status === 'diabaikan' && !q.digantikanOleh);
   const nilai = l => l.reduce((s, q) => s + rgQ(q).totalJual, 0), diputus = disetujui.length + ditolak.length;
   const lm = disetujui.filter(q => rgQ(q).totalModal !== null), modal = lm.reduce((s, q) => s + rgQ(q).totalModal, 0), laba = lm.reduce((s, q) => s + rgQ(q).marginRp, 0), tw = lm.filter(q => rgQ(q).targetTertimbang !== null), bw = tw.reduce((s, q) => s + rgQ(q).totalModal, 0);
   const marginPct = modal > 0 ? laba / modal * 100 : null, tgt = bw > 0 ? tw.reduce((s, q) => s + rgQ(q).targetTertimbang * rgQ(q).totalModal, 0) / bw : null;
   const hari = [...disetujui, ...ditolak].filter(q => q.diputuskan && q.dikirim).map(q => Math.round((new Date(q.diputuskan) - new Date(q.dikirim)) / 864e5));
-  return { Q_, a, b, disetujui, ditolak, tdk, menunggu, digantikan, nilaiKirim: nilai(Q_), nilaiSetuju: nilai(disetujui), win: diputus ? disetujui.length / diputus * 100 : null, marginPct, tgt, poin: (marginPct !== null && tgt !== null) ? marginPct - tgt : null, rataHari: hari.length ? hari.reduce((s, x) => s + x, 0) / hari.length : null };
+  return { Q_, a, b, disetujui, ditolak, tdk, menunggu, abai, digantikan, nilaiKirim: nilai(Q_), nilaiSetuju: nilai(disetujui), win: diputus ? disetujui.length / diputus * 100 : null, marginPct, tgt, poin: (marginPct !== null && tgt !== null) ? marginPct - tgt : null, rataHari: hari.length ? hari.reduce((s, x) => s + x, 0) / hari.length : null };
 }
 function kelompokPenawaran(D, kunci) {
   const m = new Map(); D.Q_.forEach(q => { const ks = kunci === 'customer' ? [[q.customerId || q.customerNama, q.customerNama]] : [...new Set(q.baris.map(x => x.liniKey).filter(Boolean))].map(k => [k, namaLini(k)]); ks.forEach(([id, nm]) => { if (!m.has(id)) m.set(id, { id, nama: nm, Q: [] }); m.get(id).Q.push(q); }); });
@@ -6996,7 +7006,7 @@ function kelompokPenawaran(D, kunci) {
 }
 function isiPenawaran() {
   const D = dataPenawaran(), G = kelompokPenawaran(D, 'customer'), Gl = kelompokPenawaran(D, 'lini'), alasan = {}; D.ditolak.forEach(q => { const k = q.kategoriTolak || 'lain'; alasan[k] = (alasan[k] || { n: 0, nilai: 0 }); alasan[k].n++; alasan[k].nilai += rgQ(q).totalJual; });
-  const mxA = Math.max(...Object.values(alasan).map(x => x.n), 1), seg = [['Disetujui', D.disetujui.length, 'ok'], ['Menunggu', D.menunggu.length, 'info'], ['Ditolak', D.ditolak.length, 'bahaya'], ['Tidak dipakai', D.tdk.length, 'mati'], ['Digantikan revisi', D.digantikan.length, 'mati']];
+  const mxA = Math.max(...Object.values(alasan).map(x => x.n), 1), seg = [['Disetujui', D.disetujui.length, 'ok'], ['Menunggu', D.menunggu.length, 'info'], ['Diabaikan', D.abai.length, 'mati'], ['Ditolak', D.ditolak.length, 'bahaya'], ['Tidak dipakai', D.tdk.length, 'mati'], ['Digantikan revisi', D.digantikan.length, 'mati']];
   return `<p class="mr-sub" style="display:block;margin:0 0 10px">Penawaran dihitung dari tanggal kirim di periode ini. Win rate = disetujui ÷ (disetujui + ditolak).</p>
   <div class="mr-stat lp-stat">${kpi('kirim', D.Q_.length, `Penawaran dikirim · ${rp(D.nilaiKirim)}`)}${kpi('setuju', D.disetujui.length, `Disetujui · ${rp(D.nilaiSetuju)}`)}${kpi('target', D.win === null ? '—' : fmtPct(D.win), `Win rate · ${D.ditolak.length} ditolak`)}${kpi('riwayat', D.rataHari === null ? '—' : Math.round(D.rataHari) + ' hari', 'Rata-rata waktu sampai keputusan')}</div>
   <div class="mr-stat lp-stat">${kpi('setuju', D.marginPct === null ? '—' : fmtPct(D.marginPct), 'Margin penawaran disetujui')}${kpi('target', D.poin === null ? '—' : fmtPoin(D.poin), D.tgt === null ? 'Target belum diset' : `dari target ${fmtPct(D.tgt)}`)}${kpi('peringatan', D.menunggu.filter(q => perluTL(q) !== null).length, `Perlu tindak lanjut (≥ ${PENG.tindakLanjutHari || 3} hari)`, D.menunggu.some(q => perluTL(q) !== null) ? 'is-perhatian' : '')}${kpi('truk', D.disetujui.filter(q => !realisasiQ(q).n).length, `Disetujui tapi belum ada order (dari ${D.disetujui.length} disetujui)`, D.disetujui.some(q => !realisasiQ(q).n) ? 'is-perhatian' : '')}</div>
@@ -8690,3 +8700,4 @@ if (window.__islAsetMigrasi && masterSaja()) Repo.simpanPengaturan(PENG).then(()
 })();
 const navQ = $('#app-nav'); if (navQ) { /* nav sudah punya item Quotation aktif */ }
 })();
+
