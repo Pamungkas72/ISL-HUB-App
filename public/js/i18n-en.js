@@ -2064,7 +2064,7 @@
     "perlu diperbarui": "needs update",
     // Master Rute: Tarif vendor
     "Tarif vendor": "Vendor rates",
-    "Sering dipakai": "Frequently used", "Tambah lewat formulir": "Add via form", "Isi satu uang jalan secara manual": "Fill in one route allowance manually", "Rasio BBM per armada, pembulatan, golongan": "Fuel ratio per fleet, rounding, toll class", // Master Rute: menu halaman
+    "Menu uang jalan": "Trip allowance menu", "Satu baris per rute, kolom per armada": "One row per route, one column per fleet", "Bentuk template, bisa diimpor ulang": "Template format, can be re-imported", "Sering dipakai": "Frequently used", "Tambah lewat formulir": "Add via form", "Isi satu uang jalan secara manual": "Fill in one route allowance manually", "Rasio BBM per armada, pembulatan, golongan": "Fuel ratio per fleet, rounding, toll class", // Master Rute: menu halaman
     "Cari vendor / asal / tujuan": "Search vendor / origin / destination",
     "Cari vendor, asal, tujuan": "Search vendor, origin, destination",
     "Semua tipe unit": "All unit types",
