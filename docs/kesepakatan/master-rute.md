@@ -13,7 +13,7 @@ Disepakati pemilik ("Sepakat") setelah prototipe v11: `prototipe/master-rute.htm
   - Centang rute → **Buat quotation** (Trucking Trailer dan/atau Distribusi sesuai tipe unit) mengikuti template quotation.
   - Unduh **Excel** dan **PDF A4 landscape** dengan kop quotation (`gambar/pdf-B-landscape.png`).
   - **Sumber harga jual saran quotation Trailer/Distribusi** (tarif lini trucking tidak perlu isian harga jual).
-- **Pengaturan biaya** (desain B: menu kiri desktop / segmen HP, `gambar/pb-B-submenu.png`): Solar · Tipe unit (rasio km/liter, insentif per trip, golongan penyeberangan) · Komponen tambahan (nama, per rit/per hari, nilai) · Penyeberangan (lintasan se-Indonesia, tarif per golongan V–VIII, bisa tambah) · Riwayat perubahan (siapa, kapan, dampak ke harga). Nilai ini otomatis terisi di Kalkulator dan tetap bisa diubah per perhitungan.
+- **Pengaturan biaya** (desain B: menu kiri desktop / segmen HP, `gambar/pb-B-submenu.png`): Solar · Tipe unit (rasio km/liter, insentif per trip, golongan penyeberangan) · Komponen tambahan (nama, per rit/per hari, nilai) · Penyeberangan (lintasan se-Indonesia, tarif per golongan V–VIII, bisa tambah) · **Tarif tol** (tambahan 3 Des 2026: daftar ruas tol per koridor dengan tarif golongan I–V, hasil riset internet, bisa diedit; dipakai bila data Google belum tersedia, dan diperbarui otomatis dari Google setelah kunci API aktif) · Riwayat perubahan (siapa, kapan, dampak ke harga). Nilai ini otomatis terisi di Kalkulator dan tetap bisa diubah per perhitungan.
 - **Pengingat 3 bulanan** ke master/admin: cek harga solar dan tarif penyeberangan (bukan tol). Banner ringkas satu baris, hilang otomatis 30 detik, + lonceng.
 - **Tidak termasuk (tahap ini)**: isi balik file Excel RFQ customer (tahap 2, menunggu contoh file), pemesanan vendor.
 
@@ -26,7 +26,7 @@ Disepakati pemilik ("Sepakat") setelah prototipe v11: `prototipe/master-rute.htm
 | Wilayah tujuan | Semua kab/kota Indonesia (±514) dengan koordinat, data statis di sistem |
 | Asal muat | Lokasi di Master Rate (bisa ditambah) |
 | Jarak | **Hanya darat**: Google Routes; rute antar pulau = asal → pelabuhan muat + pelabuhan bongkar → tujuan; jarak laut tidak dihitung; disimpan 30 hari |
-| Tol | Dari Google Routes (golongan sesuai tipe unit); tidak ada tol cadangan manual |
+| Tol | Dari Google Routes bila kunci aktif (golongan sesuai tipe unit). Bila belum: dari **daftar tarif ruas tol** di Pengaturan biaya (hasil riset, bisa diedit), dijumlahkan sepanjang koridor yang dilewati rute |
 | Penyeberangan | Tarif pp lintasan yang dilewati × golongan tipe unit (lihat Tipe unit) |
 | Cost (uang jalan) | Solar (jarak darat pp ÷ rasio km/liter × harga solar) + tol + penyeberangan + insentif per trip + komponen tambahan |
 | Harga jual saran | Cost × (1 + markup lini Trailer/Distribusi), dibulatkan ke atas **Rp1.000**; bisa diubah per sel |
