@@ -333,6 +333,8 @@ export async function simpanSolarUJ(entri, solar, { oleh }) {
   } catch (err) { throw galatIzin(err); }
 }
 // Pengaturan biaya Master Rute: penyeberangan (mr_penyeberangan), tarif ruas tol (mr_tarif_tol), riwayat perubahan (mr_biaya_riwayat).
+// Harga manual Daftar harga Master Rute: mr_harga/{asalId__kode__armada} {harga, diubahOleh, diubahPada}; ditulis lewat simpanBiayaMR (dok).
+export const muatHargaMR = () => bacaKoleksi("mr_harga");
 export const muatBiayaMR = async () => { const [kapal, tol, riw] = await Promise.all([bacaKoleksi("mr_penyeberangan"), bacaKoleksi("mr_tarif_tol"), bacaKoleksi("mr_biaya_riwayat")]); return { kapal, tol, riw }; };
 // Satu batch: pengaturan umum (peng), satu dokumen (dok: { kol, id, data } atau { kol, id, hapus: true }), dan catatan riwayat. Riwayat memuat nama akun, bukan email.
 export async function simpanBiayaMR({ peng, dok, riwayat = [] }, { oleh, nama }) {

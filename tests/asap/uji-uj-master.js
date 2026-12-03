@@ -15,6 +15,7 @@ const gagal = []; const cek = (k, m) => { if (!k) gagal.push(`[${LAYAR}] ${m}`);
   const p = await ctx.newPage(), err = [];
   p.on('pageerror', e => err.push('PAGE ' + e.message)); p.on('console', m => { if (m.type() === 'error') err.push('CON ' + m.text().slice(0, 200)); });
   await pasang(p, PUBLIK, { awal });
+  await p.addInitScript(() => { try { localStorage.setItem('isl-mr-mx', 'daftar'); } catch (e) {} }); // tes ini menguji tampilan Daftar; matriks bawaan diuji di uji-mr-harga.js
   await p.addInitScript(t => { try { localStorage.setItem('isl-tema', t); } catch (e) {} }, GELAP ? 'gelap' : 'terang');
   await p.goto('http://isl.test/app.html#master-rate'); await p.waitForTimeout(2500);
   const w = ms => p.waitForTimeout(ms);

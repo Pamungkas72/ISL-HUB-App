@@ -8512,13 +8512,30 @@ window.__islDok = { render: renderDokUmum, pdf: pdfDariHalaman, ttdSaya: () => t
 
 /* ---------- buka sumber masalah dari pemberitahuan (lonceng / Beranda) ---------- */
 setInterval(() => { if (layarSisa() <= 0) document.querySelectorAll('.qt-tl').forEach(b => { if (!b.classList.contains('nf-hilang')) { b.classList.add('nf-hilang'); setTimeout(() => b.remove(), 300); } }); }, 3000);
+/* Master Rute > Daftar harga > Buat quotation: satu draf per lini (Trailer te->20 ft, tt->40 ft; Distribusi kelas Blind Van sampai Tronton), terisi rute dan harga. t: { customerId, paket: [{ lini, rows }] } */
+window.__islMRHarga = async function (t) {
+  if (!t || !t.customerId || !Array.isArray(t.paket) || !t.paket.length) return;
+  let n = 0; while (!(window.ISLFL && S.customers.some(c => c.id === t.customerId)) && n++ < 40) await new Promise(r => setTimeout(r, 250));
+  if (!S.customers.some(c => c.id === t.customerId)) return toast('Customer tidak ditemukan. Mungkin sudah dihapus.', 'bahaya');
+  window.__pindahHalaman('quotation'); const jadi = [];
+  try {
+    for (const p of t.paket) {
+      mulaiBaru(t.customerId); const e = Q.edit; if (!e) return; window.ISLFL.terapkanAwal(e, p.lini); const st = e.formLini.s;
+      if (p.lini === 'trucking_trailer') { st.off = { 0: true, 1: true }; st.rows[2] = p.rows.map((r, i) => ({ g: 'mr' + i, rute: r.rute, h20: r.h20 || '', h40: r.h40 || '', bnt: '', ket: '' })); }
+      else { const b = st.bodies.boxdry; b.skema = 'tetap'; b.rows = p.rows.map(r => ({ asal: r.asal, tujuan: r.tujuan, service: 'Reguler', tkbm: '', asuransi: '', h: { ...r.h }, ket: '' })); }
+      window.ISLFL.sinkron(e); jadi.push(await Repo.simpanDraf(e));
+    }
+  } catch (er) { return toast(`<b>GAGAL membuat draf quotation.</b><br>${esc(er.message || er)}`, 'bahaya'); }
+  bukaId(jadi[0].id); toast(`<b>${jadi.length} draf quotation dibuat.</b> Periksa harga lalu simpan atau kirim.`);
+};
 window.__islBuka = function (t) {
+  if (t && t.jenis === 'mr-harga') return window.__islMRHarga(t);
   if (t && t.jenis === 'riwayat') { window.__pindahHalaman('quotation'); Q.edit = null; Q.id = null; const ada = t.id && (DB.riwayat || []).some(x => x.id === t.id); Q.view = 'list'; gambar(); if (ada) dialogStatusRiwayat(t.id); return; }
   if (!t || t.jenis !== 'quotation') return;
   let n = 0; const coba = () => { if (Repo.baca(t.id)) { window.__pindahHalaman('quotation'); bukaId(t.id); } else if (n++ < 40) setTimeout(coba, 250); else toast('Quotation tidak ditemukan. Mungkin sudah dihapus atau diarsipkan.', 'bahaya'); };
   coba();
 };
-try { const h = sessionStorage.getItem('islhub-buka'); if (h) { const t = JSON.parse(h); if (t && (t.jenis === 'quotation' || t.jenis === 'riwayat')) { sessionStorage.removeItem('islhub-buka'); setTimeout(() => window.__islBuka(t), 300); } } } catch (e) {}
+try { const h = sessionStorage.getItem('islhub-buka'); if (h) { const t = JSON.parse(h); if (t && (t.jenis === 'quotation' || t.jenis === 'riwayat' || t.jenis === 'mr-harga')) { sessionStorage.removeItem('islhub-buka'); setTimeout(() => window.__islBuka(t), 300); } } } catch (e) {}
 
 /* ---------- jembatan ke lapisan penyimpanan Firestore (app-store.js) ---------- */
 const kloning = x => JSON.parse(JSON.stringify(x));

@@ -8,6 +8,7 @@ import { buatKunci, slug } from "./kunci.js";
 import { bacaFile, buatRencanaAuto, unduhTemplateRute, eksporMatriks } from "./uang-jalan-impor.js";
 import { ARMADA, GRUP_BARU, KONTAINER, OPSIONAL, SOLAR_AWAL, BULAT_AWAL, adaTrailer, armadaDari, rp, angkaRp, desimal, rasioAwal, kunciUJ, namaRute, hitung, rincianSingkat, normKode, kodeTampil, namaKontainer, JENIS, TAMBAHAN_IMPOR, jenisDari, namaTambahan, hitungGrid, pecahRute, templateDariBaris, golArmada, faktorGol } from "./uang-jalan-hitung.js";
 import { pasangBiaya, htmlBiaya, aksiBiaya } from "./master-rute-biaya.js";
+import { pasangHarga, htmlHarga as htmlDaftarHarga, htmlMatriks, mxAktif, tombolMx, aksiHarga } from "./master-rute-harga.js";
 import { pasangKalk, htmlKalk, htmlKalkHP, aksiKalk, bukaDiKalk } from "./uang-jalan-kalkulator.js";
 
 const U = { muat: "belum", pesan: "", master: [], proyek: [], sub: "master", menu: false, peng: { solar: SOLAR_AWAL, bulat: BULAT_AWAL, rasio: {}, golongan: {}, faktorGol: {}, riwayatSolar: [], insentifArmada: {}, komponen: [], dicekSolar: "", dicekKapal: "" }, f: { cari: "", kode: "semua", grup: "semua", jenis: "semua" } };
@@ -22,7 +23,7 @@ const kodeAda = () => [...new Set([...U.proyek.map((t) => normKode(t.kode || t.i
 
 let terpasang = false;
 export function pasangUJ(konteks) {
-  X = konteks; pasangBiaya({ X, U: () => U, setPeng: (p) => { U.peng = p; }, setSub: (v) => { U.sub = v; } }); pasangKalk({ X, U: () => U, tambah: tambahkanKeMaster, simpanTpl, tplDari, tutupMenu: () => { U.menu = false; } }); if (terpasang) return; terpasang = true; // dipanggil tiap halaman dibuka; pendengar cukup sekali
+  X = konteks; pasangHarga({ X, U: () => U }); pasangBiaya({ X, U: () => U, setPeng: (p) => { U.peng = p; }, setSub: (v) => { U.sub = v; } }); pasangKalk({ X, U: () => U, tambah: tambahkanKeMaster, simpanTpl, tplDari, tutupMenu: () => { U.menu = false; } }); if (terpasang) return; terpasang = true; // dipanggil tiap halaman dibuka; pendengar cukup sekali
   document.addEventListener("input", (ev) => { if (ev.target.id === "uj-cari" || ev.target.id === "uj-cari-bar") { U.f.cari = ev.target.value; X.render(); } });
   document.addEventListener("change", (ev) => { if (ev.target.id === "uj-f-kode") { U.f.kode = ev.target.value; X.S.fBuka = true; X.render(); } });
 }
@@ -70,10 +71,7 @@ export const subUJ = () => U.sub;
 // Daftar harga dibangun modul lain: isi hookDaftarHarga.html = (hp) => string, atau dengarkan peristiwa "mr:daftar-harga" (detail: { el, hp, master, peng, X }) lalu pasang ke #mr-daftar-harga.
 export const hookDaftarHarga = { html: null };
 (window.ISLMasterRute = window.ISLMasterRute || {}).hookDaftarHarga = hookDaftarHarga;
-function htmlHarga(hp) {
-  setTimeout(() => document.dispatchEvent(new CustomEvent("mr:daftar-harga", { detail: { el: document.getElementById("mr-daftar-harga"), hp, master: U.master, peng: U.peng, X } })), 0);
-  return `<div id="mr-daftar-harga">${hookDaftarHarga.html ? hookDaftarHarga.html(hp) : `<div class="mr-kosong">${ikon("tarif", 28)}<p>Daftar harga segera tersedia di sini.</p></div>`}</div>`;
-}
+const htmlHarga = (hp) => `<div id="mr-daftar-harga">${htmlDaftarHarga(hp)}</div>`; // modul: master-rute-harga.js
 export const cariDesk = () => "";
 
 // filter: project, grup armada, jenis tarif
@@ -94,6 +92,7 @@ export function htmlUJ() {
   return subnav() + htmlMaster();
 }
 function htmlMaster() {
+  if (mxAktif()) return tombolMx() + htmlMatriks(false);
   const g = barisMatriks(), kol = kolomArmada(), n = chipUJ().length, kd = kodeOpsi(), head = [];
   kol.forEach((a) => { const t = a.lama ? "Lama" : a.grup, l = head[head.length - 1]; if (l && l.t === t) l.c++; else head.push({ t, c: 1 }); });
   const toolbar = `<div class="mr-toolbar mr-bar">
@@ -112,8 +111,8 @@ function htmlMaster() {
     </details>
     <button type="button" class="mr-btn mr-btn--utama" data-aksi="uj-sub" data-v="kalkulator">${ikon("truk", 16)}Hitung uang jalan</button>
   </div>${chipBar()}<div class="ujm-solar">${pilSolar()}</div>`;
-  if (!g.length) return toolbar + kosong() + infoTarif();
-  return `${toolbar}<div class="mr-kartu ujm-mx"><table class="mr-table ujm-mtx"><thead><tr><th class="ujm-k" rowspan="2">Kode project · Rute</th>${head.map((h) => `<th colspan="${h.c}" class="ujm-gh">${h.t}</th>`).join("")}</tr><tr>${kol.map((a) => `<th class="ujm-r">${e(namaKol(a))}</th>`).join("")}</tr></thead><tbody>
+  if (!g.length) return tombolMx() + toolbar + kosong() + infoTarif();
+  return `${tombolMx()}${toolbar}<div class="mr-kartu ujm-mx"><table class="mr-table ujm-mtx"><thead><tr><th class="ujm-k" rowspan="2">Kode project · Rute</th>${head.map((h) => `<th colspan="${h.c}" class="ujm-gh">${h.t}</th>`).join("")}</tr><tr>${kol.map((a) => `<th class="ujm-r">${e(namaKol(a))}</th>`).join("")}</tr></thead><tbody>
     ${g.map((b) => `<tr><td class="ujm-k"><span class="mr-tag ujm-kode">${e(b.kode)}</span><b>${e(b.rute)}</b><small>${infoRute(b)}</small></td>${kol.map((a) => `<td class="ujm-c">${b.sel[a.k] ? sel(b.sel[a.k]) : X.S.kelola ? plus(b, a) : ""}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
     <p class="mr-sub ujm-meta">${fmt(g.length)} rute · ${fmt(tampil().length)} uang jalan · Rp per trip pulang-pergi</p>${infoTarif()}`;
 }
@@ -125,13 +124,14 @@ export function htmlUJHP() {
   return subnav() + htmlMasterHP();
 }
 function htmlMasterHP() {
+  if (mxAktif()) return tombolMx() + htmlMatriks(true);
   const g = barisMatriks(), kol = kolomArmada();
-  return `${chipBar()}<div class="mr-m-meta"><span>${fmt(g.length)} rute · ${fmt(tampil().length)} uang jalan</span><span class="mr-ruang"></span><button type="button" class="mr-btn mr-btn--utama mr-btn--kecil" data-aksi="uj-sub" data-v="kalkulator">${ikon("truk", 15)}Hitung uang jalan</button></div><div class="mr-m-meta" style="padding-top:0">${pilSolar()}</div>
+  return `${tombolMx()}${chipBar()}<div class="mr-m-meta"><span>${fmt(g.length)} rute · ${fmt(tampil().length)} uang jalan</span><span class="mr-ruang"></span><button type="button" class="mr-btn mr-btn--utama mr-btn--kecil" data-aksi="uj-sub" data-v="kalkulator">${ikon("truk", 15)}Hitung uang jalan</button></div><div class="mr-m-meta" style="padding-top:0">${pilSolar()}</div>
     ${g.length ? `<div class="ujm-kl">${g.map((b) => { const ada = kol.filter((a) => b.sel[a.k]), kos = kol.find((a) => !b.sel[a.k]); return `<section class="ujm-kt"><div class="ujm-kt__h"><span class="mr-tag ujm-kode">${e(b.kode)}</span><b>${e(b.rute)}</b><small>${infoRute(b)}</small></div>
       ${ada.map((a) => { const r = b.sel[a.k]; return `<button type="button" class="ujm-ar" data-aksi="uj-buka" data-k="${e(r.id)}" aria-label="Rincian ${e(r.armadaNama)}"><span>${e(namaKol(a))}</span><b>${rp(r.total)}</b>${tagJenis(r)}</button>`; }).join("")}
       ${X.S.kelola && kos ? plus(b, kos, "+ armada").replace('class="ujm-plus"', 'class="ujm-plus ujm-plus--hp"') : ""}</section>`; }).join("")}</div>${infoTarif()}` : kosong()}`;
 }
-export const cariHPUJ = () => { if (U.sub !== "master") return ""; const n = chipUJ().length; return `<div class="mr-m-cari"><label class="mr-cari mr-m-cari__in">${ikon("cari", 16)}<input id="uj-cari-bar" type="search" placeholder="Cari rute, kode project…" value="${e(U.f.cari)}" autocomplete="off" enterkeyhint="search"></label>
+export const cariHPUJ = () => { if (U.sub !== "master" || mxAktif()) return ""; const n = chipUJ().length; return `<div class="mr-m-cari"><label class="mr-cari mr-m-cari__in">${ikon("cari", 16)}<input id="uj-cari-bar" type="search" placeholder="Cari rute, kode project…" value="${e(U.f.cari)}" autocomplete="off" enterkeyhint="search"></label>
   <button type="button" class="mr-m-ib ${n ? "is-aktif" : ""}" data-aksi="m-filter" aria-label="Filter${n ? " (ada filter aktif)" : ""}">${ikon("filter", 19)}${n ? '<i class="mr-m-dot"></i>' : ""}</button><button type="button" class="mr-m-ib" data-aksi="m-menu" aria-label="Menu lain">${ikon("titik", 19)}</button></div>`; };
 // isi sheet Filter (HP): dipasang master-rate.js; aksi m-ujf / m-freset ditangani di sana
 export function sheetUJ() {
@@ -528,6 +528,7 @@ export function aksiUJ(a, el) {
   else if (a === "uj-templat") { try { unduhTemplateRute("template-uang-jalan.xlsx"); } catch (err) { toast(`<b>Template gagal dibuat.</b><br>${e(err.message || err)}`, "bahaya"); } }
   else if (a === "uj-ekspor") { try { eksporMatriks(U.master, `uang-jalan_${tglFile()}.xlsx`); } catch (err) { toast(`<b>Ekspor gagal.</b><br>${e(err.message || err)}`, "bahaya"); } }
   else if (a.indexOf("uj-b-") === 0) aksiBiaya(a, el);
+  else if (a.indexOf("uj-h-") === 0) aksiHarga(a, el);
   else if (a === "uj-sub") { U.sub = el.dataset.v; X.render(); }
   else if (a.indexOf("uj-k-") === 0) aksiKalk(a, el);
   else if (a === "uj-filter") { U.f[el.dataset.g] = el.dataset.v; X.render(); }

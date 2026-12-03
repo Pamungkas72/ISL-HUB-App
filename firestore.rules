@@ -242,6 +242,12 @@ service cloud.firestore {
     match /mr_tarif_tol/{id}    { allow read: if baca('mr') && (isKelola());
       allow create, update: if kelola('mr') && (isKelola()) && mrTolOk(request.resource.data);
       allow delete: if kelola('mr') && (isMaster()); }
+    // Harga manual Daftar harga (mr_harga/{asalId__kode__armada}): master/admin baca dan tulis, hapus (kembali otomatis) hanya master.
+    match /mr_harga/{id} { allow read: if baca('mr') && (isKelola());
+      allow create, update: if kelola('mr') && (isKelola()) && request.resource.data.keys().hasOnly(['asalId', 'asalNama', 'kode', 'kota', 'armada', 'harga', 'diubahOleh', 'diubahPada', 'diperbaruiPada', 'diperbaruiOleh', 'diperbaruiOlehNama'])
+        && request.resource.data.harga is number && request.resource.data.harga > 0 && request.resource.data.armada in ['bv', 'cde', 'cdd', 'fu', 'tr', 'te', 'tt']
+        && request.resource.data.kode is string && request.resource.data.asalId is string;
+      allow delete: if kelola('mr') && (isMaster()); }
     // Riwayat perubahan Pengaturan biaya: hanya ditambah, tidak bisa diubah atau dihapus.
     match /mr_biaya_riwayat/{id} { allow read: if baca('mr') && (isKelola());
       allow create: if kelola('mr') && (isKelola()) && request.resource.data.keys().hasOnly(['jenis', 'teks', 'dampak', 'dampakPct', 'oleh', 'waktu', 'diperbaruiPada', 'diperbaruiOleh', 'diperbaruiOlehNama'])

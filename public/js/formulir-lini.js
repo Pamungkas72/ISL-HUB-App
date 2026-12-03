@@ -597,7 +597,7 @@ LINI.trucking_trailer = {
   /* Kartu per lokasi/rute: nama lokasi sekali, di bawahnya satu baris harga per buntut (Rangka standar di baris pertama). */
   htmlKartuLokasi(st, b, bi) {
     const rows = st.rows[bi] || [], res = lokasiKartu(rows), ed = bisaEdit(), domestik = !!b.rutaBebas, kolRute = b.kolom.find(k => k.k === 'rute'), kol = kk => b.kolom.find(z => z.k === kk);
-    const phRef = (r, u) => { const v = b.refLokasi && bakuBuntut(r) ? refTrailer(rows[kelompokKartu(rows).find(g => g.idx.includes(rows.indexOf(r))).idx[0]].rute, u) : null; return v ? fmt(v) : '0'; };
+    const phRef = (r, u) => { const v = b.refLokasi && bakuBuntut(r) ? refTrailer(rows[kelompokKartu(rows).find(g => g.idx.includes(rows.indexOf(r))).idx[0]].rute, u) : null; const sm = v ? null : saranTrailer(r.rute, u); return v ? fmt(v) : sm ? fmt(sm) : '0'; };
     /* tarif minimum Master Rate per sel harga (petunjuk, penanda merah, panel atur untuk master): satu baris penuh di bawah baris harga, dua kolom 20 ft dan 40 ft */
     const minBaris = (rE, ri) => { const h = [['h20', '20 ft'], ['h40', '40 ft']].map(([kk, l]) => { const x = htmlSaranSel(this, b, rE, kol(kk), `${bi}.${ri}.${kk}`); return x ? `<div class="fl-lok__min" data-ukr="${kk}"><small>${l}</small>${x}</div>` : ''; }).join(''); return h ? `<div class="fl-lok__minrow">${h}</div>` : ''; };
     const opsiB = [['', 'Rangka'], ...Object.values(BUNTUT).filter(n => n !== 'Rangka')];
@@ -1291,6 +1291,14 @@ LINI.sewa_container_empty = { key: 'sewa_container_empty', mesin: 'tabel', liniK
 
 /* ============================ MESIN 4: TRUCKING DISTRIBUSI (mobil kecil) ============================ */
 const ASAL_AWAL = ['Jakarta (Gudang Marunda)', 'Bekasi (Gudang Cikarang)'];
+/* saran harga dari Master Rute > Daftar harga (override > hitungan), hanya bila asal cocok Lokasi dan tujuan cocok kab/kota; modul dimuat sekali, baru terisi sesudah data siap */
+const KELAS_MR = { 'Blind Van': 'bv', CDE: 'cde', CDD: 'cdd', FUSO: 'fu', Tronton: 'tr' };
+function saranMR(asal, tujuan, k) {
+  if (!asal || !tujuan || !k) return null; const M = window.ISLMasterRute;
+  if (!M || !M.hargaSaran) { if (!saranMR.muat) { saranMR.muat = 1; import('./master-rute-harga.js').then(m => m.siapkanSaran()).catch(() => { }); } return null; }
+  try { const v = M.hargaSaran(asal, tujuan, k); return v > 0 ? v : null; } catch (er) { return null; }
+}
+const saranTrailer = (rute, kol) => { const p = String(rute || '').split(/\s+[–-]\s+/).map(x => x.trim()).filter(Boolean); return p.length >= 2 ? saranMR(p[0], p[p.length - 1], kol === 'h40' ? 'tt' : 'te') : null; };
 function modalTrucking(asal, tujuan, kelas) {
   const mr = C().MR ? C().MR() : null; if (!mr || !mr.tarif) return null;
   const t = mr.tarif.filter(x => x.liniBisnisId === 'distribusi_kecil' && x.aktif !== false && ada(x.modal) && x.dimensi && normT(x.dimensi.tujuan) && normT(tujuan).includes(normT(x.dimensi.tujuan)) && (!x.dimensi.kendaraan || normT(x.dimensi.kendaraan) === normT(kelas)));
@@ -1317,7 +1325,7 @@ function rencanaTemplat(st, K) {
   t.rute.forEach(rt => {
     const tujuan = String(rt.n || '').trim(); if (!tujuan) return;
     let r = ada0.find(x => nm(x.tujuan) === nm(tujuan)); const lama = !!r; if (!r) { r = { ...barisBaru(null, pk), tujuan }; }
-    const h = {}; kls.forEach(k => { if (num((r.h || {})[k]) > 0) return; const v = num((rt.h || {})[k]); if (v > 0) { h[k] = v; dariTpl++; return; } const i = minDstInfo({ ...r, tujuan }, k); if (i && ada(i.min) && i.min > 0) { h[k] = i.min; dariMin++; } });
+    const h = {}; kls.forEach(k => { if (num((r.h || {})[k]) > 0) return; const v = num((rt.h || {})[k]); if (v > 0) { h[k] = v; dariTpl++; return; } const i = minDstInfo({ ...r, tujuan }, k); if (i && ada(i.min) && i.min > 0) { h[k] = i.min; dariMin++; return; } const sm = saranMR(r.asal || pk, tujuan, KELAS_MR[k]); if (sm) { h[k] = sm; dariMin++; } });
     if (!lama) baru.push({ r, h }); else if (Object.keys(h).length) isi.push({ r, h });
   });
   return { pk, skemaBaru, baru, isi, dariTpl, dariMin, kls, ada0 };
@@ -1392,7 +1400,7 @@ MESIN.trucking = {
     /* grid: kolom tujuan beku, geser ke samping untuk kelas lain */
     const tag = (r, ri) => `<button type="button" class="fl-dsb__tags" data-fla="dsbBaris" data-flx="${esc(K)}.${ri}" aria-label="Pilih baris ${esc(r.tujuan || ri + 1)}"><span class="fl-dsb__t fl-dsb__t--${r.service === 'Express' ? 'ex' : 'rg'}">${r.service === 'Express' ? 'EXP' : 'REG'}</span>${r.tkbm === 'Termasuk' ? '<span class="fl-dsb__t fl-dsb__t--ok">T</span>' : ''}${r.asuransi === 'Termasuk' ? '<span class="fl-dsb__t fl-dsb__t--ok">A</span>' : ''}${skm === 'pasangan' && r.asal ? `<span class="fl-dsb__t">${esc(r.asal)}</span>` : ''}</button>`;
     h += `<div class="fl-dsb__main"><div class="fl-dsb__sc"><div class="fl-dsb__g" style="--n:${kls.length}"><div class="fl-dsb__hc fl-dsb__f">Tujuan</div>${kls.map(k => `<button type="button" class="fl-dsb__hc${k === ka ? ' on' : ''}" data-fla="dstKelas" data-flx="${esc(k)}">${esc(k)}<small>${esc(kapDari(st, k))}</small></button>`).join('')}
-      ${rows.map((r, ri) => { const P = `bodies.${K}.rows.${ri}`; return `<div class="fl-dsb__r${ri === sel ? ' sel' : ''}"><div class="fl-dsb__f">${inpTeks(`${P}.tujuan`, r.tujuan, 'Tujuan', 'class="fl-dsb__nm"')}${tag(r, ri)}${edit ? `<button type="button" class="fl-x fl-dsb__x" data-fla="tujuan-hapus" data-flx="${esc(K)}.${ri}" aria-label="Hapus baris ${esc(r.tujuan || ri + 1)}" title="Hapus baris ini">×</button>` : ''}</div>${kls.map(k => { const i = minDstInfo(r, k), tt = i && ada(i.min) ? `title="Min ${fmtRp(i.min)}"` : ''; return `<div class="fl-dsb__c${k === ka ? ' on' : ''}">${inpAngka(`${P}.h.${k}`, (r.h || {})[k], '—', `${this.rendah(r, k) ? 'data-rendah="1"' : ''} ${tt}`)}</div>`; }).join('')}</div>`; }).join('')}</div></div>
+      ${rows.map((r, ri) => { const P = `bodies.${K}.rows.${ri}`; return `<div class="fl-dsb__r${ri === sel ? ' sel' : ''}"><div class="fl-dsb__f">${inpTeks(`${P}.tujuan`, r.tujuan, 'Tujuan', 'class="fl-dsb__nm"')}${tag(r, ri)}${edit ? `<button type="button" class="fl-x fl-dsb__x" data-fla="tujuan-hapus" data-flx="${esc(K)}.${ri}" aria-label="Hapus baris ${esc(r.tujuan || ri + 1)}" title="Hapus baris ini">×</button>` : ''}</div>${kls.map(k => { const i = minDstInfo(r, k), tt = i && ada(i.min) ? `title="Min ${fmtRp(i.min)}"` : ''; return `<div class="fl-dsb__c${k === ka ? ' on' : ''}">${inpAngka(`${P}.h.${k}`, (r.h || {})[k], (() => { const sm = saranMR(r.asal || pick, r.tujuan, KELAS_MR[k]); return sm ? fmt(sm) : '—'; })(), `${this.rendah(r, k) ? 'data-rendah="1"' : ''} ${tt}`)}</div>`; }).join('')}</div>`; }).join('')}</div></div>
       ${rows.length ? this.hPanelBaris(st, b, rows, sel, kls, skm, edit) : '<div class="fl-kartu"><div class="fl-mut">Belum ada tujuan. Klik “+ Tambah baris”.</div></div>'}</div>`;
     const skT = satuDua(sk[tipeBlok(K)]);
     if (skT.length) h += `<div class="fl-sk"><b>S&amp;K ${esc(b.nama)} (dari Master Rate)</b><ol>${skT.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>`;

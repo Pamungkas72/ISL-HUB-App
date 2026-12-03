@@ -573,6 +573,20 @@ describe("Pengaturan biaya Master Rute (uj_pengaturan, mr_penyeberangan, mr_tari
     await assertFails(setDoc(doc(master(), "mr_penyeberangan/k4"), { ...kapal, tarif: { V: 1, IX: 1 } }));
     await assertFails(setDoc(doc(master(), "mr_penyeberangan/k5"), { ...kapal, asal: "" }));
   });
+  it("mr_harga: master/admin menulis, hapus hanya master, harga dan armada dicek, sales ditolak", async () => {
+    const h = { asalId: "p1", asalNama: "Depo Cikarang", kode: "33.74", kota: "Kota Semarang", armada: "cdd", harga: 2970000, diubahOleh: "Ega", diubahPada: "2026-12-03T00:00:00Z" };
+    await assertSucceeds(setDoc(doc(master(), "mr_harga/p1__33.74__cdd"), h));
+    await assertSucceeds(setDoc(doc(admin(), "mr_harga/p1__33.74__fu"), { ...h, armada: "fu" }));
+    await assertSucceeds(getDoc(doc(admin(), "mr_harga/p1__33.74__cdd")));
+    await assertFails(deleteDoc(doc(admin(), "mr_harga/p1__33.74__fu")));
+    await assertSucceeds(deleteDoc(doc(master(), "mr_harga/p1__33.74__fu")));
+    await assertFails(setDoc(doc(master(), "mr_harga/x1"), { ...h, harga: "1" }));
+    await assertFails(setDoc(doc(master(), "mr_harga/x2"), { ...h, harga: 0 }));
+    await assertFails(setDoc(doc(master(), "mr_harga/x3"), { ...h, armada: "t20" }));
+    await assertFails(setDoc(doc(master(), "mr_harga/x4"), { ...h, rahasia: 1 }));
+    await assertFails(getDoc(doc(sales(), "mr_harga/p1__33.74__cdd")));
+    await assertFails(setDoc(doc(sales(), "mr_harga/x5"), h));
+  });
   it("mr_tarif_tol: master dan admin menulis; hapus hanya master; golongan I-V saja", async () => {
     await assertSucceeds(setDoc(doc(master(), "mr_tarif_tol/jakarta-cikampek"), tol));
     await assertSucceeds(setDoc(doc(admin(), "mr_tarif_tol/t2"), { ...tol, id: "t2" }));
