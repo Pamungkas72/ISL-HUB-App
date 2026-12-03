@@ -33,6 +33,7 @@ import { htmlFasilitas, isiOpsiFasilitas, pasangFasilitas, pilihFasilitasBaru, J
 import { LINI_ASING, htmlNilaiAsing, pasangNilaiAsing, bacaNilaiAsing, teksNilaiAsing } from "./asing.js";
 import { tarifPerluVerifikasi, acuanVerifikasi, labelUmur, ATURAN_PENGINGAT, berlakuSampai } from "./pengingat.js";
 import { ambilTujuan } from "./notifikasi.js";
+import { bannerCekBiaya, bukaBiaya } from "./master-rute-biaya.js";
 import { pasangUJ, muatUJ, htmlUJ, htmlUJHP, cariDesk, cariHPUJ, aksiUJ, subUJ, ujFilter, ujReset, sheetUJ, sheetMenuUJ } from "./uang-jalan-master.js";
 
 const DEMO = DB.MODE === "demo";
@@ -42,7 +43,7 @@ const PER_HALAMAN = 50;
 const KET_TAB = {
   tarif: "Daftar tarif per layanan beserta modal, vendor, dan lini bisnisnya. Klik baris untuk melihat atau mengubah.",
   vendor: "Vendor beserta PIC, legalitas, dan syarat (T&C). Vendor Internal dipakai untuk tarif milik perusahaan.",
-  uj: "Uang jalan armada sendiri per rute dan jenis armada: BBM, tol, TKBM, helper, asuransi, dan lainnya. Tiap baris otomatis tercatat di tab Tarif.",
+  uj: "Master Rute: uang jalan armada sendiri per rute, Kalkulator, Daftar harga, dan Pengaturan biaya (solar, tipe unit, tol, penyeberangan). Tiap baris uang jalan otomatis tercatat di tab Tarif.",
   lini: "Lini bisnis bisa ditambah kapan saja saat bisnis berkembang. Lini yang masih punya tarif tidak bisa dihapus. Markup harga jual diatur di halaman Quotation (Pengaturan dokumen).",
   lokasi: "Depo, open yard, gudang dry, dan pendingin. Alamat dan PIC hanya internal; kartu customer otomatis menyamarkannya. Harga sewa diatur di tab Tarif.",
 };
@@ -226,6 +227,7 @@ function render() {
   }
   const h = hitung();
   const banners = [];
+  if (S.kelola && S.tab === "uj") { const b = bannerCekBiaya(); if (b) banners.push(b); } // pengingat 3 bulanan solar dan penyeberangan
   if (DEMO) banners.push(`<div class="mr-banner mr-banner--demo">${ikon("info")}<div><strong>MODE DEMO.</strong> Memakai bentuk data asli milikmu (1.104 tarif). Perubahan hilang saat halaman dimuat ulang. Vendor bertanda "(contoh)" dan angka modal HLC, Karem, serta vendor trucking hanya contoh agar perbandingan terlihat. Versi yang di-deploy tidak memuat data demo.</div></div>`);
   if (!S.kelola) {
     banners.push(
@@ -251,7 +253,7 @@ function render() {
   const isiHtml = `
     ${banners.join("")}
     <div class="mr-tabs" role="tablist">
-      ${[["tarif", "Tarif", "tarif"], ["vendor", "Vendor", "vendor"], ["lini", "Lini Bisnis", "lini"], ["lokasi", "Lokasi", "pin"], ...(S.kelola ? [["uj", "Uang Jalan", "truk"]] : [])]
+      ${[["tarif", "Tarif", "tarif"], ["vendor", "Vendor", "vendor"], ["lini", "Lini Bisnis", "lini"], ["lokasi", "Lokasi", "pin"], ...(S.kelola ? [["uj", "Master Rute", "truk"]] : [])]
         .map(([id, label, ic]) => `<button role="tab" class="mr-tab ${S.tab === id ? "is-aktif" : ""}" data-aksi="tab" data-v="${id}" data-ket="${e(KET_TAB[id] || "")}">${ikon(ic, 16)}${label}</button>`)
         .join("")}
       ${S.tab === "uj" ? cariDesk() : ""}
@@ -1909,7 +1911,7 @@ const pilihAktif = () => S.kelola && ((MH.pilih && MH.pilihTab === S.tab) || pil
 const ikonTab = { tarif: "tarif", vendor: "vendor", lini: "lini", lokasi: "pin", uj: "truk" };
 const WIDTH_AKSI_MR = 68, WIDTH_AKSI_MR_ = 68;
 
-const tabsHP = () => `<div class="mr-m-tabs" role="tablist" ${S.kelola ? 'style="grid-template-columns:repeat(5,1fr)"' : ""}>${[["tarif", "Tarif"], ["vendor", "Vendor"], ["lini", "Lini Bisnis"], ["lokasi", "Lokasi"], ...(S.kelola ? [["uj", "Uang Jalan"]] : [])]
+const tabsHP = () => `<div class="mr-m-tabs" role="tablist" ${S.kelola ? 'style="grid-template-columns:repeat(5,1fr)"' : ""}>${[["tarif", "Tarif"], ["vendor", "Vendor"], ["lini", "Lini Bisnis"], ["lokasi", "Lokasi"], ...(S.kelola ? [["uj", "Master Rute"]] : [])]
   .map(([id, l]) => `<button type="button" role="tab" aria-selected="${S.tab === id}" class="mr-m-tab ${S.tab === id ? "is-aktif" : ""}" data-aksi="tab" data-v="${id}">${ikon(ikonTab[id], 19)}<span>${l}</span></button>`).join("")}</div>`;
 const cariHP = ({ id, ph, nilai, filterAktif = null, menu = false, badge = 0 }) => `<div class="mr-m-cari">
   <label class="mr-cari mr-m-cari__in">${ikon("cari", 16)}<input id="${id}" type="search" placeholder="${e(ph)}" value="${e(nilai)}" autocomplete="off" enterkeyhint="search"></label>
@@ -2422,7 +2424,7 @@ async function muatData() {
   render();
   if (S.muat === "siap" && window.__skBuka && SK_TIPE[window.__skBuka]) { const tipe = window.__skBuka; window.__skBuka = null; bukaSkTipe(tipe); }
   // pemberitahuan dari halaman lain: buka tarif yang bermasalah setelah data siap
-  if (S.muat === "siap") { const tujuan = ambilTujuan(); if (tujuan && ["tarif", "vendor", "lokasi"].includes(tujuan.jenis)) setTimeout(() => window.__islBukaMR(tujuan), 0); }
+  if (S.muat === "siap") { const tujuan = ambilTujuan(); if (tujuan && ["tarif", "vendor", "lokasi", "biaya"].includes(tujuan.jenis)) setTimeout(() => window.__islBukaMR(tujuan), 0); }
 }
 
 let mulai = false;
@@ -2455,6 +2457,7 @@ window.__islBukaMR = (t) => {
     if (t.filter === "berlaku") S.view = "daftar";
     ganti(); render(); return;
   }
+  if (t.jenis === "biaya") { S.tab = "uj"; muatUJ(); bukaBiaya(); return; }
   if (t.jenis === "vendor") { S.tab = "vendor"; S.fv = { cari: "", lini: "semua", status: "semua" }; render(); bukaVendor({ S, DB, id: t.id, namaLini, render }); return; }
   if (t.jenis === "lokasi") { S.tab = "lokasi"; render(); bukaDetailProfil({ S, DB, id: t.id, namaVendor, render }); return; }
   if (t.verifikasi) { S.tab = "tarif"; render(); if (S.kelola) bukaVerifikasi(t.verifikasi); return; }

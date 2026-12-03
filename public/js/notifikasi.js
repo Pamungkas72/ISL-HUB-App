@@ -14,6 +14,7 @@ import { auth, db } from "./firebase-config.js";
 import { bukaPendaftarAksi } from "./pendaftar-aksi.js";
 import { collection, doc, getDoc, getDocs, onSnapshot, query, setDoc, where } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 import { namaDari } from "./nama-akun.js";
+import { cekBiayaLewat } from "./uang-jalan-hitung.js";
 
 // Aturan tampilan: peringatan di layar (Beranda, banner) hanya muncul paling lama LAMA_LAYAR_MS sejak login, atau
 // sampai ditutup dengan X. Setelahnya tetap ada di lonceng, yang menyimpan semua pemberitahuan yang masih perlu perhatian.
@@ -112,6 +113,14 @@ function dariQuotationLengkap(quotations) {
     return [{ id: "ql:" + q.id, jenis: "quotation", grup: "quotation", level: "info", judul: EN() ? `${q.nomor || q.labelDraf || "Draft"} is incomplete` : `${q.nomor || q.labelDraf || "Draf"} belum lengkap`, ket: EN() ? `Missing: ${daftarKurang(k)} · complete it, then issue or delete` : `Kurang: ${k.join(", ")} · lengkapi lalu terbitkan atau hapus`, kurang: k, tujuan: { jenis: "quotation", id: q.id } }];
   });
 }
+// Pengingat 3 bulanan Master Rute: harga solar dan tarif penyeberangan (bukan tol). Hanya master/admin; tanggal cek ada di uj_pengaturan/umum.
+async function dariBiaya() {
+  if (!kelola()) return [];
+  try {
+    const d = await getDoc(doc(db, "uj_pengaturan", "umum")), l = d.exists() ? cekBiayaLewat(d.data()) : [];
+    return l.length ? [{ id: "biaya:" + l.map((x) => x.tgl).join(","), jenis: "biaya", grup: "tarif", level: "warn", judul: "Cek harga solar dan tarif penyeberangan", ket: `Terakhir dicek ${Math.max(...l.map((x) => x.hari))} hari lalu · buka Master Rute > Pengaturan biaya`, tujuan: { jenis: "biaya" } }] : [];
+  } catch (e) { return []; }
+}
 function dariCadangan() {
   try {
     const u = window.ISLCadangan ? window.ISLCadangan.umurUnduhHari() : undefined;
@@ -198,15 +207,15 @@ export async function kumpulkan({ paksa = false } = {}) {
   }
   const urut = { bahaya: 0, warn: 1, info: 2 }, t = ditutup();
   const items = semua.filter((i) => true).sort((a, b) => urut[a.level] - urut[b.level]);
-  return { semua: [...items, ...dariCadangan(), ...(await pendaftarMenunggu()), ...(await akunBelumDikelompokkan()), ...(await dariKontrak()), ...(await dariTugasMom()), ...pwTerkumpul()], t };
+  return { semua: [...items, ...dariCadangan(), ...(await dariBiaya()), ...(await pendaftarMenunggu()), ...(await akunBelumDikelompokkan()), ...(await dariKontrak()), ...(await dariTugasMom()), ...pwTerkumpul()], t };
 }
 
 // ---------- tujuan: buka sumber masalahnya ----------
-const HALAMAN = { riwayat: "app.html#quotation", quotation: "app.html#quotation", tarif: "app.html#master-rate", vendor: "app.html#master-rate", lokasi: "app.html#master-rate", cadangan: "app.html#pengaturan", pendaftar: "pengaturan.html" };
+const HALAMAN = { riwayat: "app.html#quotation", quotation: "app.html#quotation", tarif: "app.html#master-rate", vendor: "app.html#master-rate", lokasi: "app.html#master-rate", biaya: "app.html#master-rate", cadangan: "app.html#pengaturan", pendaftar: "pengaturan.html" };
 export function bukaTujuan(tujuan) {
   const hal = location.pathname.split("/").pop() || "index.html";
   if ((tujuan.jenis === "quotation" || tujuan.jenis === "riwayat") && hal === "app.html" && window.__islBuka) { window.__islBuka(tujuan); return; }
-  if (["tarif", "vendor", "lokasi"].includes(tujuan.jenis) && hal === "app.html" && location.hash === "#master-rate" && window.__islBukaMR) { window.__islBukaMR(tujuan); return; }
+  if (["tarif", "vendor", "lokasi", "biaya"].includes(tujuan.jenis) && hal === "app.html" && location.hash === "#master-rate" && window.__islBukaMR) { window.__islBukaMR(tujuan); return; }
   if (tujuan.jenis === "halaman") { const dasar = hal === "app.html" ? "" : "app.html"; if (dasar) location.href = dasar + (tujuan.hash || ""); else location.hash = tujuan.hash || ""; return; }
   if (tujuan.jenis === "pendaftar") { bukaPendaftarAksi({ onSelesai: () => muat(true) }); return; } // setujui atau tolak langsung di sini
   tulis(K_BUKA, tujuan);

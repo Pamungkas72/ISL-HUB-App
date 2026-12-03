@@ -7,9 +7,10 @@ import { e, $, $$, tgl, toast, bukaLayer, tutupLayer, konfirmasi } from "./ui.js
 import { buatKunci, slug } from "./kunci.js";
 import { bacaFile, buatRencanaAuto, unduhTemplateRute, eksporMatriks } from "./uang-jalan-impor.js";
 import { ARMADA, GRUP_BARU, KONTAINER, OPSIONAL, SOLAR_AWAL, BULAT_AWAL, adaTrailer, armadaDari, rp, angkaRp, desimal, rasioAwal, kunciUJ, namaRute, hitung, rincianSingkat, normKode, kodeTampil, namaKontainer, JENIS, TAMBAHAN_IMPOR, jenisDari, namaTambahan, hitungGrid, pecahRute, templateDariBaris, golArmada, faktorGol } from "./uang-jalan-hitung.js";
+import { pasangBiaya, htmlBiaya, aksiBiaya } from "./master-rute-biaya.js";
 import { pasangKalk, htmlKalk, htmlKalkHP, aksiKalk, bukaDiKalk } from "./uang-jalan-kalkulator.js";
 
-const U = { muat: "belum", pesan: "", master: [], proyek: [], sub: "master", menu: false, peng: { solar: SOLAR_AWAL, bulat: BULAT_AWAL, rasio: {}, golongan: {}, faktorGol: {}, riwayatSolar: [] }, f: { cari: "", kode: "semua", grup: "semua", jenis: "semua" } };
+const U = { muat: "belum", pesan: "", master: [], proyek: [], sub: "master", menu: false, peng: { solar: SOLAR_AWAL, bulat: BULAT_AWAL, rasio: {}, golongan: {}, faktorGol: {}, riwayatSolar: [], insentifArmada: {}, komponen: [], dicekSolar: "", dicekKapal: "" }, f: { cari: "", kode: "semua", grup: "semua", jenis: "semua" } };
 let X = null, F = null, panelAktif = null; // X = konteks master-rate.js { S, DB, HP, render }; F = isian formulir yang sedang terbuka
 const fmt = (n) => Math.round(n || 0).toLocaleString("id-ID");
 const ribu = (v) => (angkaRp(v) ? fmt(angkaRp(v)) : "");
@@ -21,7 +22,7 @@ const kodeAda = () => [...new Set([...U.proyek.map((t) => normKode(t.kode || t.i
 
 let terpasang = false;
 export function pasangUJ(konteks) {
-  X = konteks; pasangKalk({ X, U: () => U, tambah: tambahkanKeMaster, simpanTpl, tplDari, tutupMenu: () => { U.menu = false; } }); if (terpasang) return; terpasang = true; // dipanggil tiap halaman dibuka; pendengar cukup sekali
+  X = konteks; pasangBiaya({ X, U: () => U, setPeng: (p) => { U.peng = p; }, setSub: (v) => { U.sub = v; } }); pasangKalk({ X, U: () => U, tambah: tambahkanKeMaster, simpanTpl, tplDari, tutupMenu: () => { U.menu = false; } }); if (terpasang) return; terpasang = true; // dipanggil tiap halaman dibuka; pendengar cukup sekali
   document.addEventListener("input", (ev) => { if (ev.target.id === "uj-cari" || ev.target.id === "uj-cari-bar") { U.f.cari = ev.target.value; X.render(); } });
   document.addEventListener("change", (ev) => { if (ev.target.id === "uj-f-kode") { U.f.kode = ev.target.value; X.S.fBuka = true; X.render(); } });
 }
@@ -31,7 +32,7 @@ export async function muatUJ(paksa = false) {
   try {
     const d = await X.DB.muatUangJalan();
     U.master = d.master.map((r) => ({ ...r, id: r.id })); U.proyek = d.proyek || []; const p = d.peng || {};
-    U.peng = { solar: angkaRp(p.solar) || SOLAR_AWAL, bulat: p.bulat === undefined || p.bulat === null ? BULAT_AWAL : angkaRp(p.bulat), rasio: p.rasio || {}, golongan: p.golongan || {}, faktorGol: p.faktorGol || {}, riwayatSolar: Array.isArray(p.riwayatSolar) ? p.riwayatSolar : [] };
+    U.peng = { solar: angkaRp(p.solar) || SOLAR_AWAL, bulat: p.bulat === undefined || p.bulat === null ? BULAT_AWAL : angkaRp(p.bulat), rasio: p.rasio || {}, golongan: p.golongan || {}, faktorGol: p.faktorGol || {}, riwayatSolar: Array.isArray(p.riwayatSolar) ? p.riwayatSolar : [], insentifArmada: p.insentifArmada || {}, komponen: Array.isArray(p.komponen) ? p.komponen : [], dicekSolar: p.dicekSolar || "", dicekKapal: p.dicekKapal || "" };
     U.muat = "siap";
   } catch (err) { U.muat = "gagal"; U.pesan = err.message || String(err); }
   X.render();
@@ -64,8 +65,15 @@ function status() {
   return "";
 }
 const infoTarif = () => (U.master.length ? `<p class="mr-hint ujm-info">${ikon("truk", 14)}<span><b>${fmt(U.master.length)} baris tarif</b> otomatis tercatat di tab Tarif · vendor Internal · lini Uang Jalan. Ubah angkanya di sini.</span></p>` : "");
-const subnav = () => `<div class="ujk-sub" role="tablist" aria-label="Uang Jalan">${[["master", `Master (${fmt(U.master.length)})`], ["kalkulator", "Kalkulator"]].map(([v, t]) => `<button type="button" role="tab" aria-selected="${U.sub === v}" class="ujk-sub__b ${U.sub === v ? "is-aktif" : ""}" data-aksi="uj-sub" data-v="${v}">${t}</button>`).join("")}</div>`;
+const subnav = () => `<div class="ujk-sub" role="tablist" aria-label="Master Rute">${[["master", `Uang jalan (${fmt(U.master.length)})`], ["kalkulator", "Kalkulator"], ["harga", "Daftar harga"], ["biaya", "Pengaturan biaya"]].map(([v, t]) => `<button type="button" role="tab" aria-selected="${U.sub === v}" class="ujk-sub__b ${U.sub === v ? "is-aktif" : ""}" data-aksi="uj-sub" data-v="${v}">${t}</button>`).join("")}</div>`;
 export const subUJ = () => U.sub;
+// Daftar harga dibangun modul lain: isi hookDaftarHarga.html = (hp) => string, atau dengarkan peristiwa "mr:daftar-harga" (detail: { el, hp, master, peng, X }) lalu pasang ke #mr-daftar-harga.
+export const hookDaftarHarga = { html: null };
+(window.ISLMasterRute = window.ISLMasterRute || {}).hookDaftarHarga = hookDaftarHarga;
+function htmlHarga(hp) {
+  setTimeout(() => document.dispatchEvent(new CustomEvent("mr:daftar-harga", { detail: { el: document.getElementById("mr-daftar-harga"), hp, master: U.master, peng: U.peng, X } })), 0);
+  return `<div id="mr-daftar-harga">${hookDaftarHarga.html ? hookDaftarHarga.html(hp) : `<div class="mr-kosong">${ikon("tarif", 28)}<p>Daftar harga segera tersedia di sini.</p></div>`}</div>`;
+}
 export const cariDesk = () => "";
 
 // filter: project, grup armada, jenis tarif
@@ -81,6 +89,8 @@ const segF = (L, k, aktif) => L.map(([v, t]) => `<button type="button" class="mr
 export function htmlUJ() {
   const s = status(); if (s) return s;
   if (U.sub === "kalkulator") return subnav() + htmlKalk();
+  if (U.sub === "harga") return subnav() + htmlHarga(false);
+  if (U.sub === "biaya") return subnav() + htmlBiaya();
   return subnav() + htmlMaster();
 }
 function htmlMaster() {
@@ -110,6 +120,8 @@ function htmlMaster() {
 export function htmlUJHP() {
   const s = status(); if (s) return s;
   if (U.sub === "kalkulator") return subnav() + htmlKalkHP();
+  if (U.sub === "harga") return subnav() + htmlHarga(true);
+  if (U.sub === "biaya") return subnav() + htmlBiaya();
   return subnav() + htmlMasterHP();
 }
 function htmlMasterHP() {
@@ -415,7 +427,7 @@ function bukaSolar() {
     if (solar === U.peng.solar) { g.textContent = "Harga sama dengan yang sekarang."; g.hidden = false; return; }
     const tombol = [$("#ujs-simpan", p), $("#ujs-hitung", p)]; tombol.forEach((b) => { b.disabled = true; }); const rows = d.rows;
     const entri = { harga: solar, berlaku, oleh: X.S.user.email, uid: X.S.user.uid || "", waktu: new Date().toISOString() }, riw = [...(U.peng.riwayatSolar || []), entri];
-    try { await X.DB.simpanSolarUJ(entri, solar, { oleh: X.S.user.email }); U.peng = { ...U.peng, solar, riwayatSolar: riw }; }
+    try { await X.DB.simpanSolarUJ(entri, solar, { oleh: X.S.user.email }); U.peng = { ...U.peng, solar, riwayatSolar: riw, dicekSolar: hariIni() }; }
     catch (err) { g.textContent = "GAGAL menyimpan: " + err.message; g.hidden = false; tombol.forEach((b) => { b.disabled = false; }); return; }
     tutupLayer(); X.render();
     if (hitungUlang) await hitungUlangSemua(rows, "hitung ulang solar"); else toast(`<b>Harga solar tersimpan.</b> ${rows.length} baris belum dihitung ulang.`, "ok");
@@ -515,6 +527,7 @@ export function aksiUJ(a, el) {
   else if (a === "uj-ke-kalk") { const r = U.master.find((x) => x.id === el.dataset.k); if (r) { tutupLayer(); U.sub = "kalkulator"; bukaDiKalk(r); X.render(); } }
   else if (a === "uj-templat") { try { unduhTemplateRute("template-uang-jalan.xlsx"); } catch (err) { toast(`<b>Template gagal dibuat.</b><br>${e(err.message || err)}`, "bahaya"); } }
   else if (a === "uj-ekspor") { try { eksporMatriks(U.master, `uang-jalan_${tglFile()}.xlsx`); } catch (err) { toast(`<b>Ekspor gagal.</b><br>${e(err.message || err)}`, "bahaya"); } }
+  else if (a.indexOf("uj-b-") === 0) aksiBiaya(a, el);
   else if (a === "uj-sub") { U.sub = el.dataset.v; X.render(); }
   else if (a.indexOf("uj-k-") === 0) aksiKalk(a, el);
   else if (a === "uj-filter") { U.f[el.dataset.g] = el.dataset.v; X.render(); }

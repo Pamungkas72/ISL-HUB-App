@@ -1,6 +1,6 @@
 # Data tarif tol (referensi estimasi biaya tol truk)
 
-Diperiksa: 3 Des 2026. Berkas data: `public/data/tarif-tol.json` (36 ruas).
+Diperiksa: 3 Des 2026. Berkas data: `public/data/tarif-tol.json` (52 ruas (36 terverifikasi, 16 perkiraan; 12 bertarif null diestimasi dari rata-rata koridor)).
 
 ## Ringkasan
 
