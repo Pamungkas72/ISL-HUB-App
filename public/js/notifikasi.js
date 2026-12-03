@@ -177,7 +177,7 @@ async function dariKontrak() {
       const st = statusKontrak(k, now); if (st.kode === "aktif" || st.kode === "draf") return [];
       const habis = st.kode === "berakhir";
       return [{ id: "kt:" + k.id, jenis: "halaman", grup: "legal", level: habis || st.kode === "mendesak" ? "bahaya" : "warn", judul: habis ? `Kontrak ${k.pihak || ""} sudah berakhir` : `Kontrak ${k.pihak || ""} berakhir ${st.sisa} hari lagi`,
-        ket: `${k.nomor ? k.nomor + " · " : ""}berakhir ${k.berakhir}${k.autoRenew ? " · perpanjangan otomatis" : " · perpanjang atau akhiri"}`, tujuan: { jenis: "halaman", hash: "#legal" } }];
+        ket: `${k.nomor ? k.nomor + " · " : ""}berakhir ${k.berakhir}${k.autoRenew ? " · perpanjangan otomatis" : " · perpanjang atau akhiri"}`, tujuan: { jenis: "halaman", hash: "#legal/kontrak/" + k.id }, aksi: EN() ? "Open contract" : "Buka kontrak" }];
     });
   } catch (e) { console.warn("Kontrak Legal tidak termuat:", e && e.code); return []; }
 }
@@ -191,11 +191,14 @@ async function dariTugasMom() {
     return snap.docs.flatMap((d) => { const m = d.data(); return (m.tugas || []).map((t, i) => ({ t, i, m, id: d.id })); }).filter(({ t }) => t.tenggat && t.status !== "selesai").flatMap(({ t, i, m, id }) => {
       const sisa = Math.round((Date.parse(t.tenggat + "T00:00:00Z") - Date.parse(now + "T00:00:00Z")) / 864e5); if (sisa > 2) return [];
       return [{ id: `mt:${id}:${i}`, jenis: "halaman", grup: "legal", level: sisa < 0 ? "bahaya" : "warn", judul: sisa < 0 ? `Tugas MOM terlambat ${-sisa} hari: ${t.tugas || ""}` : `Tugas MOM jatuh tempo ${sisa === 0 ? "hari ini" : sisa + " hari lagi"}: ${t.tugas || ""}`,
-        ket: `${t.pic || "Tanpa PIC"} · tenggat ${t.tenggat} · ${m.judul || "MOM"}`, tujuan: { jenis: "halaman", hash: "#legal" } }];
+        ket: `${t.pic || "Tanpa PIC"} · tenggat ${t.tenggat} · ${m.judul || "MOM"}`, tujuan: { jenis: "halaman", hash: "#legal/mom/" + id }, aksi: EN() ? "Open task" : "Buka tugas" }];
     });
   } catch (e) { console.warn("Tugas MOM tidak termuat:", e && e.code); return []; }
 }
 
+/* label tombol kanan di Beranda: butir yang belum punya aksi eksplisit dapat label per jenis */
+const AKSI = { quotation: ["Buka quotation", "Open quotation"], riwayat: ["Buka quotation", "Open quotation"], tarif: ["Buka tarif", "Open rate"], vendor: ["Buka vendor", "Open vendor"], lokasi: ["Buka lokasi", "Open location"], biaya: ["Cek biaya", "Check costs"], cadangan: ["Unduh cadangan", "Download backup"], pendaftar: ["Tinjau pendaftar", "Review applicants"] };
+const labelAksi = (i) => i.aksi || (AKSI[i.jenis] ? AKSI[i.jenis][EN() ? 1 : 0] : /^belum-dikel/.test(i.id || "") ? (EN() ? "Set up account" : "Atur akun") : EN() ? "Open" : "Buka");
 export async function kumpulkan({ paksa = false } = {}) {
   const c = baca(K_CACHE, null);
   let semua = c && !paksa && Date.now() - c.t < UMUR_CACHE_MS ? c.items : null;
@@ -207,7 +210,9 @@ export async function kumpulkan({ paksa = false } = {}) {
   }
   const urut = { bahaya: 0, warn: 1, info: 2 }, t = ditutup();
   const items = semua.filter((i) => true).sort((a, b) => urut[a.level] - urut[b.level]);
-  return { semua: [...items, ...dariCadangan(), ...(await dariBiaya()), ...(await pendaftarMenunggu()), ...(await akunBelumDikelompokkan()), ...(await dariKontrak()), ...(await dariTugasMom()), ...pwTerkumpul()], t };
+  const semuaItem = [...items, ...dariCadangan(), ...(await dariBiaya()), ...(await pendaftarMenunggu()), ...(await akunBelumDikelompokkan()), ...(await dariKontrak()), ...(await dariTugasMom()), ...pwTerkumpul()];
+  semuaItem.forEach((i) => { i.aksi = labelAksi(i); });
+  return { semua: semuaItem, t };
 }
 
 // ---------- tujuan: buka sumber masalahnya ----------

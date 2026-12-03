@@ -8529,6 +8529,19 @@ window.__islMRHarga = async function (t) {
   } catch (er) { if (jadi.length) bukaId(jadi[0].id); return toast(`<b>GAGAL membuat draf quotation.</b><br>Draf ${esc(lini)} gagal dibuat.${nama.length ? ` Sudah tersimpan: ${esc(nama.join(', '))}.` : ''}<br>${esc(er.message || er)}`, 'bahaya'); }
   bukaId(jadi[0].id); toast(`<b>${jadi.length} draf quotation dibuat.</b> Periksa harga lalu simpan atau kirim.`);
 };
+/* Deep link dari Beranda: #quotation/status/<terkirim|disetujui|draf|aktif>, #quotation/baru, #laporan/lini/<lini>. Dipanggil app-boot.js setelah halaman tampil. */
+const STATUS_DL = { terkirim: 'terkirim', disetujui: 'disetujui', draf: 'draf', aktif: 'draf' };
+window.__islDeepLink = (id, [a, b] = []) => {
+  if (id === 'quotation' && !Q.kotor) {
+    if (a === 'status' && STATUS_DL[b]) { Q.view = 'list'; Q.id = null; Q.edit = null; Q.kpi = ''; Q.fStatus = STATUS_DL[b]; Q.fTahun = ''; Q.fSumber = ''; Q.q = ''; gambar(); }
+    else if (a === 'baru') { Q.view = 'list'; gambar(); if (bisaEdit()) pilihFormat(''); }
+    else if (a) { toast('Data tidak ditemukan.', 'bahaya'); }
+  } else if (id === 'laporan' && a === 'lini') {
+    const k = norm(b), ada = LINI_SEMUA().find(([key, nama]) => norm(key) === k || norm(nama) === k);
+    LP.lini = new Set(ada ? [ada[0]] : []); LP.cust = new Set(); laporanGambar();
+    if (!ada) toast('Data tidak ditemukan.', 'bahaya');
+  }
+};
 /* dari modul lain (Beranda, dll.): ganti hash ke #quotation supaya rute menyembunyikan modul dan menyorot menu; Kembali ke halaman asal */
 const keQuotation = () => new Promise(ok => { if (location.hash.split('/')[0] === '#quotation') return ok(); location.hash = '#quotation'; setTimeout(ok, 80); });
 window.__islBuka = async function (t) {

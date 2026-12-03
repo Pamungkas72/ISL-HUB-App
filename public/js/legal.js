@@ -322,5 +322,13 @@ export function mulaiLegal(user, profil) {
   S.tab = S.staf ? "perusahaan" : "mom";
   const r = $("#lg-root"); if (!r) return;
   if (!terpasang) { terpasang = true; pasang(r); }
-  S.edit = null; S.urut = ""; keluarPilih(); S.terbuka = ""; muat();
+  S.edit = null; S.urut = ""; keluarPilih(); S.terbuka = ""; muat().then(terapkanDeepLink);
+}
+/* Deep link Beranda: #legal/kontrak/<id> (master/admin) dan #legal/mom/<id>. Hash dirapikan setelah dipakai. */
+function terapkanDeepLink() {
+  const [a, id] = location.hash.slice(1).split("/").slice(1).map(decodeURIComponent); if (!a) return;
+  history.replaceState(null, "", "#legal");
+  const x = a === "kontrak" && S.staf ? S.kontrak.find((k) => k.id === id) : a === "mom" ? S.mom.find((k) => k.id === id) : null;
+  if (!x) return toast("Data tidak ditemukan.", "bahaya");
+  if (a === "kontrak") detailKontrak(x); else bukaMom(x);
 }

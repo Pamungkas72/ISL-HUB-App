@@ -5,6 +5,7 @@
   var k = Object.create(null);
   Object.assign(k, {
 /*K-MULAI*/
+    "Data tidak ditemukan.": "Data not found.",
     "Menunggu data terbaru dari server…": "Waiting for the latest data from the server…",
     "Belum dinonaktifkan.": "Not deactivated yet.",
     "Data terbaru belum tiba dari server. Muat ulang halaman lalu coba lagi.": "The latest data has not arrived from the server. Reload the page and try again.",
