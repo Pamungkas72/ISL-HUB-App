@@ -69,6 +69,7 @@ const coba = async (uid, d, now = NOW, email) => { try { return await ingatkan({
   eq("keterangan: terlambat dan status", [keterangan({ tglTarget: "2026-11-30" }, NOW), keterangan({ tglTarget: "2026-12-10", status: "tunggu" }, NOW), pesan({ judul: "J", status: "baru" }, "Nia", "Dede", NOW)], ["terlambat 2 hari", "tertunda", 'Halo Nia, mohon segera selesaikan job "J" (target belum ada, dikerjakan). Terima kasih. — Dede']);
   eq("emailPic: kontak, lalu email login nyata", [emailPic({ get: (k) => ({ emailKontak: "", email: "a@b.id" })[k] }), emailPic({ get: (k) => ({ email: "u@dj.isl-hub.app" })[k] })], ["a@b.id", ""]);
   const Q = require("../../functions/notif-kuota-jalan"), h0 = Q.pakaiHari; Q.pakaiHari = async () => { throw new Error("boom"); }; reset(); console.error = () => {};
-  eq("galat tak terduga menjadi HttpsError internal", await ingatkanPicDJ({ ...mintaUid("kep"), data: { jobId: "j1", kanal: "email" } }).catch((e) => [e instanceof HttpsError, e.code]), [true, "internal"]); Q.pakaiHari = h0;
+  // fungsi terekspor memakai jam sungguhan, jadi sesi harus relatif ke sekarang
+  eq("galat tak terduga menjadi HttpsError internal", await ingatkanPicDJ({ ...mintaUid("kep", undefined, Date.now() / 1000 - 100), data: { jobId: "j1", kanal: "email" } }).catch((e) => [e instanceof HttpsError, e.code]), [true, "internal"]); Q.pakaiHari = h0;
   console.log(gagal ? `${gagal} GAGAL` : "Semua lulus"); process.exit(gagal ? 1 : 0);
 })();
