@@ -147,6 +147,49 @@ jobs:
         run: |
           node tests/asap/uji-dj-ingatkan.js hp
           node tests/asap/uji-dj-ingatkan.js desktop
+      - name: Uji titik peta Lokasi dan Integrasi Google (HP dan desktop)
+        env:
+          NODE_PATH: ${{ runner.temp }}/tes/node_modules
+        run: |
+          node tests/asap/uji-lokasi-titik.js hp
+          node tests/asap/uji-lokasi-titik.js desktop
+          node tests/asap/uji-integrasi.js
+          node tests/asap/uji-tanda-tangan-email.js
+          node tests/asap/uji-username-daftar.js hp
+          node tests/asap/uji-username-daftar.js desktop
+      - name: Uji menu Uang Jalan
+        env:
+          NODE_PATH: ${{ runner.temp }}/tes/node_modules
+        run: node tests/asap/uji-uang-jalan.js
+      - name: Uji perubahan umum di semua jenis quotation
+        env:
+          NODE_PATH: ${{ runner.temp }}/tes/node_modules
+        run: node tests/asap/uji-semua-lini.js
+      - name: Uji Open Yard (tabel, lampiran denah, English, migrasi S&K)
+        env:
+          NODE_PATH: ${{ runner.temp }}/tes/node_modules
+        run: node tests/asap/uji-openyard.js
+
+  # Uji Master Rute dan Uang Jalan dipisah agar job asap tidak melewati 15 menit; berjalan paralel.
+  asap-rute:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '20'
+
+      - name: Pasang Playwright dan Chromium
+        run: |
+          mkdir -p "$RUNNER_TEMP/tes"
+          cd "$RUNNER_TEMP/tes"
+          npm init -y > /dev/null
+          npm install playwright@1.47.2
+          npx playwright install --with-deps chromium
+
+
       - name: Uji Master Rute > Pengaturan biaya (HP dan desktop)
         env:
           NODE_PATH: ${{ runner.temp }}/tes/node_modules
@@ -180,25 +223,3 @@ jobs:
           node tests/asap/uji-uj-impor.js desktop
           node tests/asap/uji-uj-kalkulator.js hp
           node tests/asap/uji-uj-kalkulator.js desktop
-      - name: Uji titik peta Lokasi dan Integrasi Google (HP dan desktop)
-        env:
-          NODE_PATH: ${{ runner.temp }}/tes/node_modules
-        run: |
-          node tests/asap/uji-lokasi-titik.js hp
-          node tests/asap/uji-lokasi-titik.js desktop
-          node tests/asap/uji-integrasi.js
-          node tests/asap/uji-tanda-tangan-email.js
-          node tests/asap/uji-username-daftar.js hp
-          node tests/asap/uji-username-daftar.js desktop
-      - name: Uji menu Uang Jalan
-        env:
-          NODE_PATH: ${{ runner.temp }}/tes/node_modules
-        run: node tests/asap/uji-uang-jalan.js
-      - name: Uji perubahan umum di semua jenis quotation
-        env:
-          NODE_PATH: ${{ runner.temp }}/tes/node_modules
-        run: node tests/asap/uji-semua-lini.js
-      - name: Uji Open Yard (tabel, lampiran denah, English, migrasi S&K)
-        env:
-          NODE_PATH: ${{ runner.temp }}/tes/node_modules
-        run: node tests/asap/uji-openyard.js
