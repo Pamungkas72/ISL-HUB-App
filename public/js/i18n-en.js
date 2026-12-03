@@ -2162,6 +2162,14 @@
     [/^status Tersedia belum lengkap, masih kurang (.+)\. Data tetap tersimpan, lengkapi nanti\.$/, "the Available status is incomplete, still missing $1. The data is still saved; complete it later."],
     [/^Template project (.+) tersimpan\.$/, "Project template $1 saved."],
     [/^GAGAL mengunggah (.+)\.$/, "FAILED to upload $1."],
+    // Beranda: tombol hero dan label aksi tertulis ("Lihat 4 quotation ›", "Buka kontrak ›")
+    [/^Buka yang paling mendesak: (.+) ›$/, "Open the most urgent: $1 ›"],
+    [/^(Buka|Lihat|Lanjutkan) (?:(\d+) )?(.+) ›$/, function (m, tr) {
+      var kata = { Buka: "Open", Lihat: "View", Lanjutkan: "Continue" }, kn = { quotation: "quotation", draf: "draft", terlambat: "overdue", kontrak: "contract", tugas: "task", job: "job", tarif: "rates", vendor: "vendor", lokasi: "location", biaya: "costs", laporan: "report", backlog: "backlog", "yang menang": "won quotations", "Daily Job": "Daily Job", pendaftar: "requests", cadangan: "backup", MOM: "MOM", customer: "customer" };
+      var n = m[2], k = kn[m[3]], t = k || tr(m[3]); if (t === null || t === undefined) return null;
+      if (n && n !== "1" && (m[3] === "quotation" || m[3] === "draf")) t += "s";
+      return kata[m[1]] + " " + (n ? n + " " : "") + t + " ›";
+    }],
     // kata kerja + nama (nama lini, layanan, pihak = data, tetap bila tidak ada di kamus)
     [/^(?:\+ )?(Hapus|Tambah|Pilih|Buka|Ubah|Lihat|Cari|Simpan|Salin|Unduh|Unggah|Tawarkan|Tentang|Terapkan|Keluarkan) (.+)$/, function (m, tr) {
       var kata = { Hapus: "Delete", Tambah: "Add", Pilih: "Select", Buka: "Open", Ubah: "Edit", Lihat: "View", Cari: "Search", Simpan: "Save", Salin: "Copy", Unduh: "Download", Unggah: "Upload", Tawarkan: "Offer", Tentang: "About", Terapkan: "Apply", Keluarkan: "Remove" };

@@ -16,6 +16,8 @@
     ['.pf-bartarget > i', 'lebar', null], // profil sales: capaian target
     ['.nt-bar > i', 'lebar', null], // Pengaturan notifikasi: pemakaian
     ['.mrh-prog__b > i', 'lebar', null], // Master Rute: progres hitung jarak
+    ['.bd-spark path', 'garis', null], // Beranda: sparkline tergambar
+    ['[data-animasi-angka]', 'angka', null], // opt-in: angka biasa, persen, pecahan, rupiah berhitung dari 0
     ['[data-animasi-persen]', 'auto', 'self'], // opt-in generik
   ];
   const KLIK = '[role=tab],[role=button],.mr-tab,.mr-m-tab,[data-tab],[data-aksi="tab"],[data-lg-tab],[data-ujt="tab"],[data-bd-per],[data-cu="buka"],[data-lg-pt],[data-lg-kontrak],[data-lg-mom],[data-nav],nav a,a[href]'; // klik yang membuka tampilan
@@ -53,9 +55,27 @@
     }
     return [];
   };
+  // Garis SVG tergambar lewat dashoffset.
+  const butirGaris = el => { if (!el.getTotalLength) return []; const L = el.getTotalLength(); if (!L) return []; const st = el.style; return [{ baca: () => st.strokeDashoffset, tulis: f => { st.strokeDasharray = L; st.strokeDashoffset = (L * (1 - f)).toFixed(2); }, akhir: () => { st.strokeDasharray = ''; st.strokeDashoffset = ''; } }]; };
+  // Angka di teks: tiap token angka ("2,65", "840", "1.250") dihitung dari 0 dengan format asli; teks yang sama dengan sebelumnya (render ulang) tidak diulang.
+  const TOKEN = /\d+(?:\.\d{3})+(?:,\d+)?|\d+(?:,\d+)?/g, lalu = new Map();
+  const butirAngka = el => {
+    const kunci = el.getAttribute('data-animasi-angka'), teks = el.textContent;
+    if (kunci) { if (lalu.get(kunci) === teks) return []; lalu.set(kunci, teks); }
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), b = []; let tn;
+    while ((tn = w.nextNode())) {
+      const a = tn.nodeValue, t = tn, ada = [...a.matchAll(TOKEN)].map(m => { const ribu = m[0].includes('.'), des = m[0].includes(',') ? m[0].split(',')[1].length : 0; return { i: m.index, len: m[0].length, ribu, des, n: parseFloat(m[0].replace(/\./g, '').replace(',', '.')) }; }).filter(x => x.n);
+      if (!ada.length) continue;
+      const rakit = f => { let o = '', p = 0; ada.forEach(x => { const v = x.n * f; o += a.slice(p, x.i) + (x.ribu ? Math.round(v).toLocaleString('id-ID') : x.des ? v.toFixed(x.des).replace('.', ',') : Math.round(v)); p = x.i + x.len; }); return o + a.slice(p); };
+      b.push({ baca: () => t.nodeValue, tulis: f => { t.nodeValue = rakit(f); }, akhir: () => { t.nodeValue = a; } });
+    }
+    return b;
+  };
   const butirDari = el => {
     const c = INDIKATOR.find(i => el.matches(i[0])); if (!c) return [];
     const [, jenis, skop] = c, b = [];
+    if (jenis === 'garis') return butirGaris(el);
+    if (jenis === 'angka') return butirAngka(el);
     if (jenis === 'lebar' || jenis === 'auto') b.push(...butirLebar(el));
     if (jenis === 'var' || jenis === 'auto') b.push(...butirVar(el));
     if (jenis === 'auto') b.push(...butirSvg(el));
@@ -90,6 +110,15 @@
     if (aktif.size) requestAnimationFrame(jalan);
   };
 
+  // Kartu Beranda muncul berurutan (sekali per gambar awal; render ulang berikutnya tidak diulang agar tidak berkedip).
+  const KARTU = '.bd-kartu,.bd-kpi', STAGGER = 70;
+  const masuk = daftar => {
+    if (!boleh()) return;
+    const akar = document.getElementById('bd-root'); if (!akar || akar.dataset.sudahMasuk) return;
+    const k = daftar.filter(el => el.matches && el.matches(KARTU) && el.isConnected && akar.contains(el) && el.getBoundingClientRect().top < innerHeight + MARGIN); if (!k.length) return;
+    akar.dataset.sudahMasuk = '1';
+    k.forEach((el, i) => { el.style.transition = 'none'; el.style.opacity = '0'; el.style.transform = 'translateY(10px)'; requestAnimationFrame(() => requestAnimationFrame(() => { el.style.transition = `opacity .4s ease ${i * STAGGER}ms, transform .4s ease ${i * STAGGER}ms`; el.style.opacity = ''; el.style.transform = ''; setTimeout(() => { el.style.transition = ''; }, 500 + i * STAGGER); })); });
+  };
   const buka = ms => { jendela = Math.max(jendela, performance.now() + ms); };
   const amati = () => {
     new MutationObserver(rek => {
@@ -100,9 +129,10 @@
         r.addedNodes.forEach(n => { if (n.nodeType !== 1) return; if (n.matches(SEL)) k.push(n); n.querySelectorAll(SEL).forEach(x => k.push(x)); });
       });
       if (k.length) proses(k);
+      masuk(rek.flatMap(r => [...r.addedNodes].flatMap(n => n.nodeType === 1 ? [n, ...n.querySelectorAll(KARTU)] : [])));
     }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
     document.addEventListener('click', e => { if (e.target.closest && e.target.closest(KLIK)) buka(JENDELA_KLIK); }, true);
-    addEventListener('hashchange', () => buka(JENDELA_KLIK));
+    addEventListener('hashchange', () => { buka(JENDELA_KLIK); lalu.clear(); });
     addEventListener('popstate', () => buka(JENDELA_KLIK));
     proses([...document.querySelectorAll(SEL)]); // indikator yang sudah ada saat skrip jalan
   };
