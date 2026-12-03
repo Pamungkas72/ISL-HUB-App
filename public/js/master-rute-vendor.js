@@ -85,7 +85,7 @@ const tagBayar = (g) => { const h = hariTop(g.v); return h ? `<span class="mr-ta
 const rnama = (st) => `<span data-no-i18n>${e(st.asal)} → ${e(st.tujuan)}</span>`;
 function barisKartu(st, hp) {
   const j = hargaJual(st), mt = margin(j, st.cost);
-  if (hp) return `<div class="tv-row"><div class="tv-row__a"><b>${rnama(st)}</b><b>${rp(st.cost)}</b></div><div class="tv-row__b"><span class="mr-tag mr-tag--jenis">${e(UNIT[st.unit] || st.unit)}</span><span class="mr-tag">${e(DIVISI[st.divisi] || st.divisi)}</span>${mt}${tagCek(st.cek)}</div><div class="mr-sub">${jt(st.min)}–${jt(st.max)} · <span>rata ${jt(st.avg)}</span> · ${st.trip} trip · ${e(tgl(st.tgl))}</div></div>`;
+  if (hp) return `<div class="tv-row"><div class="tv-row__a"><b>${rnama(st)}</b><b>${rp(st.cost)}</b></div><div class="tv-row__b"><span class="mr-tag mr-tag--jenis">${e(UNIT[st.unit] || st.unit)}</span><span class="mr-tag">${e(DIVISI[st.divisi] || st.divisi)}</span>${mt}${tagCek(st.cek)}</div><div class="mr-sub">${`${jt(st.min)}–${jt(st.max)} · rata ${jt(st.avg)} · ${st.trip} trip · ${tgl(st.tgl)}`}</div></div>`;
   return `<tr><td><b>${rnama(st)}</b>${st.cek ? `<div>${tagCek(st.cek)}</div>` : ""}</td><td><span class="mr-tag mr-tag--jenis">${e(UNIT[st.unit] || st.unit)}</span></td><td class="tv-n"><b>${rp(st.cost)}</b></td><td class="tv-n">${jt(st.min)}–${jt(st.max)}</td><td class="tv-n">${rp(st.avg)}</td><td class="tv-n">${st.trip}</td><td>${e(tgl(st.tgl))}</td><td class="tv-n">${j ? `${jt(j)} ${mt}` : "—"}</td></tr>`;
 }
 const kartu = (g, hp) => { const tam = g.rows.slice(0, 2);
@@ -164,7 +164,7 @@ function bukaTolak(id) {
 function bukaPetakan(tn) {
   const x = belumDikenal().find((y) => y.tn === tn); if (!x) return; let pilih = "";
   const p = bukaLayer(`<div class="mr-panel__kepala"><h2>Petakan ke kab/kota</h2><button type="button" class="mr-ikonbtn" data-aksi="tutup-layer" aria-label="Tutup">${ikon("tutup", 18)}</button></div>
-    <div class="mr-panel__isi"><p class="mr-sub">Teks di Daily Job: <b>“<span data-no-i18n>${e(x.teks)}</span>”</b> · <span data-no-i18n>${e([...x.vendors].join(", "))}</span> · ${x.recs.length} trip</p>
+    <div class="mr-panel__isi"><p class="mr-sub"><span>Teks di Daily Job:</span> <b>“<span data-no-i18n>${e(x.teks)}</span>”</b> <span data-no-i18n>${e([...x.vendors].join(", "))}</span> <span>${x.recs.length} trip</span></p>
     <label class="mr-f"><span>Kab/kota Master Rute</span><div class="mr-cari mr-cari--bar">${ikon("cari", 16)}<input id="tv-pt-cari" type="search" placeholder="Cari kab/kota…" autocomplete="off" value="${e(x.teks)}"></div></label><div id="tv-pt-daftar" class="tv-pt" role="listbox" aria-label="Kab/kota"></div></div>
     <div class="mr-panel__kaki"><button type="button" class="mr-btn" data-aksi="tutup-layer">Batal</button><button type="button" class="mr-btn mr-btn--utama" id="tv-pt-simpan" disabled>Simpan pemetaan</button></div>`, { lebar: "tvd" });
   const gambar = () => { const q = norm($("#tv-pt-cari", p).value), hasil = T.wil.filter((w) => !q || norm(`${w.nama} ${w.provinsi}`).includes(q)).slice(0, 40);

@@ -122,7 +122,8 @@ const kelolaAkun = () => (X ? !!X.S.kelola : !!(window.__ISL && window.__ISL.kel
 const dataMR = () => (X ? X.S : window.__islMR || {});
 let idxK = null, idxRec = null, idxTar = null;
 const kota = () => (idxK && idxK.wil === H.wil ? idxK : (idxK = { ...indeksKota(H.wil), wil: H.wil }));
-const kodeAsal = (a) => (a.kode !== undefined ? a.kode : (a.kode = kodeTerdekat(a.lat, a.lng, kota())));
+const kodeA = {};
+const kodeAsal = (a) => (a.id in kodeA ? kodeA[a.id] : (kodeA[a.id] = kodeTerdekat(a.lat, a.lng, kota())));
 const kodeDari = (t) => kodeKota(t, kota(), H.rek.peta);
 const namaRef = (id) => { const r = dataMR().ref || {}, z = [...(r.zona || []), ...(r.lokasiDistribusi || [])].find((x) => x.id === id); return z ? z.nama || id : id; };
 // tarif Trucking: teks asal dan tujuan dari dimensi (id zona/lokasi) atau dari nama layanan "Asal – Tujuan"
@@ -160,8 +161,21 @@ export function hargaSaran(asalNama, tujuanNama, k) {
   const w = H.wil.find((x) => normWilayah(x.nama) === n && (!t || tipeNama(x.nama) === t)); if (!w) return null;
   const s = sel(a, new Map(), w, k); return s ? s.harga : null;
 }
-export const siapkanSaran = () => Promise.all([muatJual(), muatHarga().catch(() => {})]).then(() => { const w = window; (w.ISLMasterRute = w.ISLMasterRute || {}).hargaSaran = hargaSaran; if (w.__qt && w.__qt.gambar) w.__qt.gambar(); });
+// sama dengan hargaSaran + label sumber pemenang (hanya master/admin yang punya kandidat)
+export function hargaSaranInfo(asalNama, tujuanNama, k) { const v = hargaSaran(asalNama, tujuanNama, k); if (!(v > 0)) return null; const a = daftarAsal().find((x) => cocokAsal(x, asalNama)), n = normWilayah(tujuanNama), t = tipeNama(String(tujuanNama).trim()), w = H.wil.find((x) => normWilayah(x.nama) === n && (!t || tipeNama(x.nama) === t)), s = sel(a, new Map(), w, k); return { v, src: s && s.rek ? s.rek.win.n : "" }; }
+// kotak rekomendasi form Tambah tarif (Master Rate): asal/tujuan teks + tipe unit; modal = yang sedang diisi. null bila rute atau unit belum bisa dikenali.
+export function rekomendasiForm({ asal, tujuan, unit, lini, modal }) {
+  if (!kelolaAkun() || H.muat !== "siap" || !KUNCI.includes(unit)) return null;
+  const a = daftarAsal().find((x) => cocokAsal(x, asal)), n = normWilayah(tujuan), t = tipeNama(String(tujuan).trim()); if (!a || !n) return null;
+  const w = H.wil.find((x) => normWilayah(x.nama) === n && (!t || tipeNama(x.nama) === t)); if (!w) return null;
+  const J = cacheAsal(a.id)[w.kode], b = adaJ(J) ? hitungBiaya({ J, k: unit, peng: peng(), kapal: H.kapal, markup: markup(unit) }) : null, ov = H.ov[ovId(a.id, w.kode, unit)];
+  const A = ov ? { v: Number(ov.harga), ket: "harga manual di Master Rute" } : b ? { v: b.saran, ket: `biaya ${rp(b.cost)} × markup ${markup(unit)}%` } : null;
+  const r = REK.gabung({ rute: A && A.v > 0 ? A : null, manual: !!ov, ...(() => { const x = hitungRek(a, w, unit, A && A.v > 0 ? A : null, !!ov, Number(modal) > 0 ? [{ modal, lini }] : []); return x ? { rate: x.B, aktual: x.C } : {}; })() });
+  return r ? { ...r, asal: a.nama, tujuan: w.nama } : null;
+}
+export const siapkanSaran = () => Promise.all([muatJual(), muatHarga().catch(() => {})]).then(() => { const w = window; (w.ISLMasterRute = w.ISLMasterRute || {}).hargaSaran = hargaSaran; w.ISLMasterRute.hargaSaranInfo = hargaSaranInfo; w.ISLMasterRute.rekomendasiForm = rekomendasiForm; if (w.__qt && w.__qt.gambar) w.__qt.gambar(); });
 (window.ISLMasterRute = window.ISLMasterRute || {}).hargaSaran = hargaSaran;
+window.ISLMasterRute.hargaSaranInfo = hargaSaranInfo; window.ISLMasterRute.rekomendasiForm = rekomendasiForm;
 window.ISLMasterRute.hargaJual = (...a) => hargaJual(...a);
 
 // ---------- harga jual untuk sales: mr_harga_jual/{asalId} (hanya harga jual, tanpa modal) ----------
@@ -237,6 +251,9 @@ export function htmlMatriks(hp) {
 
 // ---------- Daftar harga ----------
 const lencanaMargin = (s) => (s.margin === null ? `<small class="mrh-est">estimasi</small>` : `<small class="mrh-mg ${s.margin < 0.1 ? "is-rendah" : ""}">${Math.round(s.margin * 100)}%</small>`);
+const barisRek = (r) => [["Master Rute", r.A], ["Master Rate", r.B], ["Aktual vendor", r.C]].map(([n, x]) => (x ? `<div class="mrh-rk ${x === r.win ? "is-menang" : ""}"><span><b>${e(x.n)}</b>${x === r.win ? ` <em>tertinggi</em>` : ""}<small>${e(x.ket)}</small></span><span class="mrh-rk__v">${rp(x.v)}</span></div>` : `<div class="mrh-rk is-kosong"><span><b>${n}</b><small>belum ada data untuk rute dan unit ini</small></span><span class="mrh-rk__v">—</span></div>`)).join("");
+const lencanaSumber = (w, k, s) => (s.rek ? `<button type="button" class="mrh-src ${s.rek.win.manual ? "is-man" : ""}" data-aksi="uj-h-rek" data-v="${e(w.kode)}|${k}" title="${e(REK.judulKandidat(s.rek))}" aria-expanded="${H.rekBuka === `${w.kode}|${k}`}">${e(s.rek.win.n)}</button>` : "");
+const panelRek = (a, idx, w) => { const [kd, k] = String(H.rekBuka || "").split("|"); if (kd !== w.kode) return ""; const s = sel(a, idx, w, k); return s && s.rek ? `<div class="mrh-rkbox"><b>Saran harga jual · ${e(w.nama)} · ${e(NAMA[k])}</b><p class="mr-sub">Diambil yang tertinggi dari tiga sumber.</p>${barisRek(s.rek)}${s.ubah && s.rek.win !== s.rek.A ? `<p class="mr-sub">Harga manual ${rp(s.rek.A.v)} lebih rendah dari saran tertinggi, jadi saran tertinggi yang dipakai.</p>` : ""}</div>` : ""; };
 const selInput = (w, k, s) => `<input class="mrh-in ${s.ubah ? "is-ubah" : ""}" inputmode="numeric" data-ribuan-live data-mrh-h="${e(w.kode)}|${k}" value="${fmt(s.harga)}" title="Biaya ${rp(s.b.cost)}${s.ubah ? " · harga diubah manual" : ""}" aria-label="Harga ${e(NAMA[k])} ke ${e(w.nama)}">`;
 const kotakRute = (a, w, c) => { const J = c[w.kode], via = J && J.penyeberangan && J.penyeberangan.length ? ` · via ${J.penyeberangan.map((id) => { const f = H.kapal.find((x) => x.id === id); return f ? `${f.asal}–${f.tujuan}` : id; }).join(", ")}` : ""; return `<b>${e(w.nama)}</b><small>${e(w.provinsi)}${e(via)}${adaJ(J) && (J.sumber === "estimasi" || J.tolPerkiraan) ? ` <span class="mr-tag mrh-perk">perkiraan</span>` : ""}</small>`; };
 const ringkasan = (a, idx, B) => {
