@@ -93,8 +93,13 @@ const hitungRuteUJ = bungkus(async (req) => {
 const ujiKunciGoogle = bungkus(async (req) => {
   const db = admin.firestore(); if (!req.auth || String(req.auth.token.email || "").toLowerCase() !== EMAIL_MASTER) throw new HttpsError("permission-denied", "Hanya master.");
   await hitungBatas(db, `rute_${req.auth.uid}`, BATAS_JAM, Date.now(), JAM_MS);
-  return hitungRute(db, "Cikarang, Bekasi", "Pelabuhan Tanjung Priok, Jakarta", { lewatCache: true });
+  const h = await hitungRute(db, "Cikarang, Bekasi", "Pelabuhan Tanjung Priok, Jakarta", { lewatCache: true });
+  return { ...h, petaAktif: await petaStatikAktif(db) };
 });
+/** Peta kecil 1x1 untuk memastikan Maps Static API aktif; true/false (null bila tak bisa dipastikan). */
+async function petaStatikAktif(db) {
+  try { const k = await bacaKunci(db), r = await fetch(`https://maps.googleapis.com/maps/api/staticmap?center=-6.1,106.8&zoom=1&size=1x1&key=${encodeURIComponent(k)}`); return r.ok ? true : r.status === 403 ? false : null; } catch (er) { console.error(er); return null; }
+}
 // Status kunci tanpa pernah mengirim kuncinya ke klien.
 const statusKunciGoogle = bungkus(async (req) => {
   if (!req.auth || String(req.auth.token.email || "").toLowerCase() !== EMAIL_MASTER) throw new HttpsError("permission-denied", "Hanya master.");
