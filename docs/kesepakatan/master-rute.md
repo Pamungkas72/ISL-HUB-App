@@ -34,3 +34,9 @@ Disepakati pemilik ("Sepakat") setelah prototipe v11: `prototipe/master-rute.htm
 | Ubah solar/insentif/penyeberangan/rasio | Tercatat di Riwayat (oleh nama akun, dari → ke, dampak rata-rata %) |
 | Pengingat | Tiap 3 bulan sejak cek terakhir solar/penyeberangan |
 | Banner | Ringkas, hilang otomatis 30 detik (aturan galat otomatis) |
+
+## Keputusan tarif tol (3 Des 2026)
+- Golongan tol: Blind Van/CDE = I, CDD/Fuso = II, Tronton = III, Trailer Engkel = IV, Trailer Tronton = V.
+- Ruas tanpa tarif per golongan: diestimasi dari **tarif per km rata-rata koridor** (golongan sama) × panjang ruas, berlabel "perkiraan", sampai diisi manual atau Google aktif.
+- Tarif perkiraan (ruas tol dan penyeberangan) **dipakai** dengan label "perkiraan" dan bisa dikoreksi di Pengaturan biaya.
+- Rasio golongan dari tol Google golongan I: II/III = 1,5×, IV/V = 2×.
