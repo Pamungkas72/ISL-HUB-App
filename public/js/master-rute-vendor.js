@@ -86,7 +86,7 @@ const tagBayar = (g) => { const h = hariTop(g.v); return h ? `<span class="mr-ta
 const rnama = (st) => `<span data-no-i18n>${e(st.asal)} → ${e(st.tujuan)}</span>`;
 function barisKartu(st, hp) {
   const j = hargaJual(st), mt = margin(j, st.cost);
-  if (hp) return `<div class="tv-row"><div class="tv-row__a"><b>${rnama(st)}</b><b>${rp(st.cost)}</b></div><div class="tv-row__b"><span class="mr-tag mr-tag--jenis">${e(UNIT[st.unit] || st.unit)}</span><span class="mr-tag">${e(DIVISI[st.divisi] || st.divisi)}</span>${mt}${tagCek(st.cek)}</div><div class="mr-sub">${`${jt(st.min)}–${jt(st.max)} · rata ${jt(st.avg)} · ${st.trip} trip · ${tgl(st.tgl)}`}</div></div>`;
+  if (hp) return `<div class="tv-row"><div class="tv-row__a"><b>${rnama(st)}</b><b>${rp(st.cost)}</b></div><div class="tv-row__b"><span class="mr-tag mr-tag--jenis">${e(UNIT[st.unit] || st.unit)}</span><span class="mr-tag">${e(DIVISI[st.divisi] || st.divisi)}</span>${mt}${tagCek(st.cek)}</div><div class="mr-sub">${`${jt(st.min)}–${jt(st.max)} · rata ${jt(st.avg)} · ${st.trip} trip · ${e(tgl(st.tgl))}`}</div></div>`;
   return `<tr><td><b>${rnama(st)}</b>${st.cek ? `<div>${tagCek(st.cek)}</div>` : ""}</td><td><span class="mr-tag mr-tag--jenis">${e(UNIT[st.unit] || st.unit)}</span></td><td class="tv-n"><b>${rp(st.cost)}</b></td><td class="tv-n">${jt(st.min)}–${jt(st.max)}</td><td class="tv-n">${rp(st.avg)}</td><td class="tv-n">${st.trip}</td><td>${e(tgl(st.tgl))}</td><td class="tv-n">${j ? `${jt(j)} ${mt}` : "—"}</td></tr>`;
 }
 const kartu = (g, hp) => { const tam = g.rows.slice(0, 2);
@@ -120,7 +120,7 @@ const kosong = (j, t, reset) => `<div class="mr-kosong">${ikon("truk", 28)}<p><b
 export function htmlTV(hp) {
   if (!X.S.kelola) return "";
   if (T.muat === "belum") setTimeout(muatTV, 0);
-  if (T.muat === "gagal") return `<div class="mr-banner mr-banner--bahaya">${ikon("peringatan")}<div><strong>Tarif vendor gagal dimuat.</strong> ${e(T.pesan)}<br><button type="button" class="mr-btn mr-btn--kecil" data-aksi="uj-v-muat">Coba lagi</button></div></div>`;
+  if (T.muat === "gagal") return `<div class="mr-banner mr-banner--bahaya">${ikon("peringatan")}<div><strong>Tarif vendor gagal dimuat.</strong> ${e(T.pesan)}</div></div><div class="mr-kosong">${ikon("truk", 28)}<p>Tarif vendor belum termuat.</p><button type="button" class="mr-btn" data-aksi="uj-v-muat">Coba lagi</button></div>`; // tombol tetap ada setelah banner hilang sendiri
   if (T.muat !== "siap") return `<div class="mr-kosong">${ikon("riwayat", 28)}<p>Memuat tarif vendor…</p></div>`;
   const G = kelompok(), nCek = daftarCek().length, semua = T.tv.some(sah) || nCek || belumDikenal().length, filter = T.f.cari || T.f.unit || T.f.div || T.f.cek;
   const isi = !semua ? kosong("Belum ada pengiriman vendor selesai", "Tarif muncul otomatis setelah Daily Job trucking dengan truk vendor ditandai selesai.") : G.length ? G.map((g) => kartu(g, hp)).join("") : kosong("Tidak ada tarif yang cocok", "Ubah kata kunci atau filter.", filter);
@@ -145,8 +145,9 @@ const catatan = (r) => T.tv.find((x) => x.id === r.id);
 async function konfirmasi(id) {
   const r = T.tv.find((x) => x.id === id); if (!r) return;
   try {
-    await X.DB.konfirmasiKenaikanMR(r, { oleh: X.S.user.email, nama: namaAkun() });
-    r.status = "ok"; r.dicekOleh = namaAkun(); const k = X.DB.kunciTarifOkMR(r), o = T.ok.find((x) => x.id === k); if (o) Object.assign(o, { cost: r.cost, tgl: r.tgl, jobId: r.jobId || r.id }); else T.ok.push({ id: k, cost: r.cost, tgl: r.tgl, jobId: r.jobId || r.id });
+    const tulis = await X.DB.konfirmasiKenaikanMR(r, { oleh: X.S.user.email, nama: namaAkun() });
+    r.status = "ok"; r.dicekOleh = namaAkun(); const k = X.DB.kunciTarifOkMR(r), o = T.ok.find((x) => x.id === k);
+    if (tulis) { if (o) Object.assign(o, { cost: r.cost, tgl: r.tgl, jobId: r.jobId || r.id }); else T.ok.push({ id: k, cost: r.cost, tgl: r.tgl, jobId: r.jobId || r.id }); }
     toast("<b>Kenaikan dikonfirmasi.</b><br>Tarif baru jadi tarif terkonfirmasi."); X.render();
   } catch (err) { toast(`<b>Konfirmasi gagal.</b><br>${e(err.message || err)}`, "bahaya"); }
 }
@@ -162,6 +163,13 @@ function bukaTolak(id) {
     catch (err) { ev.target.disabled = false; toast(`<b>Gagal menyimpan.</b><br>${e(err.message || err)}`, "bahaya"); }
   };
 }
+// kunci tarif yang jadi dikenali setelah pemetaan dan belum punya tarif terkonfirmasi: ambil dari catatan terbaru (tgl) kunci itu
+function okAwal(x, kode) {
+  const ubah = new Map(); x.daftar.forEach((d) => { const r = ubah.get(d.id) || { ...T.tv.find((y) => y.id === d.id) }; r[d.sisi === "asal" ? "asalKode" : "tujuanKode"] = kode; ubah.set(d.id, r); });
+  const sim = T.tv.map((r) => ubah.get(r.id) || r), ada = new Set(T.ok.map((o) => o.id)), hasil = new Map();
+  [...ubah.values()].filter((r) => sah(r) && dikenal(r)).forEach((r) => { const k = X.DB.kunciTarifOkMR(r); if (ada.has(k) || hasil.has(k)) return; const l = sim.filter((y) => sah(y) && dikenal(y) && X.DB.kunciTarifOkMR(y) === k).sort(urut).pop(); hasil.set(k, { id: k, data: { cost: l.cost, tgl: l.tgl, jobId: l.jobId || l.id } }); });
+  return [...hasil.values()];
+}
 function bukaPetakan(tn) {
   const x = belumDikenal().find((y) => y.tn === tn); if (!x) return; let pilih = "";
   const p = bukaLayer(`<div class="mr-panel__kepala"><h2>Petakan ke kab/kota</h2><button type="button" class="mr-ikonbtn" data-aksi="tutup-layer" aria-label="Tutup">${ikon("tutup", 18)}</button></div>
@@ -176,7 +184,8 @@ function bukaPetakan(tn) {
   $("#tv-pt-simpan", p).onclick = async (ev) => {
     ev.target.disabled = true;
     try {
-      await X.DB.petakanKotaMR(x.tn, pilih, x.daftar, { oleh: X.S.user.email });
+      const oks = okAwal(x, pilih);
+      await X.DB.petakanKotaMR(x.tn, pilih, x.daftar, { oleh: X.S.user.email }, oks); oks.forEach((o) => T.ok.push({ id: o.id, ...o.data }));
       x.daftar.forEach((d) => { const r = T.tv.find((y) => y.id === d.id); if (r) r[d.sisi === "asal" ? "asalKode" : "tujuanKode"] = pilih; });
       tutupLayer(); toast(`<b>“${e(x.teks)}” dipetakan.</b><br>${x.recs.length} trip masuk Tarif vendor.`); X.render();
     } catch (err) { ev.target.disabled = false; toast(`<b>Pemetaan gagal.</b><br>${e(err.message || err)}`, "bahaya"); }

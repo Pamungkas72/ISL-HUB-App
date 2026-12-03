@@ -45,12 +45,12 @@ export function gabung({ rute, manual = false, rate = null, aktual = null }) {
 }
 export const judulKandidat = (r) => [["Master Rute", r.A], ["Master Rate", r.B], ["Aktual vendor", r.C]].map(([n, x]) => `${x && x.manual ? "Manual" : n}: ${x ? rp(x.v) : "—"}${x === r.win ? " (dipakai)" : ""}`).join("\n");
 
-// pemuat (master/admin saja); ditolak aturan = kosong, tanpa galat
+// pemuat (master/admin saja); gagal baca = { gagal: true } supaya penulisan mr_harga_jual dilewati (jangan menyimpan harga tanpa kandidat Aktual)
 export async function muatAktual() {
   try {
     const [{ db }, { collection, getDocs }] = await Promise.all([import("./firebase-config.js"), import("https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js")]);
-    const baca = async (k) => { try { const s = await getDocs(collection(db, k)), h = []; s.forEach((d) => h.push({ id: d.id, ...d.data() })); return h; } catch (err) { return []; } };
+    const baca = async (k) => { const s = await getDocs(collection(db, k)), h = []; s.forEach((d) => h.push({ id: d.id, ...d.data() })); return h; };
     const [recs, pk] = await Promise.all([baca("mr_tarif_vendor"), baca("mr_peta_kota")]);
     return { recs, peta: new Map(pk.filter((x) => x.kode).map((x) => [x.id, x.kode])) };
-  } catch (err) { return { recs: [], peta: new Map() }; }
+  } catch (err) { return { recs: [], peta: new Map(), gagal: true }; }
 }

@@ -189,7 +189,7 @@ const kk = (kode) => String(kode).replace(/\./g, "_"); // titik tidak boleh jadi
 const jualDoc = {}, jualSig = {};
 // master/admin: tulis hanya entri yang harganya berubah (atau hampir usang); tanpa lintasan dihapus
 async function sinkronJual() {
-  if (!X || !X.S.kelola || H.muat !== "siap" || H.sibuk) return;
+  if (!X || !X.S.kelola || H.muat !== "siap" || H.sibuk || H.rek.gagal) return; // data Aktual gagal dimuat: jangan menimpa harga jual sales tanpa kandidat Aktual
   const a = asalAktif(); if (!a) return;
   const c = cacheAsal(a.id), sig = JSON.stringify([Object.values(c).reduce((t, v) => t + (v.t || 0), 0), peng(), Object.values(H.ov).map((o) => o.harga), KUNCI.map(markup), H.kapal.length, sigRek()]);
   if (jualSig[a.id] === sig) return; jualSig[a.id] = sig;

@@ -169,7 +169,7 @@ export function bukaTambahItem({ S, DB, peta, namaLini, render, vendorKunci, kem
 
   // angka opsional: "" = kosong; tidak valid = pesan salah
   const angka = (id, label, positif) => {
-    const mentah = val(id).trim();
+    const mentah = (id === "hjr" && !$("#t-hjr", panel) ? hjrIsi : val(id)).trim(); // kotak rekomendasi bisa hilang: nilai yang sudah diketik tetap dipakai
     if (mentah === "") return { val: null };
     const p = parseAngka(mentah);
     return !p.ok || (positif && p.val <= 0) ? { salah: `${label} "${mentah}" ${positif ? "harus angka lebih dari 0" : "bukan angka"}` } : { val: p.val };
