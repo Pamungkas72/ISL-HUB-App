@@ -2112,6 +2112,18 @@
     "Konfirmasi gagal.": "Confirmation failed.",
     "Pengiriman dikecualikan.": "Delivery excluded.",
     "Pemetaan gagal.": "Mapping failed.",
+    "Master Rate": "Rate Master",
+    "Aktual vendor": "Actual vendor",
+    "Manual": "Manual",
+    "tertinggi": "highest",
+    "Diambil yang tertinggi dari tiga sumber.": "The highest of three sources is used.",
+    "belum ada data untuk rute dan unit ini": "no data for this route and unit yet",
+    "harga manual di Master Rute": "manual price in Route Master",
+    "harga standar Master Rate": "Rate Master standard price",
+    "Rekomendasi harga jual": "Recommended selling price",
+    "Tertinggi dari tiga sumber, berubah mengikuti modal yang diisi.": "Highest of three sources; updates as you enter the cost.",
+    "Harga jual referensi (Rp, opsional)": "Reference selling price (Rp, optional)",
+    "Isi dari rekomendasi": "Fill from recommendation",
 /*K-AKHIR*/
   });
   var H = { Senin: "Monday", Selasa: "Tuesday", Rabu: "Wednesday", Kamis: "Thursday", Jumat: "Friday", Sabtu: "Saturday", Minggu: "Sunday" };
@@ -2239,6 +2251,15 @@
     [/^Riwayat pengiriman \((\d+) trip\)$/, "Delivery history ($1 trips)"],
     [/^“(.+)” dipetakan\.$/, "“$1” mapped."],
     [/^(\d+) trip masuk Tarif vendor\.$/, "$1 trips added to Vendor rates."],
+    [/^Saran harga jual · (.+) · (.+)$/, "Recommended selling price · $1 · $2"],
+    [/^biaya (Rp\S+) × markup (.+)%$/, "cost $1 × markup $2%"],
+    [/^modal tertinggi quotation vendor (Rp\S+) × markup (.+)%$/, "highest vendor quotation cost $1 × markup $2%"],
+    [/^cost tertinggi 12 bulan (Rp\S+) × markup (.+)%$/, "highest cost in 12 months $1 × markup $2%"],
+    [/^Harga manual (Rp\S+) lebih rendah dari saran tertinggi, jadi saran tertinggi yang dipakai\.$/, "Manual price $1 is lower than the highest recommendation, so the highest recommendation is used."],
+    [/^Harga manual tersimpan\.\s*Saran tertinggi \((.+)\) (Rp\S+) yang dipakai\.$/, "Manual price saved. The highest recommendation ($1) $2 is used."],
+    [/^Pakai (Rp\S+) \((.+)\)$/, function (m, tr) { return "Use " + m[1] + " (" + (tr(m[2]) || m[2]) + ")"; }],
+    [/^Saran harga: (.+)$/, function (m, tr) { return "Suggested price: " + (tr(m[1]) || m[1]); }],
+    [/^(Master Rute|Master Rate|Aktual vendor|Manual): (Rp\S+|—)( \(dipakai\))?$/, function (m, tr) { return (tr(m[1]) || m[1]) + ": " + m[2] + (m[3] ? " (used)" : ""); }],
     /*POLA-AKHIR*/
   ];
   window.ISLBahasa._mulai({ k: k, p: p });
