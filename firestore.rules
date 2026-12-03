@@ -265,7 +265,8 @@ service cloud.firestore {
         && (request.resource.data.get('asalKode', null) == null || (request.resource.data.asalKode is string && request.resource.data.asalKode.size() <= 10))
         && (request.resource.data.get('tujuanKode', null) == null || (request.resource.data.tujuanKode is string && request.resource.data.tujuanKode.size() <= 10)); }
     match /mr_tarif_vendor_ok/{id} { allow read: if baca('mr') && isKelola();
-      allow create, update: if kelola('mr') && isKelola() && request.resource.data.keys().hasOnly(['cost', 'tgl', 'jobId', 'diperbaruiPada', 'diperbaruiOleh', 'diperbaruiOlehNama'])
+      allow create, update: if kelola('mr') && isKelola() && request.resource.data.keys().hasOnly(['cost', 'tgl', 'jobId', 'rute', 'diperbaruiPada', 'diperbaruiOleh', 'diperbaruiOlehNama'])
+        && request.resource.data.get('rute', '') is string && request.resource.data.get('rute', '').size() <= 40
         && request.resource.data.get('diperbaruiPada', request.time) is timestamp && request.resource.data.get('diperbaruiOleh', '') is string && request.resource.data.get('diperbaruiOleh', '').size() <= 120 && request.resource.data.get('diperbaruiOlehNama', '') is string && request.resource.data.get('diperbaruiOlehNama', '').size() <= 120
         && request.resource.data.cost is number && request.resource.data.cost >= 0 && request.resource.data.tgl is string && request.resource.data.tgl.size() <= 10 && request.resource.data.jobId is string && request.resource.data.jobId.size() <= 60;
       allow delete: if false; }

@@ -81,7 +81,9 @@ const pic = (v, namaV) => { const p = picAda(v); return p ? `<span class="tv-pic
   : `<span class="tv-pic"><span class="mr-tag">Kontak kosong</span>${v ? `<span aria-hidden="true">·</span><button type="button" class="mr-link" data-aksi="vendor-edit" data-k="${e(v.id)}">Lengkapi kontak</button>` : ""}</span>`; };
 const margin = (j, c) => { if (!(j > 0) || !(c > 0)) return ""; const m = Math.round((j - c) / j * 100); return `<span class="mr-tag tv-m ${m >= 12 ? "tv-m--ok" : m >= 6 ? "tv-m--r" : "tv-m--bad"}">margin ${m}%</span>`; };
 const naik = (r) => { const n = r.naik || {}, p = Number(n.persen); return `naik ${rp(n.selisih || r.cost - (n.lama || 0))} (+${p && p < 0.1 ? "<0,1" : (Math.round(p * 10) / 10).toString().replace(".", ",")}%)`; };
-const tagCek = (r) => (r ? `<span class="mr-tag tv-bad" title="${e(rp((r.naik || {}).lama || 0))}">Perlu cek · ${e(naik(r))}</span>` : "");
+const arah = (r) => (r.cost > r.pencilan.median ? "atas" : "bawah"); // pencilan: pengiriman pertama jauh dari median tarif terkonfirmasi vendor lain
+const tagCek = (r) => (!r ? "" : r.pencilan ? `<span class="mr-tag tv-bad" title="${e(rp(r.pencilan.median))}">Perlu cek · jauh di ${arah(r)} median</span>` : `<span class="mr-tag tv-bad" title="${e(rp((r.naik || {}).lama || 0))}">Perlu cek · ${e(naik(r))}</span>`);
+const alasanH = (a) => { const i = String(a || "").indexOf(": "); return i < 0 ? `<span>${e(a)}</span>` : `<span>${e(a.slice(0, i))}</span><span data-no-i18n>: ${e(a.slice(i + 2))}</span>`; };
 const tagBayar = (g) => { const h = hariTop(g.v); return h ? `<span class="mr-tag tv-top">TOP ${h} hari</span>` : g.bayar === "top" ? '<span class="mr-tag tv-top">TOP</span>' : '<span class="mr-tag tv-ok">Cash</span>'; };
 const rnama = (st) => `<span data-no-i18n>${e(st.asal)} → ${e(st.tujuan)}</span>`;
 function barisKartu(st, hp) {
@@ -95,9 +97,9 @@ const kartu = (g, hp) => { const tam = g.rows.slice(0, 2);
   <button type="button" class="mr-link tv-semua" data-aksi="uj-v-detail" data-k="${e(g.k)}">Lihat semua ${g.rows.length} rute &amp; riwayat ›</button></section>`; };
 function panelCek(hp) {
   const L = daftarCek(); if (!L.length) return ""; const m = vendorMaster();
-  return `<section class="mr-kartu tv-cek" data-tv-cek><b>Perlu cek (${L.length})</b><p class="mr-sub">Cost pengiriman selesai lebih tinggi dari tarif terakhir yang dikonfirmasi (naik berapa pun). Tarif baru sudah dipakai di rekomendasi harga; master/admin diberi tahu lewat notifikasi dan email.</p>
-  ${L.map((r) => { const v = cariVendor(m, r), n = r.naik || {}; return `<div class="tv-row" data-tv-cek-id="${e(r.id)}"><div class="tv-cek__i"><div><b data-no-i18n>${e(v ? v.nama || v.namaLengkap : r.vendor)}</b> <span class="mr-tag mr-tag--jenis">${e(UNIT[r.unit] || r.unit)}</span><div><b data-no-i18n>${e(rute(r))}</b></div><div>${rp(n.lama || 0)} → <b>${rp(r.cost)}</b> <span class="mr-tag tv-bad">${e(naik(r))}</span></div><div class="mr-sub" data-no-i18n>${e(tgl(r.tgl))} · ${e(r.noDo || "—")} · ${e(r.customer || "—")}</div><div class="tv-tags">${pic(v, r.vendor)}</div></div>
-  <div class="tv-aksi"><button type="button" class="mr-btn mr-btn--utama mr-btn--kecil" data-aksi="uj-v-konfirmasi" data-k="${e(r.id)}">Konfirmasi kenaikan</button><button type="button" class="mr-btn mr-btn--kecil" data-aksi="uj-v-tolak" data-k="${e(r.id)}">Bukan kenaikan</button></div></div></div>`; }).join("")}</section>`;
+  return `<section class="mr-kartu tv-cek" data-tv-cek><b>Perlu cek (${L.length})</b><p class="mr-sub">Cost pengiriman selesai naik dari tarif terakhir yang dikonfirmasi (berapa pun), atau pengiriman pertama yang jauh dari median tarif vendor lain di rute dan unit sama. Master/admin diberi tahu lewat notifikasi dan email; salah ketik bisa dikecualikan.</p>
+  ${L.map((r) => { const v = cariVendor(m, r), n = r.naik || {}; return `<div class="tv-row" data-tv-cek-id="${e(r.id)}"><div class="tv-cek__i"><div><b data-no-i18n>${e(v ? v.nama || v.namaLengkap : r.vendor)}</b> <span class="mr-tag mr-tag--jenis">${e(UNIT[r.unit] || r.unit)}</span><div><b data-no-i18n>${e(rute(r))}</b></div><div>${r.pencilan ? `<b>${rp(r.cost)}</b> <span class="mr-tag tv-bad">jauh di ${arah(r)} median vendor lain (${rp(r.pencilan.median)})</span>` : `${rp(n.lama || 0)} → <b>${rp(r.cost)}</b> <span class="mr-tag tv-bad">${e(naik(r))}</span>`}</div><div class="mr-sub" data-no-i18n>${e(tgl(r.tgl))} · ${e(r.noDo || "—")} · ${e(r.customer || "—")}</div><div class="tv-tags">${pic(v, r.vendor)}</div></div>
+  <div class="tv-aksi"><button type="button" class="mr-btn mr-btn--utama mr-btn--kecil" data-aksi="uj-v-konfirmasi" data-k="${e(r.id)}">${r.pencilan ? "Konfirmasi tarif" : "Konfirmasi kenaikan"}</button><button type="button" class="mr-btn mr-btn--kecil" data-aksi="uj-v-tolak" data-k="${e(r.id)}">${r.pencilan ? "Kecualikan" : "Bukan kenaikan"}</button></div></div></div>`; }).join("")}</section>`;
 }
 function panelBelum() {
   const L = belumDikenal(); if (!L.length) return "";
@@ -128,15 +130,16 @@ export function htmlTV(hp) {
 }
 
 // ---------- riwayat vendor (panel di desktop, sheet dari bawah di HP) ----------
-function bukaRiwayat(k) {
+const bukaRiw = () => new Set([...document.querySelectorAll(".tv-riw .tv-det[open]")].map((d) => d.dataset.rk)); // lipatan yang terbuka, dipulihkan setelah aksi
+function bukaRiwayat(k, terbuka = null) {
   const g = kelompok(false).find((x) => x.k === k); if (!g) return;
   const m = vendorMaster(), semua = T.tv.filter((r) => dikenal(r) && ((cariVendor(m, r) || {}).id || "n:" + r.vendorNorm) === g.k);
   const per = new Map(); semua.forEach((r) => { const rk = `${r.asalKode}|${r.tujuanKode}|${r.unit}`; (per.get(rk) || per.set(rk, []).get(rk)).push(r); });
-  const rows = [...per.values()].map((rs) => ({ ...statRute(rs.filter(sah).length ? rs.filter(sah) : rs), semua: [...rs].sort((a, b) => urut(b, a)) })).sort((a, b) => !!b.cek - !!a.cek || b.trip - a.trip);
+  const rows = [...per.entries()].map(([rk, rs]) => ({ rk, ...statRute(rs.filter(sah).length ? rs.filter(sah) : rs), semua: [...rs].sort((a, b) => urut(b, a)) })).sort((a, b) => !!b.cek - !!a.cek || b.trip - a.trip);
   const p = bukaLayer(`<div class="mr-panel__kepala"><div><h2 data-no-i18n>${e(g.nama)}</h2><div class="tv-tags">${tagBayar(g)}<span class="mr-tag">${g.rows.length} rute · ${g.trip} trip</span></div><div class="tv-tags">${pic(g.v, g.nama)}</div></div><button type="button" class="mr-ikonbtn" data-aksi="tutup-layer" aria-label="Tutup">${ikon("tutup", 18)}</button></div>
     <div class="mr-panel__isi tv-riw"><button type="button" class="mr-btn mr-btn--kecil" data-aksi="uj-v-ekspor-v" data-k="${e(g.k)}">${ikon("download", 15)}Ekspor riwayat vendor</button>
-    ${rows.map((s, i) => `<details class="tv-det" ${i === 0 ? "open" : ""}><summary><span><b>${rnama(s)}</b> <span class="mr-tag mr-tag--jenis">${e(UNIT[s.unit] || s.unit)}</span> <span class="mr-tag">${e(DIVISI[s.divisi] || s.divisi)}</span></span><span class="tv-det__r"><b>${rp(s.cost)}</b><small>${jt(s.min)}–${jt(s.max)} · ${s.trip} trip</small></span></summary>
-      <div class="mr-sub">Riwayat pengiriman (${s.semua.length} trip)</div>${s.semua.map((r) => `<div class="tv-h ${sah(r) ? "" : "is-kecuali"}"><span data-no-i18n>${e(tgl(r.tgl))} · ${e(r.customer || "—")}</span><b>${rp(r.cost)}</b><span class="mr-sub"><span class="mr-tag">${e(DIVISI[r.divisi] || r.divisi)}</span> <span data-no-i18n>${e(r.noDo || "—")}</span>${sah(r) ? "" : ` <span class="mr-tag tv-bad">Dikecualikan</span>`}</span></div>`).join("")}</details>`).join("")}</div>`, { lebar: "tv" });
+    ${rows.map((s, i) => `<details class="tv-det" data-rk="${e(s.rk)}" ${(terbuka ? terbuka.has(s.rk) : i === 0) ? "open" : ""}><summary><span><b>${rnama(s)}</b> <span class="mr-tag mr-tag--jenis">${e(UNIT[s.unit] || s.unit)}</span> <span class="mr-tag">${e(DIVISI[s.divisi] || s.divisi)}</span></span><span class="tv-det__r"><b>${rp(s.cost)}</b><small>${jt(s.min)}–${jt(s.max)} · ${s.trip} trip</small></span></summary>
+      <div class="mr-sub">Riwayat pengiriman (${s.semua.length} trip)</div>${s.semua.map((r) => `<div class="tv-h ${sah(r) ? "" : "is-kecuali"}"><span data-no-i18n>${e(tgl(r.tgl))} · ${e(r.customer || "—")}</span><b>${rp(r.cost)}</b><span class="mr-sub"><span class="mr-tag">${e(DIVISI[r.divisi] || r.divisi)}</span> <span data-no-i18n>${e(r.noDo || "—")}</span>${sah(r) ? "" : ` <span class="mr-tag tv-bad">Dikecualikan</span>`}</span>${sah(r) ? "" : `<span class="mr-sub tv-h__a"><span>Alasan:</span> ${alasanH(r.alasan || "—")}</span>`}<span class="tv-h__aksi"><button type="button" class="mr-btn mr-btn--kecil" data-aksi="${sah(r) ? "uj-v-kecuali" : "uj-v-pakai"}" data-k="${e(r.id)}" data-g="${e(g.k)}">${sah(r) ? "Kecualikan" : "Pakai lagi"}</button></span></div>`).join("")}</details>`).join("")}</div>`, { lebar: "tv" });
   return p;
 }
 
@@ -147,27 +150,46 @@ async function konfirmasi(id) {
   try {
     const tulis = await X.DB.konfirmasiKenaikanMR(r, { oleh: X.S.user.email, nama: namaAkun() });
     r.status = "ok"; r.dicekOleh = namaAkun(); const k = X.DB.kunciTarifOkMR(r), o = T.ok.find((x) => x.id === k);
-    if (tulis) { if (o) Object.assign(o, { cost: r.cost, tgl: r.tgl, jobId: r.jobId || r.id }); else T.ok.push({ id: k, cost: r.cost, tgl: r.tgl, jobId: r.jobId || r.id }); }
-    toast("<b>Kenaikan dikonfirmasi.</b><br>Tarif baru jadi tarif terkonfirmasi."); X.render();
+    if (tulis) { if (o) Object.assign(o, { cost: r.cost, tgl: r.tgl, jobId: r.jobId || r.id, rute: X.DB.ruteTarifMR(r) }); else T.ok.push({ id: k, cost: r.cost, tgl: r.tgl, jobId: r.jobId || r.id, rute: X.DB.ruteTarifMR(r) }); }
+    toast(r.pencilan ? "<b>Tarif dikonfirmasi.</b><br>Jadi tarif terkonfirmasi vendor ini." : "<b>Kenaikan dikonfirmasi.</b><br>Tarif baru jadi tarif terkonfirmasi."); X.render();
   } catch (err) { toast(`<b>Konfirmasi gagal.</b><br>${e(err.message || err)}`, "bahaya"); }
 }
-function bukaTolak(id) {
+// Tarif terkonfirmasi yang dasarnya pengiriman r diganti pengiriman sah (status ok) terbaru kunci yang sama; tanpa pengganti dibiarkan dan dicatat.
+function gantiDasar(r) {
+  const id = X.DB.kunciTarifOkMR(r), o = T.ok.find((x) => x.id === id); if (!o || o.jobId !== (r.jobId || r.id)) return null;
+  const l = T.tv.filter((y) => y.id !== r.id && y.status === "ok" && dikenal(y) && X.DB.kunciTarifOkMR(y) === id).sort(urut).pop();
+  return l ? { o, l, ok: { id, data: { cost: l.cost, tgl: l.tgl, jobId: l.jobId || l.id, rute: X.DB.ruteTarifMR(l) } } } : { o, l: null, ok: null };
+}
+function bukaTolak(id, balik = null) {
   const r = T.tv.find((x) => x.id === id); if (!r) return;
-  const p = bukaLayer(`<div class="mr-panel__kepala"><h2>Bukan kenaikan tarif</h2><button type="button" class="mr-ikonbtn" data-aksi="tutup-layer" aria-label="Tutup">${ikon("tutup", 18)}</button></div>
+  const p = bukaLayer(`<div class="mr-panel__kepala"><h2>${balik ? "Kecualikan pengiriman" : "Bukan kenaikan tarif"}</h2><button type="button" class="mr-ikonbtn" data-aksi="tutup-layer" aria-label="Tutup">${ikon("tutup", 18)}</button></div>
     <div class="mr-panel__isi"><p class="mr-sub" data-no-i18n>${e(r.vendor)} · ${e(rute(r))} · ${e(UNIT[r.unit] || r.unit)}<br>${e(r.noDo || "")}: ${rp(r.cost)}</p><p class="mr-sub">Pengiriman dikecualikan dari statistik dan rekomendasi; rekomendasi kembali ke angka sebelumnya.</p>
     <div class="mr-form"><label class="mr-f"><span>Alasan</span><select id="tv-alasan">${ALASAN.map((a) => `<option>${a}</option>`).join("")}</select></label><label class="mr-f"><span>Catatan (opsional)</span><input id="tv-catatan" autocomplete="off"></label></div></div>
-    <div class="mr-panel__kaki"><button type="button" class="mr-btn" data-aksi="tutup-layer">Batal</button><button type="button" class="mr-btn mr-btn--utama" id="tv-tolak-simpan">Kecualikan pengiriman</button></div>`, { lebar: "tvd" });
+    <div class="mr-panel__kaki"><button type="button" class="mr-btn" ${balik ? 'id="tv-tolak-batal"' : 'data-aksi="tutup-layer"'}>Batal</button><button type="button" class="mr-btn mr-btn--utama" id="tv-tolak-simpan">Kecualikan pengiriman</button></div>`, { lebar: "tvd" });
+  if (balik) $("#tv-tolak-batal", p).onclick = () => bukaRiwayat(balik, T.riwBuka);
   $("#tv-tolak-simpan", p).onclick = async (ev) => {
     const a = $("#tv-alasan", p).value, c = $("#tv-catatan", p).value.trim(), alasan = c ? `${a}: ${c}` : a; ev.target.disabled = true;
-    try { await X.DB.kecualikanKenaikanMR(r, alasan, { oleh: X.S.user.email, nama: namaAkun() }); r.status = "dikecualikan"; r.alasan = alasan; r.dicekOleh = namaAkun(); tutupLayer(); toast("<b>Pengiriman dikecualikan.</b>"); X.render(); }
+    try {
+      const g = gantiDasar(r); await X.DB.kecualikanKenaikanMR(r, alasan, { oleh: X.S.user.email, nama: namaAkun() }, g && g.ok); r.status = "dikecualikan"; r.alasan = alasan; r.dicekOleh = namaAkun();
+      if (g && g.ok) Object.assign(g.o, g.ok.data); tutupLayer();
+      toast(`<b>Pengiriman dikecualikan.</b>${g ? `<br>${g.ok ? "Tarif terkonfirmasi dihitung ulang dari pengiriman sah terakhir." : "Tarif terkonfirmasi tetap memakai pengiriman ini karena tidak ada pengiriman sah lain."}` : ""}`); if (balik) bukaRiwayat(balik, T.riwBuka); X.render();
+    }
     catch (err) { ev.target.disabled = false; toast(`<b>Gagal menyimpan.</b><br>${e(err.message || err)}`, "bahaya"); }
   };
 }
 // kunci tarif yang jadi dikenali setelah pemetaan dan belum punya tarif terkonfirmasi: ambil dari catatan terbaru (tgl) kunci itu
+async function pakaiLagi(id, balik) {
+  const r = T.tv.find((x) => x.id === id); if (!r) return; T.riwBuka = bukaRiw();
+  try {
+    const buat = await X.DB.pakaiLagiMR(r, { oleh: X.S.user.email, nama: namaAkun() }); r.status = "ok"; r.alasan = ""; r.dicekOleh = namaAkun();
+    if (buat) T.ok.push({ id: X.DB.kunciTarifOkMR(r), cost: r.cost, tgl: r.tgl, jobId: r.jobId || r.id, rute: X.DB.ruteTarifMR(r) });
+    toast("<b>Pengiriman dipakai lagi.</b>"); bukaRiwayat(balik, T.riwBuka); X.render();
+  } catch (err) { toast(`<b>Gagal menyimpan.</b><br>${e(err.message || err)}`, "bahaya"); }
+}
 function okAwal(x, kode) {
   const ubah = new Map(); x.daftar.forEach((d) => { const r = ubah.get(d.id) || { ...T.tv.find((y) => y.id === d.id) }; r[d.sisi === "asal" ? "asalKode" : "tujuanKode"] = kode; ubah.set(d.id, r); });
   const sim = T.tv.map((r) => ubah.get(r.id) || r), ada = new Set(T.ok.map((o) => o.id)), hasil = new Map();
-  [...ubah.values()].filter((r) => sah(r) && dikenal(r)).forEach((r) => { const k = X.DB.kunciTarifOkMR(r); if (ada.has(k) || hasil.has(k)) return; const l = sim.filter((y) => sah(y) && dikenal(y) && X.DB.kunciTarifOkMR(y) === k).sort(urut).pop(); hasil.set(k, { id: k, data: { cost: l.cost, tgl: l.tgl, jobId: l.jobId || l.id } }); });
+  [...ubah.values()].filter((r) => sah(r) && dikenal(r)).forEach((r) => { const k = X.DB.kunciTarifOkMR(r); if (ada.has(k) || hasil.has(k)) return; const l = sim.filter((y) => sah(y) && dikenal(y) && X.DB.kunciTarifOkMR(y) === k).sort(urut).pop(); hasil.set(k, { id: k, data: { cost: l.cost, tgl: l.tgl, jobId: l.jobId || l.id, rute: X.DB.ruteTarifMR(l) } }); });
   return [...hasil.values()];
 }
 function bukaPetakan(tn) {
@@ -217,6 +239,8 @@ export function aksiTV(a, el) {
   else if (a === "uj-v-detail") bukaRiwayat(k);
   else if (a === "uj-v-konfirmasi") konfirmasi(k);
   else if (a === "uj-v-tolak") bukaTolak(k);
+  else if (a === "uj-v-kecuali") { T.riwBuka = bukaRiw(); bukaTolak(k, el.dataset.g); }
+  else if (a === "uj-v-pakai") pakaiLagi(k, el.dataset.g);
   else if (a === "uj-v-petakan") bukaPetakan(k);
   else if (a === "uj-v-ekspor") ekspor();
   else if (a === "uj-v-ekspor-v") eksporVendor(k);

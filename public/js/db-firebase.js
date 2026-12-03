@@ -368,14 +368,22 @@ export async function ubahTarifVendorMR({ ubah = [], ok = null, oks = [], peta =
   } catch (err) { throw galatIzin(err); }
 }
 export const kunciTarifOkMR = (r, asalKode = r.asalKode, tujuanKode = r.tujuanKode) => [r.vendorNorm, asalKode, tujuanKode, r.unit].join("__");
+// Kunci pembanding antarvendor (field rute pada tarif terkonfirmasi, dipakai server untuk median pencilan).
+export const ruteTarifMR = (r) => [r.asalKode, r.tujuanKode, r.unit].join("__");
 // Konfirmasi kenaikan: catatan berstatus ok; cost jadi tarif terkonfirmasi hanya bila >= tarif terkonfirmasi saat ini (dibaca dari server; pengiriman lama yang lebih murah tidak menurunkannya). Mengembalikan true bila tarif terkonfirmasi ditulis.
 export async function konfirmasiKenaikanMR(r, { oleh, nama }) {
   pastikanSegar(); const id = kunciTarifOkMR(r), s = await dengBatasWaktu(getDocFromServer(doc(db, "mr_tarif_vendor_ok", id)), "Cek tarif"), tulis = !s.exists() || !(Number(s.data().cost) > r.cost);
-  await ubahTarifVendorMR({ ubah: [{ id: r.id, data: { status: "ok", dicekOleh: nama || "Pengguna", dicekPada: new Date().toISOString() } }], ok: tulis ? { id, data: { cost: r.cost, tgl: r.tgl, jobId: r.jobId || r.id } } : null }, { oleh });
+  await ubahTarifVendorMR({ ubah: [{ id: r.id, data: { status: "ok", dicekOleh: nama || "Pengguna", dicekPada: new Date().toISOString() } }], ok: tulis ? { id, data: { cost: r.cost, tgl: r.tgl, jobId: r.jobId || r.id, rute: ruteTarifMR(r) } } : null }, { oleh });
   return tulis;
 }
-// Bukan kenaikan: pengiriman dikecualikan dari statistik dan rekomendasi.
-export const kecualikanKenaikanMR = (r, alasan, { oleh, nama }) => ubahTarifVendorMR({ ubah: [{ id: r.id, data: { status: "dikecualikan", alasan, dicekOleh: nama || "Pengguna", dicekPada: new Date().toISOString() } }] }, { oleh });
+// Bukan kenaikan / Kecualikan: pengiriman dikecualikan dari statistik dan rekomendasi. ok = tarif terkonfirmasi pengganti (bila pengiriman ini dasar tarif), satu batch.
+export const kecualikanKenaikanMR = (r, alasan, { oleh, nama }, ok = null) => ubahTarifVendorMR({ ubah: [{ id: r.id, data: { status: "dikecualikan", alasan, dicekOleh: nama || "Pengguna", dicekPada: new Date().toISOString() } }], ok }, { oleh });
+// Pakai lagi: status kembali ok; tarif terkonfirmasi hanya dibuat bila kunci ini belum punya (dibaca dari server). Mengembalikan true bila dibuat.
+export async function pakaiLagiMR(r, { oleh, nama }) {
+  pastikanSegar(); const id = kunciTarifOkMR(r), buat = !!(r.asalKode && r.tujuanKode) && !(await dengBatasWaktu(getDocFromServer(doc(db, "mr_tarif_vendor_ok", id)), "Cek tarif")).exists();
+  await ubahTarifVendorMR({ ubah: [{ id: r.id, data: { status: "ok", alasan: "", dicekOleh: nama || "Pengguna", dicekPada: new Date().toISOString() } }], ok: buat ? { id, data: { cost: r.cost, tgl: r.tgl, jobId: r.jobId || r.id, rute: ruteTarifMR(r) } } : null }, { oleh });
+  return buat;
+}
 // Petakan teks kota bebas ke kab/kota: simpan pemetaan dan isi kode pada catatan yang cocok. daftar = [{ id, sisi: "asal"|"tujuan" }].
 // oks = tarif terkonfirmasi awal untuk kunci yang baru dikenali dan belum punya (satu batch dengan pemetaan).
 export const petakanKotaMR = (teksNorm, kode, daftar, { oleh }, oks = []) => ubahTarifVendorMR({ ubah: daftar.map((d) => ({ id: d.id, data: { [d.sisi === "asal" ? "asalKode" : "tujuanKode"]: kode } })), oks, peta: { id: teksNorm, data: { kode } } }, { oleh });

@@ -1,4 +1,5 @@
 // Tarif vendor aktual (Master Rute): job Daily Job Distribusi/Trailer yang selesai dicatat ke mr_tarif_vendor (trigger dj_job). Acuan: docs/kesepakatan/tarif-vendor.md.
+// Pengaman salah ketik: pengiriman PERTAMA sebuah kunci yang cost-nya >2x atau <0,5x median tarif terkonfirmasi vendor lain (rute+unit sama) ditandai "perlu-cek" + pencilan, tanpa tarif terkonfirmasi sampai dikonfirmasi master/admin.
 // Kenaikan cost dari tarif terkonfirmasi (mr_tarif_vendor_ok) ditandai "perlu-cek" + push dan email (antrean dj_email) ke master/admin, sekali per job. Diuji tests/unit/master-rute-vendor.test.js.
 const crypto = require("crypto");
 const { onDocumentWritten } = require("firebase-functions/v2/firestore");
@@ -80,25 +81,43 @@ function susunEmail(rec, namaAsal, namaTujuan) {
   return { subjek, isi };
 }
 
+/** Subjek dan isi email pencilan (pengiriman pertama jauh dari median tarif vendor lain). */
+function susunEmailPencilan(rec, namaAsal, namaTujuan) {
+  const p = rec.pencilan, arah = rec.cost > p.median ? "di atas" : "di bawah", subjek = `Tarif vendor perlu dicek: ${rec.vendor} · ${namaAsal} → ${namaTujuan} · ${UNIT_LABEL[rec.unit]}`;
+  const isi = [`Cost vendor ${rec.vendor} untuk rute ${namaAsal} → ${namaTujuan} (${UNIT_LABEL[rec.unit]}) berbeda jauh dari median tarif vendor lain di rute dan unit yang sama (jauh ${arah} median).`, "",
+    `Cost pengiriman ini: ${rp(rec.cost)}`, `Median vendor lain: ${rp(p.median)} (${p.rasio}x)`, `Tanggal kirim: ${tglId(rec.tgl)}`, `No. DO: ${rec.noDo || "-"}`, `Customer: ${rec.customer || "-"}`, "",
+    "Bila ini salah ketik, pilih Bukan kenaikan (Kecualikan). Bila benar, pilih Konfirmasi.", "Cek di ISL Hub (menu Master Rate, tab Master Rute, Tarif vendor, Perlu cek):", URL_APP].join("\n");
+  return { subjek, isi };
+}
+
 const urut = (o) => (o && typeof o === "object" && !Array.isArray(o) ? Object.fromEntries(Object.keys(o).sort().map((k) => [k, urut(o[k])])) : o);
 const SAMA = (a, b) => JSON.stringify(urut(a)) === JSON.stringify(urut(b));
 const nilai = (d, k) => (d && d[k] !== undefined ? d[k] : null);
+const PENCILAN_ATAS = 2, PENCILAN_BAWAH = 0.5;
+const medianDari = (a) => { const s = [...a].sort((x, y) => x - y), n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : null; };
+/** Pencilan {median, rasio} bila cost > 2x atau < 0,5x median; null bila tanpa pembanding atau wajar. */
+const cekPencilan = (cost, median) => (median > 0 && (cost > median * PENCILAN_ATAS || cost < median * PENCILAN_BAWAH) ? { median, rasio: Math.round((cost / median) * 100) / 100 } : null);
 /** Hitung dokumen baru. Mengembalikan { rec, ok (dokumen tarif terkonfirmasi yang perlu ditulis, atau null), kunciOk, naikBaru (true bila perlu notifikasi) }. Murni. */
-function hitung(q, kode, lama, okDoc, jobId) {
-  const rec = { jobId, ...q, asalKode: kode.asal, tujuanKode: kode.tujuan, status: "ok", naik: null, alasan: "", dicekOleh: null, dicekPada: null, notif: !!(lama && lama.notif) };
+function hitung(q, kode, lama, okDoc, jobId, median = null) {
+  const rec = { jobId, ...q, asalKode: kode.asal, tujuanKode: kode.tujuan, status: "ok", naik: null, pencilan: nilai(lama, "pencilan"), alasan: "", dicekOleh: null, dicekPada: null, notif: !!(lama && lama.notif) };
   const adaKode = !!(kode.asal && kode.tujuan), kunciOk = adaKode ? `${q.vendorNorm}__${kode.asal}__${kode.tujuan}__${q.unit}` : null;
   const tetap = lama && lama.cost === q.cost && lama.vendorNorm === q.vendorNorm && lama.unit === q.unit && lama.asalKode === kode.asal && lama.tujuanKode === kode.tujuan; // tak berubah: keputusan master/admin dipertahankan
   if (tetap) Object.assign(rec, { status: lama.status || "ok", naik: nilai(lama, "naik"), alasan: lama.alasan || "", dicekOleh: nilai(lama, "dicekOleh"), dicekPada: nilai(lama, "dicekPada") });
   if (!adaKode) return { rec, ok: null, kunciOk, naikBaru: false };
-  const baseline = { cost: q.cost, tgl: q.tgl, jobId };
-  if (!okDoc) return { rec: tetap ? rec : { ...rec, status: "ok", naik: null }, ok: baseline, kunciOk, naikBaru: false }; // pengiriman pertama: tarif terkonfirmasi, tanpa notifikasi
-  if (okDoc.jobId === jobId && okDoc.cost !== q.cost) return { rec: { ...rec, status: "ok", naik: null }, ok: baseline, kunciOk, naikBaru: false }; // job pembentuk tarif diubah: tarif ikut
+  const baseline = { cost: q.cost, tgl: q.tgl, jobId, rute: `${kode.asal}__${kode.tujuan}__${q.unit}` };
+  if (!okDoc) { // pengiriman pertama kunci ini
+    if (tetap && lama.status === "dikecualikan") return { rec, ok: null, kunciOk, naikBaru: false }; // dikecualikan master: tidak membentuk tarif
+    const p = tetap && lama.status === "ok" ? null : cekPencilan(q.cost, median); // yang sudah dikonfirmasi master tidak ditandai lagi
+    if (p) { rec.status = "perlu-cek"; rec.pencilan = p; rec.naik = null; const baru = !rec.notif; rec.notif = true; return { rec, ok: null, kunciOk, naikBaru: baru, pencilan: true }; }
+    return { rec: tetap ? { ...rec, pencilan: null } : { ...rec, status: "ok", naik: null, pencilan: null }, ok: baseline, kunciOk, naikBaru: false }; // tarif terkonfirmasi, tanpa notifikasi
+  }
+  if (okDoc.jobId === jobId && okDoc.cost !== q.cost) return { rec: { ...rec, status: "ok", naik: null, pencilan: null }, ok: baseline, kunciOk, naikBaru: false }; // job pembentuk tarif diubah: tarif ikut
   if (tetap) return { rec, ok: null, kunciOk, naikBaru: false };
   if (q.cost > okDoc.cost) {
-    const selisih = q.cost - okDoc.cost; rec.status = "perlu-cek"; rec.naik = { lama: okDoc.cost, selisih, persen: Math.round((selisih / okDoc.cost) * 1000) / 10 };
+    const selisih = q.cost - okDoc.cost; rec.status = "perlu-cek"; rec.pencilan = null; rec.naik = { lama: okDoc.cost, selisih, persen: Math.round((selisih / okDoc.cost) * 1000) / 10 };
     const baru = !rec.notif; rec.notif = true; return { rec, ok: null, kunciOk, naikBaru: baru };
   }
-  return { rec: { ...rec, status: "ok", naik: null }, ok: null, kunciOk, naikBaru: false };
+  return { rec: { ...rec, status: "ok", naik: null, pencilan: null }, ok: null, kunciOk, naikBaru: false };
 }
 
 const wilayahBawaan = () => { for (const f of ["./data/wilayah-kabkota.json", "../public/data/wilayah-kabkota.json"]) { try { return require(f); } catch (e) { /* coba berikutnya */ } } return []; };
@@ -119,14 +138,14 @@ async function penerima(db) {
 const kunciNotif = (kunciOk, cost) => `${crypto.createHash("sha1").update(String(kunciOk)).digest("hex").slice(0, 16)}_${cost}`;
 /** Push (token dj_token penerima) dan email (antrean dj_email, id tetap per kenaikan) untuk satu kenaikan. */
 async function beritahu(db, rec, namaAsal, namaTujuan, now, kunciOk) {
-  const kn = kunciNotif(kunciOk, rec.cost), { uids, email } = await penerima(db), em = susunEmail(rec, namaAsal, namaTujuan);
+  const pen = !!rec.pencilan && !rec.naik, kn = kunciNotif(pen ? kunciOk + "#p" : kunciOk, rec.cost), { uids, email } = await penerima(db), em = pen ? susunEmailPencilan(rec, namaAsal, namaTujuan) : susunEmail(rec, namaAsal, namaTujuan);
   let baru = true;
-  await db.collection("dj_email").doc(`tarif_${kn}`).create({ jobId: rec.jobId, kelompokId: null, tahap: "tarif-naik", bahasa: "id", customer: rec.customer || "", ke: email.join(", "), kepada: email, subjek: em.subjek, isi: em.isi, status: "antre", kirimPada: now, dibuat: now }).catch((er) => { if (er.code !== 6) throw er; baru = false; });
+  await db.collection("dj_email").doc(`tarif_${kn}`).create({ jobId: rec.jobId, kelompokId: null, tahap: pen ? "tarif-pencilan" : "tarif-naik", bahasa: "id", customer: rec.customer || "", ke: email.join(", "), kepada: email, subjek: em.subjek, isi: em.isi, status: "antre", kirimPada: now, dibuat: now }).catch((er) => { if (er.code !== 6) throw er; baru = false; });
   if (!baru) return; // kenaikan ini sudah diberitahukan lewat job lain
   const { tetap, usang } = tokenTerbaru((await db.collection("dj_token").get()).docs); await Promise.all(usang.map((d) => d.ref.delete()));
   const mine = tetap.filter((d) => uids.has(d.get("uid")));
   if (mine.length) {
-    const r = await admin.messaging().sendEachForMulticast({ tokens: mine.map((d) => d.get("token")), data: { title: "Tarif vendor naik", body: `${rec.vendor} · ${namaAsal} → ${namaTujuan} · ${UNIT_LABEL[rec.unit]}: ${rp(rec.naik.lama)} → ${rp(rec.cost)} (+${rec.naik.persen}%)`, tag: `tarif-${kn}`, url: "app.html#master-rate/tarif-vendor" }, webpush: { headers: { Urgency: "high", TTL: "7200" } } });
+    const r = await admin.messaging().sendEachForMulticast({ tokens: mine.map((d) => d.get("token")), data: { title: pen ? "Tarif vendor perlu dicek" : "Tarif vendor naik", body: pen ? `${rec.vendor} · ${namaAsal} → ${namaTujuan} · ${UNIT_LABEL[rec.unit]}: ${rp(rec.cost)}, median vendor lain ${rp(rec.pencilan.median)}` : `${rec.vendor} · ${namaAsal} → ${namaTujuan} · ${UNIT_LABEL[rec.unit]}: ${rp(rec.naik.lama)} → ${rp(rec.cost)} (+${rec.naik.persen}%)`, tag: `tarif-${kn}`, url: "app.html#master-rate/tarif-vendor" }, webpush: { headers: { Urgency: "high", TTL: "7200" } } });
     await Promise.all(r.responses.map((x, i) => (!x.success && x.error && TOKEN_MATI.includes(x.error.code) ? mine[i].ref.delete() : null)));
   }
   console.log(`tarif vendor naik: push ${mine.length} perangkat, email ${email.length} alamat`); // hanya hitungan, tanpa nama atau alamat
@@ -143,11 +162,13 @@ async function proses(db, jobId, job, opsi = {}) {
   const kode = { asal: (await cari(q.asalTeks)) || (sama(q.asalTeks, "asalKode") ? ld.asalKode : null), tujuan: (await cari(q.tujuanTeks)) || (sama(q.tujuanTeks, "tujuanKode") ? ld.tujuanKode : null) };
   let okDoc = null, okRef = null;
   if (kode.asal && kode.tujuan) { okRef = db.doc(`mr_tarif_vendor_ok/${q.vendorNorm}__${kode.asal}__${kode.tujuan}__${q.unit}`); const s = await okRef.get(); okDoc = s.exists ? s.data() : null; }
-  let h = hitung(q, kode, ld, okDoc, jobId);
+  let median = null; // pembanding hanya untuk pengiriman pertama kunci: median tarif terkonfirmasi vendor lain di rute+unit sama
+  if (okRef && !okDoc) { const s = await db.collection("mr_tarif_vendor_ok").where("rute", "==", `${kode.asal}__${kode.tujuan}__${q.unit}`).get(); median = medianDari(s.docs.filter((d) => !d.id.startsWith(q.vendorNorm + "__")).map((d) => Number(d.data().cost)).filter((c) => c > 0)); }
+  let h = hitung(q, kode, ld, okDoc, jobId, median);
   if (h.ok && okRef) {
     if (okDoc) await okRef.set(h.ok);
     else { // pengiriman pertama: create() agar dua job serentak tidak saling menimpa; yang kalah membaca ulang dan dibandingkan sebagai kenaikan biasa
-      try { await okRef.create(h.ok); } catch (er) { if (er.code !== 6) throw er; okDoc = (await okRef.get()).data(); h = hitung(q, kode, ld, okDoc, jobId); if (h.ok) await okRef.set(h.ok); }
+      try { await okRef.create(h.ok); } catch (er) { if (er.code !== 6) throw er; okDoc = (await okRef.get()).data(); h = hitung(q, kode, ld, okDoc, jobId, median); if (h.ok) await okRef.set(h.ok); }
     }
   }
   const awal = ld ? (({ diperbarui, ...x }) => x)(ld) : null;
@@ -161,4 +182,4 @@ exports.tarifVendorDariJob = onDocumentWritten({ document: "dj_job/{id}", region
   if (!kualifikasi(sebelum) && !kualifikasi(sesudah)) return; // tidak pernah/tidak lagi layak: tanpa baca Firestore
   await proses(admin.firestore(), ev.params.id, sesudah);
 });
-exports._uji = { normKota, cariKode, kualifikasi, unitDari, divisiJob, hitung, proses, susunEmail, kunciNotif };
+exports._uji = { normKota, cariKode, kualifikasi, unitDari, divisiJob, hitung, proses, susunEmail, susunEmailPencilan, kunciNotif, medianDari, cekPencilan };

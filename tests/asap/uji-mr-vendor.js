@@ -77,6 +77,26 @@ const baru = async (browser, email, d) => {
   cek(!err.length, 'galat konsol: ' + err.join(' | ').slice(0, 400));
   await p.context().close();
 
+  // pengaman salah ketik: pencilan (Konfirmasi membuat tarif terkonfirmasi) + Kecualikan/Pakai lagi di riwayat (dasar tarif dihitung ulang)
+  { const KOK = `cakrawalatrans__${BKS}__${BDG}__cdd`, data2 = { ...data, mr_tarif_vendor: { ...tv, ...Object.fromEntries([rec('j8', { unit: 'cde', cost: 9000000, noDo: 'DO-8', status: 'perlu-cek', pencilan: { median: 3000000, rasio: 3 } })]) }, mr_tarif_vendor_ok: { [KOK]: { cost: 2250000, tgl: hr(-2), jobId: 'j2', rute: `${BKS}__${BDG}__cdd` } } };
+    const Q = await baru(browser, 'codcodan1@gmail.com', data2), q = Q.p, wq = ms => q.waitForTimeout(ms), kq = s => q.evaluate(x => { const e = document.querySelector(x); if (e) e.click(); return !!e; }, s), nq = s => q.evaluate(x => document.querySelectorAll(x).length, s), fq = k => q.evaluate(k => (window.__FS || {})[k] || {}, k);
+    await q.goto('http://isl.test/app.html#master-rate/tarif-vendor'); await wq(3000);
+    cek(await q.evaluate(() => { const e = document.querySelector('[data-tv-cek-id="j8"]'); return !!e && /jauh di atas median vendor lain \(Rp\s?3\.000\.000\)/.test(e.textContent) && /Konfirmasi tarif/.test(e.textContent); }), 'item pencilan j8 tidak tampil dengan teks median');
+    await kq('[data-aksi="uj-v-konfirmasi"][data-k="j8"]'); await wq(800); let ok = await fq('mr_tarif_vendor_ok'), tt = await fq('mr_tarif_vendor');
+    cek(tt.j8.status === 'ok' && ok[`cakrawalatrans__${BKS}__${BDG}__cde`] && ok[`cakrawalatrans__${BKS}__${BDG}__cde`].cost === 9000000 && ok[`cakrawalatrans__${BKS}__${BDG}__cde`].rute === `${BKS}__${BDG}__cde`, 'Konfirmasi pencilan harus membuat tarif terkonfirmasi dengan rute: ' + JSON.stringify(ok));
+    await kq('[data-aksi="uj-v-detail"][data-k="v2"]'); await wq(500);
+    cek(await nq('.mr-panel--tv [data-aksi="uj-v-kecuali"]') >= 3 && await nq('.mr-panel--tv [data-aksi="uj-v-pakai"]') === 1, 'riwayat: tombol Kecualikan/Pakai lagi tidak sesuai');
+    cek(await q.evaluate(() => { const e = document.querySelector('.tv-h.is-kecuali'); return !!e && /Salah input/.test(e.textContent); }), 'baris dikecualikan harus menampilkan alasan');
+    const kecuali = async (id, alasan) => { await kq(`.mr-panel--tv [data-aksi="uj-v-kecuali"][data-k="${id}"]`); await wq(400); await q.selectOption('#tv-alasan', alasan); await kq('#tv-tolak-simpan'); await wq(800); };
+    await kecuali('j2', 'Salah input'); tt = await fq('mr_tarif_vendor'); ok = await fq('mr_tarif_vendor_ok');
+    cek(tt.j2.status === 'dikecualikan' && tt.j2.alasan === 'Salah input' && tt.j2.dicekOleh && tt.j2.dicekPada, 'Kecualikan: status/alasan salah: ' + JSON.stringify(tt.j2));
+    cek(ok[KOK].jobId === 'j1' && ok[KOK].cost === 2150000, 'dasar tarif harus dihitung ulang ke j1: ' + JSON.stringify(ok[KOK]));
+    cek(await nq('.mr-panel--tv .tv-det') >= 3 && await nq('.mr-panel--tv') === 1, 'panel riwayat harus kembali setelah Kecualikan');
+    await kq('.mr-panel--tv [data-aksi="uj-v-pakai"][data-k="j2"]'); await wq(800); tt = await fq('mr_tarif_vendor'); ok = await fq('mr_tarif_vendor_ok');
+    cek(tt.j2.status === 'ok' && !tt.j2.alasan && ok[KOK].jobId === 'j1', 'Pakai lagi: status ok dan dasar tidak berubah: ' + JSON.stringify(tt.j2));
+    await kecuali('j2', 'Lainnya'); await kecuali('j1', 'Salah input'); ok = await fq('mr_tarif_vendor_ok');
+    cek(ok[KOK].jobId === 'j1' && ok[KOK].cost === 2150000, 'tanpa pengiriman sah lain, dasar dibiarkan: ' + JSON.stringify(ok[KOK]));
+    cek(!await q.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), 'overflow di riwayat setelah Kecualikan'); cek(!Q.err.length, 'galat konsol pengaman: ' + Q.err.join(' | ').slice(0, 300)); await q.context().close(); }
   // tautan notifikasi langsung ke Tarif vendor > Perlu cek
   const H = await baru(browser, 'codcodan1@gmail.com', data); await H.p.goto('http://isl.test/app.html#master-rate/tarif-vendor'); await H.p.waitForTimeout(3000);
   cek(await H.p.evaluate(() => !!document.querySelector('.tv-chip.is-aktif[data-aksi="uj-v-cekchip"]') && document.querySelectorAll('.tv-kartu').length === 1), 'hash #master-rate/tarif-vendor tidak membuka Perlu cek'); cek(!H.err.length, 'galat hash: ' + H.err.join('|').slice(0, 300));

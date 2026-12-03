@@ -3,7 +3,7 @@ const Module = require("module"), asli = Module._load, push = [];
 const toko = new Map(), ts = (ms) => ({ toMillis: () => ms });
 const snap = (p) => ({ id: p.split("/").pop(), exists: toko.has(p), data: () => toko.get(p), get: (f) => (toko.get(p) || {})[f], ref: ref(p) });
 const ref = (p) => ({ get: async () => snap(p), set: async (d) => { toko.set(p, JSON.parse(JSON.stringify(d))); }, delete: async () => { toko.delete(p); }, create: async (d) => { if (toko.has(p)) throw Object.assign(new Error("ada"), { code: 6 }); toko.set(p, d); } });
-const db = { doc: ref, collection: (n) => ({ doc: (id) => ref(`${n}/${id}`), get: async () => ({ docs: [...toko.keys()].filter((k) => k.startsWith(n + "/") && !k.slice(n.length + 1).includes("/")).map(snap) }) }) };
+const db = { doc: ref, collection: (n) => ({ where: (f, op, v) => ({ get: async () => ({ docs: [...toko.keys()].filter((k) => k.startsWith(n + "/") && (toko.get(k) || {})[f] === v).map(snap) }) }), doc: (id) => ref(`${n}/${id}`), get: async () => ({ docs: [...toko.keys()].filter((k) => k.startsWith(n + "/") && !k.slice(n.length + 1).includes("/")).map(snap) }) }) };
 Module._load = function (req, ...r) {
   if (req === "firebase-functions/v2/firestore") return { onDocumentWritten: (o, f) => f };
   if (req === "firebase-functions/v2/scheduler") return { onSchedule: (o, f) => f };
@@ -28,7 +28,7 @@ const rec = () => toko.get(`mr_tarif_vendor/${JOB}`), emailTarif = () => toko.ge
 
   bersih(); await M.proses(db, JOB, trailer(), opsi);
   eq("job selesai berkualifikasi dicatat", [rec().unit, rec().asalKode, rec().tujuanKode, rec().divisi, rec().bayar, rec().vendorNorm, rec().noDo, rec().status, rec().cost, rec().tgl], ["tt", "31.74", "35.78", "trailer", "top", "majujaya", "DO-1", "ok", 3000000, "2026-12-02"]);
-  eq("pengiriman pertama membuat tarif terkonfirmasi tanpa notifikasi", [toko.get(OK("majujaya", "31.74", "35.78", "tt")), push.length, !!emailTarif()], [{ cost: 3000000, tgl: "2026-12-02", jobId: JOB }, 0, false]);
+  eq("pengiriman pertama membuat tarif terkonfirmasi tanpa notifikasi", [toko.get(OK("majujaya", "31.74", "35.78", "tt")), push.length, !!emailTarif()], [{ cost: 3000000, tgl: "2026-12-02", jobId: JOB, rute: "31.74__35.78__tt" }, 0, false]);
   const okKey = OK("majujaya", "31.74", "35.78", "tt");
 
   const KN2 = M.kunciNotif(okKey.split("/")[1], 3300000), EM2 = `dj_email/tarif_${KN2}`;
@@ -74,8 +74,31 @@ const rec = () => toko.get(`mr_tarif_vendor/${JOB}`), emailTarif = () => toko.ge
   eq("penerima: admin akses Master Rate 0 tidak dapat, akses Lihat dapat", [push[0].tokens.sort(), toko.get(`dj_email/tarif_${M.kunciNotif("majujaya__31.74__35.78__tt", 3300000)}`).kepada.sort()], [["T-A", "T-M"], ["admin@isl.test", "c@isl.test", "codcodan1@gmail.com"]]);
   // balapan: job lain membuat tarif terkonfirmasi persis setelah kita membaca "kosong"; create() gagal, dibaca ulang, lalu dibandingkan sebagai kenaikan
   bersih(); const kOk = OK("majujaya", "31.74", "35.78", "tt").split("/")[1], doAsli = db.doc; let sekali = true;
-  db.doc = (pt) => { const r = doAsli(pt); if (pt === "mr_tarif_vendor_ok/" + kOk && sekali) return { ...r, get: async () => { if (!sekali) return r.get(); sekali = false; const x = snap(pt); toko.set(pt, { cost: 3000000, tgl: "2026-12-01", jobId: "pertama" }); return { ...x, exists: false, data: () => undefined }; } }; return r; };
+  db.doc = (pt) => { const r = doAsli(pt); if (pt === "mr_tarif_vendor_ok/" + kOk && sekali) return { ...r, get: async () => { if (!sekali) return r.get(); sekali = false; const x = snap(pt); toko.set(pt, { cost: 3000000, tgl: "2026-12-01", jobId: "pertama", rute: "31.74__35.78__tt" }); return { ...x, exists: false, data: () => undefined }; } }; return r; };
   await M.proses(db, "k1", trailer({ rinci: { cost: 3300000 } }), opsi); db.doc = doAsli;
   eq("balapan baseline: baseline pertama bertahan, job kedua perlu-cek + 1 notifikasi", [toko.get("mr_tarif_vendor_ok/" + kOk).cost, toko.get("mr_tarif_vendor/k1").status, push.length], [3000000, "perlu-cek", 1]);
+  // pencilan: pengiriman pertama vs median tarif terkonfirmasi vendor lain (rute+unit sama)
+  const lain = (v, c) => toko.set(OK(v, "31.74", "35.78", "tt"), { cost: c, tgl: "2026-11-01", jobId: "x" + v, rute: "31.74__35.78__tt" }), nb = (v) => trailer({ rinci: { vendor: v } });
+  eq("median: ganjil, genap, kosong", [M.medianDari([3, 1, 2]), M.medianDari([1, 2, 3, 10]), M.medianDari([])], [2, 2.5, null]);
+  eq("cekPencilan: batas 2x dan 0,5x", [M.cekPencilan(6000001, 3000000).rasio, M.cekPencilan(6000000, 3000000), M.cekPencilan(1499999, 3000000).rasio, M.cekPencilan(1500000, 3000000), M.cekPencilan(1, null)], [2, null, 0.5, null, null]);
+  bersih(); lain("vendora", 3000000); lain("vendorb", 3200000); lain("vendorc", 100); // median 3.000.000 (vendor c tak mengubah banyak)
+  await M.proses(db, "p1", { ...nb("CV Baru"), rinci: { ...nb("CV Baru").rinci, cost: 9000000 } }, opsi);
+  const p1 = toko.get("mr_tarif_vendor/p1"), kPen = M.kunciNotif("baru__31.74__35.78__tt#p", 9000000);
+  eq("pencilan tinggi: perlu-cek, pencilan, tanpa tarif terkonfirmasi", [p1.status, p1.pencilan, p1.naik, !!toko.get(OK("baru", "31.74", "35.78", "tt"))], ["perlu-cek", { median: 3000000, rasio: 3 }, null, false]);
+  eq("pencilan: satu push dan email dengan subjek perlu dicek", [push.length, push[0].data.title, toko.get("dj_email/tarif_" + kPen).subjek, /jauh di atas median/.test(toko.get("dj_email/tarif_" + kPen).isi), toko.get("dj_email/tarif_" + kPen).tahap], [1, "Tarif vendor perlu dicek", "Tarif vendor perlu dicek: CV Baru · Jakarta Selatan → Surabaya · Trailer 40'", true, "tarif-pencilan"]);
+  await M.proses(db, "p1", { ...nb("CV Baru"), rinci: { ...nb("CV Baru").rinci, cost: 9000000 }, judul: "diubah" }, opsi);
+  eq("pencilan ditulis ulang: tanpa notifikasi kedua", push.length, 1);
+  await M.proses(db, "p2", { ...nb("CV Baru"), rinci: { ...nb("CV Baru").rinci, cost: 1000000 } }, opsi);
+  eq("pencilan rendah (<0,5x): perlu-cek, rasio 0,33", [toko.get("mr_tarif_vendor/p2").status, toko.get("mr_tarif_vendor/p2").pencilan, push.length], ["perlu-cek", { median: 3000000, rasio: 0.33 }, 2]);
+  toko.set("mr_tarif_vendor/p2", { ...toko.get("mr_tarif_vendor/p2"), status: "dikecualikan" }); await M.proses(db, "p2", { ...nb("CV Baru"), rinci: { ...nb("CV Baru").rinci, cost: 1000000 } }, opsi);
+  eq("pencilan dikecualikan: tetap dikecualikan, tanpa tarif terkonfirmasi", [toko.get("mr_tarif_vendor/p2").status, !!toko.get(OK("baru", "31.74", "35.78", "tt")), push.length], ["dikecualikan", false, 2]);
+  await M.proses(db, "p3", { ...nb("CV Baru"), rinci: { ...nb("CV Baru").rinci, cost: 3500000 } }, opsi);
+  eq("cost wajar (1,17x median): ok, tarif terkonfirmasi dibuat dengan rute", [toko.get("mr_tarif_vendor/p3").status, toko.get("mr_tarif_vendor/p3").pencilan, toko.get(OK("baru", "31.74", "35.78", "tt")).rute], ["ok", null, "31.74__35.78__tt"]);
+  await M.proses(db, "p4", { ...nb("CV Baru"), rinci: { ...nb("CV Baru").rinci, cost: 9000000 } }, opsi);
+  eq("sudah punya tarif terkonfirmasi: cost tinggi = kenaikan biasa, bukan pencilan", [toko.get("mr_tarif_vendor/p4").status, toko.get("mr_tarif_vendor/p4").pencilan, !!toko.get("mr_tarif_vendor/p4").naik], ["perlu-cek", null, true]);
+  bersih(); await M.proses(db, "n1", { ...nb("CV Sendiri"), rinci: { ...nb("CV Sendiri").rinci, cost: 99000000 } }, opsi);
+  eq("tanpa median (tanpa vendor lain): perilaku lama, ok dan tanpa notifikasi", [toko.get("mr_tarif_vendor/n1").status, toko.get("mr_tarif_vendor/n1").pencilan, push.length], ["ok", null, 0]);
+  bersih(); lain("sendiri", 100000); await M.proses(db, "n2", { ...nb("CV Sendiri"), rinci: { ...nb("CV Sendiri").rinci, cost: 9000000 } }, opsi);
+  eq("vendor yang sudah punya tarif: kenaikan biasa, bukan pencilan", [toko.get("mr_tarif_vendor/n2").status, toko.get("mr_tarif_vendor/n2").pencilan, !!toko.get("mr_tarif_vendor/n2").naik], ["perlu-cek", null, true]);
   console.log(gagal ? `${gagal} GAGAL` : "SEMUA LULUS"); process.exit(gagal ? 1 : 0);
 })();

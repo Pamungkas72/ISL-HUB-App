@@ -38,3 +38,19 @@ Prototipe: `prototipe/master-rute.html` (v12, https://claude.ai/artifact/VXzaPjr
 - `mr_peta_kota/{teksNorm}`: `{kode}` pemetaan kota teks bebas → kab/kota; server memakainya saat mencatat; master/admin menulis lewat "Petakan" lalu memperbarui catatan yang belum dikenali.
 - Baca semua koleksi di atas: master/admin saja. Sales: hanya `mr_harga_jual`.
 - Notifikasi kenaikan: push (token perangkat master/admin) + email (Resend, tanda tangan email yang ada), tautan ke Master Rute › Tarif vendor › Perlu cek.
+
+## Keputusan 3 Des: pengaman salah ketik
+- **Tombol Kecualikan di riwayat**: master/admin bisa mengecualikan tiap pengiriman berstatus ok/perlu cek di panel riwayat (alasan: Salah input / Biaya tambahan sekali / Lainnya + catatan). Baris dikecualikan tampil redup dengan alasannya dan punya tombol **Pakai lagi** (status kembali ok). Bila pengiriman yang dikecualikan adalah dasar tarif terkonfirmasi (`mr_tarif_vendor_ok.jobId`), tarif dihitung ulang dari pengiriman sah (status ok) terbaru kunci itu; bila tak ada pengganti, tarif dibiarkan dan toast memberi tahu.
+- **Pencilan pengiriman pertama**: bila vendor+rute+unit belum punya tarif terkonfirmasi dan cost **>2x atau <½ median** tarif terkonfirmasi vendor lain di rute+unit yang sama (field `rute` = `asalKode__tujuanKode__unit` pada `mr_tarif_vendor_ok`), status jadi **Perlu cek** dengan `pencilan {median, rasio}`, **tanpa** tarif terkonfirmasi sampai dikonfirmasi. Push + email "Tarif vendor perlu dicek: ...". Konfirmasi membuat tarif terkonfirmasi; Kecualikan membuang pengiriman salah ketik.
+- **Tanpa data pembanding tidak dicek**: tidak ada vendor lain di rute+unit itu = perilaku lama (otomatis tarif terkonfirmasi, tanpa notifikasi).
+
+| Jika | Maka |
+|---|---|
+| Pengiriman pertama, median ada, cost >2x atau <½ median | Perlu cek + pencilan, tanpa tarif terkonfirmasi, push + email |
+| Pengiriman pertama, tanpa median | Tarif terkonfirmasi otomatis, tanpa notifikasi |
+| Konfirmasi item pencilan | Cost jadi tarif terkonfirmasi (dengan `rute`) |
+| Kecualikan pengiriman dasar tarif | Tarif dihitung ulang dari pengiriman ok terbaru; tanpa pengganti dibiarkan |
+| Pakai lagi | Status ok; tarif terkonfirmasi dibuat hanya bila kunci belum punya |
+
+## Data lama: tidak diisi
+Tidak ada isi ulang riwayat: Tarif vendor mulai dari job selesai **setelah fitur aktif**. Tarif terkonfirmasi lama tanpa field `rute` tidak ikut sebagai pembanding.

@@ -664,6 +664,7 @@ describe("Tarif vendor aktual (mr_tarif_vendor, mr_tarif_vendor_ok, mr_peta_kota
     await assertSucceeds(setDoc(doc(admin(), "mr_tarif_vendor_ok/ok2"), ok)); await assertSucceeds(setDoc(doc(master(), "mr_tarif_vendor_ok/ok2"), { ...ok, cost: 0 }));
     await assertFails(setDoc(doc(sales(), "mr_tarif_vendor_ok/ok3"), ok)); await assertFails(setDoc(doc(admin(), "mr_tarif_vendor_ok/ok3"), { ...ok, cost: -1 })); await assertFails(setDoc(doc(admin(), "mr_tarif_vendor_ok/ok3"), { ...ok, cost: "1" }));
     await assertFails(setDoc(doc(admin(), "mr_tarif_vendor_ok/ok3"), { ...ok, tgl: "2026-12-03T00:00" })); await assertFails(setDoc(doc(admin(), "mr_tarif_vendor_ok/ok3"), { ...ok, jobId: "j".repeat(61) })); await assertFails(setDoc(doc(admin(), "mr_tarif_vendor_ok/ok3"), { ...ok, x: 1 }));
+    await assertSucceeds(setDoc(doc(admin(), "mr_tarif_vendor_ok/ok4"), { ...ok, rute: "31.74__35.78__tt" })); await assertFails(setDoc(doc(admin(), "mr_tarif_vendor_ok/ok5"), { ...ok, rute: 5 })); await assertFails(setDoc(doc(admin(), "mr_tarif_vendor_ok/ok5"), { ...ok, rute: "r".repeat(41) }));
     await assertFails(deleteDoc(doc(master(), "mr_tarif_vendor_ok/ok2")));
   });
   // Bentuk persis tulisan helper db-firebase (ubahTarifVendorMR / simpanHargaJualMR): merge + cap(oleh).
