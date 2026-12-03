@@ -5,6 +5,48 @@
   var k = Object.create(null);
   Object.assign(k, {
 /*K-MULAI*/
+    "Tidak ada penawaran.": "No quotations.",
+    "Tidak ada penawaran pada filter ini.": "No quotations for this filter.",
+    "Tidak ada data.": "No data.",
+    "Alasan ditolak": "Rejection reasons",
+    "Belum ada kegiatan tercatat pada periode ini.": "No activities recorded in this period.",
+    "Belum ada penawaran ditolak pada periode ini.": "No rejected quotations in this period.",
+    "Belum ada volume tercatat pada periode ini.": "No volume recorded in this period.",
+    "Bulan lalu": "Last month",
+    "Catatan kegiatan yang dicatat sales dan admin untuk quotation yang sudah disetujui. Modal dan laba tidak ikut.": "Activities logged by sales and admin for approved quotations. Cost and profit are excluded.",
+    "Hari tanpa kabar": "Days without news",
+    "Kegiatan dan omzet": "Activities and revenue",
+    "Laporan Order dan Laba — ISL HUB": "Orders and Profit Report — ISL HUB",
+    "Laporan Order dan Laba": "Orders and Profit Report",
+    "Laporan dihitung dari kegiatan yang benar-benar berjalan setelah penawaran disetujui.": "The report is calculated from activities that actually ran after the quotation was approved.",
+    "Lembar Rekap": "Recap Sheet",
+    "Margin penawaran disetujui": "Approved quotation margin",
+    "Menunggu keputusan": "Awaiting decision",
+    "Minggu lalu": "Last week",
+    "Minggu, bulan, tahun, atau rentang": "Week, month, year, or range",
+    "Omzet tercatat dari kegiatan": "Revenue recorded from activities",
+    "Penawaran dihitung dari tanggal kirim di periode ini. Win rate = disetujui ÷ (disetujui + ditolak).": "Quotations are counted by send date in this period. Win rate = approved ÷ (approved + rejected).",
+    "Per lini bisnis": "By business line",
+    "Per transaksi atau project": "Per transaction or project",
+    "Performa Penawaran": "Quotation Performance",
+    "Quotation dengan volume": "Quotations with volume",
+    "Rata-rata waktu sampai keputusan": "Average time to decision",
+    "Rekap satu customer": "Single-customer recap",
+    "Rentang tanggal": "Date range",
+    "Rincian per customer": "Breakdown per customer",
+    "Ringkasan dan rincian": "Summary and breakdown",
+    "Ringkasan untuk dibagikan ke pimpinan": "Summary to share with management",
+    "Semua customer sekaligus, per periode": "All customers at once, per period",
+    "Status penawaran": "Quotation status",
+    "Tahun lalu": "Last year",
+    "Tidak ada baris.": "No rows.",
+    "Tidak ada data pada filter ini.": "No data for this filter.",
+    "Tidak ada order pada filter ini.": "No orders for this filter.",
+    "Tidak ada pilihan.": "No options.",
+    "Volume dan pendapatan": "Volume and revenue",
+    "Volume yang dicatat sales dan admin per baris tarif quotation yang sudah disetujui. Pendapatan = volume × harga jual yang disetujui. Modal dan laba tidak ikut.": "Volume logged by sales and admin per rate line of approved quotations. Revenue = volume × approved selling price. Cost and profit are excluded.",
+    "satu penawaran lintas lini dihitung di tiap lininya": "a cross-line quotation is counted in each of its lines",
+    "Data tidak ditemukan.": "Data not found.",
     "Menunggu data terbaru dari server…": "Waiting for the latest data from the server…",
     "Belum dinonaktifkan.": "Not deactivated yet.",
     "Data terbaru belum tiba dari server. Muat ulang halaman lalu coba lagi.": "The latest data has not arrived from the server. Reload the page and try again.",
@@ -2063,6 +2105,7 @@
     "perlu diperbarui": "needs update",
     // Master Rute: Tarif vendor
     "Tarif vendor": "Vendor rates",
+    "Menu uang jalan": "Trip allowance menu", "Satu baris per rute, kolom per armada": "One row per route, one column per fleet", "Bentuk template, bisa diimpor ulang": "Template format, can be re-imported", "Sering dipakai": "Frequently used", "Tambah lewat formulir": "Add via form", "Isi satu uang jalan secara manual": "Fill in one route allowance manually", "Rasio BBM per armada, pembulatan, golongan": "Fuel ratio per fleet, rounding, toll class", // Master Rute: menu halaman
     "Cari vendor / asal / tujuan": "Search vendor / origin / destination",
     "Cari vendor, asal, tujuan": "Search vendor, origin, destination",
     "Semua tipe unit": "All unit types",
@@ -2137,6 +2180,26 @@
     "Tertinggi dari tiga sumber, berubah mengikuti modal yang diisi.": "Highest of three sources; updates as you enter the cost.",
     "Harga jual referensi (Rp, opsional)": "Reference selling price (Rp, optional)",
     "Isi dari rekomendasi": "Fill from recommendation",
+    "Abaikan": "Ignore",
+    "Urungkan": "Undo",
+    "Tandai diabaikan": "Mark as ignored",
+    "Tandai diabaikan (#)": "Mark as ignored (#)",
+    "Kembalikan ke Terkirim": "Return to Sent",
+    "Quotation dikembalikan ke Terkirim.": "Quotation returned to Sent.",
+    "Quotation ini tidak berstatus Diabaikan.": "This quotation is not marked as ignored.",
+    "Tindak lanjut hanya untuk quotation berstatus Terkirim atau Diabaikan.": "Follow-up is only for quotations that are Sent or Ignored.",
+    "Belum ada yang dipilih.": "Nothing is selected yet.",
+    "dilewati.": "skipped.",
+    "# dilewati.": "# skipped.",
+    "# dilewati: hanya quotation Terkirim milikmu yang bisa diabaikan.": "# skipped: only your own Sent quotations can be ignored.",
+    "GAGAL mengurungkan.": "FAILED to undo.",
+    "Ditandai diabaikan": "Marked as ignored",
+    "Pengabaian diurungkan": "Ignoring undone",
+    "Dikembalikan ke Terkirim": "Returned to Sent",
+    "Quotation terpilih": "Selected quotations",
+    "# quotation ditandai diabaikan.": "# quotation§ marked as ignored.",
+    "# quotation dikembalikan.": "# quotation§ restored.",
+    "# dilewati: hanya quotation berstatus Terkirim yang bisa diabaikan.": "# skipped: only quotations with Sent status can be ignored.",
 /*K-AKHIR*/
   });
   var H = { Senin: "Monday", Selasa: "Tuesday", Rabu: "Wednesday", Kamis: "Thursday", Jumat: "Friday", Sabtu: "Saturday", Minggu: "Sunday" };
@@ -2161,6 +2224,22 @@
     [/^status Tersedia belum lengkap, masih kurang (.+)\. Data tetap tersimpan, lengkapi nanti\.$/, "the Available status is incomplete, still missing $1. The data is still saved; complete it later."],
     [/^Template project (.+) tersimpan\.$/, "Project template $1 saved."],
     [/^GAGAL mengunggah (.+)\.$/, "FAILED to upload $1."],
+    // Beranda: tombol hero dan label aksi tertulis ("Lihat 4 quotation ›", "Buka kontrak ›")
+    [/^Buka yang paling mendesak:$/, "Open the most urgent:"],
+    [/^Disetujui tapi belum ada order \(dari (\d+) disetujui\)$/, "Approved but no order yet (of $1 approved)"],
+    [/^Disetujui: (\d+)$/, "Approved: $1"],
+    [/^Menunggu: (\d+)$/, "Waiting: $1"],
+    [/^Ditolak: (\d+)$/, "Rejected: $1"],
+    [/^Penawaran dikirim · (.+)$/, "Quotations sent · $1"],
+    [/^Win rate · (\d+) ditolak$/, "Win rate · $1 rejected"],
+    [/^Perlu tindak lanjut \(≥ (\d+) hari\)$/, "Needs follow-up (≥ $1 days)"],
+    [/^Periode (.+) s\/d (.+) · margin = laba ÷ modal · baris tanpa modal tidak ikut laba$/, function (m) { var b = function (t) { return t.replace(/\bMei\b/, "May").replace(/\bAgu\b/, "Aug").replace(/\bOkt\b/, "Oct").replace(/\bDes\b/, "Dec"); }; return "Period " + b(m[1]) + " to " + b(m[2]) + " · margin = profit ÷ cost · rows without cost are excluded from profit"; }],
+    [/^(Buka|Lihat|Lanjutkan) (?:(\d+) )?(.+) ›$/, function (m, tr) {
+      var kata = { Buka: "Open", Lihat: "View", Lanjutkan: "Continue" }, kn = { quotation: "quotation", draf: "draft", terlambat: "overdue", kontrak: "contract", tugas: "task", job: "job", tarif: "rates", vendor: "vendor", lokasi: "location", biaya: "costs", laporan: "report", backlog: "backlog", "yang menang": "won quotations", "Daily Job": "Daily Job", pendaftar: "requests", cadangan: "backup", MOM: "MOM", customer: "customer" };
+      var n = m[2], k = kn[m[3]], t = k || tr(m[3]); if (t === null || t === undefined) return null;
+      if (n && n !== "1" && (m[3] === "quotation" || m[3] === "draf")) t += "s";
+      return kata[m[1]] + " " + (n ? n + " " : "") + t + " ›";
+    }],
     // kata kerja + nama (nama lini, layanan, pihak = data, tetap bila tidak ada di kamus)
     [/^(?:\+ )?(Hapus|Tambah|Pilih|Buka|Ubah|Lihat|Cari|Simpan|Salin|Unduh|Unggah|Tawarkan|Tentang|Terapkan|Keluarkan) (.+)$/, function (m, tr) {
       var kata = { Hapus: "Delete", Tambah: "Add", Pilih: "Select", Buka: "Open", Ubah: "Edit", Lihat: "View", Cari: "Search", Simpan: "Save", Salin: "Copy", Unduh: "Download", Unggah: "Upload", Tawarkan: "Offer", Tentang: "About", Terapkan: "Apply", Keluarkan: "Remove" };
@@ -2257,6 +2336,7 @@
     [/^Lihat semua (\d+) rute &amp; riwayat ›$/, "View all $1 routes & history ›"],
     [/^Lihat semua (\d+) rute & riwayat ›$/, "View all $1 routes & history ›"],
     [/^(\d+) rute · (\d+) trip$/, "$1 routes · $2 trips"],
+    [/^(\d+) rute$/, "$1 routes"], [/^(?:· )?(\d+) (?:perlu )?cek$/, function (m) { return (m[0].charAt(0) === "·" ? "· " : "") + m[1] + (/perlu/.test(m[0]) ? " to check" : " to check"); }], [/^Solar (.+)\/liter$/, "Diesel $1/liter"], // menu Master Rute
     [/^(\d+) rute · (\d+) vendor$/, "$1 routes · $2 vendors"],
     [/^(\d+) trip selesai \(90 hari\)$/, "$1 completed trips (90 days)"],
     [/^(\d+) vendor$/, "$1 vendors"],

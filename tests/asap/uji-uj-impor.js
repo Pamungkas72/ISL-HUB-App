@@ -2,6 +2,7 @@
 // Alur: template diunduh, file berisi total saja + rincian + selisih + armada salah + dobel, pratinjau (baru/error/kembar), lepas satu baris, simpan,
 // tampilan Impor/nominal langsung, ekspor lalu impor ulang = semua Sama, ubah satu angka = Ubah.
 const { chromium } = require('playwright');
+const { klikMR } = require('./bantu-mr.js');
 const path = require('path');
 const { pasang } = require('../audit/firebase-tiruan.js');
 const { awal } = require('../audit/data-contoh.js');
@@ -18,7 +19,7 @@ const gagal = []; const cek = (k, m) => { if (!k) gagal.push(`[${LAYAR}] ${m}`);
   await pasang(p, PUBLIK, { awal });
   await p.goto('http://isl.test/app.html#master-rate'); await p.waitForTimeout(2500);
   const w = ms => p.waitForTimeout(ms);
-  const klik = sel => p.evaluate(s => { const e = document.querySelector(s); if (e) e.click(); return !!e; }, sel);
+  const klik = s => klikMR(p, s);
   const teks = sel => p.evaluate(s => (document.querySelector(s) || {}).textContent || '', sel);
   const fs = k => p.evaluate(k => Object.values((window.__FS || {})[k] || {}), k);
   const fsId = (k, id) => p.evaluate(({ k, id }) => ((window.__FS || {})[k] || {})[id] || null, { k, id });
@@ -31,7 +32,7 @@ const gagal = []; const cek = (k, m) => { if (!k) gagal.push(`[${LAYAR}] ${m}`);
   const menu = () => (hp ? klik('[data-aksi="m-menu"]') : true); // HP: menu ⋯ = sheet; desktop: item sudah ada di DOM
   // matriks (tampilan bawaan): menu Impor tetap terjangkau dan template terunduh
   await klik('[data-aksi="tab"][data-v="uj"]'); await w(600);
-  cek(await p.evaluate(() => !!document.querySelector('[data-aksi="uj-h-mx"].is-aktif[data-v="matriks"]')), 'matriks harus jadi tampilan bawaan');
+  cek(await p.evaluate(h => h ? !document.querySelector('[data-aksi="uj-h-mx"]') : !!document.querySelector('[data-aksi="uj-h-mx"].is-aktif[data-v="matriks"]'), hp), hp ? 'HP harus Daftar tanpa toggle' : 'matriks harus jadi tampilan bawaan');
   cek(await menu(), 'matriks: menu titik tidak ada'); await w(200); cek(await klik('[data-aksi="uj-impor"]'), 'matriks: menu Impor tidak ada'); await w(500);
   const [dm] = await Promise.all([p.waitForEvent('download'), klik('#ujx-templat')]); cek(dm.suggestedFilename() === 'template-uang-jalan.xlsx', 'matriks: template salah');
   await klik('[data-aksi="tutup-layer"]'); await w(300);

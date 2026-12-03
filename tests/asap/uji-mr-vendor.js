@@ -1,6 +1,7 @@
 // Uji Master Rute > Tarif vendor (Firebase tiruan, aplikasi asli). Jalankan: NODE_PATH=<node_modules playwright> node tests/asap/uji-mr-vendor.js [hp|desktop]
 // Data mr_tarif_vendor disuntik di sini (bukan data-contoh). Alur: tab hanya master, kartu vendor + WA + Lengkapi kontak, Perlu cek (bukan kenaikan, konfirmasi), Petakan, riwayat, filter, tanpa overflow.
 const { chromium } = require('playwright');
+const { klikMR } = require('./bantu-mr.js');
 const path = require('path');
 const { pasang } = require('../audit/firebase-tiruan.js');
 const { awal } = require('../audit/data-contoh.js');
@@ -30,7 +31,7 @@ const baru = async (browser, email, d) => {
 (async () => {
   const browser = await chromium.launch();
   const { p, err } = await baru(browser, 'codcodan1@gmail.com', data), w = ms => p.waitForTimeout(ms);
-  const klik = s => p.evaluate(q => { const e = document.querySelector(q); if (e) e.click(); return !!e; }, s);
+  const klik = s => klikMR(p, s);
   const isi = (s, v) => p.evaluate(({ s, v }) => { const i = document.querySelector(s); if (!i) throw new Error('tidak ada ' + s); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); }, { s, v });
   const n = s => p.evaluate(q => document.querySelectorAll(q).length, s);
   const teks = s => p.evaluate(q => (document.querySelector(q) || {}).textContent || '', s);
@@ -38,6 +39,7 @@ const baru = async (browser, email, d) => {
   const luap = () => p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
   await p.goto('http://isl.test/app.html#master-rate'); await w(2500);
   cek(await klik('[data-aksi="tab"][data-v="uj"]'), 'tab Master Rute tidak ada untuk master'); await w(900);
+  if (hp) { await klik('[data-aksi="m-pilih-uj"]'); await w(500); }
   cek(await n('[data-aksi="uj-sub"][data-v="vendor"]') === 1, 'sub-tab Tarif vendor tidak ada'); await klik('[data-aksi="uj-sub"][data-v="vendor"]'); await w(1500);
 
   // kartu: 2 vendor, dikecualikan tidak dihitung, WA dan Lengkapi kontak

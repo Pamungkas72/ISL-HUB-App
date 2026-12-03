@@ -1299,7 +1299,19 @@ export async function mulaiDailyJob(user, profil) {
   $("#user-email").textContent = labelAkun(user.email, user.displayName, profil); renderNav("dailyjob");
   const el = $("#dj-root"); if (el && !el.dataset.siap) el.dataset.siap = "1";
   if (window.__djBukaForm) { window.__djBukaForm = false; await muat(); if (S.kelola || S.kelompokSaya) formJob(null); return; }
-  await muat();
+  await muat(); terapkanDeepLink();
+}
+/* Deep link Beranda: #dailyjob/kelompok/<id>, /saring/backlog|terlambat, /catat. Hash dirapikan setelah dipakai supaya tidak terpasang ulang. */
+const sisaHash = () => location.hash.slice(1).split("/").slice(1).map((x) => { try { return decodeURIComponent(x); } catch (_) { return ""; } }); // hash rusak (%E2%80) tidak boleh melempar
+function terapkanDeepLink() {
+  if (location.hash.split("/")[0] !== "#dailyjob") return; // pengguna sudah pindah halaman
+  const [a, b] = sisaHash(); if (!a) return;
+  history.replaceState(null, "", "#dailyjob");
+  if (a === "kelompok") {
+    if (S.kelompok.some((k) => k.id === b) && (S.kelola || b === S.kelompokSaya)) { S.kelAktif = b; S.tab = "job"; S.sub = ""; S.hal = 0; render(); } else toast("Data tidak ditemukan.", "bahaya");
+  } else if (a === "saring" && (b === "backlog" || b === "terlambat")) {
+    S.tab = "job"; S.status = "aktif"; S.antre = "aktif"; S.masalah = b === "terlambat" ? "telat" : ""; S.hal = 0; render();
+  } else if (a === "catat") { if ((S.kelola || S.kelompokSaya) && !S.lihatSaja) formJob(null); } else toast("Data tidak ditemukan.", "bahaya");
 }
 
 /* ---------- pengingat catat job: 09.00, 14.00, 17.00 WIB ---------- */

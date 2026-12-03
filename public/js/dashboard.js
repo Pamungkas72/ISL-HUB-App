@@ -15,9 +15,12 @@ const PER = [["bulan", "Bulan ini", "Revenue bulan ini"], ["3bulan", "3 bulan", 
 const St = { per: "bulan", ubahTarget: false, notif: [], dj: null, navItems: semuaNav, nama: "", peran: "" };
 let root = null, user = null;
 
+const singkat = (t) => (String(t).length > 40 ? String(t).slice(0, 39).trimEnd() + "…" : String(t));
 const sapa = () => { const j = new Date().getHours(); return j < 11 ? "Selamat pagi" : j < 15 ? "Selamat siang" : j < 19 ? "Selamat sore" : "Selamat malam"; };
 const tanggal = () => new Date().toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-const kpi = (l, v, d, c = "") => `<div class="bd-kpi"><small>${l}</small><b>${v}</b><span class="${c}">${d}</span></div>`;
+const ada = (id) => St.navItems.some((i) => i.id === id); // modul yang tidak bisa dibuka akun tidak ditautkan
+// Kartu KPI: tautan bila ada tujuan (h) dan label aksi (a); angka dianimasikan dari 0.
+const kpi = (l, v, d, c = "", h = "", a = "") => { const isi = `<small>${l}</small><b data-animasi-angka="kpi:${l}">${v}</b><span class="${c}">${d}</span>`; return h && a ? `<a class="bd-kpi bd-kpi--tautan" href="app.html${h}">${isi}<span class="bd-kpi__aksi">${a} ›</span></a>` : `<div class="bd-kpi">${isi}</div>`; };
 
 function blokRevenue(r, peran) {
   const pr = r.target > 0 ? Math.min(100, Math.round((r.omzet / r.target) * 100)) : null, label = PER.find((p) => p[0] === St.per)[2];
@@ -27,7 +30,8 @@ function blokRevenue(r, peran) {
   const target = St.ubahTarget
     ? `<form class="bd-tg" data-bd-form><label>Target revenue per bulan (Rp)<input name="t" inputmode="numeric" data-ribuan-live value="${esc(String(Math.round(r.target / bagi) || ""))}" autocomplete="off"></label><button class="mr-btn mr-btn--utama" type="submit">Simpan</button><button class="mr-btn" type="button" data-bd="batal">Batal</button></form>`
     : `<small>${pr === null ? "Target belum diatur" : `${pr}% dari target ${rp(r.target)}${esc(sisa)}`}${peran === "master" ? ` · <button class="bd-link" data-bd="target">${r.target > 0 ? "Ubah" : "Atur target"}</button>` : ""}</small>`;
-  return `<section class="bd-kartu bd-rev"><div class="bd-rev__atas"><div><small>${label}${r.dariOrder ? "" : " (disetujui)"}</small><div class="bd-rev__nilai">${rp(r.omzet)}${naik === null ? "" : ` <em class="${naik >= 0 ? "up" : "dn"}">${naik >= 0 ? "▲" : "▼"} ${Math.abs(naik)}%</em>`}</div>${target}</div>
+  const lap = `<a class="bd-link bd-link--lap" href="app.html#laporan">Lihat laporan ›</a>`;
+  return `<section class="bd-kartu bd-rev"><div class="bd-rev__atas"><div><small>${label}${r.dariOrder ? "" : " (disetujui)"}</small><div class="bd-rev__nilai" data-animasi-angka="rev">${rp(r.omzet)}${naik === null ? "" : ` <em class="${naik >= 0 ? "up" : "dn"}">${naik >= 0 ? "▲" : "▼"} ${Math.abs(naik)}%</em>`}</div>${target}${St.ubahTarget ? "" : lap}</div>
     <div class="bd-seg" role="tablist">${PER.map((p) => `<button type="button" role="tab" aria-selected="${p[0] === St.per}" data-bd-per="${p[0]}">${p[1]}</button>`).join("")}</div></div>${pr === null ? "" : `<div class="bd-bar bd-bar--besar"><i style="width:${pr}%"></i></div>`}</section>`;
 }
 function spark(pts, bawah) {
@@ -36,21 +40,22 @@ function spark(pts, bawah) {
 }
 function blokLini(r) {
   const mx = Math.max(...r.lini.map((l) => l.omzet), 1), pct = (l) => (l.margin === null ? "" : `<span class="bd-pil ${l.bawahTarget ? "is-bawah" : ""}">${Math.round(l.margin)}%</span>`);
-  const isi = r.lini.length ? `<div class="bd-tabel"><div class="bd-tabel__h"><span>Lini bisnis</span><span>Revenue</span><span>Porsi</span>${r.margin !== null ? "<span>Margin</span>" : ""}<span>Order</span><span>Tren</span></div>${r.lini.map((l) => `<div class="bd-tabel__r"><b>${esc(l.nama)}</b><span class="bd-rv">${rp(l.omzet)}</span><div class="bd-bar"><i class="${l.bawahTarget ? "is-bawah" : ""}" style="width:${Math.round((l.omzet / mx) * 100)}%"></i></div>${r.margin !== null ? pct(l) : ""}<span class="bd-od">${l.order} order</span>${spark(l.tren, l.bawahTarget)}</div>`).join("")}</div>${r.margin !== null ? `<small class="bd-cat">Margin oranye = di bawah target margin lini. Porsi = perbandingan dengan lini terbesar.</small>` : ""}` : `<p class="bd-kosong">Belum ada revenue pada periode ini.</p>`;
+  const isi = r.lini.length ? `<div class="bd-tabel${r.margin === null ? " bd-tabel--tm" : ""}"><div class="bd-tabel__h"><span>Lini bisnis</span><span>Revenue</span><span>Porsi</span>${r.margin !== null ? "<span>Margin</span>" : ""}<span>Order</span><span>Tren</span><span></span></div>${r.lini.map((l) => `<div class="bd-tabel__r"><b>${esc(l.nama)}</b><span class="bd-rv">${rp(l.omzet)}</span><div class="bd-bar"><i class="${l.bawahTarget ? "is-bawah" : ""}" style="width:${Math.round((l.omzet / mx) * 100)}%"></i></div>${r.margin !== null ? pct(l) : ""}<span class="bd-od">${l.order} order</span>${spark(l.tren, l.bawahTarget)}<a class="bd-lap" href="app.html#laporan/lini/${encodeURIComponent(l.nama)}" aria-label="Laporan ${esc(l.nama)}"><span class="bd-lap__t">Laporan</span> ›</a></div>`).join("")}</div>${r.margin !== null ? `<small class="bd-cat">Margin oranye = di bawah target margin lini. Porsi = perbandingan dengan lini terbesar.</small>` : ""}` : `<p class="bd-kosong">Belum ada revenue pada periode ini.</p>`;
   return `<section class="bd-kartu"><h3>Performa per lini bisnis<a href="app.html#laporan">Laporan ›</a></h3>${isi}</section>`;
 }
 function blokDJ() {
   if (!St.dj || !St.dj.length) return "";
-  return `<section class="bd-blok"><h3 class="bd-jud">Daily Job per kelompok<a href="app.html#dailyjob">Semua kelompok ›</a></h3><div class="bd-dj">${St.dj.map((k) => `<a class="bd-kartu bd-djk" href="app.html#dailyjob"><div class="bd-djk__h"><b>${esc(k.nama)}</b><span>Buka ›</span></div><div class="bd-djk__g">${[["Masuk", k.masuk], ["Selesai", k.selesai], ["Backlog", k.backlog], ["Terlambat", k.terlambat]].map((x) => `<div><small>${x[0]}</small><b class="${x[0] === "Terlambat" && x[1] ? "dn" : ""}">${x[1]}</b></div>`).join("")}</div><div class="bd-bar"><i style="width:${k.persenTepat ?? 0}%"></i></div><small>${k.persenTepat === null ? "Belum ada job selesai bulan ini" : `${k.persenTepat}% job selesai tepat waktu`}</small></a>`).join("")}</div></section>`;
+  return `<section class="bd-blok"><h3 class="bd-jud">Daily Job per kelompok${ada("dailyjob") ? `<a href="app.html#dailyjob">Semua kelompok ›</a>` : ""}</h3><div class="bd-dj">${St.dj.map((k) => `<${ada("dailyjob") ? `a href="app.html#dailyjob/kelompok/${encodeURIComponent(k.id)}"` : "div"} class="bd-kartu bd-djk"><div class="bd-djk__h"><b>${esc(k.nama)}</b>${ada("dailyjob") ? "<span>Buka ›</span>" : ""}</div><div class="bd-djk__g">${[["Masuk", k.masuk], ["Selesai", k.selesai], ["Backlog", k.backlog], ["Terlambat", k.terlambat]].map((x) => `<div><small>${x[0]}</small><b class="${x[0] === "Terlambat" && x[1] ? "dn" : ""}">${x[1]}</b></div>`).join("")}</div><div class="bd-bar"><i style="width:${k.persenTepat ?? 0}%"></i></div><small data-animasi-angka="djp:${esc(k.id)}">${k.persenTepat === null ? "Belum ada job selesai bulan ini" : `${k.persenTepat}% job selesai tepat waktu`}</small></${ada("dailyjob") ? "a" : "div"}>`).join("")}</div></section>`;
 }
 function blokTugas() {
   const L = St.notif.filter((i) => i.level !== "info").concat(St.notif.filter((i) => i.level === "info")).slice(0, 5);
-  return `<section class="bd-kartu"><h3>Perlu tindakan${St.notif.length > 5 ? `<a href="app.html#pemberitahuan">Semua (${St.notif.length}) ›</a>` : ""}</h3>${L.length ? L.map((i) => `<button type="button" class="bd-tugas" data-bd-buka="${esc(i.id)}"><i class="bd-d bd-d--${i.level}"></i><span><b>${esc(i.judul)}</b><small>${esc(i.ket)}</small></span></button>`).join("") : `<p class="bd-kosong">Semua aman. Tidak ada yang perlu ditindaklanjuti.</p>`}</section>`;
+  return `<section class="bd-kartu"><h3>Perlu tindakan${St.notif.length > 5 && window.__ISL_KELOLA ? `<a href="app.html#pemberitahuan">Semua (${St.notif.length}) ›</a>` : ""}</h3>${L.length ? L.map((i) => `<button type="button" class="bd-tugas" data-bd-buka="${esc(i.id)}"><i class="bd-d bd-d--${i.level}"></i><span><b>${esc(i.judul)}</b><small>${esc(i.ket)}</small></span><span class="bd-tugas__aksi">${esc(i.aksi || "Buka")} ›</span></button>`).join("") : `<p class="bd-kosong">Semua aman. Tidak ada yang perlu ditindaklanjuti.</p>`}</section>`;
 }
 function pintasan(peran) {
   const ada = (id) => St.navItems.some((i) => i.id === id), ikon = (id) => (St.navItems.find((i) => i.id === id) || semuaNav.find((i) => i.id === id) || {}).icon || "";
   const lv = (id) => (MODUL_NAV[id] ? levelAkses(window.__ISL_PROFIL, MODUL_NAV[id]) : 2); // Kelola = boleh membuat; Lihat = hanya membuka
-  const d = [["quotation", lv("quotation") >= 2 ? "Buat quotation" : "Quotation", "#quotation", lv("quotation") >= 2], ["dailyjob", lv("dailyjob") >= 2 ? "Catat Daily Job" : "Daily Job", "#dailyjob"], ["customer", "Customer", "#customer"], [peran === "sales" ? "legal" : "master-rate", peran === "sales" ? "MOM" : "Master Rate", peran === "sales" ? "#legal" : "#master-rate"]].filter((x) => ada(x[0]));
+  const bq = lv("quotation") >= 2, bd = lv("dailyjob") >= 2; // boleh membuat: tautan langsung ke form baru
+  const d = [["quotation", bq ? "Buat quotation" : "Quotation", bq ? "#quotation/baru" : "#quotation", bq], ["dailyjob", bd ? "Catat Daily Job" : "Daily Job", bd ? "#dailyjob/catat" : "#dailyjob"], ["customer", "Customer", "#customer"], [peran === "sales" ? "legal" : "master-rate", peran === "sales" ? "MOM" : "Master Rate", peran === "sales" ? "#legal" : "#master-rate"]].filter((x) => ada(x[0]));
   if (!d.length) return ""; // akun tanpa modul apa pun: tanpa kartu Pintasan
   return `<section class="bd-kartu"><h3>Pintasan</h3><div class="bd-pin">${d.map((x) => `<a href="app.html${x[2]}" class="${x[3] ? "is-utama" : ""}"><svg viewBox="0 0 24 24">${ikon(x[0])}</svg>${x[1]}</a>`).join("")}</div></section>`;
 }
@@ -60,11 +65,13 @@ function gambar() {
   const r = punyaRev ? window.__islBeranda.ringkas(St.per) : null, mendesak = St.notif.filter((i) => i.level === "bahaya").length, aksi = St.notif.filter((i) => i.level === "warn").length;
   const nama = (St.nama || "").split(/\s+/)[0], dj = St.dj || [], djTot = dj.reduce((a, k) => ({ b: a.b + k.backlog, t: a.t + k.terlambat, s: a.s + k.selesai, p: a.p + k.tepat }), { b: 0, t: 0, s: 0, p: 0 });
   const first = St.notif.find((i) => i.level === "bahaya") || St.notif[0];
-  const hero = St.notif.length ? `<div class="bd-hero"><div><h2>${mendesak + aksi || St.notif.length} hal perlu tindakan hari ini</h2><p>${mendesak} mendesak · ${aksi} perlu aksi</p></div>${first ? `<button type="button" class="bd-hero__b" data-bd-buka="${esc(first.id)}">Mulai dari yang mendesak</button>` : ""}</div>` : "";
-  const kDJ = dj.length ? kpi("Job tepat waktu", djTot.s ? `${Math.round((djTot.p / djTot.s) * 100)}%` : "—", "semua kelompok", "up") + kpi("Backlog Daily Job", djTot.b, `${djTot.t} terlambat`, djTot.t ? "dn" : "") : "";
+  const hero = St.notif.length ? `<div class="bd-hero"><div><h2>${mendesak + aksi || St.notif.length} hal perlu tindakan hari ini</h2><p>${mendesak} mendesak · ${aksi} perlu aksi</p></div>${first ? `<button type="button" class="bd-hero__b" data-bd-buka="${esc(first.id)}">Buka yang paling mendesak: <span class="bd-hero__j">${esc(first.judul)}</span> ›</button>` : ""}</div>` : "";
+  const q = (h, a) => (ada("quotation") ? [h, a] : ["", ""]), dja = (h, a) => (ada("dailyjob") ? [h, a] : ["", ""]), lap = ["#laporan", "Lihat laporan"];
+  const lq = (n, t) => (n ? t.replace("#", n) : "Lihat quotation");
+  const kDJ = dj.length ? kpi("Job tepat waktu", djTot.s ? `${Math.round((djTot.p / djTot.s) * 100)}%` : "—", "semua kelompok", "up", ...dja("#dailyjob", "Buka Daily Job")) + kpi("Backlog Daily Job", djTot.b, `${djTot.t} terlambat`, djTot.t ? "dn" : "", ...(djTot.t ? dja("#dailyjob/saring/terlambat", `Buka ${djTot.t} terlambat`) : dja("#dailyjob/saring/backlog", "Lihat backlog"))) : "";
   const kpis = r ? (peran === "sales"
-    ? kpi("Quotation saya", r.aktif, `${r.draf} draf`) + kpi("Menunggu respons", r.menunggu, "status terkirim", r.menunggu ? "dn" : "") + kpi("Disetujui", r.setuju, `${r.tolak} ditolak`, "up") + (kDJ || kpi("Order dari QT", r.order, "periode ini"))
-    : (r.margin !== null ? kpi("Margin rata-rata", `${r.margin.toFixed(0)}%`, "dari modal") : kpi("Order", r.order, "periode ini")) + kpi("Quotation menang", `${r.setuju} / ${r.setuju + r.tolak}`, r.setuju + r.tolak ? `Win rate ${Math.round((r.setuju / (r.setuju + r.tolak)) * 100)}%` : "belum ada", "up") + (kDJ || kpi("Menunggu respons", r.menunggu, "status terkirim", r.menunggu ? "dn" : "") + kpi("Quotation aktif", r.aktif, `${r.draf} draf`))) : "";
+    ? kpi("Quotation saya", r.aktif, `${r.draf} draf`, "", ...q("#quotation/status/draf", r.draf ? `Lanjutkan ${r.draf} draf` : "Lihat quotation")) + kpi("Menunggu respons", r.menunggu, "status terkirim", r.menunggu ? "dn" : "", ...q("#quotation/status/terkirim", lq(r.menunggu, "Lihat # quotation"))) + kpi("Disetujui", r.setuju, `${r.tolak} ditolak`, "up", ...q("#quotation/status/disetujui", "Lihat yang menang")) + (kDJ || kpi("Order dari QT", r.order, "periode ini", "", ...lap))
+    : (r.margin !== null ? kpi("Margin rata-rata", `${r.margin.toFixed(0)}%`, "dari modal", "", ...lap) : kpi("Order", r.order, "periode ini", "", ...lap)) + kpi("Quotation menang", `${r.setuju} / ${r.setuju + r.tolak}`, r.setuju + r.tolak ? `Win rate ${Math.round((r.setuju / (r.setuju + r.tolak)) * 100)}%` : "belum ada", "up", ...q("#quotation/status/disetujui", "Lihat yang menang")) + (kDJ || kpi("Menunggu respons", r.menunggu, "status terkirim", r.menunggu ? "dn" : "", ...q("#quotation/status/terkirim", lq(r.menunggu, "Lihat # quotation"))) + kpi("Quotation aktif", r.aktif, `${r.draf} draf`, "", ...q("#quotation/status/draf", r.draf ? `Lanjutkan ${r.draf} draf` : "Lihat quotation")))) : "";
   root.innerHTML = `<div class="bd-top"><div><h1>${sapa()}${nama ? ", " + esc(nama) : ""}</h1><small>${tanggal()}</small></div></div>${hero}
     ${r ? `<div class="bd-kpis">${kpis}</div>${blokRevenue(r, peran)}${blokLini(r)}` : ""}${blokDJ()}
     <div class="bd-dua"><div>${blokTugas()}</div><div class="bd-kol">${pintasan(peran)}</div></div>`;
@@ -76,7 +83,7 @@ async function muatDJ(profil, kelola) {
   const ks = (await getDocs(collection(db, "dj_kelompok"))).docs.map((d) => ({ id: d.id, ...d.data() })).filter((k) => kelola || k.id === kel);
   const js = (await getDocs(kelola ? collection(db, "dj_job") : query(collection(db, "dj_job"), where("kelompokId", "==", kel)))).docs.map((d) => H.dariDok(d.id, d.data()));
   const r = H.rentang("bulan");
-  return ks.sort((a, b) => String(a.nama).localeCompare(String(b.nama), "id")).map((k) => { const x = H.hitungKpi(js.filter((j) => j.kelompokId === k.id), r); return { nama: k.nama || "Kelompok", masuk: x.masuk, selesai: x.selesai, tepat: x.tepat, backlog: x.backlog, terlambat: x.terlambat, persenTepat: x.persenTepat }; });
+  return ks.sort((a, b) => String(a.nama).localeCompare(String(b.nama), "id")).map((k) => { const x = H.hitungKpi(js.filter((j) => j.kelompokId === k.id), r); return { id: k.id, nama: k.nama || "Kelompok", masuk: x.masuk, selesai: x.selesai, tepat: x.tepat, backlog: x.backlog, terlambat: x.terlambat, persenTepat: x.persenTepat }; });
 }
 
 export async function mulaiBeranda(u, profil) {
@@ -99,7 +106,7 @@ export async function mulaiBeranda(u, profil) {
       try { await window.__islBeranda.simpanTarget(n); St.ubahTarget = false; gambar(); } catch (er) { alert("Target belum tersimpan: " + (er && er.message)); }
     });
   }
-  renderNav("beranda"); gambar();
+  delete root.dataset.sudahMasuk; renderNav("beranda"); gambar(); // buka ulang Beranda: kartu muncul berurutan lagi
   try { await muatUlang(false); St.notif = semuaItem(); gambar(); } catch (e) { console.warn("Pemberitahuan Beranda belum termuat:", e); }
   try { St.dj = await muatDJ(profil, !!window.__ISL_KELOLA); gambar(); } catch (e) { console.warn("Daily Job Beranda belum termuat:", e); }
 }

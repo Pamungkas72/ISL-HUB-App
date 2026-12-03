@@ -34,7 +34,7 @@ import { LINI_ASING, htmlNilaiAsing, pasangNilaiAsing, bacaNilaiAsing, teksNilai
 import { tarifPerluVerifikasi, acuanVerifikasi, labelUmur, ATURAN_PENGINGAT, berlakuSampai } from "./pengingat.js";
 import { ambilTujuan } from "./notifikasi.js";
 import { bannerCekBiaya, bukaBiaya } from "./master-rute-biaya.js";
-import { pasangUJ, muatUJ, htmlUJ, htmlUJHP, cariDesk, cariHPUJ, aksiUJ, subUJ, ujFilter, ujReset, sheetUJ, sheetMenuUJ } from "./uang-jalan-master.js";
+import { pasangUJ, muatUJ, htmlUJ, htmlUJHP, cariDesk, cariHPUJ, aksiUJ, subUJ, ujFilter, ujReset, sheetUJ, sheetMenuUJ, pilihHP, sheetPilihUJ } from "./uang-jalan-master.js";
 
 const DEMO = DB.MODE === "demo";
 const PER_HALAMAN = 50;
@@ -261,7 +261,6 @@ function render() {
     ${S.kelola && S.tab === "tarif" ? `<button type="button" class="mr-fab fab-d fab--tarif" data-aksi="tambah" aria-label="Tambah item">${ikon("koin", 24)}<span class="fab-teks">Tambah item</span></button>` : ""}
     ${S.kelola && S.tab === "vendor" ? `<button type="button" class="mr-fab fab-d fab--tarif fab--hp" data-aksi="vendor-tambah" aria-label="Tambah vendor">${ikon("vendor", 24)}<span class="fab-teks">Tambah vendor</span></button>` : ""}
     ${S.kelola && S.tab === "lokasi" ? `<button type="button" class="mr-fab fab-d fab--tarif fab--hp" data-aksi="lokasi-tambah" aria-label="Tambah fasilitas">${ikon("pin", 24)}<span class="fab-teks">Tambah fasilitas</span></button>` : ""}
-    ${S.kelola && S.tab === "uj" && subUJ() === "master" && !HP() ? `<button type="button" class="mr-fab fab-d fab--tarif" data-aksi="uj-tambah" aria-label="Tambah uang jalan">${ikon("truk", 24)}<span class="fab-teks">Tambah uang jalan</span></button>` : ""}
     ${S.kelola && S.tab === "lini" && !S.hsLini ? `<button type="button" class="mr-fab fab-d fab--tarif" data-aksi="lini-tambah" aria-label="Tambah lini bisnis">${ikon("lini", 24)}<span class="fab-teks">Tambah lini bisnis</span></button>` : ""}
     <div id="mr-isi">${S.tab === "tarif" ? htmlTarif() : S.tab === "vendor" ? htmlVendor() : S.tab === "lini" ? htmlLini() : S.tab === "uj" ? htmlUJ() : barPilihTab(S.pilihLok.size, profilTampil(S, namaVendor).filter((p) => !p.lama).length) + htmlTabProfil(S, namaVendor)}</div>`;
   if (window.ISLMorph) window.ISLMorph(root, isiHtml); else root.innerHTML = isiHtml;
@@ -1928,8 +1927,8 @@ const pilihBarHP = (n, total, tipe) => {
 };
 const fabHP = () => {
   if (!S.kelola || pilihAktif() || (S.tab === "uj" && subUJ() !== "master")) return "";
-  const [aksi, label, ik] = { tarif: ["tambah", "Tambah item", "koin"], vendor: ["vendor-tambah", "Tambah vendor", "vendor"], lokasi: ["lokasi-tambah", "Tambah fasilitas", "pin"], lini: ["lini-tambah", "Tambah lini bisnis", "lini"], uj: ["uj-tambah", "Tambah uang jalan", "truk"] }[S.tab];
-  return `<button type="button" class="mr-fab fab-d fab--tarif mr-fab--m" data-aksi="${aksi}" aria-label="${label}">${ikon(ik, 24)}</button>`;
+  const [aksi, label, ik] = { tarif: ["tambah", "Tambah item", "koin"], vendor: ["vendor-tambah", "Tambah vendor", "vendor"], lokasi: ["lokasi-tambah", "Tambah fasilitas", "pin"], lini: ["lini-tambah", "Tambah lini bisnis", "lini"], uj: ["uj-sub", "Hitung uang jalan", "truk"] }[S.tab];
+  return `<button type="button" class="mr-fab fab-d fab--tarif mr-fab--m" data-aksi="${aksi}" ${S.tab === "uj" ? 'data-v="kalkulator"' : ""} aria-label="${label}">${ikon(ik, 24)}</button>`;
 };
 
 /* geser kanan di semua list = Pilih (mulai memilih banyak) */
@@ -2069,7 +2068,7 @@ function htmlHP(h, banners) {
     : S.tab === "vendor" ? cariHP({ id: "mr-v-cari", ph: "Cari vendor, keahlian, wilayah…", nilai: S.fv.cari, filterAktif: S.fv.lini !== "semua" || S.fv.status !== "semua", menu: S.kelola, badge: S.vendor.filter((v) => kurangVendor(v).length).length })
     : S.tab === "uj" ? cariHPUJ()
     : S.tab === "lini" ? `<div class="mr-m-cari"><label class="mr-cari mr-m-cari__in">${ikon("cari", 16)}<input id="mr-l-cari" type="search" placeholder="Cari lini bisnis…" value="${e(MH.cariLini)}" autocomplete="off" enterkeyhint="search"></label></div>` : "";
-  return `<div class="mr-m">${banners.join("")}${cari}${tabsHP()}<div id="mr-isi">${isi}</div></div>${fabHP()}`;
+  return `<div class="mr-m">${banners.join("")}${S.tab === "uj" ? `${tabsHP()}${pilihHP()}${cari}` : `${cari}${tabsHP()}`}<div id="mr-isi">${isi}</div></div>${fabHP()}`;
 }
 
 // ---------- sheet dari bawah ----------
@@ -2289,6 +2288,7 @@ function pasangEventHP() {
       else if (a === "m-salin") { tutupSheetMR(); S.kelola && bukaSalinVendor([d.k]); }
       else if (a === "m-filter") sheetFilter();
       else if (a === "m-menu") sheetMenu();
+      else if (a === "m-pilih-uj") { MH.sheet = "pilih-uj"; bukaSheetMR(sheetPilihUJ()); }
       else if (a === "m-pick") sheetPick(d.v);
       else if (a === "m-set-lini") { S.f.lini = d.v; S.f.vendor = "semua"; ganti(); render(); sheetFilter(); }
       else if (a === "m-set-vendor") { S.f.vendor = d.v; ganti(); render(); sheetFilter(); }

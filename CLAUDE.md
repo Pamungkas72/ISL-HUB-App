@@ -102,6 +102,10 @@ Berlaku untuk **fitur, konsep, menu, atau logika baru** (bukan perbaikan bug kec
 - Bagian independen dijalankan paralel. Laporan sub-agent diperiksa Opus sebelum dipakai.
 - Aturan lain di berkas ini tetap berlaku untuk semua sub-agent (data tiruan, gaya kode, tampilan, bahasa).
 
+## Daftar tugas pemilik (aturan pemilik, 3 Des 2026)
+- Langkah yang hanya bisa dilakukan pemilik (kunci API, pengaturan console, file contoh, keputusan tertunda) dicatat di `docs/TUGAS-PEMILIK.md`.
+- **Setiap laporan akhir revisi/perbaikan yang selesai** ditutup dengan pengingat singkat daftar itu (tugas yang masih terbuka). Sesi menambah baris baru saat muncul tugas pemilik, dan menghapusnya saat pemilik mengonfirmasi selesai.
+
 ## Fokus pengembangan dan pengingat (aturan pemilik, 28 Nov 2026)
 - **Fokus saat ini: divisi BD Marketing dan Trucking.** Divisi lain dan Finance menunggu (rencana: `RENCANA-FINANCE.md`).
 - **Pengingat Google Sheets**: connector sudah tersambung, belum dipakai. Saat pemilik mulai mengembangkan divisi lain, ingatkan dan minta tautan spreadsheet divisinya.

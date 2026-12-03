@@ -427,7 +427,9 @@ service cloud.firestore {
     // Sales boleh menghapus riwayat miliknya sendiri (tombol "Hapus dari riwayat" di halaman Riwayat).
     match /qt_riwayat/{id} {
       allow read: if baca('qt') && (isStaf() || isLihat() || (isSales() && milikSaya(resource.data)));
-      allow create, update: if kelola('qt') && (isStaf() || (isSales() && milikSaya(request.resource.data)));
+      allow create: if kelola('qt') && (isStaf() || (isSales() && milikSaya(request.resource.data)));
+      // Sales hanya mengubah riwayat miliknya (milik lama dan baru), tidak memindahkan atau mengambil alih riwayat orang lain.
+      allow update: if kelola('qt') && (isStaf() || (isSales() && milikSaya(resource.data) && milikSaya(request.resource.data)));
       // Hapus: master, atau sales untuk riwayat miliknya. Admin tidak boleh menghapus (3 Nov 2026).
       allow delete: if kelola('qt') && (isMaster() || (isSales() && milikSaya(resource.data)));
     }

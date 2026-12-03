@@ -1,6 +1,7 @@
 // Uji saran harga Master Rute untuk sales: master menghitung Daftar harga -> mr_harga_jual ditulis; sales membuka quotation Distribusi dan melihat saran dari mr_harga_jual. Stale = lebih dari 365 hari.
 // Jalankan: NODE_PATH=<node_modules playwright> node tests/asap/uji-mr-saran-sales.js [hp|desktop]
 const { chromium } = require('playwright');
+const { klikMR } = require('./bantu-mr.js');
 const path = require('path');
 const { pasang } = require('../audit/firebase-tiruan.js');
 const { awal } = require('../audit/data-contoh.js');
@@ -24,7 +25,7 @@ const baru = async (browser, email, awalData) => {
   const browser = await chromium.launch();
   // 1. master menghitung Daftar harga
   const M = await baru(browser, 'codcodan1@gmail.com', data), p = M.p, w = ms => p.waitForTimeout(ms);
-  const klik = s => p.evaluate(q => { const e = document.querySelector(q); if (e) e.click(); return !!e; }, s);
+  const klik = s => klikMR(p, s);
   await p.goto('http://isl.test/app.html#master-rate'); await w(2500);
   await klik('[data-aksi="tab"][data-v="uj"]'); await w(1500); await klik('[data-aksi="uj-sub"][data-v="harga"]'); await w(1500);
   await p.evaluate(() => { const i = document.querySelector('input[data-mrh="zona"][data-v="Jawa Tengah & DIY"]'); if (i && !i.checked) i.click(); }); await w(2500);
