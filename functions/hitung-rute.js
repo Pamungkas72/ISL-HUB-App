@@ -81,7 +81,7 @@ async function hitungRute(db, asal, tujuan, { asalLL = null, tujuanLL = null, se
   return { ...hasil, cache: false };
 }
 
-const bungkus = (fn) => onCall({ region: "asia-southeast2" }, async (req) => { try { return await fn(req); } catch (er) { if (er instanceof HttpsError) throw er; console.error("hitung-rute", er && er.code, er && er.message); throw new HttpsError("internal", "Layanan rute sedang bermasalah. Coba lagi."); } });
+const bungkus = (fn, opsi = {}) => onCall({ region: "asia-southeast2", ...opsi }, async (req) => { try { return await fn(req); } catch (er) { if (er instanceof HttpsError) throw er; console.error("hitung-rute", er && er.code, er && er.message); throw new HttpsError("internal", "Layanan rute sedang bermasalah. Coba lagi."); } });
 
 const hitungRuteUJ = bungkus(async (req) => {
   const db = admin.firestore(); await bolehKelola(req, db);

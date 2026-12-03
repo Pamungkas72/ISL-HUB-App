@@ -500,6 +500,7 @@ describe("Kunci Google Maps (pengaturan_server/google) dan cache_rute", () => {
     for (const k of [admin, sales]) { await assertFails(setDoc(doc(k(), "pengaturan_server/google"), sah())); await assertFails(getDoc(doc(k(), "pengaturan_server/google"))); }
   });
   it("cache_rute tertutup untuk semua klien", async () => { for (const k of [master, admin]) { await assertFails(getDoc(doc(k(), "cache_rute/h1"))); await assertFails(setDoc(doc(k(), "cache_rute/h1"), { x: 1 })); } });
+  it("mr_jarak tertutup untuk semua klien", async () => { for (const k of [master, admin]) { await assertFails(getDoc(doc(k(), "mr_jarak/h1"))); await assertFails(setDoc(doc(k(), "mr_jarak/h1"), { x: 1 })); } });
 });
 
 describe("Tanda tangan email (pengaturan_umum/tanda_tangan_email)", () => {
@@ -542,4 +543,88 @@ describe("Harga jual standar per layanan (harga_standar): semua akun membaca, ma
     await assertFails(setDoc(ref(master(), "hs-bad"), { ...sah(), diubahPada: new Date("2020-01-01") }));
   });
   it("hanya master menghapus (kembali otomatis); admin ditolak", async () => { await assertFails(deleteDoc(ref(admin(), "hs-admin"))); await assertSucceeds(deleteDoc(ref(master()))); await assertSucceeds(deleteDoc(ref(master(), "hs-admin"))); });
+});
+
+describe("Pengaturan biaya Master Rute (uj_pengaturan, mr_penyeberangan, mr_tarif_tol, mr_biaya_riwayat)", () => {
+  const kapal = { id: "merak-bakauheni", asal: "Merak", tujuan: "Bakauheni", wilayah: "Banten → Lampung", tarif: { V: 835300, VI: 1285200, VII: 1860400, VIII: 2452400 }, sumber: "asdp", diperbarui: "2026-12-03" };
+  const tol = { id: "jakarta-cikampek", koridor: "Trans Jawa", nama: "Jakarta–Cikampek", tarif: { I: 15000, II: 22500, III: 22500, IV: 30000, V: 30000 } };
+  it("uj_pengaturan: master dan admin menulis; tipe field baru dicek", async () => {
+    await assertSucceeds(setDoc(doc(master(), "uj_pengaturan/umum"), { solar: 6800, insentifArmada: { cde: 150000 }, komponen: [{ nama: "Mel", satuan: "rit", nilai: 100000 }], dicekSolar: "2026-12-03", dicekKapal: "2026-12-03" }, { merge: true }));
+    await assertSucceeds(setDoc(doc(admin(), "uj_pengaturan/umum"), { solar: 6900 }, { merge: true }));
+    await assertFails(setDoc(doc(master(), "uj_pengaturan/umum"), { insentifArmada: "x" }, { merge: true }));
+    await assertFails(setDoc(doc(master(), "uj_pengaturan/umum"), { komponen: "x" }, { merge: true }));
+    await assertFails(setDoc(doc(master(), "uj_pengaturan/umum"), { dicekSolar: 20261203 }, { merge: true }));
+    await assertFails(setDoc(doc(sales(), "uj_pengaturan/umum"), { solar: 1 }, { merge: true }));
+    await assertFails(getDoc(doc(lihat(), "uj_pengaturan/umum")));
+  });
+  it("mr_penyeberangan: master dan admin menulis dan membaca; hapus hanya master; sales ditolak", async () => {
+    await assertSucceeds(setDoc(doc(master(), "mr_penyeberangan/merak-bakauheni"), kapal));
+    await assertSucceeds(setDoc(doc(admin(), "mr_penyeberangan/x2"), { ...kapal, id: "x2" }));
+    await assertSucceeds(getDoc(doc(admin(), "mr_penyeberangan/merak-bakauheni")));
+    await assertFails(deleteDoc(doc(admin(), "mr_penyeberangan/x2")));
+    await assertSucceeds(deleteDoc(doc(master(), "mr_penyeberangan/x2")));
+    await assertFails(getDoc(doc(sales(), "mr_penyeberangan/merak-bakauheni")));
+    await assertFails(setDoc(doc(sales(), "mr_penyeberangan/x3"), kapal));
+  });
+  it("mr_penyeberangan: field asing, tarif bukan angka, tarif negatif, atau golongan asing ditolak", async () => {
+    await assertFails(setDoc(doc(master(), "mr_penyeberangan/k1"), { ...kapal, rahasia: 1 }));
+    await assertFails(setDoc(doc(master(), "mr_penyeberangan/k2"), { ...kapal, tarif: { V: "1", VI: 1, VII: 1, VIII: 1 } }));
+    await assertFails(setDoc(doc(master(), "mr_penyeberangan/k3"), { ...kapal, tarif: { V: -1, VI: 1, VII: 1, VIII: 1 } }));
+    await assertFails(setDoc(doc(master(), "mr_penyeberangan/k4"), { ...kapal, tarif: { V: 1, IX: 1 } }));
+    await assertFails(setDoc(doc(master(), "mr_penyeberangan/k5"), { ...kapal, asal: "" }));
+    await assertSucceeds(setDoc(doc(master(), "mr_penyeberangan/k6"), { ...kapal, id: "k6", latAsal: -5.9, lngAsal: 106, latTujuan: -5.8, lngTujuan: 105.7, pulauAsal: "Jawa", pulauTujuan: "Sumatera", aktif: false }));
+    await assertFails(setDoc(doc(master(), "mr_penyeberangan/k7"), { ...kapal, latAsal: 95 }));
+    await assertFails(setDoc(doc(master(), "mr_penyeberangan/k8"), { ...kapal, lngTujuan: "106" }));
+    await assertFails(setDoc(doc(master(), "mr_penyeberangan/k9"), { ...kapal, aktif: "ya" }));
+    await assertFails(setDoc(doc(master(), "mr_penyeberangan/k10"), { ...kapal, pulauAsal: 5 }));
+  });
+  it("mr_harga: master/admin menulis, hapus hanya master, harga dan armada dicek, sales ditolak", async () => {
+    const h = { asalId: "p1", asalNama: "Depo Cikarang", kode: "33.74", kota: "Kota Semarang", armada: "cdd", harga: 2970000, diubahOleh: "Ega", diubahPada: "2026-12-03T00:00:00Z" };
+    await assertSucceeds(setDoc(doc(master(), "mr_harga/p1__33.74__cdd"), h));
+    await assertSucceeds(setDoc(doc(admin(), "mr_harga/p1__33.74__fu"), { ...h, armada: "fu" }));
+    await assertSucceeds(getDoc(doc(admin(), "mr_harga/p1__33.74__cdd")));
+    await assertFails(deleteDoc(doc(admin(), "mr_harga/p1__33.74__fu")));
+    await assertSucceeds(deleteDoc(doc(master(), "mr_harga/p1__33.74__fu")));
+    await assertFails(setDoc(doc(master(), "mr_harga/x1"), { ...h, harga: "1" }));
+    await assertFails(setDoc(doc(master(), "mr_harga/x2"), { ...h, harga: 0 }));
+    await assertFails(setDoc(doc(master(), "mr_harga/x3"), { ...h, armada: "t20" }));
+    await assertFails(setDoc(doc(master(), "mr_harga/x4"), { ...h, rahasia: 1 }));
+    await assertFails(getDoc(doc(sales(), "mr_harga/p1__33.74__cdd")));
+    await assertFails(setDoc(doc(sales(), "mr_harga/x5"), h));
+  });
+  it("mr_harga_jual: semua akun aktif membaca, hanya master/admin menulis, isi hanya h dan n", async () => {
+    const j = { n: ["Depo Cikarang"], h: { "33_74": { cdd: 2100000, fu: 2500000, t: 1796000000000 } } };
+    await assertSucceeds(setDoc(doc(master(), "mr_harga_jual/depo"), j));
+    await assertSucceeds(setDoc(doc(admin(), "mr_harga_jual/depo2"), j));
+    await assertSucceeds(getDoc(doc(sales(), "mr_harga_jual/depo")));
+    await assertSucceeds(getDocs(collection(sales(), "mr_harga_jual")));
+    await assertFails(setDoc(doc(sales(), "mr_harga_jual/x1"), j));
+    await assertFails(updateDoc(doc(sales(), "mr_harga_jual/depo"), { n: ["x"] }));
+    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), "mr_harga_jual/depo")));
+    await assertFails(setDoc(doc(master(), "mr_harga_jual/x2"), { ...j, modal: 1 }));
+    await assertFails(setDoc(doc(master(), "mr_harga_jual/x3"), { ...j, h: "bukan map" }));
+    await assertFails(deleteDoc(doc(admin(), "mr_harga_jual/depo2")));
+    await assertSucceeds(deleteDoc(doc(master(), "mr_harga_jual/depo2")));
+  });
+  it("mr_tarif_tol: master dan admin menulis; hapus hanya master; golongan I-V saja", async () => {
+    await assertSucceeds(setDoc(doc(master(), "mr_tarif_tol/jakarta-cikampek"), tol));
+    await assertSucceeds(setDoc(doc(admin(), "mr_tarif_tol/t2"), { ...tol, id: "t2" }));
+    await assertFails(deleteDoc(doc(admin(), "mr_tarif_tol/t2")));
+    await assertSucceeds(deleteDoc(doc(master(), "mr_tarif_tol/t2")));
+    await assertFails(setDoc(doc(master(), "mr_tarif_tol/t3"), { ...tol, tarif: { I: 1, VI: 2 } }));
+    await assertFails(setDoc(doc(master(), "mr_tarif_tol/t4"), { ...tol, tarif: { I: "15000" } }));
+    await assertFails(setDoc(doc(master(), "mr_tarif_tol/t5"), { ...tol, nama: "" }));
+    await assertFails(getDoc(doc(sales(), "mr_tarif_tol/jakarta-cikampek")));
+    await assertFails(setDoc(doc(lihat(), "mr_tarif_tol/t6"), tol));
+  });
+  it("mr_biaya_riwayat: admin menambah dan membaca; tidak bisa diubah atau dihapus; sales ditolak", async () => {
+    const r = { jenis: "solar", teks: "Solar Rp6.800 → Rp7.000", dampak: "+2%", dampakPct: 2, oleh: "Ega", waktu: "2026-12-03T00:00:00.000Z" };
+    await assertSucceeds(setDoc(doc(admin(), "mr_biaya_riwayat/r1"), r));
+    await assertSucceeds(getDoc(doc(master(), "mr_biaya_riwayat/r1")));
+    await assertFails(updateDoc(doc(admin(), "mr_biaya_riwayat/r1"), { teks: "x" }));
+    await assertFails(deleteDoc(doc(master(), "mr_biaya_riwayat/r1")));
+    await assertFails(setDoc(doc(sales(), "mr_biaya_riwayat/r2"), r));
+    await assertFails(setDoc(doc(admin(), "mr_biaya_riwayat/r3"), { ...r, aneh: 1 }));
+  });
+  it("mr_jarak tetap tertutup untuk klien", async () => { await assertFails(getDoc(doc(master(), "mr_jarak/h1"))); await assertFails(setDoc(doc(master(), "mr_jarak/h1"), { a: 1 })); });
 });

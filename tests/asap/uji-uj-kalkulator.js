@@ -15,6 +15,7 @@ const gagal = []; const cek = (k, m) => { if (!k) gagal.push(`[${LAYAR}] ${m}`);
   const p = await ctx.newPage(), err = [];
   p.on('pageerror', e => err.push('PAGE ' + e.message)); p.on('console', m => { if (m.type() === 'error') err.push('CON ' + m.text().slice(0, 200)); });
   await pasang(p, PUBLIK, { awal });
+  await p.addInitScript(() => { try { localStorage.setItem('isl-mr-mx', 'daftar'); } catch (e) {} }); // tes ini menguji tampilan Daftar; matriks bawaan diuji di uji-mr-harga.js
   await p.addInitScript(t => { try { localStorage.setItem('isl-tema', t); } catch (e) {} }, GELAP ? 'gelap' : 'terang');
   const kode = (v) => { v = Math.round(v * 1e5); v = v < 0 ? ~(v << 1) : v << 1; let o = ''; while (v >= 32) { o += String.fromCharCode((32 | (v & 31)) + 63); v >>= 5; } return o + String.fromCharCode(v + 63); };
   const poly = (t) => { let a = 0, b = 0, o = ''; for (const [x, y] of t) { o += kode(x - a) + kode(y - b); a = x; b = y; } return o; }; // encoder polyline Google (kebalikan decodePolyline)

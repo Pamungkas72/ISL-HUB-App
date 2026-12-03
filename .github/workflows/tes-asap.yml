@@ -76,6 +76,7 @@ jobs:
           node tests/unit/username-akun.test.js
           node tests/unit/dailyjob-ingatkan.test.js
           node tests/unit/hitung-rute.test.js
+          node tests/unit/master-rute.test.js
           node tests/unit/tanda-tangan-email.test.js
           node tests/unit/kategori-layanan.test.mjs
 
@@ -146,6 +147,20 @@ jobs:
         run: |
           node tests/asap/uji-dj-ingatkan.js hp
           node tests/asap/uji-dj-ingatkan.js desktop
+      - name: Uji Master Rute > Pengaturan biaya (HP dan desktop)
+        env:
+          NODE_PATH: ${{ runner.temp }}/tes/node_modules
+        run: |
+          node tests/asap/uji-mr-biaya.js hp
+          node tests/asap/uji-mr-biaya.js desktop
+      - name: Uji Master Rute > matriks Uang jalan dan Daftar harga (HP dan desktop)
+        env:
+          NODE_PATH: ${{ runner.temp }}/tes/node_modules
+        run: |
+          node tests/asap/uji-mr-harga.js hp
+          node tests/asap/uji-mr-harga.js desktop
+          node tests/asap/uji-mr-saran-sales.js hp
+          node tests/asap/uji-mr-saran-sales.js desktop
       - name: Uji tab Uang Jalan di Master Rate (HP dan desktop)
         env:
           NODE_PATH: ${{ runner.temp }}/tes/node_modules

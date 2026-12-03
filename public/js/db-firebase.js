@@ -328,8 +328,38 @@ export const muatUangJalan = async () => {
 export async function simpanSolarUJ(entri, solar, { oleh }) {
   try {
     pastikanSegar(); const ref = doc(db, "uj_pengaturan", "umum"), b = writeBatch(db);
-    b.set(ref, { solar, riwayatSolar: arrayUnion(tanpaUndefined(entri)), ...cap(oleh) }, { merge: true });
+    b.set(ref, { solar, dicekSolar: new Date().toISOString().slice(0, 10), riwayatSolar: arrayUnion(tanpaUndefined(entri)), ...cap(oleh) }, { merge: true });
     await dengBatasWaktu(b.commit(), "Simpan");
+  } catch (err) { throw galatIzin(err); }
+}
+// Pengaturan biaya Master Rute: penyeberangan (mr_penyeberangan), tarif ruas tol (mr_tarif_tol), riwayat perubahan (mr_biaya_riwayat).
+// Harga manual Daftar harga Master Rute: mr_harga/{asalId__kode__armada} {harga, diubahOleh, diubahPada}; ditulis lewat simpanBiayaMR (dok).
+export const muatHargaMR = () => bacaKoleksi("mr_harga");
+export const muatBiayaMR = async () => { const [kapal, tol, riw] = await Promise.all([bacaKoleksi("mr_penyeberangan"), bacaKoleksi("mr_tarif_tol"), bacaKoleksi("mr_biaya_riwayat")]); return { kapal, tol, riw }; };
+// Harga jual saran untuk sales: mr_harga_jual/{asalId} { n: [nama asal], h: { kode_: { bv..tt: harga, t: millis } } }. Tanpa data modal. Sales hanya membaca.
+export const muatHargaJualMR = () => bacaKoleksi("mr_harga_jual");
+export async function simpanHargaJualMR(asalId, { n, ubah = {}, hapus = [] }, { oleh }) {
+  try {
+    pastikanSegar(); const h = { ...ubah }; hapus.forEach((k) => { h[k] = deleteField(); });
+    const b = writeBatch(db); b.set(doc(db, "mr_harga_jual", asalId), { n, h, ...cap(oleh) }, { merge: true });
+    await dengBatasWaktu(b.commit(), "Simpan");
+  } catch (err) { throw galatIzin(err); }
+}
+// Satu batch: pengaturan umum (peng), satu dokumen (dok: { kol, id, data } atau { kol, id, hapus: true }), dan catatan riwayat. Riwayat memuat nama akun, bukan email.
+export async function simpanBiayaMR({ peng, dok, riwayat = [] }, { oleh, nama }) {
+  try {
+    pastikanSegar(); const b = writeBatch(db), waktu = new Date().toISOString();
+    if (peng) b.set(doc(db, "uj_pengaturan", "umum"), { ...tanpaUndefined(peng), ...cap(oleh) }, { merge: true });
+    if (dok && dok.hapus) b.delete(doc(db, dok.kol, dok.id)); else if (dok) b.set(doc(db, dok.kol, dok.id), { ...tanpaUndefined(dok.data), ...cap(oleh) }, { merge: true });
+    riwayat.forEach((r, i) => b.set(doc(db, "mr_biaya_riwayat", "r" + Date.now().toString(36) + i + Math.random().toString(36).slice(2, 5)), { ...tanpaUndefined(r), oleh: nama || "Pengguna", waktu, ...cap(oleh) }));
+    await dengBatasWaktu(b.commit(), "Simpan");
+  } catch (err) { throw galatIzin(err); }
+}
+// Isi awal dari berkas statis saat koleksi kosong (maks 400 dokumen per batch).
+export async function isiAwalMR(kol, daftar, { oleh }) {
+  try {
+    pastikanSegar();
+    for (let i = 0; i < daftar.length; i += 400) { const b = writeBatch(db); daftar.slice(i, i + 400).forEach((d) => b.set(doc(db, kol, d.id), { ...tanpaUndefined(d), ...cap(oleh) })); await dengBatasWaktu(b.commit(), "Simpan"); }
   } catch (err) { throw galatIzin(err); }
 }
 export const simpanUJ = (id, data, opsi) => simpanDokumen("uj_master", id, data, opsi);

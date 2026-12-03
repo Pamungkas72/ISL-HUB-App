@@ -210,8 +210,57 @@ service cloud.firestore {
       allow write: if kelola('mr') && (isKelola()); }
     match /uj_slip/{id}       { allow read: if baca('mr') && (isKelola());
       allow write: if kelola('mr') && (isKelola()); }
+    // Pengaturan biaya Master Rute (3 Des 2026): field baru dicek tipenya; field lama (solar, rasio, dst.) tetap bebas seperti sebelumnya.
+    function ujPengOk(d) {
+      return (!('insentifArmada' in d) || d.insentifArmada is map)
+        && (!('komponen' in d) || (d.komponen is list && d.komponen.size() <= 40))
+        && (!('dicekSolar' in d) || (d.dicekSolar is string && d.dicekSolar.size() <= 10))
+        && (!('dicekKapal' in d) || (d.dicekKapal is string && d.dicekKapal.size() <= 10));
+    }
     match /uj_pengaturan/{id} { allow read: if baca('mr') && (isKelola());
-      allow write: if kelola('mr') && (isKelola()); }
+      allow create, update: if kelola('mr') && (isKelola()) && ujPengOk(request.resource.data);
+      allow delete: if kelola('mr') && (isKelola()); }
+    // Tarif penyeberangan dan tarif ruas tol Master Rute: master/admin baca dan tulis (daftar field dan tipe dibatasi), hapus hanya master.
+    function mrKapalOk(d) {
+      return d.keys().hasOnly(['id', 'asal', 'tujuan', 'wilayah', 'latAsal', 'lngAsal', 'latTujuan', 'lngTujuan', 'operator', 'pulauAsal', 'pulauTujuan', 'aktif', 'tarif', 'sumber', 'diperbarui', 'koordinatPerkiraan', 'catatan', 'diperbaruiPada', 'diperbaruiOleh', 'diperbaruiOlehNama'])
+        && d.asal is string && d.asal.size() > 0 && d.asal.size() <= 80 && d.tujuan is string && d.tujuan.size() > 0 && d.tujuan.size() <= 80
+        && d.tarif is map && d.tarif.keys().hasOnly(['V', 'VI', 'VII', 'VIII'])
+        && d.tarif.get('V', 0) is number && d.tarif.get('VI', 0) is number && d.tarif.get('VII', 0) is number && d.tarif.get('VIII', 0) is number
+        && d.tarif.get('V', 0) >= 0 && d.tarif.get('VI', 0) >= 0 && d.tarif.get('VII', 0) >= 0 && d.tarif.get('VIII', 0) >= 0
+        && (!('wilayah' in d) || d.wilayah is string)
+        && (!('pulauAsal' in d) || (d.pulauAsal is string && d.pulauAsal.size() <= 40)) && (!('pulauTujuan' in d) || (d.pulauTujuan is string && d.pulauTujuan.size() <= 40))
+        && (!('aktif' in d) || d.aktif is bool)
+        && (!('latAsal' in d) || (d.latAsal is number && d.latAsal >= -90 && d.latAsal <= 90)) && (!('latTujuan' in d) || (d.latTujuan is number && d.latTujuan >= -90 && d.latTujuan <= 90))
+        && (!('lngAsal' in d) || (d.lngAsal is number && d.lngAsal >= -180 && d.lngAsal <= 180)) && (!('lngTujuan' in d) || (d.lngTujuan is number && d.lngTujuan >= -180 && d.lngTujuan <= 180));
+    }
+    function mrTolOk(d) {
+      return d.keys().hasOnly(['id', 'koridor', 'nama', 'tarif', 'sumber', 'diperbarui', 'catatan', 'urutan', 'dari', 'ke', 'panjangKm', 'latDari', 'lngDari', 'latKe', 'lngKe', 'berlakuSejak', 'diperbaruiPada', 'diperbaruiOleh', 'diperbaruiOlehNama'])
+        && d.nama is string && d.nama.size() > 0 && d.nama.size() <= 120 && d.koridor is string && d.koridor.size() > 0 && d.koridor.size() <= 40
+        && d.tarif is map && d.tarif.keys().hasOnly(['I', 'II', 'III', 'IV', 'V'])
+        && d.tarif.get('I', 0) is number && d.tarif.get('II', 0) is number && d.tarif.get('III', 0) is number && d.tarif.get('IV', 0) is number && d.tarif.get('V', 0) is number
+        && d.tarif.get('I', 0) >= 0 && d.tarif.get('II', 0) >= 0 && d.tarif.get('III', 0) >= 0 && d.tarif.get('IV', 0) >= 0 && d.tarif.get('V', 0) >= 0;
+    }
+    match /mr_penyeberangan/{id} { allow read: if baca('mr') && (isKelola());
+      allow create, update: if kelola('mr') && (isKelola()) && mrKapalOk(request.resource.data);
+      allow delete: if kelola('mr') && (isMaster()); }
+    match /mr_tarif_tol/{id}    { allow read: if baca('mr') && (isKelola());
+      allow create, update: if kelola('mr') && (isKelola()) && mrTolOk(request.resource.data);
+      allow delete: if kelola('mr') && (isMaster()); }
+    // Harga manual Daftar harga (mr_harga/{asalId__kode__armada}): master/admin baca dan tulis, hapus (kembali otomatis) hanya master.
+    match /mr_harga/{id} { allow read: if baca('mr') && (isKelola());
+      allow create, update: if kelola('mr') && (isKelola()) && request.resource.data.keys().hasOnly(['asalId', 'asalNama', 'kode', 'kota', 'armada', 'harga', 'diubahOleh', 'diubahPada', 'diperbaruiPada', 'diperbaruiOleh', 'diperbaruiOlehNama'])
+        && request.resource.data.harga is number && request.resource.data.harga > 0 && request.resource.data.armada in ['bv', 'cde', 'cdd', 'fu', 'tr', 'te', 'tt']
+        && request.resource.data.kode is string && request.resource.data.asalId is string;
+      allow delete: if kelola('mr') && (isMaster()); }
+    // Harga jual saran per asal (mr_harga_jual/{asalId}): hanya harga jual per kab/kota, tanpa modal. Semua akun aktif membaca (sales ikut); tulis master/admin.
+    match /mr_harga_jual/{id} { allow read: if (baca('mr') || baca('qt')) && aktif();
+      allow create, update: if kelola('mr') && isKelola() && request.resource.data.keys().hasOnly(['h', 'n', 'diperbaruiPada', 'diperbaruiOleh', 'diperbaruiOlehNama'])
+        && request.resource.data.get('h', {}) is map && request.resource.data.get('h', {}).size() <= 700 && request.resource.data.get('n', []) is list;
+      allow delete: if kelola('mr') && isMaster(); }
+    // Riwayat perubahan Pengaturan biaya: hanya ditambah, tidak bisa diubah atau dihapus.
+    match /mr_biaya_riwayat/{id} { allow read: if baca('mr') && (isKelola());
+      allow create: if kelola('mr') && (isKelola()) && request.resource.data.keys().hasOnly(['jenis', 'teks', 'dampak', 'dampakPct', 'oleh', 'waktu', 'diperbaruiPada', 'diperbaruiOleh', 'diperbaruiOlehNama'])
+        && request.resource.data.teks is string && request.resource.data.teks.size() <= 300; }
     // Master Uang Jalan di Master Rate (24 Nov 2026): satu baris per rute x armada + riwayat angka lama.
     match /uj_master/{id}     { allow read: if baca('mr') && (isKelola());
       allow create, update: if kelola('mr') && (isKelola());
@@ -532,6 +581,10 @@ service cloud.firestore {
       allow delete: if false;
     }
     match /cache_rute/{hash} {
+      allow read, write: if false;
+    }
+    // Jarak darat Master Rute (server saja, TTL hapusPada).
+    match /mr_jarak/{hash} {
       allow read, write: if false;
     }
     // Penghitung batas percobaan cariLogin (server saja).
