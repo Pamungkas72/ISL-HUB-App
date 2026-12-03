@@ -46,7 +46,7 @@ export function bannerCekBiaya() {
 export const bukaBiaya = () => { B.sub = "solar"; G.setSub("biaya"); X.render(); };
 
 // ---------- muat data ----------
-async function ambilBerkas(url) { try { const r = await fetch(url, { cache: "no-cache" }); if (!r.ok) return []; const j = await r.json(); return Array.isArray(j) ? j : Array.isArray(j.data) ? j.data : []; } catch (err) { return []; } }
+async function ambilBerkas(url) { try { const r = await fetch(url, { cache: "no-cache" }); if (!r.ok) return []; const j = await r.json(); return Array.isArray(j) ? j : Array.isArray(j.ruas) ? j.ruas : Array.isArray(j.data) ? j.data : []; } catch (err) { return []; } }
 const normKapal = (x) => { const t = x.tarif || {}; return bersih({ ...x, id: x.id || slug(`${x.asal}-${x.tujuan}`), asal: String(x.asal || "").trim(), tujuan: String(x.tujuan || "").trim(), wilayah: x.wilayah || "", tarif: Object.fromEntries(GK.map((g) => [g, angkaRp(t[g])])) }); };
 const tarifTol = (t = {}) => Object.fromEntries(GT.map((g, i) => [g, angkaRp(t[g] ?? t[i + 1] ?? t["gol" + (i + 1)] ?? t["G" + (i + 1)])]));
 const normTol = (x) => { const nama = String(x.nama || x.ruas || "").trim(); return bersih({ ...x, ruas: undefined, golongan: undefined, id: x.id || slug(`${x.koridor || ""}-${nama}`), nama, koridor: x.koridor || x.wilayah || "Lainnya", tarif: tarifTol(x.tarif || x.golongan || x) }); };
@@ -96,7 +96,7 @@ function sSolar() {
   const p = peng();
   return `${judul("koin", "Harga solar", "Dipakai semua perhitungan uang jalan. Perubahan tercatat di Riwayat perubahan.")}
   <div class="mrb__form"><label class="mr-f"><span>Harga solar per liter</span>${rpIn('id="mrb-solar"', p.solar, "Harga solar per liter")}</label>
-  <label class="mr-f"><span>Tanggal dicek</span><div class="ujm-in"><input id="mrb-solar-tgl" type="date" value="${e(String(p.dicekSolar || hariIni()).slice(0, 10))}" aria-label="Tanggal dicek"></div></label></div>
+  <label class="mr-f"><span>Tanggal dicek</span><div class="ujm-in"><input id="mrb-solar-tgl" type="date" value="${e(hariIni())}" aria-label="Tanggal dicek"></div></label></div>
   <p class="mr-sub">Terakhir dicek: <b>${dicek(p.dicekSolar)}</b></p>
   <div class="mrb__aksi"><button type="button" class="mr-btn mr-btn--utama" data-aksi="uj-b-solar">Simpan harga solar</button><button type="button" class="mr-btn" data-aksi="uj-b-cek" data-v="solar">Tandai sudah dicek</button></div>`;
 }
@@ -120,7 +120,7 @@ function sKomp() {
   <div class="mrb-komp">${L.length ? L.map(barisKomp).join("") : kosongKet("Belum ada komponen tambahan.")}</div>
   <div class="mrb__aksi"><button type="button" class="mr-btn" data-aksi="uj-b-komp-tambah">${ikon("plus", 15)}Tambah komponen</button><button type="button" class="mr-btn mr-btn--utama" data-aksi="uj-b-komp">Simpan komponen</button></div>`;
 }
-const kartuKapal = (k) => `<article class="mrb-kartu"><div class="mrb-kartu__h"><div><b>${e(k.asal)} → ${e(k.tujuan)}</b><small>${e(k.wilayah || "")}${k.sumber === "perkiraan" ? ` <span class="mr-tag">Perkiraan</span>` : ""}</small></div><button type="button" class="mr-ikonbtn" data-aksi="uj-b-kapal-ubah" data-id="${e(k.id)}" aria-label="Ubah ${e(k.asal)} ke ${e(k.tujuan)}" title="Ubah">${ikon("edit")}</button></div>
+const kartuKapal = (k) => `<article class="mrb-kartu"><div class="mrb-kartu__h"><div><b>${e(k.asal)} → ${e(k.tujuan)}</b><small>${e(k.wilayah || "")}${k.sumber === "perkiraan" ? ` <span class="mr-tag">Perkiraan</span>` : ""}</small></div><button type="button" class="mr-ikonbtn" data-aksi="uj-b-kapal-ubah" data-id="${e(k.id)}" aria-label="Ubah lintasan" title="Ubah">${ikon("edit")}</button></div>
   <div class="mrb-gol mrb-gol--4">${GK.map((g) => `<span><small>Gol ${g}</small><b>${jt((k.tarif || {})[g] || 0)}</b></span>`).join("")}</div></article>`;
 function sKapal() {
   const m = memuat(); const p = peng();
@@ -131,13 +131,13 @@ function sKapal() {
   ${m || (L.length ? `<div class="mrb-grid">${L.slice(0, BATAS_TAMPIL).map(kartuKapal).join("")}</div>${L.length > BATAS_TAMPIL ? `<p class="mr-sub">Menampilkan ${BATAS_TAMPIL} dari ${fmt(L.length)}. Persempit dengan pencarian.</p>` : ""}` : kosongKet(B.kapal.length ? "Tidak ada lintasan yang cocok." : "Belum ada lintasan. Tambahkan lintasan pertama."))}`;
 }
 const barisTol = (t) => `<article class="mrb-kartu"><div class="mrb-kartu__h"><b>${e(t.nama)}</b><button type="button" class="mr-ikonbtn" data-aksi="uj-b-tol-ubah" data-id="${e(t.id)}" aria-label="Ubah ${e(t.nama)}" title="Ubah">${ikon("edit")}</button></div>
-  <div class="mrb-gol mrb-gol--5">${GT.map((g) => `<span><small>Gol ${g}</small><b>${fmt((t.tarif || {})[g] || 0)}</b></span>`).join("")}</div></article>`;
+  <div class="mrb-gol mrb-gol--5">${GT.map((g) => `<span><small>Gol ${g}</small><b>${(t.tarif || {})[g] ? fmt(t.tarif[g]) : "–"}</b></span>`).join("")}</div></article>`;
 function sTol() {
   const m = memuat();
   const q = B.cariTol.trim().toLowerCase(), L = B.tol.filter((t) => !q || `${t.nama} ${t.koridor}`.toLowerCase().includes(q));
   const grup = [...new Set([...KORIDOR, ...L.map((t) => t.koridor)])].map((k) => [k, L.filter((t) => t.koridor === k).sort((a, b) => a.nama.localeCompare(b.nama, "id"))]).filter(([, r]) => r.length);
   return `${judul("tarif", "Tarif tol", "Dipakai bila data Google belum tersedia; diperbarui otomatis dari Google setelah kunci aktif. Tarif sekali jalan per golongan (rupiah).")}
-  <p class="mr-sub mrb__gol">Golongan per tipe unit: ${TIPE.map((a) => `${NAMA[a.k]} ${GOL_TOL[a.k]}`).join(" · ")}</p>
+  <p class="mr-sub mrb__gol">Golongan per tipe unit: ${TIPE.map((a) => `<span class="mr-tag"><b>${NAMA[a.k]}</b> Gol ${GOL_TOL[a.k]}</span>`).join(" ")}</p>
   <div class="mrb__bar"><label class="mr-cari mr-cari--bar">${ikon("cari", 16)}<input id="mrb-cari-tol" type="search" placeholder="Cari ruas atau koridor…" value="${e(B.cariTol)}" autocomplete="off" aria-label="Cari ruas tol"></label><button type="button" class="mr-btn mr-btn--utama" data-aksi="uj-b-tol-baru">${ikon("plus", 15)}Tambah ruas tol</button></div>
   ${m || (grup.length ? grup.map(([k, r]) => `<h4 class="mrb__g">${e(k)} <em>${r.length}</em></h4><div class="mrb-grid">${r.map(barisTol).join("")}</div>`).join("") : kosongKet(B.tol.length ? "Tidak ada ruas yang cocok." : "Belum ada tarif ruas tol. Tambahkan ruas pertama."))}`;
 }

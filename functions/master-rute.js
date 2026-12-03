@@ -65,11 +65,12 @@ function ruasDarat(asal, tujuan, rantai) {
 const datar = (p, o) => [(p.lng - o.lng) * 111.32 * Math.cos(rad(o.lat)), (p.lat - o.lat) * 110.57];
 /** Estimasi tol satu ruas dari tabel ruas tol: ruas dihitung bila kedua gerbangnya terproyeksi di antara asal dan tujuan (toleransi 5%) dan titik tengahnya <= 25 km dari garis ruas. Null bila tabel kosong. */
 /** Tabel (array, atau objek { ruas }) -> array ruas; tarif null diisi rata-rata tarif/km golongan itu pada koridor yang sama (cadangan: semua koridor) x panjangKm, dibulatkan Rp500, ditandai perkiraan (juga sumber "perkiraan"). */
+const adaTarif = (r) => !!(r.tarif && Object.values(r.tarif).some((v) => Number(v) > 0)); // tarif 0 dari isi awal Firestore = belum ada data
 function siapkanTabel(tabel) {
   const l = Array.isArray(tabel) ? tabel : tabel && Array.isArray(tabel.ruas) ? tabel.ruas : [];
-  const pasti = l.filter((r) => r.tarif && r.sumber !== "perkiraan" && Number(r.panjangKm) > 0), rata = (arr, g) => { const km = arr.reduce((x, r) => x + Number(r.panjangKm), 0); return km ? arr.reduce((x, r) => x + (Number(r.tarif[g]) || 0), 0) / km : null; };
+  const pasti = l.filter((r) => adaTarif(r) && r.sumber !== "perkiraan" && Number(r.panjangKm) > 0), rata = (arr, g) => { const km = arr.reduce((x, r) => x + Number(r.panjangKm), 0); return km ? arr.reduce((x, r) => x + (Number(r.tarif[g]) || 0), 0) / km : null; };
   return l.map((r) => {
-    if (r.tarif) return r.sumber === "perkiraan" ? { ...r, perkiraan: true } : r;
+    if (adaTarif(r)) return r.sumber === "perkiraan" ? { ...r, perkiraan: true } : r;
     const sama = pasti.filter((x) => x.koridor === r.koridor), tarif = {};
     for (const g of GOLONGAN) { const v = rata(sama.length ? sama : pasti, g); tarif[g] = v === null ? 0 : Math.round((v * Number(r.panjangKm || 0)) / 500) * 500; }
     return { ...r, tarif, perkiraan: true };

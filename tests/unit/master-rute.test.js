@@ -55,6 +55,8 @@ const asalJkt = { lat: -6.2, lng: 106.8, nama: "Jakarta" };
   const tbN = { ruas: [ruas("p1", "K", 10, { I: 10000, II: 15000, III: 15000, IV: 20000, V: 20000 }), ruas("p2", "K", 30, { I: 40000, II: 60000, III: 60000, IV: 80000, V: 80000 }), ruas("n", "K", 20, null), ruas("lain", "L", 10, { I: 99999, II: 99999, III: 99999, IV: 99999, V: 99999 }, { latDari: -9, latKe: -9.1 })] };
   const inf = {};
   eq("tarif null: rata-rata/km koridor sama x panjang, bulat Rp500; ditandai", [M.estimasiTolTabel({ lat: -6.2, lng: 106.8 }, { lat: -6.4, lng: 107.45 }, tbN, inf), inf.perkiraan], [{ I: 10000 + 40000 + 25000, II: 15000 + 60000 + 37500, III: 15000 + 60000 + 37500, IV: 20000 + 80000 + 50000, V: 20000 + 80000 + 50000 }, ["n"]]);
+  { const tb0 = { ruas: tbN.ruas.map((r) => (r.id === "n" ? { ...r, tarif: { I: 0, II: 0, III: 0, IV: 0, V: 0 } } : r)) }, i0 = {}, a = M.estimasiTolTabel({ lat: -6.2, lng: 106.8 }, { lat: -6.4, lng: 107.45 }, tb0, i0), b = M.estimasiTolTabel({ lat: -6.2, lng: 106.8 }, { lat: -6.4, lng: 107.45 }, tbN, {});
+    eq("tarif 0 (isi awal Firestore) diperlakukan seperti null", [a, i0.perkiraan.includes("n")], [b, true]); }
   const inf2 = {}, t2 = M.estimasiTolTabel({ lat: -6.2, lng: 106.8 }, { lat: -6.4, lng: 107.45 }, [ruas("s", "K", 5, { I: 7000, II: 7000, III: 7000, IV: 7000, V: 7000 }, { sumber: "perkiraan" })], inf2);
   eq("sumber perkiraan dipakai dan ditandai", [t2.I, inf2.perkiraan], [7000, ["s"]]);
   r = (await M.hitungJarak(db, { asal: asalJkt, tujuan: [{ kode: "N1", lat: -6.41, lng: 107.46, pulau: "Jawa" }] }, { ...opsi, ambil: async () => ({ ok: false, status: 500, json: async () => ({}) }), tarifTol: tbN })).hasil[0];

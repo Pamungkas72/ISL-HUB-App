@@ -147,6 +147,12 @@ jobs:
         run: |
           node tests/asap/uji-dj-ingatkan.js hp
           node tests/asap/uji-dj-ingatkan.js desktop
+      - name: Uji Master Rute > Pengaturan biaya (HP dan desktop)
+        env:
+          NODE_PATH: ${{ runner.temp }}/tes/node_modules
+        run: |
+          node tests/asap/uji-mr-biaya.js hp
+          node tests/asap/uji-mr-biaya.js desktop
       - name: Uji tab Uang Jalan di Master Rate (HP dan desktop)
         env:
           NODE_PATH: ${{ runner.temp }}/tes/node_modules

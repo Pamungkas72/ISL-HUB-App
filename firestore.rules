@@ -230,7 +230,7 @@ service cloud.firestore {
         && (!('wilayah' in d) || d.wilayah is string);
     }
     function mrTolOk(d) {
-      return d.keys().hasOnly(['id', 'koridor', 'nama', 'tarif', 'sumber', 'diperbarui', 'catatan', 'diperbaruiPada', 'diperbaruiOleh', 'diperbaruiOlehNama'])
+      return d.keys().hasOnly(['id', 'koridor', 'nama', 'tarif', 'sumber', 'diperbarui', 'catatan', 'urutan', 'dari', 'ke', 'panjangKm', 'latDari', 'lngDari', 'latKe', 'lngKe', 'berlakuSejak', 'diperbaruiPada', 'diperbaruiOleh', 'diperbaruiOlehNama'])
         && d.nama is string && d.nama.size() > 0 && d.nama.size() <= 120 && d.koridor is string && d.koridor.size() > 0 && d.koridor.size() <= 40
         && d.tarif is map && d.tarif.keys().hasOnly(['I', 'II', 'III', 'IV', 'V'])
         && d.tarif.get('I', 0) is number && d.tarif.get('II', 0) is number && d.tarif.get('III', 0) is number && d.tarif.get('IV', 0) is number && d.tarif.get('V', 0) is number

@@ -3011,7 +3011,8 @@ button.bd-btn:hover b { text-decoration: underline; }
 .bd-tanpa__r:last-child { border-bottom: 0; }
 
 /* Uang Jalan: sub-tab, menu titik, lencana jenis, rincian, kalkulator (grid desktop, form+struk HP) */
-.ujk-sub { display: inline-flex; gap: 6px; margin: 12px 0 4px; }
+.ujk-sub { display: flex; gap: 6px; margin: 12px 0 4px; max-width: 100%; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+.ujk-sub__b { flex: none; }
 .ujk-sub__b { border: 1px solid var(--mr-border); background: var(--mr-surface); color: var(--mr-ink); border-radius: 999px; padding: 7px 16px; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
 .ujk-sub__b.is-aktif { background: var(--mr-navy); border-color: var(--mr-navy); color: #fff; }
 .ujm-menu { position: relative; display: inline-flex; }
@@ -3181,3 +3182,38 @@ button.bd-btn:hover b { text-decoration: underline; }
 .hs-hp .hs-r__t { flex: 1; }
 .hs-info { margin: 0; }
 .hs-yatim { margin-left: 6px; white-space: nowrap; font-weight: 400; }
+
+/* Master Rute > Pengaturan biaya: menu kiri (desktop) / segmen geser (HP) */
+.mrb { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 16px; margin-top: 12px; align-items: start; }
+.mrb__menu { display: flex; flex-direction: column; gap: 4px; padding: 8px; border: 1px solid var(--mr-border); border-radius: var(--mr-r); background: var(--mr-surface); }
+.mrb__m { display: flex; align-items: center; gap: 9px; border: 1px solid transparent; background: none; color: var(--mr-ink); font: inherit; font-size: 14px; padding: 10px 12px; border-radius: 10px; cursor: pointer; text-align: left; }
+.mrb__m:hover { background: var(--mr-navy-soft); }
+.mrb__m.is-aktif { border-color: var(--mr-navy); background: var(--mr-navy-soft); font-weight: 600; }
+.mrb__isi { padding: 16px 18px 18px; min-width: 0; }
+.mrb__h { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--mr-border); padding-bottom: 8px; } .mrb__h h3 { margin: 0; font-size: 16px; }
+.mrb__ket { margin: 8px 0 12px; }
+.mrb__form { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 280px)); gap: 12px; margin: 10px 0; }
+.mrb__aksi { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.mrb__bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 10px; } .mrb__bar .mr-cari { flex: 1 1 220px; }
+.mrb__g { margin: 16px 0 6px; font-size: 13.5px; color: var(--mr-muted); } .mrb__g em { font-style: normal; font-weight: 400; margin-left: 4px; }
+.mrb__gol { margin: 4px 0 6px; }
+.mrb-tr { display: grid; grid-template-columns: 1.3fr 1fr 1.4fr .9fr; gap: 10px; align-items: center; padding: 8px 4px; border-bottom: 1px solid var(--mr-border); }
+.mrb-tr--h { font-size: 12px; color: var(--mr-muted); font-weight: 600; border-bottom-width: 2px; }
+.mrb-c { display: flex; flex-direction: column; gap: 4px; min-width: 0; } .mrb-c__l { display: none; font-size: 12px; color: var(--mr-muted); }
+.mrb-kr { display: grid; grid-template-columns: 2fr 1fr 1.4fr auto; gap: 10px; align-items: end; padding: 8px 0; border-bottom: 1px solid var(--mr-border); }
+.mrb-kr .mrb-c__l { display: block; } .mrb-kr select { border: 0; background: transparent; color: var(--mr-ink); font: inherit; width: 100%; min-height: 38px; }
+.mrb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.mrb-kartu { border: 1px solid var(--mr-border); border-radius: var(--mr-r); background: var(--mr-surface); padding: 10px 12px; }
+.mrb-kartu__h { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; } .mrb-kartu__h small { display: block; color: var(--mr-muted); font-size: 12.5px; }
+.mrb-gol { display: grid; gap: 6px; margin-top: 8px; } .mrb-gol--4 { grid-template-columns: repeat(4, 1fr); } .mrb-gol--5 { grid-template-columns: repeat(5, 1fr); }
+.mrb-gol span { background: var(--mr-bg); border-radius: 8px; padding: 5px 7px; min-width: 0; } .mrb-gol small { display: block; font-size: 11px; color: var(--mr-muted); } .mrb-gol b { font-size: 13px; color: var(--mr-ink); }
+.mrb-riw__i { display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--mr-border); border-radius: 10px; padding: 8px 12px; margin-bottom: 6px; background: var(--mr-surface); } .mrb-riw__i small { color: var(--mr-muted); } .mrb-riw__i span { color: var(--mr-warn); font-size: 13px; }
+.mrb-banner { margin-bottom: 10px; }
+@media (max-width: 760px) {
+  .mrb { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .mrb__menu { flex-direction: row; overflow-x: auto; padding: 4px; scrollbar-width: none; } .mrb__m { flex: none; white-space: nowrap; padding: 8px 12px; border-radius: 999px; }
+  .mrb__isi { padding: 12px; }
+  .mrb-tr--h { display: none; } .mrb-tr { grid-template-columns: 1fr 1fr; } .mrb-tr__n { grid-column: 1 / -1; } .mrb-c__l { display: block; }
+  .mrb-kr { grid-template-columns: 1fr 1fr; } .mrb-kr__n { grid-column: 1 / -1; }
+  .mrb-gol--5 { grid-template-columns: repeat(3, 1fr); }
+}
