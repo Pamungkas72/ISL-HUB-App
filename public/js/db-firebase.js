@@ -355,6 +355,25 @@ export async function simpanBiayaMR({ peng, dok, riwayat = [] }, { oleh, nama })
     await dengBatasWaktu(b.commit(), "Simpan");
   } catch (err) { throw galatIzin(err); }
 }
+// Tarif vendor aktual (ditulis server dari job selesai): mr_tarif_vendor/{jobId}, mr_tarif_vendor_ok/{vendorNorm__asalKode__tujuanKode__unit}, mr_peta_kota/{teksNorm}. Baca/tulis: master/admin saja.
+export const muatTarifVendorMR = async () => { const [tv, ok, peta] = await Promise.all([bacaKoleksi("mr_tarif_vendor"), bacaKoleksi("mr_tarif_vendor_ok"), bacaKoleksi("mr_peta_kota")]); return { tv, ok, peta }; };
+// Satu batch: ubah beberapa catatan (hanya status, alasan, dicekOleh, dicekPada, asalKode, tujuanKode) + tarif terkonfirmasi (ok) + pemetaan kota (peta).
+export async function ubahTarifVendorMR({ ubah = [], ok = null, peta = null }, { oleh }) {
+  try {
+    pastikanSegar(); const b = writeBatch(db);
+    ubah.forEach((u) => b.set(doc(db, "mr_tarif_vendor", u.id), tanpaUndefined(u.data), { merge: true }));
+    if (ok) b.set(doc(db, "mr_tarif_vendor_ok", ok.id), { ...tanpaUndefined(ok.data), ...cap(oleh) }, { merge: true });
+    if (peta) b.set(doc(db, "mr_peta_kota", peta.id), { ...tanpaUndefined(peta.data), ...cap(oleh) }, { merge: true });
+    await dengBatasWaktu(b.commit(), "Simpan");
+  } catch (err) { throw galatIzin(err); }
+}
+export const kunciTarifOkMR = (r, asalKode = r.asalKode, tujuanKode = r.tujuanKode) => [r.vendorNorm, asalKode, tujuanKode, r.unit].join("__");
+// Konfirmasi kenaikan: cost pengiriman jadi tarif terkonfirmasi, catatan berstatus ok.
+export const konfirmasiKenaikanMR = (r, { oleh, nama }) => ubahTarifVendorMR({ ubah: [{ id: r.id, data: { status: "ok", dicekOleh: nama || "Pengguna", dicekPada: new Date().toISOString() } }], ok: { id: kunciTarifOkMR(r), data: { cost: r.cost, tgl: r.tgl, jobId: r.jobId || r.id } } }, { oleh });
+// Bukan kenaikan: pengiriman dikecualikan dari statistik dan rekomendasi.
+export const kecualikanKenaikanMR = (r, alasan, { oleh, nama }) => ubahTarifVendorMR({ ubah: [{ id: r.id, data: { status: "dikecualikan", alasan, dicekOleh: nama || "Pengguna", dicekPada: new Date().toISOString() } }] }, { oleh });
+// Petakan teks kota bebas ke kab/kota: simpan pemetaan dan isi kode pada catatan yang cocok. daftar = [{ id, sisi: "asal"|"tujuan" }].
+export const petakanKotaMR = (teksNorm, kode, daftar, { oleh }) => ubahTarifVendorMR({ ubah: daftar.map((d) => ({ id: d.id, data: { [d.sisi === "asal" ? "asalKode" : "tujuanKode"]: kode } })), peta: { id: teksNorm, data: { kode } } }, { oleh });
 // Isi awal dari berkas statis saat koleksi kosong (maks 400 dokumen per batch).
 export async function isiAwalMR(kol, daftar, { oleh }) {
   try {
