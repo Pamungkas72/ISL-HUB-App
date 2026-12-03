@@ -8538,7 +8538,7 @@ window.__islDeepLink = (id, [a, b] = []) => {
     else if (a) { toast('Data tidak ditemukan.', 'bahaya'); }
   } else if (id === 'laporan' && a === 'lini') {
     const k = norm(b), ada = LINI_SEMUA().find(([key, nama]) => norm(key) === k || norm(nama) === k);
-    LP.lini = new Set(ada ? [ada[0]] : []); LP.cust = new Set(); laporanGambar();
+    LP.lini = new Set(ada ? [ada[0]] : []); LP.cust = new Set(); LP.vendor = new Set(); laporanGambar();
     if (!ada) toast('Data tidak ditemukan.', 'bahaya');
   }
 };

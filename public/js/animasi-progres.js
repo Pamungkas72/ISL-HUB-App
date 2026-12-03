@@ -129,7 +129,7 @@
         r.addedNodes.forEach(n => { if (n.nodeType !== 1) return; if (n.matches(SEL)) k.push(n); n.querySelectorAll(SEL).forEach(x => k.push(x)); });
       });
       if (k.length) proses(k);
-      masuk(rek.flatMap(r => [...r.addedNodes].flatMap(n => n.nodeType === 1 ? [n, ...n.querySelectorAll(KARTU)] : [])));
+      const akarBd = document.getElementById('bd-root'); if (akarBd && !akarBd.dataset.sudahMasuk) masuk(rek.flatMap(r => [...r.addedNodes].flatMap(n => n.nodeType === 1 ? [n, ...n.querySelectorAll(KARTU)] : [])));
     }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
     document.addEventListener('click', e => { if (e.target.closest && e.target.closest(KLIK)) buka(JENDELA_KLIK); }, true);
     addEventListener('hashchange', () => { buka(JENDELA_KLIK); lalu.clear(); });

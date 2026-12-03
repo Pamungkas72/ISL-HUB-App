@@ -2163,7 +2163,7 @@
     [/^Template project (.+) tersimpan\.$/, "Project template $1 saved."],
     [/^GAGAL mengunggah (.+)\.$/, "FAILED to upload $1."],
     // Beranda: tombol hero dan label aksi tertulis ("Lihat 4 quotation ›", "Buka kontrak ›")
-    [/^Buka yang paling mendesak: (.+) ›$/, "Open the most urgent: $1 ›"],
+    [/^Buka yang paling mendesak:$/, "Open the most urgent:"],
     [/^(Buka|Lihat|Lanjutkan) (?:(\d+) )?(.+) ›$/, function (m, tr) {
       var kata = { Buka: "Open", Lihat: "View", Lanjutkan: "Continue" }, kn = { quotation: "quotation", draf: "draft", terlambat: "overdue", kontrak: "contract", tugas: "task", job: "job", tarif: "rates", vendor: "vendor", lokasi: "location", biaya: "costs", laporan: "report", backlog: "backlog", "yang menang": "won quotations", "Daily Job": "Daily Job", pendaftar: "requests", cadangan: "backup", MOM: "MOM", customer: "customer" };
       var n = m[2], k = kn[m[3]], t = k || tr(m[3]); if (t === null || t === undefined) return null;

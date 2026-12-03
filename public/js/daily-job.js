@@ -1302,8 +1302,10 @@ export async function mulaiDailyJob(user, profil) {
   await muat(); terapkanDeepLink();
 }
 /* Deep link Beranda: #dailyjob/kelompok/<id>, /saring/backlog|terlambat, /catat. Hash dirapikan setelah dipakai supaya tidak terpasang ulang. */
+const sisaHash = () => location.hash.slice(1).split("/").slice(1).map((x) => { try { return decodeURIComponent(x); } catch (_) { return ""; } }); // hash rusak (%E2%80) tidak boleh melempar
 function terapkanDeepLink() {
-  const [a, b] = location.hash.slice(1).split("/").slice(1).map(decodeURIComponent); if (!a) return;
+  if (location.hash.split("/")[0] !== "#dailyjob") return; // pengguna sudah pindah halaman
+  const [a, b] = sisaHash(); if (!a) return;
   history.replaceState(null, "", "#dailyjob");
   if (a === "kelompok") {
     if (S.kelompok.some((k) => k.id === b) && (S.kelola || b === S.kelompokSaya)) { S.kelAktif = b; S.tab = "job"; S.sub = ""; S.hal = 0; render(); } else toast("Data tidak ditemukan.", "bahaya");

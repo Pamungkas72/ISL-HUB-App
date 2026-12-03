@@ -39,6 +39,7 @@ import "./riwayat.js";
 /* Halaman yang dipulihkan dari riwayat (tombol kembali) bisa tampil dari memori tanpa memeriksa login lagi.
    Karena itu halaman dimuat ulang, supaya gerbang login berjalan lagi dan akun yang sudah keluar diarahkan ke halaman masuk. */
 window.addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); });
+const sisaHash = () => location.hash.slice(1).split("/").slice(1).map((x) => { try { return decodeURIComponent(x); } catch (_) { return ""; } }); // hash rusak (%E2%80) tidak boleh melempar
 const RUTE = ["customer", "quotation", "performa", "laporan"];
 const hariIni = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 
@@ -212,7 +213,7 @@ watchAuthState(
         }
         Object.values(MODUL).forEach((x) => document.getElementById(x.kontainer)?.classList.add("hidden"));
         /* Dashboard Performa untuk pemilik, admin, dan sales. */
-        const sisa = location.hash.slice(1).split("/").slice(1).map(decodeURIComponent); // dibaca sebelum __pindahHalaman merapikan hash
+        const sisa = sisaHash(); // dibaca sebelum __pindahHalaman merapikan hash
         const ok = RUTE.includes(id) && id !== "performa" && (id !== "laporan" || kelola || sales); // Dashboard Performa ditutup (19 Nov 2026); kode dan data tetap ada. Laporan: master, admin, sales
         window.__rute = ok ? id : "customer";
         window.__pindahHalaman(ok ? id : "customer");

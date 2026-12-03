@@ -3286,6 +3286,7 @@ button.bd-btn:hover b { text-decoration: underline; }
 #bd-root .bd-kpi .bd-kpi__aksi { display: block; margin: 10px -16px -14px; padding: 9px 16px; border-top: 1px solid var(--border); color: var(--sky); font: 600 12px var(--font-body); }
 #bd-root .bd-kpi small, #bd-root .bd-kpi span:not(.bd-kpi__aksi) { overflow-wrap: anywhere; }
 #bd-root .bd-hero__b { max-width: 100%; text-align: left; line-height: 1.3; }
+#bd-root .bd-hero__j { display: inline-block; max-width: 40ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 #bd-root .bd-link--lap { text-decoration: none; font: 600 12px var(--font-body); margin-left: 6px; white-space: nowrap; }
 #bd-root .bd-tugas { align-items: flex-start; } #bd-root .bd-tugas > span:not(.bd-tugas__aksi) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 #bd-root .bd-tugas__aksi { flex: none; margin-left: auto; padding-left: 8px; color: var(--sky); font: 600 12px var(--font-body); white-space: nowrap; }

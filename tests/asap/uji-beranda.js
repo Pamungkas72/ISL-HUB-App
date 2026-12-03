@@ -42,7 +42,7 @@ async function ambil(b, { email = 'codcodan1@gmail.com', data = { ...awal, ...ta
   cek('KPI menuju hash kesepakatan', /#quotation\/status\/(terkirim|disetujui|draf)|#laporan|#dailyjob/.test(hrefs) && m.kpi.some((k) => /#quotation\/status\/disetujui$/.test(k.h)) && /#laporan/.test(hrefs) && /#dailyjob\/saring\/terlambat/.test(hrefs), hrefs);
   cek('angka revenue berformat asli', m.angka.some((x) => /^Rp 2,65 M/.test(x)), m.angka.join('|'));
   cek('baris lini menaut ke laporan lini (terenkode)', m.lini.length > 0 && m.lini.every((h) => /^app\.html#laporan\/lini\/[^\s/]+$/.test(h)), m.lini.join(' '));
-  cek('hero memakai teks tujuan', /^Buka yang paling mendesak: .{1,41} ›$/.test(m.hero.trim()), m.hero);
+  cek('hero memakai teks tujuan', /^Buka yang paling mendesak: .{1,200} ›$/.test(m.hero.trim()), m.hero);
   cek('pintasan langsung ke form baru', m.pin.includes('app.html#quotation/baru'), m.pin.join(' '));
   cek('Semua (n) tampil untuk master', m.semua);
   cek('butir Perlu tindakan punya label aksi', m.aksi.length > 0 && m.aksi.every((a) => / ›$/.test(a)), m.aksi.join('|'));
