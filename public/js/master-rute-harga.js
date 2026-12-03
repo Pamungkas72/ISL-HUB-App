@@ -279,14 +279,14 @@ export function htmlHarga(hp) {
     <div class="mrh-zona-bar" role="group" aria-label="Zona tujuan">${zonaUrut().map(chipZona).join("")}</div>
     <div class="mrh-bar">${pilihAsal(a, L)}${cari}</div><div class="mrh-bar">${aksi}</div>${kolom}${galatAsal(a)}${progres()}
     ${tamp.length ? `<div class="mrh-kartu-l">${tamp.map((w) => `<section class="mrh-kartu ${H.pilih.has(w.kode) ? "is-pilih" : ""}"><label class="mrh-kartu__h"><input type="checkbox" data-mrh="pilih" data-v="${e(w.kode)}" ${H.pilih.has(w.kode) ? "checked" : ""} ${sudah(w) ? "" : "disabled"} aria-label="Pilih ${e(w.nama)}"><span class="mrh-kartu__n">${kotakRute(a, w, c)}</span>${sudah(w) ? `<em>${fmt(c[w.kode].jarakKm)} km</em>` : ""}</label>
-      ${sudah(w) ? `<div class="mrh-kartu__g">${H.kol.map((k) => { const x = sel(a, idx, w, k); return x ? `<div class="mrh-hs"><span>${e(PENDEK[k])}</span>${selInput(w, k, x)}${lencanaMargin(x)}</div>` : ""; }).join("")}</div>` : tanpaData(w)}</section>`).join("")}</div>${lebih}` : `<div class="mr-kosong">${ikon("truk", 28)}<p>Tidak ada kab/kota yang cocok.</p></div>`}
+      ${sudah(w) ? `<div class="mrh-kartu__g">${H.kol.map((k) => { const x = sel(a, idx, w, k); return x ? `<div class="mrh-hs"><span>${e(PENDEK[k])}</span>${selInput(w, k, x)}${lencanaMargin(x)}${lencanaSumber(w, k, x)}</div>` : ""; }).join("")}</div>${panelRek(a, idx, w)}` : tanpaData(w)}</section>`).join("")}</div>${lebih}` : `<div class="mr-kosong">${ikon("truk", 28)}<p>Tidak ada kab/kota yang cocok.</p></div>`}
     ${nPilih ? `<div class="mrh-lekat"><span>${nPilih} rute dipilih</span><button type="button" class="mr-btn mr-btn--utama" data-aksi="uj-h-qt">Buat quotation</button></div>` : ""}`;
   }
   return `<div class="mrh">
     <aside class="mrh__zona mr-kartu"><h4>Zona tujuan</h4>${zonaUrut().map(chipZona).join("")}${pilihAsal(a, L)}<h4>Kolom tipe unit</h4>${kolom}</aside>
     <div class="mrh__isi mr-kartu"><div class="mrh-bar">${cari}${aksi}${nPilih ? `<span class="mr-ruang"></span><b>${nPilih} rute dipilih</b><button type="button" class="mr-btn" data-aksi="uj-h-batal">Batal</button><button type="button" class="mr-btn mr-btn--utama" data-aksi="uj-h-qt">Buat quotation</button>` : ""}</div>${galatAsal(a)}${progres()}
     ${tamp.length ? `<div class="mrh-gulir"><table class="mr-table mrh-tbl"><thead><tr><th><input type="checkbox" data-mrh="semua" ${tamp.length && tamp.filter(sudah).every((w) => H.pilih.has(w.kode)) ? "checked" : ""} aria-label="Pilih semua rute"></th><th>Rute</th><th class="ujm-r">Jarak darat</th>${H.kol.map((k) => `<th class="ujm-r">${e(PENDEK[k])}</th>`).join("")}</tr></thead><tbody>
-      ${tamp.map((w) => `<tr><td><input type="checkbox" data-mrh="pilih" data-v="${e(w.kode)}" ${H.pilih.has(w.kode) ? "checked" : ""} ${sudah(w) ? "" : "disabled"} aria-label="Pilih ${e(w.nama)}"></td><td class="mrh-rute">${e(a.nama)} → ${kotakRute(a, w, c)}</td>${sudah(w) ? `<td class="ujm-r">${fmt(c[w.kode].jarakKm)} km</td>${H.kol.map((k) => { const x = sel(a, idx, w, k); return `<td class="ujm-r">${x ? selInput(w, k, x) + lencanaMargin(x) : ""}</td>`; }).join("")}` : `<td colspan="${H.kol.length + 1}">${tanpaData(w)}</td>`}</tr>`).join("")}</tbody></table></div>${lebih}
+      ${tamp.map((w) => `<tr><td><input type="checkbox" data-mrh="pilih" data-v="${e(w.kode)}" ${H.pilih.has(w.kode) ? "checked" : ""} ${sudah(w) ? "" : "disabled"} aria-label="Pilih ${e(w.nama)}"></td><td class="mrh-rute">${e(a.nama)} → ${kotakRute(a, w, c)}</td>${sudah(w) ? `<td class="ujm-r">${fmt(c[w.kode].jarakKm)} km</td>${H.kol.map((k) => { const x = sel(a, idx, w, k); return `<td class="ujm-r">${x ? selInput(w, k, x) + lencanaMargin(x) + lencanaSumber(w, k, x) : ""}</td>`; }).join("")}` : `<td colspan="${H.kol.length + 1}">${tanpaData(w)}</td>`}</tr>${H.rekBuka && H.rekBuka.startsWith(w.kode + "|") && sudah(w) ? `<tr class="mrh-rkrow"><td colspan="${H.kol.length + 3}">${panelRek(a, idx, w)}</td></tr>` : ""}`).join("")}</tbody></table></div>${lebih}
     <p class="mr-sub ujm-meta">Rp per trip pulang-pergi. Persen = margin terhadap uang jalan tersimpan; estimasi = belum ada uang jalan untuk rute dan tipe unit ini.</p>` : `<div class="mr-kosong">${ikon("truk", 28)}<p>Tidak ada kab/kota yang cocok.</p></div>`}</div></div>`;
 }
 
@@ -300,9 +300,9 @@ async function simpanHarga(w, k, teks) {
       if (!X.S.master) { toast("Hanya master yang bisa mengembalikan harga ke otomatis.", "bahaya"); return X.render(); }
       await DB.simpanBiayaMR({ dok: { kol: "mr_harga", id, hapus: true } }, { oleh: X.S.user.email, nama: namaAkun() }); delete H.ov[id]; toast("<b>Harga kembali otomatis.</b>");
     } else {
-      const s = sel(a, indeksUJ(a), w, k); if (s && !s.ubah && v === s.b.saran) return X.render();
+      const s = sel(a, indeksUJ(a), w, k); if (s && !s.ubah && (v === s.b.saran || v === s.harga)) return X.render();
       const data = { asalId: a.id, asalNama: a.nama, kode: w.kode, kota: w.nama, armada: k, harga: v, diubahOleh: namaAkun(), diubahPada: new Date().toISOString() };
-      await DB.simpanBiayaMR({ dok: { kol: "mr_harga", id, data } }, { oleh: X.S.user.email, nama: namaAkun() }); H.ov[id] = { id, ...data }; toast("<b>Harga tersimpan.</b>");
+      await DB.simpanBiayaMR({ dok: { kol: "mr_harga", id, data } }, { oleh: X.S.user.email, nama: namaAkun() }); H.ov[id] = { id, ...data }; const t2 = sel(a, indeksUJ(a), w, k); toast(t2 && t2.rek && t2.rek.jual > v ? `<b>Harga manual tersimpan.</b><br>Saran tertinggi (${e(t2.rek.win.n)}) ${rp(t2.rek.jual)} yang dipakai.` : "<b>Harga tersimpan.</b>");
     }
   } catch (err) { toast(`<b>GAGAL menyimpan harga.</b><br>${e(err.message || err)}`, "bahaya"); }
   X.render(); sinkronJual();
@@ -396,6 +396,7 @@ export function pasangHarga(konteks) {
 export function aksiHarga(a, el) {
   const v = el.dataset.v;
   if (a === "uj-h-mx") { H.mx = v; try { localStorage.setItem("isl-mr-mx", v); } catch (err) { /* abaikan */ } X.render(); }
+  else if (a === "uj-h-rek") { H.rekBuka = H.rekBuka === v ? null : v; X.render(); }
   else if (a === "uj-h-muat") { muatJanji = null; muatHarga(true); X.render(); }
   else if (a === "uj-h-lebih") { if (v === "mx") H.batasMx += HALAMAN; else H.batas += HALAMAN; X.render(); }
   else if (a === "uj-h-ulang") { const as = asalAktif(); if (as) { delete H.gagal[as.id]; const c = cacheAsal(as.id); barisFilter().slice(0, Math.max(H.batas, H.batasMx)).forEach((w) => delete c[w.kode]); simpanCache(as.id, c); } X.render(); }
