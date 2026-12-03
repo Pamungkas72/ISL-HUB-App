@@ -15,6 +15,7 @@
     ['.qt-rg-komp > span', 'lebar', null], // Quotation: komposisi status
     ['.pf-bartarget > i', 'lebar', null], // profil sales: capaian target
     ['.nt-bar > i', 'lebar', null], // Pengaturan notifikasi: pemakaian
+    ['.mrh-prog__b > i', 'lebar', null], // Master Rute: progres hitung jarak
     ['[data-animasi-persen]', 'auto', 'self'], // opt-in generik
   ];
   const KLIK = '[role=tab],[role=button],.mr-tab,.mr-m-tab,[data-tab],[data-aksi="tab"],[data-lg-tab],[data-ujt="tab"],[data-bd-per],[data-cu="buka"],[data-lg-pt],[data-lg-kontrak],[data-lg-mom],[data-nav],nav a,a[href]'; // klik yang membuka tampilan

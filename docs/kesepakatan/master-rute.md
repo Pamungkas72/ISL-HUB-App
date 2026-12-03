@@ -40,3 +40,8 @@ Disepakati pemilik ("Sepakat") setelah prototipe v11: `prototipe/master-rute.htm
 - Ruas tanpa tarif per golongan: diestimasi dari **tarif per km rata-rata koridor** (golongan sama) × panjang ruas, berlabel "perkiraan", sampai diisi manual atau Google aktif.
 - Tarif perkiraan (ruas tol dan penyeberangan) **dipakai** dengan label "perkiraan" dan bisa dikoreksi di Pengaturan biaya.
 - Rasio golongan dari tol Google golongan I: II/III = 1,5×, IV/V = 2×.
+
+## Keputusan Buat quotation (3 Des 2026)
+- Quotation Trailer: Trailer Engkel → kolom 20 ft, Trailer Tronton → kolom 40 ft.
+- Tronton biasa, Blind Van, CDE, CDD, Fuso → quotation Distribusi (markup Tronton tetap markup Trailer).
+- Penyeberangan dihitung ×2 (pulang-pergi); data tarif adalah sekali jalan.

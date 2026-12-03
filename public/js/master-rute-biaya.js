@@ -144,7 +144,7 @@ function sTol() {
 function sRiw() {
   const m = memuat(); const L = B.riw.slice().sort((a, b) => String(b.waktu).localeCompare(String(a.waktu))).slice(0, 100);
   return `${judul("riwayat", "Riwayat perubahan", "Siapa mengubah apa, kapan, dan dampaknya ke uang jalan.")}
-  ${m || (L.length ? `<div class="mrb-riw" data-no-i18n>${L.map((r) => `<div class="mrb-riw__i"><b>${e(r.teks)}</b><small>${e(tgl(String(r.waktu).slice(0, 10)))} · ${e(r.oleh || "—")}</small><span>${e(r.dampak || "")}</span></div>`).join("")}</div>` : kosongKet("Belum ada perubahan tercatat."))}`;
+  ${m || (L.length ? `<div class="mrb-riw">${L.map((r) => `<div class="mrb-riw__i"><b>${e(r.teks)}</b><small>${e(tgl(String(r.waktu).slice(0, 10)))} · <span data-no-i18n>${e(r.oleh || "—")}</span></small><span>${e(r.dampak || "")}</span></div>`).join("")}</div>` : kosongKet("Belum ada perubahan tercatat."))}`;
 }
 const BAGIAN = { solar: sSolar, unit: sUnit, komp: sKomp, kapal: sKapal, tol: sTol, riw: sRiw };
 export function htmlBiaya() {

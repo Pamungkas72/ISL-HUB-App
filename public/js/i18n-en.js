@@ -2036,6 +2036,14 @@
     "Layanan hitung jarak belum aktif di server.": "The distance service is not active on the server.",
     "Customer tidak ditemukan. Mungkin sudah dihapus.": "Customer not found. It may have been deleted.",
     "GAGAL membuat draf quotation.": "FAILED to create the draft quotation.",
+    // Master Rute (temuan cek aturan 3 Des 2026)
+    "Buka Pengaturan biaya": "Open cost settings",
+    "Pustaka Excel belum termuat. Periksa koneksi internet lalu muat ulang halaman.": "The Excel library has not loaded. Check your internet connection, then reload the page.",
+    "Gagal menghubungi server.": "Could not reach the server.",
+    "Harga solar dicek, tidak berubah": "Diesel price checked, unchanged",
+    "Tarif penyeberangan dicek, tidak berubah": "Ferry fares checked, unchanged",
+    "Berlaku untuk perhitungan baru; uang jalan tersimpan tidak berubah": "Applies to new calculations; saved trip allowances are unchanged",
+    "Tidak mengubah uang jalan tersimpan": "Does not change saved trip allowances",
     /*K-AKHIR*/
   });
   var H = { Senin: "Monday", Selasa: "Tuesday", Rabu: "Wednesday", Kamis: "Thursday", Jumat: "Friday", Sabtu: "Saturday", Minggu: "Sunday" };
@@ -2131,6 +2139,19 @@
     [/^(\d+) rute(, \d+ rute tanpa jarak dilewati)?\.$/, function (m) { return m[1] + " routes" + (m[2] ? m[2].replace(/rute tanpa jarak dilewati/, "routes without distance skipped") : "") + "."; }],
     [/^(\d+) draf quotation dibuat\. Periksa harga lalu simpan atau kirim\.$/, "$1 draft quotations created. Check the prices, then save or send."],
     [/^Pilih (.+)$/, function (m, tr) { return "Select " + (tr(m[1]) || m[1]); }],
+    [/^Biaya (.+) · harga diubah manual$/, "Cost $1 · price edited manually"],
+    [/^Penyeberangan baru: (.+)$/, "New ferry crossing: $1"],
+    [/^Penyeberangan dihapus: (.+)$/, "Ferry crossing removed: $1"],
+    [/^Ruas tol baru: (.+)$/, "New toll section: $1"],
+    [/^Ruas tol dihapus: (.+)$/, "Toll section removed: $1"],
+    [/^Tol (.+) pindah koridor (.+) → (.+)$/, "Toll $1 moved corridor $2 → $3"],
+    [/^Solar (.+) → (.+) per liter$/, "Diesel $1 → $2 per liter"],
+    [/^Insentif (.+) → (.+) per trip$/, "Incentive $1 → $2 per trip"],
+    [/^Rasio (.+) km\/liter$/, "Ratio $1 km/liter"],
+    [/^Komponen baru: (.+)$/, "New component: $1"],
+    [/^Komponen dihapus: (.+)$/, "Component removed: $1"],
+    [/^Komponen (.+)$/, "Component $1"],
+    [/^Uang jalan tersimpan jika dihitung ulang: rata-rata (.+) \((\d+) baris\)$/, "Saved trip allowances if recalculated: average $1 ($2 rows)"],
     /*POLA-AKHIR*/
   ];
   window.ISLBahasa._mulai({ k: k, p: p });
