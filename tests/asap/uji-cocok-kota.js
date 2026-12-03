@@ -1,6 +1,9 @@
 // Uji: public/js/cocok-kota.js (klien) harus sama dengan normKota/cariKode server (functions/master-rute-vendor.js).
 // Jalankan: node tests/asap/uji-cocok-kota.js
 const fs = require('fs'), path = require('path');
+// modul firebase tidak terpasang di runner asap: cukup tiruan kosong, uji ini hanya memakai fungsi murni
+const Module = require('module'), asli = Module._load;
+Module._load = function (req, ...r) { if (/^firebase-(functions|admin)/.test(req)) return new Proxy(function () {}, { get: () => new Proxy(function () {}, { get: () => () => ({}), apply: () => ({}) }), apply: (t, s, a) => (typeof a[1] === 'function' ? a[1] : {}) }); return asli.call(this, req, ...r); };
 const srv = require('../../functions/master-rute-vendor.js')._uji;
 const wil = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'data', 'wilayah-kabkota.json'), 'utf8'));
 (async () => {
