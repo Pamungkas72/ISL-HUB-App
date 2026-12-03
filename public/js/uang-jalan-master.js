@@ -23,13 +23,14 @@ const tplDari = (kode) => U.proyek.find((t) => normKode(t.kode || t.id) === norm
 const kodeAda = () => [...new Set([...U.proyek.map((t) => normKode(t.kode || t.id)), ...U.master.map((r) => kodeTampil(r.kodeProject))])].filter((k) => k && k !== "UMUM").sort();
 
 // tautan notifikasi "#master-rate/tarif-vendor": langsung ke Master Rute > Tarif vendor > Perlu cek (master/admin)
+// hashchange (dipasang di pasangUJ) membuka ulang tautan notifikasi saat halaman sudah terbuka
 function bukaDariHash() {
   if (!X.S.kelola || !/^#master-rate\/tarif-vendor/.test(location.hash)) return false;
   X.S.tab = "uj"; U.sub = "vendor"; bukaCek(); setTimeout(() => muatUJ(), 0); return true;
 }
 let terpasang = false;
 export function pasangUJ(konteks) {
-  X = konteks; pasangHarga({ X, U: () => U }); pasangBiaya({ X, U: () => U, setPeng: (p) => { U.peng = p; }, setSub: (v) => { U.sub = v; } }); pasangTV({ X }); bukaDariHash(); if (!pasangUJ.hash) { pasangUJ.hash = true; window.addEventListener("hashchange", () => { if (bukaDariHash()) X.render(); }); } // tautan notifikasi dibuka lagi saat halaman sudah terbuka pasangKalk({ X, U: () => U, tambah: tambahkanKeMaster, simpanTpl, tplDari, tutupMenu: () => { U.menu = false; } }); if (terpasang) return; terpasang = true; // dipanggil tiap halaman dibuka; pendengar cukup sekali
+  X = konteks; pasangHarga({ X, U: () => U }); pasangBiaya({ X, U: () => U, setPeng: (p) => { U.peng = p; }, setSub: (v) => { U.sub = v; } }); pasangTV({ X }); bukaDariHash(); if (!pasangUJ.hash) { pasangUJ.hash = true; window.addEventListener("hashchange", () => { if (bukaDariHash()) X.render(); }); } pasangKalk({ X, U: () => U, tambah: tambahkanKeMaster, simpanTpl, tplDari, tutupMenu: () => { U.menu = false; } }); if (terpasang) return; terpasang = true; // dipanggil tiap halaman dibuka; pendengar cukup sekali
   document.addEventListener("input", (ev) => { if (ev.target.id === "uj-cari" || ev.target.id === "uj-cari-bar") { U.f.cari = ev.target.value; X.render(); } });
   document.addEventListener("change", (ev) => { if (ev.target.id === "uj-f-kode") { U.f.kode = ev.target.value; X.S.fBuka = true; X.render(); } });
 }

@@ -72,6 +72,7 @@ const baru = async (browser, email, d) => {
   await klik('[data-aksi="uj-v-petakan"]'); await w(400); await isi('#tv-pt-cari', 'Kota Semarang'); await w(300); cek(!(await p.evaluate(() => document.querySelector('#tv-pt-simpan').disabled === false)), 'Simpan harus nonaktif sebelum memilih');
   await klik(`.tv-pt__o[data-kode="${SMG}"]`); await w(200); await klik('#tv-pt-simpan'); await w(800);
   const peta = await FS('mr_peta_kota'); t = await FS('mr_tarif_vendor'); cek(peta.smrg && peta.smrg && peta.smrg.kode === SMG && t.j5.tujuanKode === SMG, 'pemetaan salah: ' + JSON.stringify(peta));
+  { const o5 = (await FS('mr_tarif_vendor_ok'))[`lancarputra__${BKS}__${SMG}__tr`]; cek(o5 && o5.cost === 8700000 && o5.jobId === 'j5', 'Petakan harus mengisi tarif terkonfirmasi awal dari catatan terbaru: ' + JSON.stringify(o5)); }
   cek(await n('[data-tv-belum]') === 0, 'Rute belum dikenali harus hilang'); cek(!await luap(), 'overflow setelah aksi');
   cek(!err.length, 'galat konsol: ' + err.join(' | ').slice(0, 400));
   await p.context().close();

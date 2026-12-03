@@ -53,6 +53,10 @@
     }
     function ubah(v) { // pertahankan spasi tepi
       var m = /^(\s*)([\s\S]*?)(\s*)$/.exec(v), t = tr(m[2].replace(/\s+/g, " "));
+      if (t === null && m[2].indexOf("\n") > 0) { // judul bergaris banyak (mis. 3 kandidat harga): terjemahkan per baris
+        var ada = false, h = m[2].split("\n").map(function (b) { var q = b.replace(/\s+/g, " ").trim(), x = q ? tr(q) : null; if (x !== null) ada = true; return x === null ? b : x; });
+        return ada ? m[1] + h.join("\n") + m[3] : v;
+      }
       return t === null ? v : m[1] + t + m[3];
     }
     function teks(nd) {
