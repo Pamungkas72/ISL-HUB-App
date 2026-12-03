@@ -1369,7 +1369,7 @@ function aktifkanNav() { if (window.__ISL && window.__ISL.navAktif) window.__ISL
 window.__pindahHalaman = function (id) {
   if (id === 'master-rate') { location.hash = '#master-rate'; return; }
   if (!(id === 'customer' || ((id === 'quotation' || id === 'laporan' || id === 'rekap' || id === 'performa') && window.__qt))) return;
-  S.halaman = id; tutupPanel();
+  S.halaman = id; tutupPanel(); window.__rute = id; ['bd-root', 'mr-kontainer', 'nf-halaman', 'dj-root', 'lg-root', 'st-root'].forEach(k => { const el = document.getElementById(k); if (el) el.classList.add('hidden'); }); // tidak boleh ada dua halaman tampil bersamaan
   const t = (sel, tampil) => { const el = $(sel); if (el) el.classList.toggle('hidden', !tampil); };
   t('#cu-root', id === 'customer'); t('#qt-root', id === 'quotation'); t('#lp-root', id === 'laporan'); t('#lr-root', id === 'rekap'); t('#pf-root', id === 'performa');
   const J = { customer: 'Customer', quotation: 'Quotation', laporan: 'Laporan Order dan Laba', rekap: 'Lembar Rekap', performa: 'Dashboard Performa' };
@@ -8529,8 +8529,11 @@ window.__islMRHarga = async function (t) {
   } catch (er) { if (jadi.length) bukaId(jadi[0].id); return toast(`<b>GAGAL membuat draf quotation.</b><br>Draf ${esc(lini)} gagal dibuat.${nama.length ? ` Sudah tersimpan: ${esc(nama.join(', '))}.` : ''}<br>${esc(er.message || er)}`, 'bahaya'); }
   bukaId(jadi[0].id); toast(`<b>${jadi.length} draf quotation dibuat.</b> Periksa harga lalu simpan atau kirim.`);
 };
-window.__islBuka = function (t) {
+/* dari modul lain (Beranda, dll.): ganti hash ke #quotation supaya rute menyembunyikan modul dan menyorot menu; Kembali ke halaman asal */
+const keQuotation = () => new Promise(ok => { if (location.hash.split('/')[0] === '#quotation') return ok(); location.hash = '#quotation'; setTimeout(ok, 80); });
+window.__islBuka = async function (t) {
   if (t && t.jenis === 'mr-harga') return window.__islMRHarga(t);
+  if (t && (t.jenis === 'riwayat' || t.jenis === 'quotation')) await keQuotation();
   if (t && t.jenis === 'riwayat') { window.__pindahHalaman('quotation'); Q.edit = null; Q.id = null; const ada = t.id && (DB.riwayat || []).some(x => x.id === t.id); Q.view = 'list'; gambar(); if (ada) dialogStatusRiwayat(t.id); return; }
   if (!t || t.jenis !== 'quotation') return;
   let n = 0; const coba = () => { if (Repo.baca(t.id)) { window.__pindahHalaman('quotation'); bukaId(t.id); } else if (n++ < 40) setTimeout(coba, 250); else toast('Quotation tidak ditemukan. Mungkin sudah dihapus atau diarsipkan.', 'bahaya'); };

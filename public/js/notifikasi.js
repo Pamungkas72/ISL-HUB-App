@@ -219,6 +219,7 @@ export function bukaTujuan(tujuan) {
   if (tujuan.jenis === "halaman") { const dasar = hal === "app.html" ? "" : "app.html"; if (dasar) location.href = dasar + (tujuan.hash || ""); else location.hash = tujuan.hash || ""; return; }
   if (tujuan.jenis === "pendaftar") { bukaPendaftarAksi({ onSelesai: () => muat(true) }); return; } // setujui atau tolak langsung di sini
   tulis(K_BUKA, tujuan);
+  if (hal === "app.html" && HALAMAN[tujuan.jenis]) { location.hash = HALAMAN[tujuan.jenis].split("#")[1]; return; } // sudah di app.html: ganti hash saja
   location.href = HALAMAN[tujuan.jenis] || "app.html#beranda";
 }
 export const ambilTujuan = () => { const t = baca(K_BUKA, null); try { sessionStorage.removeItem(K_BUKA); } catch (e) {} return t; };
