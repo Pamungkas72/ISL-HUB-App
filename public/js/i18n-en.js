@@ -2189,7 +2189,7 @@
     [/^Username kamu sekarang (.+)\.$/, "Your username is now $1."],
     [/^otomatis (\d+(?:,\d+)?(?:rb|jt)?|-)$/, function (m) { return "auto " + m[1].replace(/rb$/, "k").replace(/jt$/, "M").replace(",", "."); }],
     [/^batas bawah (\d+(?:,\d+)?)(rb|jt)$/, function (m) { return "floor " + m[1].replace(",", ".") + (m[2] === "rb" ? "k" : "M"); }],
-    [/^(\d+(?:,\d+)?)(rb|jt)$/, function (m) { return m[1].replace(",", ".") + (m[2] === "rb" ? "k" : "M"); }],
+    [/^(\d+(?:,\d+)?) ?(rb|jt)$/, function (m) { return m[1].replace(",", ".") + (m[2] === "rb" ? "k" : "M"); }],
     [/^Harga standar "(.*)" harus angka lebih dari 0\.$/, "Standard price \"$1\" must be a number greater than 0."],
     [/^Harga standar (.+)$/, "Standard price $1"],
     [/^(.+) · Harga jual standar$/, "$1 · Standard selling price"],
@@ -2246,7 +2246,8 @@
     [/^(\d+) trip$/, "$1 trips"],
     [/^TOP (\d+) hari$/, "TOP $1 days"],
     [/^margin (\d+)%$/, "margin $1%"],
-    [/^(.+)–(.+) · rata (.+) · (\d+) trip · (.+)$/, "$1–$2 · avg $3 · $4 trips · $5"],
+    [/^(.+)–(.+) · rata (.+) · (\d+) trip · (.+)$/, function (m) { const j = (x) => x.replace(/(\d+),?(\d*) jt/g, (a, b, c) => b + (c ? "." + c : "") + "M"); return j(m[1]) + "–" + j(m[2]) + " · avg " + j(m[3]) + " · " + m[4] + " trips · " + m[5]; }],
+    [/^(\d+(?:,\d+)?) jt ?[–-] ?(\d+(?:,\d+)?) jt$/, function (m) { return m[1].replace(",", ".") + "M–" + m[2].replace(",", ".") + "M"; }], // rentang cost Tarif vendor
     [/^(.+)–(.+) · (\d+) trip$/, "$1–$2 · $3 trips"],
     [/^Riwayat pengiriman \((\d+) trip\)$/, "Delivery history ($1 trips)"],
     [/^“(.+)” dipetakan\.$/, "“$1” mapped."],
@@ -2257,7 +2258,7 @@
     [/^cost tertinggi 12 bulan (Rp\S+) × markup (.+)%$/, "highest cost in 12 months $1 × markup $2%"],
     [/^Harga manual (Rp\S+) lebih rendah dari saran tertinggi, jadi saran tertinggi yang dipakai\.$/, "Manual price $1 is lower than the highest recommendation, so the highest recommendation is used."],
     [/^Harga manual tersimpan\.\s*Saran tertinggi \((.+)\) (Rp\S+) yang dipakai\.$/, "Manual price saved. The highest recommendation ($1) $2 is used."],
-    [/^Pakai (Rp\S+) \((.+)\)$/, function (m, tr) { return "Use " + m[1] + " (" + (tr(m[2]) || m[2]) + ")"; }],
+    [/^Pakai (Rp\s?\S+) \((.+)\)$/, function (m, tr) { return "Use " + m[1] + " (" + (tr(m[2]) || m[2]) + ")"; }],
     [/^Saran harga: (.+)$/, function (m, tr) { return "Suggested price: " + (tr(m[1]) || m[1]); }],
     [/^(Master Rute|Master Rate|Aktual vendor|Manual): (Rp\S+|—)( \(dipakai\))?$/, function (m, tr) { return (tr(m[1]) || m[1]) + ": " + m[2] + (m[3] ? " (used)" : ""); }],
     /*POLA-AKHIR*/
