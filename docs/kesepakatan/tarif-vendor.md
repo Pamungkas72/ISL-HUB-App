@@ -31,3 +31,10 @@ Prototipe: `prototipe/master-rute.html` (v12, https://claude.ai/artifact/VXzaPjr
 | Harga manual di Daftar harga | Ikut dibandingkan; tertinggi tetap menang |
 | Sales | Hanya angka rekomendasi (`mr_harga_jual`) |
 | Kontak PIC kosong | "Lengkapi kontak" ke data vendor |
+
+## Model data (acuan pembangun)
+- `mr_tarif_vendor/{jobId}`: satu dokumen per job selesai. Field: `jobId, vendor, vendorNorm, asalTeks, tujuanTeks, asalKode|null, tujuanKode|null, unit (bv|cde|cdd|fu|tr|te|tt), cost, tgl (YYYY-MM-DD), noDo, customer, divisi (distribusi|trailer), bayar (cash|top), status (ok|perlu-cek|dikecualikan), naik {lama, selisih, persen}|null, alasan, dicekOleh, dicekPada, diperbarui`. Ditulis server (trigger `dj_job`); master/admin hanya boleh mengubah `status, alasan, dicekOleh, dicekPada, asalKode, tujuanKode`.
+- `mr_tarif_vendor_ok/{vendorNorm__asalKode__tujuanKode__unit}`: tarif terkonfirmasi `{cost, tgl, jobId}`. Server membuat saat pengiriman pertama; master/admin menulis saat "Konfirmasi kenaikan".
+- `mr_peta_kota/{teksNorm}`: `{kode}` pemetaan kota teks bebas → kab/kota; server memakainya saat mencatat; master/admin menulis lewat "Petakan" lalu memperbarui catatan yang belum dikenali.
+- Baca semua koleksi di atas: master/admin saja. Sales: hanya `mr_harga_jual`.
+- Notifikasi kenaikan: push (token perangkat master/admin) + email (Resend, tanda tangan email yang ada), tautan ke Master Rute › Tarif vendor › Perlu cek.
