@@ -1,0 +1,35 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    {
+      "collectionGroup": "mr_jarak",
+      "fieldPath": "hapusPada",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "cache_peta",
+      "fieldPath": "hapusPada",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "cache_rute",
+      "fieldPath": "hapusPada",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "cache_geocode",
+      "fieldPath": "hapusPada",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "batas_login",
+      "fieldPath": "hapusPada",
+      "ttl": true,
+      "indexes": []
+    }
+  ]
+}
