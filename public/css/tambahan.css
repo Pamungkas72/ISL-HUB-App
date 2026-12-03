@@ -3345,3 +3345,46 @@ body:has(.dj-ingat) #mr-kontainer { padding-top: 56px; } /* kartu Pengingat Dail
   body:has(.mr-pilihbar--qt) .ke-atas, body:has(.mr-pilihbar--qt) .qt-fab { display: none; }
 }
 .mr-table th.qt-cek, .mr-table td.qt-cek { display: table-cell; width: 40px; padding: 0 0 0 14px; vertical-align: middle; }
+
+/* ---- Lokasi: pilih banyak + detail (Opsi A), disepakati 3 Des 2026 ---- */
+.mr-pilihbtn, .mr-bar .mr-pilihbtn { height: 44px; min-height: 44px; gap: 6px; }
+.mr-pilihbtn.is-aktif { border-color: var(--mr-navy); color: var(--mr-navy); }
+.mr-m-ib.mr-pilihbtn { display: inline-flex; align-items: center; justify-content: center; width: auto; padding: 0 12px; font: inherit; font-size: 14px; font-weight: 600; }
+.mr-pt__item { position: relative; }
+.mr-pt__item.is-cek { border-color: var(--mr-navy); background: var(--mr-navy-soft); }
+.mr-pt__item > .mr-gal__cek { top: 50%; right: 10px; margin-top: -12px; }
+.mr-lokbar { position: fixed; z-index: 60; left: 12px; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 10px; padding: 12px; border: 1px solid var(--mr-border); border-radius: 14px; background: var(--mr-surface); color: var(--mr-ink); box-shadow: var(--mr-bayangan); }
+.mr-lokbar__a { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; font-size: 14px; }
+.mr-lokbar__a b { display: inline-block; min-width: 24px; padding: 1px 8px; margin-right: 4px; border-radius: 999px; background: var(--mr-navy); color: #fff; text-align: center; }
+.mr-lokbar__b { display: flex; gap: 8px; }
+.mr-lokbar__b .mr-btn { flex: 1; min-height: 44px; justify-content: center; white-space: nowrap; }
+.mr-lokbar .mr-btn--hapus:not(:disabled) { background: var(--mr-bahaya); border-color: var(--mr-bahaya); color: #fff; }
+.mr-lokbar .mr-btn:disabled { opacity: .5; cursor: not-allowed; }
+body:has(.mr-lokbar) .ke-atas, body:has(.mr-lokbar) .mr-fab { display: none; }
+body:has(.mr-lokbar) #mr-isi { padding-bottom: 130px; }
+@media (min-width: 761px) {
+  .mr-lokbar { left: auto; right: 24px; bottom: 24px; display: flex; align-items: center; gap: 18px; width: auto; max-width: min(640px, calc(100vw - 48px)); }
+  .mr-lokbar__b .mr-btn { flex: 0 0 auto; min-width: 130px; }
+  body:has(.mr-lokbar) #mr-isi { padding-bottom: 100px; }
+}
+/* panel detail: tutup 44px, kontak grid 3 kolom, footer Edit + PDF + menu */
+.mr-pf-kepala .mr-ikonbtn { width: 44px; height: 44px; flex: 0 0 auto; border: 1px solid var(--mr-border); border-radius: 12px; }
+.mr-pf-kartu-pic { display: grid; gap: 10px; }
+.mr-pf-kontak { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; max-width: 460px; }
+.mr-pf-kontak .mr-btn { min-height: 44px; justify-content: center; padding: 0 8px; text-decoration: none; }
+.mr-panel__kaki.mr-pf-kaki { position: relative; flex-wrap: nowrap; justify-content: stretch; }
+.mr-panel__kaki.mr-pf-kaki > .mr-btn { flex: 0 0 auto; min-width: 44px; justify-content: center; }
+.mr-panel__kaki.mr-pf-kaki > .mr-btn--utama { flex: 1 1 auto; order: 0; }
+.mr-panel__kaki.mr-pf-kaki > .mr-pf-kaki__lain { width: 44px; padding: 0; }
+.mr-pf-kaki__lain svg { transform: rotate(90deg); }
+.mr-pf-menu__bd { position: fixed; inset: 0; z-index: 70; background: rgba(0, 0, 0, .35); }
+.mr-pf-menu { position: fixed; z-index: 71; left: 0; right: 0; bottom: 0; display: grid; padding: 8px 12px calc(12px + env(safe-area-inset-bottom, 0px)); border-radius: 16px 16px 0 0; border: 1px solid var(--mr-border); background: var(--mr-surface); box-shadow: var(--mr-bayangan); }
+.mr-pf-menu[hidden], .mr-pf-menu__bd[hidden] { display: none; }
+.mr-pf-menu button { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 10px; border: 0; border-radius: 10px; background: none; color: var(--mr-ink); font: inherit; font-size: 15px; font-weight: 600; text-align: left; cursor: pointer; }
+.mr-pf-menu button:hover, .mr-pf-menu button:focus-visible { background: var(--mr-navy-soft); }
+.mr-pf-menu button.is-bahaya { color: var(--mr-bahaya); }
+@media (min-width: 761px) {
+  .mr-pf-menu__bd { background: transparent; }
+  .mr-pf-menu { position: absolute; left: auto; right: 20px; bottom: calc(100% + 6px); min-width: 220px; padding: 6px; border-radius: 12px; }
+  .mr-pf-menu button { min-height: 44px; }
+}

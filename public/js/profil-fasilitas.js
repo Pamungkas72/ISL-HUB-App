@@ -183,6 +183,8 @@ const infoLok = (n, ekstra = "") => `<div class="mr-chips-bar mr-chips-bar--info
 // Tombol sekali jalan: fasilitas tersimpan tanpa titik peta tetapi beralamat
 const tanpaTitik = (S) => daftarProfil(S).filter((p) => !koordDari(p) && [p.alamat, p.kawasan].some((x) => String(x || "").trim()) && !String(p.id).startsWith("contoh_"));
 const tbTitik = (S) => (S.kelola && tanpaTitik(S).length ? `<button type="button" class="mr-btn mr-btn--kecil" data-aksi="pf-isi-titik">${ikon("pin", 14)}Isi titik semua fasilitas (${angka(tanpaTitik(S).length)})</button>` : "");
+// Tombol Pilih/Batal di toolbar (Galeri dan Peta); logikanya di master-rate (m-pilih-mode)
+const tbPilih = (S, pilih, cls) => (S.kelola ? `<button type="button" class="${cls} mr-pilihbtn ${pilih ? "is-aktif" : ""}" data-aksi="m-pilih-mode" aria-pressed="${!!pilih}">${ikon(pilih ? "tutup" : "cek", 16)}${pilih ? "Batal" : "Pilih"}</button>` : "");
 const kosongLok = (semua, S) => `<div class="mr-kosong">${ikon("pin", 28)}<p>${semua.length ? "Tidak ada fasilitas yang cocok dengan filter." : "Belum ada profil fasilitas."}</p>${!semua.length && S.master && demoLokal() ? `<button class="mr-btn mr-btn--kecil" data-aksi="pf-contoh">Isi 3 contoh fasilitas (demo)</button>` : ""}</div>`;
 
 const sampul = (p) => { const f = (p.fotos || [])[0]; return (f && f.url) || (typeof p.foto === "string" ? p.foto : ""); };
@@ -192,13 +194,12 @@ const lencanaSt = (p) => (p.status === "tersedia" ? "" : `<span class="mr-gal__s
 
 // Galeri: foto sampul, lencana jumlah foto, jenis, nama, alamat, luas/kapasitas. Klik kartu = aksi yang sama dengan sebelumnya
 function kartuGaleri(p, S, namaVendor, { hp, pilih }) {
-  const j = jenisDari(p.jenis), n = (p.fotos || []).length, img = sampul(p), bisa = S.kelola && !p.lama, sel = S.pilihLok.has(p.id), id = e(p.id);
-  const aksi = hp ? (pilih ? (bisa ? "m-pilih" : "m-noop") : "m-aksi-lok") : "pf-detail", attr = `data-aksi="${aksi}" data-k="${id}" ${hp && pilih ? 'data-tipe="l"' : ""}`;
+  const j = jenisDari(p.jenis), n = (p.fotos || []).length, img = sampul(p), bisa = S.kelola, sel = S.pilihLok.has(p.id), id = e(p.id);
+  const aksi = pilih ? (bisa ? "m-pilih" : "m-noop") : hp ? "m-aksi-lok" : "pf-detail", attr = `data-aksi="${aksi}" data-k="${id}" ${pilih ? 'data-tipe="l"' : ""}`;
   const angkaT = angkaLok(p), mitra = p.pemilik === "isl" ? "Milik ISL" : namaVendor && p.vendorId ? namaVendor(p.vendorId) : "";
   return `<article class="mr-gal ${sel ? "is-dipilih" : ""}" data-id="${id}">
     <div class="mr-gal__foto" ${attr} role="button" tabindex="0" aria-label="${pilih ? "Pilih" : "Buka"} ${e(p.nama)}">${img ? `<img src="${e(img)}" alt="Foto ${e(p.nama)}" loading="lazy">` : ikon("vendor", 34)}${n > 1 ? `<span class="mr-gal__jml">${ikon("foto", 12)}${n}</span>` : ""}</div>
-    ${bisa && !hp ? `<label class="mr-lok__cek" title="Pilih lokasi ini"><input type="checkbox" data-pilih-lok="${id}" aria-label="Pilih ${e(p.nama)}" ${sel ? "checked" : ""}><span aria-hidden="true"></span></label>` : ""}
-    ${bisa && hp && pilih ? `<span class="mr-gal__cek ${sel ? "is-on" : ""}" aria-hidden="true">${sel ? ikon("cek", 14) : ""}</span>` : ""}
+    ${bisa && pilih ? `<span class="mr-gal__cek ${sel ? "is-on" : ""}" aria-hidden="true">${sel ? ikon("cek", 14) : ""}</span>` : ""}
     <div class="mr-gal__isi" ${attr}>
       <div class="mr-gal__atas"><span class="mr-gal__jenis">${e(p.jenisLain || j.nama)}</span>${lencanaSt(p)}</div>
       <b class="mr-gal__nama">${e(p.nama)}</b>
@@ -206,7 +207,7 @@ function kartuGaleri(p, S, namaVendor, { hp, pilih }) {
       ${mitra ? `<div class="mr-gal__alamat">${ikon("vendor", 13)}<span>${e(mitra)}</span></div>` : ""}
       ${angkaT.length ? `<div class="mr-gal__angka">${angkaT.map((x) => `<span>${e(x)}</span>`).join("")}</div>` : ""}
     </div>
-    ${S.kelola && !hp ? `<button type="button" class="mr-ikonbtn mr-gal__ubah" data-aksi="lokasi-edit" data-k="${id}" aria-label="Ubah ${e(p.nama)}">${ikon("edit", 16)}</button>` : ""}
+    ${S.kelola && !hp && !pilih ? `<button type="button" class="mr-ikonbtn mr-gal__ubah" data-aksi="lokasi-edit" data-k="${id}" aria-label="Ubah ${e(p.nama)}">${ikon("edit", 16)}</button>` : ""}
   </article>`;
 }
 
@@ -226,15 +227,16 @@ const muatLeaflet = () => LF || (LF = new Promise((ok, gagal) => {
   const js = document.createElement("script"); js.src = "vendor/leaflet/leaflet.js"; js.onload = () => ok(window.L); js.onerror = () => { LF = null; gagal(new Error("Gagal memuat peta")); }; document.head.appendChild(js);
 }));
 
-function htmlPeta(tampil, S, namaVendor, hp) {
+function htmlPeta(tampil, S, namaVendor, hp, pilih) {
   const baris = nomori(tampil), ada = baris.filter((x) => x.k).length;
   const item = ({ p, no }) => {
     const j = jenisDari(p.jenis), img = sampul(p);
-    return `<div class="mr-pt__item ${PETA_PILIH === p.id ? "is-dipilih" : ""}" data-pt="${e(p.id)}" data-aksi="pf-pt" data-k="${e(p.id)}" role="button" tabindex="0" aria-label="Tampilkan ${e(p.nama)} di peta">
+    const sel = S.pilihLok.has(p.id), aksi = pilih ? (S.kelola ? "m-pilih" : "m-noop") : "pf-pt";
+    return `<div class="mr-pt__item ${PETA_PILIH === p.id && !pilih ? "is-dipilih" : ""} ${pilih && sel ? "is-cek" : ""}" data-pt="${e(p.id)}" data-aksi="${aksi}" data-k="${e(p.id)}" ${pilih ? 'data-tipe="l"' : ""} role="button" tabindex="0" aria-label="Tampilkan ${e(p.nama)} di peta">
       <span class="mr-pt__no ${no ? "" : "is-kosong"}">${no || ikon("pin", 12)}</span>
       <div class="mr-pt__th">${img ? `<img src="${e(img)}" alt="" loading="lazy">` : ikon("vendor", 22)}</div>
       <div class="mr-pt__t"><span class="mr-gal__jenis">${e(p.jenisLain || j.nama)}</span><b>${e(p.nama)}</b><span class="mr-pt__alamat">${e(alamatLok(p))}</span>${no ? "" : '<span class="mr-pt__tanpa">Belum ada titik peta</span>'}</div>
-      <button type="button" class="mr-btn mr-btn--kecil" data-aksi="pf-detail" data-k="${e(p.id)}">Detail</button></div>`;
+      ${pilih ? (S.kelola ? `<span class="mr-gal__cek ${sel ? "is-on" : ""}" aria-hidden="true">${sel ? ikon("cek", 14) : ""}</span>` : "") : `<button type="button" class="mr-btn mr-btn--kecil" data-aksi="pf-detail" data-k="${e(p.id)}">Detail</button>`}</div>`;
   };
   return `<div class="mr-pt"><div class="mr-pt__peta"><div id="pf-peta" role="application" aria-label="Peta fasilitas"></div>${ada ? "" : '<p class="mr-pt__kosong">Belum ada fasilitas dengan titik peta. Isi link Google Maps atau koordinat di profil fasilitas.</p>'}</div>
     <div class="mr-pt__daftar">${baris.map(item).join("")}</div></div>`;
@@ -271,9 +273,9 @@ export async function segarPeta(S, namaVendor) {
   if (PETA_PILIH && pin.has(PETA_PILIH)) pilihPeta(PETA_PILIH, null);
 }
 
-const isiMode = (tampil, S, namaVendor, hp, pilih) => (FILTER.mode === "ringkas" ? ringkasan(tampil, namaVendor, S) : FILTER.mode === "peta" ? htmlPeta(tampil, S, namaVendor, hp) : `<div class="mr-gal-grid">${tampil.map((p) => kartuGaleri(p, S, namaVendor, { hp, pilih })).join("")}</div>`);
+const isiMode = (tampil, S, namaVendor, hp, pilih) => (FILTER.mode === "ringkas" ? ringkasan(tampil, namaVendor, S) : FILTER.mode === "peta" ? htmlPeta(tampil, S, namaVendor, hp, pilih) : `<div class="mr-gal-grid">${tampil.map((p) => kartuGaleri(p, S, namaVendor, { hp, pilih })).join("")}</div>`);
 
-export function htmlTabProfil(S, namaVendor) {
+export function htmlTabProfil(S, namaVendor, { pilih = false } = {}) {
   const semua = daftarProfil(S), tampil = profilTampil(S, namaVendor), nF = chipAktif().length;
   const hitung = (id) => semua.filter((p) => p.jenis === id).length;
   const baris = (v, t, n) => `<button type="button" class="mr-btn ${FILTER.jenis === v ? "is-aktif" : ""}" data-aksi="pf-jenis" data-v="${v}" aria-pressed="${FILTER.jenis === v}"><span>${e(t)}</span><b>${angka(n)}</b></button>`;
@@ -289,10 +291,11 @@ export function htmlTabProfil(S, namaVendor) {
         </div>
       </details>
       ${segmen(false)}
+      ${tbPilih(S, pilih, "mr-btn")}
       ${S.kelola ? `<button class="mr-btn mr-btn--utama mr-vbar__tambah" data-aksi="lokasi-tambah">${ikon("plus", 16)}Tambah fasilitas</button>` : ""}
     </div>
     ${infoLok(tampil.length, tbTitik(S))}
-    ${tampil.length ? isiMode(tampil, S, namaVendor, false, false) : kosongLok(semua, S)}`;
+    ${tampil.length ? isiMode(tampil, S, namaVendor, false, pilih) : kosongLok(semua, S)}`;
 }
 
 export function htmlTabProfilHP(S, namaVendor, { pilih = false } = {}) {
@@ -301,33 +304,41 @@ export function htmlTabProfilHP(S, namaVendor, { pilih = false } = {}) {
     <div class="mr-m-cari">${cariLok("mr-m-cari__in")}
       <button type="button" class="mr-m-ib ${nF ? "is-aktif" : ""}" data-aksi="m-filter" aria-label="Filter${nF ? " (ada filter aktif)" : ""}">${ikon("filter", 19)}${nF ? '<i class="mr-m-dot"></i>' : ""}</button>
       ${segmen(true)}
+      ${tbPilih(S, pilih, "mr-m-ib")}
     </div>
-    ${infoLok(tampil.length, `<span class="mr-ruang"></span>${tbTitik(S)}${S.kelola && FILTER.mode !== "peta" ? `<button type="button" class="mr-m-link" data-aksi="m-pilih-mode">${ikon("cek", 15)}${pilih ? "Selesai memilih" : "Pilih"}</button>` : ""}`)}
+    ${infoLok(tampil.length, `<span class="mr-ruang"></span>${tbTitik(S)}`)}
     ${tampil.length ? isiMode(tampil, S, namaVendor, true, pilih) : kosongLok(semua, S)}`;
 }
 
-// Filter yang sedang aktif (dibaca tampilan HP untuk menandai tombol filter)
-// Hapus lokasi langsung dari daftar HP (aturan sama dengan tombol Hapus di formulir: data lama Open Yard tidak boleh dihapus selama masih dipakai tarif)
-export async function hapusProfilLangsung({ S, DB, id, render }) {
-  const p = daftarProfil(S).find((x) => x.id === id); if (!p) return;
-  const legacy = !!p.lama;
-  if (legacy) {
-    const dipakai = (S.tarif || []).filter((t) => t.lokasiId === p.lokasiRefId).length;
-    if (dipakai) return toast(`<b>Lokasi belum bisa dihapus.</b> Masih dipakai ${angka(dipakai)} tarif. Hapus tarifnya dulu.`, "bahaya");
+// Lokasi yang masih dipakai tarif atau quotation tidak boleh dihapus (satuan dan massal memakai aturan yang sama)
+export function lokasiTerpakai(S, p) {
+  const kunci = new Set([p.id, p.lokasiRefId].filter(Boolean));
+  const q = (window.__ISL_DATA?.quotations || []).some((x) => [x, ...(x.baris || [])].some((y) => kunci.has(y.lokasiId)));
+  return (S.tarif || []).some((t) => kunci.has(t.lokasiId)) || q;
+}
+// Hapus dokumen lokasi (profil baru atau Open Yard lawas) dan buang dari salinan lokal
+export async function hapusDataLokasi({ S, DB, p }) {
+  if (p.lama) {
+    await DB.hapusDokumen("open_yard_lokasi", p.lokasiRefId);
+    S.ref.openYard = (S.ref.openYard || []).filter((x) => x.id !== p.lokasiRefId);
+  } else {
+    await DB.hapusDokumen("profil_fasilitas", p.id);
+    S.ref.profil = (S.ref.profil || []).filter((x) => x.id !== p.id);
   }
-  if (!(await konfirmasiKetik("Hapus lokasi?", `<b>${e(p.nama)}</b> dan profilnya akan dihapus permanen. Tarif Master Rate tidak ikut terhapus.`, "HAPUS"))) return;
+}
+// Hapus satu lokasi (hanya master). Mengembalikan true bila terhapus
+export async function hapusProfilLangsung({ S, DB, id, render }) {
+  const p = daftarProfil(S).find((x) => x.id === id); if (!p || !S.master) return false;
+  if (lokasiTerpakai(S, p)) { toast("<b>1 dilewati karena masih dipakai.</b> Hapus tarif atau quotation yang memakainya dulu.", "peringatan"); return false; }
+  if (!(await konfirmasiKetik("Hapus lokasi?", `<b>${e(p.nama)}</b> dan profilnya akan dihapus permanen. Tarif Master Rate tidak ikut terhapus.`, "HAPUS"))) return false;
   try {
-    if (legacy) {
-      await DB.hapusDokumen("open_yard_lokasi", p.lokasiRefId);
-      S.ref.openYard = (S.ref.openYard || []).filter((x) => x.id !== p.lokasiRefId);
-    } else {
-      await DB.hapusDokumen("profil_fasilitas", p.id);
-      S.ref.profil = (S.ref.profil || []).filter((x) => x.id !== p.id);
-    }
+    await hapusDataLokasi({ S, DB, p });
     toast("<b>Lokasi dihapus.</b>", "ok");
     render();
+    return true;
   } catch (err) {
     toast(`<b>GAGAL menghapus.</b><br>${e(err.message)}`, "bahaya");
+    return false;
   }
 }
 // Tandai Tersedia / Tidak tersedia langsung dari daftar HP (Tersedia tetap butuh data minimum yang sama dengan formulir)
@@ -347,6 +358,7 @@ export async function ubahStatusProfil({ S, DB, id, status, render }) {
   }
 }
 
+// Filter yang sedang aktif (dibaca tampilan HP untuk menandai tombol filter)
 export const infoFilterProfil = () => ({ ...FILTER });
 export const infoJenisProfil = () => JENIS.map((j) => [j.id, j.nama]);
 
@@ -356,7 +368,7 @@ function ringkasan(daftar, namaVendor, S) {
     const isi = daftar.filter((p) => p.jenis === j.id); if (!isi.length) return "";
     const luas = (p) => Number(p.luasBangunanM2) || Number(p.luasLahanM2) || 0;
     const st = Object.fromEntries(STATUS);
-    return `<section class="mr-pf-rk"><h3><span class="mr-pf-jenis" style="background:${j.warna}">${e(j.nama)}</span> <small>${isi.length} lokasi</small></h3><div class="mr-kartu mr-tabelkartu"><table class="mr-table mr-table--sederhana"><thead><tr>${S.kelola ? '<th class="mr-th-cek"><input type="checkbox" data-pilih-lok-semua aria-label="Pilih semua lokasi di jenis ini"></th>' : ""}<th>Lokasi</th><th>Kawasan</th><th>Vendor / mitra</th><th class="r">Luas (m²)</th><th>Status</th></tr></thead><tbody>${isi.map((p) => `<tr data-aksi="lokasi-edit" data-k="${e(p.id)}" class="${S.pilihLok.has(p.id) ? "is-dipilih" : ""}" style="cursor:pointer">${S.kelola && !p.lama ? `<td class="mr-td-cek"><input type="checkbox" data-pilih-lok="${e(p.id)}" ${S.pilihLok.has(p.id) ? "checked" : ""} aria-label="Pilih ${e(p.nama)}"></td>` : S.kelola ? "<td></td>" : ""}<td><b>${e(p.nama)}</b></td><td>${e(p.kawasan || "-")}</td><td>${e((namaVendor && p.vendorId ? namaVendor(p.vendorId) : "") || (p.pemilik === "isl" ? "Milik ISL" : "-"))}</td><td class="r">${luas(p) ? angka(luas(p)) : "-"}</td><td>${e(st[p.status || "draf"] || "Draf")}</td></tr>`).join("")}</tbody></table></div></section>`;
+    return `<section class="mr-pf-rk"><h3><span class="mr-pf-jenis" style="background:${j.warna}">${e(j.nama)}</span> <small>${isi.length} lokasi</small></h3><div class="mr-kartu mr-tabelkartu"><table class="mr-table mr-table--sederhana"><thead><tr>${S.kelola ? '<th class="mr-th-cek"><input type="checkbox" data-pilih-lok-semua aria-label="Pilih semua lokasi di jenis ini"></th>' : ""}<th>Lokasi</th><th>Kawasan</th><th>Vendor / mitra</th><th class="r">Luas (m²)</th><th>Status</th></tr></thead><tbody>${isi.map((p) => `<tr data-aksi="lokasi-edit" data-k="${e(p.id)}" class="${S.pilihLok.has(p.id) ? "is-dipilih" : ""}" style="cursor:pointer">${S.kelola ? `<td class="mr-td-cek"><input type="checkbox" data-pilih-lok="${e(p.id)}" ${S.pilihLok.has(p.id) ? "checked" : ""} aria-label="Pilih ${e(p.nama)}"></td>` : ""}<td><b>${e(p.nama)}</b></td><td>${e(p.kawasan || "-")}</td><td>${e((namaVendor && p.vendorId ? namaVendor(p.vendorId) : "") || (p.pemilik === "isl" ? "Milik ISL" : "-"))}</td><td class="r">${luas(p) ? angka(luas(p)) : "-"}</td><td>${e(st[p.status || "draf"] || "Draf")}</td></tr>`).join("")}</tbody></table></div></section>`;
   }).join("");
 }
 
@@ -375,8 +387,9 @@ export function bukaDetailProfil({ S, DB, id, namaVendor, render }) {
   const aktif = FASILITAS.filter(([k]) => (p.fasilitas || {})[k] === true).map(([, t]) => t);
   const permukaan = (p.fasilitas || {}).permukaan;
   const wa = waLink(pic.telp);
+  const tersedia = p.status === "tersedia", nonaktifAda = S.kelola && !p.lama, menuAda = nonaktifAda || S.master;
   const panel = bukaLayer(
-    `<header class="mr-panel__kepala"><div><h2>${e(p.nama)}</h2><p class="mr-sub"><span class="mr-pf-jenis mr-pf-jenis--ln" style="background:${j.warna}">${e(p.jenisLain || j.nama)}</span> ${p.pemilik === "isl" ? "Milik ISL" : namaVendor && p.vendorId ? "Mitra: " + e(namaVendor(p.vendorId)) : "Milik mitra"}</p></div><button class="mr-ikonbtn" data-aksi="tutup-layer" aria-label="Tutup">${ikon("tutup")}</button></header>
+    `<header class="mr-panel__kepala mr-pf-kepala"><div><h2>${e(p.nama)}</h2><p class="mr-sub"><span class="mr-pf-jenis mr-pf-jenis--ln" style="background:${j.warna}">${e(p.jenisLain || j.nama)}</span> ${p.pemilik === "isl" ? "Milik ISL" : namaVendor && p.vendorId ? "Mitra: " + e(namaVendor(p.vendorId)) : "Milik mitra"}</p></div><button class="mr-ikonbtn" data-aksi="tutup-layer" aria-label="Tutup">${ikon("tutup")}</button></header>
     <div class="mr-panel__isi mr-pf-detail">
       <div class="mr-pf-hero">${f.length ? `<img id="pf-besar" src="${e(f[0].url)}" alt="Foto utama"><span class="mr-pf-hero__kat" id="pf-kat">${e(labelDari(KAT_FOTO, f[0].kategori))}</span>` : `<div class="mr-lok__kosong">${ikon("foto", 30)}<span>Belum ada foto</span></div>`}</div>
       ${f.length > 1 ? `<div class="mr-pf-thumb">${f.map((x, i) => `<button type="button" data-pf-thumb="${i}" class="${i === 0 ? "is-aktif" : ""}" aria-label="Foto ${i + 1}"><img src="${e(x.url)}" alt="" loading="lazy"></button>`).join("")}</div>` : ""}
@@ -389,17 +402,26 @@ export function bukaDetailProfil({ S, DB, id, namaVendor, render }) {
       ${spek.length ? `<section class="mr-pf-bag"><h3>Spesifikasi teknis</h3><dl class="mr-pf-spek">${spek.map((s) => `<div><dt>${e(s.t)}</dt><dd>${e(s.tipe === "angka" ? angka(p.spek[s.k]) : p.spek[s.k])}${s.u ? " " + e(s.u) : ""}</dd></div>`).join("")}${permukaan ? `<div><dt>Permukaan</dt><dd>${e(labelDari(PERMUKAAN, permukaan))}</dd></div>` : ""}</dl></section>` : ""}
       <section class="mr-pf-bag"><h3>Fasilitas</h3><div class="mr-lok__fas">${aktif.map((t) => `<span class="mr-tag">${e(t)}</span>`).join("") || '<span class="mr-sub">Belum diisi</span>'}</div>${p.fasilitasLain ? `<p class="mr-sub" style="margin-top:6px">${e(p.fasilitasLain).replace(/\n/g, "<br>")}</p>` : ""}${p.jamOperasional ? `<p class="mr-sub" style="margin-top:6px"><b>Jam operasional:</b> ${e(p.jamOperasional)}</p>` : ""}${p.aksesJalan ? `<p class="mr-sub"><b>Akses jalan:</b> ${e(p.aksesJalan)}</p>` : ""}</section>
       <section class="mr-pf-bag mr-pf-internal"><h3>${ikon("peringatan", 14)} Hanya internal</h3>
-        <div class="mr-pf-kartu-pic"><div><small>PIC fasilitas</small><b>${e(pic.nama || "Belum diisi")}</b><span>${e(pic.jabatan || "")}</span></div><div class="mr-pf-kontak">${pic.telp ? `<a class="mr-btn mr-btn--kecil" href="tel:${e(String(pic.telp).replace(/[^\d+]/g, ""))}">Telepon</a>` : ""}${wa ? `<a class="mr-btn mr-btn--kecil" href="${e(wa)}" target="_blank" rel="noopener">WhatsApp</a>` : ""}${pic.email ? `<a class="mr-btn mr-btn--kecil" href="mailto:${e(pic.email)}">Email</a>` : ""}</div></div>
+        <div class="mr-pf-kartu-pic"><div><small>PIC fasilitas</small><b>${e(pic.nama || "Belum diisi")}</b><span>${e(pic.jabatan || "")}</span></div><div class="mr-pf-kontak">${pic.telp ? `<a class="mr-btn" href="tel:${e(String(pic.telp).replace(/[^\d+]/g, ""))}">Telepon</a>` : ""}${wa ? `<a class="mr-btn" href="${e(wa)}" target="_blank" rel="noopener">WhatsApp</a>` : ""}${p.maps ? `<a class="mr-btn" href="${e(p.maps)}" target="_blank" rel="noopener">${ikon("pin", 14)}Maps</a>` : ""}${pic.email ? `<a class="mr-btn" href="mailto:${e(pic.email)}">Email</a>` : ""}</div></div>
         <p class="mr-sub"><b>Kawasan:</b> ${e(p.kawasan || "-")}<br><b>Alamat:</b> ${e(p.alamat || "Belum diisi")}</p>
-        ${p.maps ? `<a class="mr-btn mr-btn--kecil" href="${e(p.maps)}" target="_blank" rel="noopener">${ikon("cari", 14)}Buka di Google Maps</a>` : '<p class="mr-sub">Link Google Maps belum diisi.</p>'}
+        ${p.maps ? "" : '<p class="mr-sub">Link Google Maps belum diisi.</p>'}
         ${p.deskripsi ? `<p class="mr-sub" style="margin-top:8px"><b>Kondisi:</b> ${e(p.deskripsi).replace(/\n/g, "<br>")}</p>` : ""}${p.catatan ? `<p class="mr-sub"><b>Catatan:</b> ${e(p.catatan).replace(/\n/g, "<br>")}</p>` : ""}
       </section>
       ${(p.lampiran || []).length ? `<section class="mr-pf-bag"><h3>Lampiran</h3><ul class="mr-pf-lamp">${p.lampiran.map((l) => `<li><a href="${e(l.url)}" target="_blank" rel="noopener">${ikon("file", 14)} ${e(l.nama || "Berkas")}</a> <span class="mr-tag">${e(labelDari(KAT_LAMP, l.kategori))}</span></li>`).join("")}</ul></section>` : ""}
       <section class="mr-pf-bag"><h3>Kelengkapan profil · ${sk}%</h3><ul class="mr-pf-cek">${butir.map(([t, ok]) => `<li class="${ok ? "ok" : ""}">${ok ? ikon("cek", 14) : ikon("tutup", 14)} ${e(t)}</li>`).join("")}</ul></section>
     </div>
-    <footer class="mr-panel__kaki"><button class="mr-btn" data-pf-kartu>${ikon("file", 16)}Kartu profil (PDF)</button><span class="mr-ruang"></span>${S.master ? `<button class="mr-btn mr-btn--utama" data-pf-edit>${ikon("edit", 16)}Edit</button>` : ""}</footer>`,
+    <footer class="mr-panel__kaki mr-pf-kaki">${S.kelola ? `<button class="mr-btn mr-btn--utama" data-pf-edit>${ikon("edit", 16)}Edit</button>` : ""}<button class="mr-btn" data-pf-kartu aria-label="Kartu profil (PDF)">${ikon("file", 16)}PDF</button>${menuAda ? `<button class="mr-btn mr-pf-kaki__lain" data-pf-lain aria-label="Menu lain" aria-haspopup="menu" aria-expanded="false">${ikon("titik", 18)}</button>
+      <div class="mr-pf-menu__bd" data-pf-tutup-menu hidden></div><div class="mr-pf-menu" role="menu" hidden>${nonaktifAda ? `<button type="button" role="menuitem" data-pf-status="${tersedia ? "tidak_tersedia" : "tersedia"}">${ikon(tersedia ? "tutup" : "cek", 18)}${tersedia ? "Nonaktifkan" : "Tandai tersedia"}</button>` : ""}${S.master ? `<button type="button" role="menuitem" class="is-bahaya" data-pf-hapus>${ikon("tong", 18)}Hapus lokasi</button>` : ""}</div>` : ""}</footer>`,
     { lebar: "lebar" }
   );
+  // menu ⋯: bottom sheet di HP, popover di desktop (gaya di tambahan.css)
+  const bukaMenu = (buka) => {
+    const m = $(".mr-pf-menu", panel), bd = $(".mr-pf-menu__bd", panel), b = $("[data-pf-lain]", panel); if (!m) return;
+    const on = buka === undefined ? m.hidden : buka;
+    m.hidden = bd.hidden = !on; b.setAttribute("aria-expanded", String(on));
+    if (on) { const x = m.querySelector("button"); x && x.focus(); } else b.focus();
+  };
+  panel.addEventListener("keydown", (ev) => { const m = $(".mr-pf-menu", panel); if (ev.key === "Escape" && m && !m.hidden) { ev.stopPropagation(); bukaMenu(false); } });
   panel.addEventListener("click", (ev) => {
     const th = ev.target.closest("[data-pf-thumb]");
     if (th) {
@@ -409,6 +431,9 @@ export function bukaDetailProfil({ S, DB, id, namaVendor, render }) {
       $$("[data-pf-thumb]", panel).forEach((b) => b.classList.toggle("is-aktif", b === th));
     } else if (ev.target.closest("[data-pf-kartu]")) kartuProfil(p, ev.target.closest("button"));
     else if (ev.target.closest("[data-pf-edit]")) bukaProfil({ S, DB, id: p.id, render });
+    else if (ev.target.closest("[data-pf-lain]") || ev.target.closest("[data-pf-tutup-menu]")) bukaMenu();
+    else if (ev.target.closest("[data-pf-status]")) { tutupLayer(); ubahStatusProfil({ S, DB, id: p.id, status: ev.target.closest("[data-pf-status]").dataset.pfStatus, render }); }
+    else if (ev.target.closest("[data-pf-hapus]")) { bukaMenu(false); hapusProfilLangsung({ S, DB, id: p.id, render }).then((ok) => ok && tutupLayer()); }
   });
 }
 
@@ -538,7 +563,7 @@ export function bukaProfil({ S, DB, id, render }) {
       <label class="mr-f mr-f--lebar"><span>Kondisi fasilitas</span><textarea id="p-kondisi" rows="2">${e(d.deskripsi)}</textarea></label>
       <label class="mr-f mr-f--lebar"><span>Catatan internal</span><textarea id="p-catatan" rows="2">${e(d.catatan)}</textarea></label>
     </div><p class="mr-galat" id="p-galat" hidden></p></div>
-    <footer class="mr-panel__kaki vf-kaki">${lama ? `<button class="mr-btn mr-btn--hapus vf-kaki__hapus" id="p-hapus">${ikon("tong", 16)}Hapus</button>` : ""}<span class="mr-ruang"></span><span class="vf-kaki__langkah" id="p-langkah"></span></footer>`,
+    <footer class="mr-panel__kaki vf-kaki">${lama && S.master ? `<button class="mr-btn mr-btn--hapus vf-kaki__hapus" id="p-hapus">${ikon("tong", 16)}Hapus</button>` : ""}<span class="mr-ruang"></span><span class="vf-kaki__langkah" id="p-langkah"></span></footer>`,
     { lebar: "lebar" }
   );
 
@@ -667,30 +692,9 @@ export function bukaProfil({ S, DB, id, render }) {
   });
 
   const hapus = $("#p-hapus", panel);
-  // data lama Open Yard boleh dihapus juga; aturannya sama dengan lokasi lain: tidak bisa dihapus selama masih dipakai tarif
-  const legacy = !!(lama && lama.lama);
-  if (hapus && legacy) {
-    const dipakai = (S.tarif || []).filter((t) => t.lokasiId === lama.lokasiRefId).length;
-    if (dipakai) { hapus.disabled = true; hapus.title = `Masih dipakai ${dipakai} tarif. Hapus tarifnya dulu.`; }
-  }
-  if (hapus)
-    hapus.onclick = async () => {
-      if (!(await konfirmasiKetik("Hapus lokasi?", `<b>${e(d.nama)}</b> dan profilnya akan dihapus permanen. Tarif Master Rate tidak ikut terhapus.`, "HAPUS"))) return;
-      try {
-        if (legacy) {
-          await DB.hapusDokumen("open_yard_lokasi", lama.lokasiRefId);
-          S.ref.openYard = (S.ref.openYard || []).filter((x) => x.id !== lama.lokasiRefId);
-        } else {
-          await DB.hapusDokumen("profil_fasilitas", lama.id);
-          S.ref.profil = (S.ref.profil || []).filter((x) => x.id !== lama.id);
-        }
-        toast("<b>Lokasi dihapus.</b>", "ok");
-        tutupLayer();
-        render();
-      } catch (err) {
-        toast(`<b>GAGAL menghapus.</b><br>${e(err.message)}`, "bahaya");
-      }
-    };
+  // hanya master; lokasi yang masih dipakai tarif atau quotation tidak bisa dihapus
+  if (hapus && lokasiTerpakai(S, lama)) { hapus.disabled = true; hapus.title = "Masih dipakai tarif atau quotation. Hapus dulu pemakainya."; }
+  if (hapus) hapus.onclick = async () => { if (await hapusProfilLangsung({ S, DB, id: lama.id, render })) tutupLayer(); };
 
   $("#p-simpan", panel).onclick = async () => {
     const g = $("#p-galat", panel);

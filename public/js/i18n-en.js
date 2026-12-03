@@ -2200,6 +2200,22 @@
     "# quotation ditandai diabaikan.": "# quotation§ marked as ignored.",
     "# quotation dikembalikan.": "# quotation§ restored.",
     "# dilewati: hanya quotation berstatus Terkirim yang bisa diabaikan.": "# skipped: only quotations with Sent status can be ignored.",
+    "Hapus (#)": "Delete (#)",
+    "# dilewati karena masih dipakai.": "# skipped because still in use.",
+    " dilewati karena masih dipakai.": " skipped because still in use.",
+    "Hapus tarif atau quotation yang memakainya dulu.": "Delete the rates or quotations that use it first.",
+    "Masih dipakai tarif atau quotation. Hapus dulu pemakainya.": "Still used by rates or quotations. Delete those first.",
+    "# lokasi lawas dilewati (belum punya profil).": "# legacy location(s) skipped (no profile yet).",
+    " lokasi lawas dilewati (belum punya profil).": " legacy location(s) skipped (no profile yet).",
+    "Tandai tersedia": "Mark as available",
+    "Telepon": "Call",
+    "WhatsApp": "WhatsApp",
+    "Maps": "Maps",
+    "Kartu profil (PDF)": "Profile card (PDF)",
+    "Pilih banyak": "Select multiple",
+    "Tidak ada yang dihapus.": "Nothing was deleted.",
+    "# masih dipakai tarif atau quotation.": "# still in use by rates or quotations.",
+    " masih dipakai tarif atau quotation.": " still in use by rates or quotations.",
 /*K-AKHIR*/
   });
   var H = { Senin: "Monday", Selasa: "Tuesday", Rabu: "Wednesday", Kamis: "Thursday", Jumat: "Friday", Sabtu: "Saturday", Minggu: "Sunday" };

@@ -75,6 +75,7 @@ before(async () => {
     await isi("qt_riwayat/h-rw-master", { pemilikUid: "uid-sales", nomor: "R3", customerNama: "PT Uji" });
     await isi("satuan_baku/h-sat-admin", { nama: "per uji admin" });
     await isi("satuan_baku/h-sat-master", { nama: "per uji master" });
+    for (const k of ["profil_fasilitas", "open_yard_lokasi"]) for (const w of ["admin", "master"]) await isi(`${k}/h-lok-${w}`, { nama: "Lokasi uji " + w });
     await isi("qt_kegiatan/h-k-sales", kegiatan("q-sales", "uid-sales", "sales@isl.test"));
     await isi("cu_customers/c1", { nama: "PT Uji", status: "aktif" });
     await isi("cu_customers/c2", { nama: "PT Hapus", status: "aktif" });
@@ -215,6 +216,14 @@ describe("Penghapusan hanya master: admin boleh mengedit, tidak boleh menghapus 
   });
   it("admin tidak menghapus satuan", () => assertFails(deleteDoc(doc(admin(), "satuan_baku/h-sat-admin"))));
   it("master menghapus satuan", () => assertSucceeds(deleteDoc(doc(master(), "satuan_baku/h-sat-master"))));
+  for (const k of ["profil_fasilitas", "open_yard_lokasi"]) {
+    it(`admin menambah dan mengubah ${k}, tidak menghapus`, async () => {
+      await assertSucceeds(setDoc(doc(admin(), `${k}/h-lok-baru`), { nama: "Lokasi baru" }));
+      await assertSucceeds(updateDoc(doc(admin(), `${k}/h-lok-baru`), { nama: "Lokasi diubah" }));
+      await assertFails(deleteDoc(doc(admin(), `${k}/h-lok-admin`)));
+    });
+    it(`master menghapus ${k}`, () => assertSucceeds(deleteDoc(doc(master(), `${k}/h-lok-master`))));
+  }
 
   it("sales tetap boleh menghapus catatan kegiatan miliknya (tidak berubah)", () => assertSucceeds(deleteDoc(doc(sales(), "qt_kegiatan/h-k-sales"))));
 });
