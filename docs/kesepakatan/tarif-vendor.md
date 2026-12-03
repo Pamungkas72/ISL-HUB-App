@@ -54,3 +54,5 @@ Prototipe: `prototipe/master-rute.html` (v12, https://claude.ai/artifact/VXzaPjr
 
 ## Data lama: tidak diisi
 Tidak ada isi ulang riwayat: Tarif vendor mulai dari job selesai **setelah fitur aktif**. Tarif terkonfirmasi lama tanpa field `rute` tidak ikut sebagai pembanding.
+
+**Keputusan 3 Des (lanjutan): pencilan belum dicek tidak ikut rekomendasi harga.** Baru dipakai setelah "Konfirmasi tarif". Kenaikan biasa tetap langsung dipakai.

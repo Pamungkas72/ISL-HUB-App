@@ -20,7 +20,8 @@ export const unitDariTarif = (t) => { const d = t.dimensi || {}; for (const s of
 // (c) cost aktual tertinggi 12 bulan terakhir x markup; cocokRec(rec) memutuskan asal dan tujuan cocok
 export function kandidatAktual({ recs, cocokRec, unit, markup, hari = new Date() }) {
   const sejak = new Date(hari); sejak.setMonth(sejak.getMonth() - AKTUAL_BULAN); const batas = sejak.toISOString().slice(0, 10);
-  const L = (recs || []).filter((r) => r && r.status !== "dikecualikan" && r.unit === unit && Number(r.cost) > 0 && String(r.tgl || "") >= batas && cocokRec(r));
+  // pencilan belum dicek (kemungkinan salah ketik) tidak ikut rekomendasi; kenaikan biasa langsung dipakai (keputusan pemilik 3 Des)
+  const L = (recs || []).filter((r) => r && r.status !== "dikecualikan" && !(r.status === "perlu-cek" && r.pencilan) && r.unit === unit && Number(r.cost) > 0 && String(r.tgl || "") >= batas && cocokRec(r));
   if (!L.length) return null;
   const cost = Math.max(...L.map((r) => Number(r.cost)));
   return { v: window.ISLHargaStandar.bulat(cost * (1 + markup / 100)), ket: `cost tertinggi 12 bulan ${rp(cost)} × markup ${markup}%`, cost };
