@@ -167,6 +167,9 @@ jobs:
           node tests/asap/uji-mr-harga.js desktop
           node tests/asap/uji-mr-saran-sales.js hp
           node tests/asap/uji-mr-saran-sales.js desktop
+          node tests/asap/uji-mr-rekom.js hp
+          node tests/asap/uji-mr-rekom.js desktop
+          node tests/asap/uji-cocok-kota.js
       - name: Uji tab Uang Jalan di Master Rate (HP dan desktop)
         env:
           NODE_PATH: ${{ runner.temp }}/tes/node_modules

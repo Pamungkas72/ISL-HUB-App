@@ -23,8 +23,8 @@ const skenario = {
   rate: () => { const a = { ...dasar }; tarifRate(a); return a; }, // B = 2.200.000
   aktual: () => { const a = { ...dasar }; const t = tarifRate(a); a.harga_standar = { s: { lini: 'distribusi_kecil', kunci: HS.kunci(t), harga: 2100000, diubahOleh: 'Ega', diubahPada: '2026-12-01' } };
     a.mr_tarif_vendor = { a1: aktual(2100000), a2: aktual(2000000), a3: aktual(5000000, { tgl: lama }), a4: aktual(6000000, { status: 'dikecualikan' }), a5: aktual(7000000, { unit: 'fu' }) }; return a; }, // B = standar 2.100.000, C = 2.310.000
-  manual: () => { const a = skenario.aktual(); a.mr_harga = { x: { asalId: 'pf1', asalNama: 'Depo Cikarang', kode: KODE, kota: 'Kota Semarang', armada: 'cdd', harga: 2500000, diubahOleh: 'Ega', diubahPada: '2026-12-01T00:00:00Z' } }; return a; },
-  manualRendah: () => { const a = skenario.aktual(); a.mr_harga = { x: { asalId: 'pf1', asalNama: 'Depo Cikarang', kode: KODE, kota: 'Kota Semarang', armada: 'cdd', harga: 1900000, diubahOleh: 'Ega', diubahPada: '2026-12-01T00:00:00Z' } }; return a; },
+  manual: () => { const a = skenario.aktual(); a.mr_harga = { ['pf1__' + KODE + '__cdd']: { asalId: 'pf1', asalNama: 'Depo Cikarang', kode: KODE, kota: 'Kota Semarang', armada: 'cdd', harga: 2500000, diubahOleh: 'Ega', diubahPada: '2026-12-01T00:00:00Z' } }; return a; },
+  manualRendah: () => { const a = skenario.aktual(); a.mr_harga = { ['pf1__' + KODE + '__cdd']: { asalId: 'pf1', asalNama: 'Depo Cikarang', kode: KODE, kota: 'Kota Semarang', armada: 'cdd', harga: 1900000, diubahOleh: 'Ega', diubahPada: '2026-12-01T00:00:00Z' } }; return a; },
 };
 const baru = async (browser, email, awalData) => {
   const ctx = await browser.newContext({ viewport: hp ? { width: 390, height: 844 } : { width: 1280, height: 900 }, isMobile: hp, hasTouch: hp }), p = await ctx.newPage(), err = [];
@@ -50,7 +50,7 @@ const jualDoc = (p) => p.evaluate(k => ((Object.values((window.__FS || {}).mr_ha
     const r = await baca(p); hasil[nm] = r;
     cek(r && r.v === nilai.toLocaleString('id-ID'), `${nm}: harga harus ${nilai}, dapat ${JSON.stringify(r)}`);
     cek(r && r.src === label, `${nm}: label sumber harus ${label}, dapat ${r && r.src}`);
-    if (nm !== 'rute') cek(r && /Master Rute: Rp/.test(r.title) && /Master Rate: /.test(r.title) && /Aktual vendor: /.test(r.title) && /\(dipakai\)/.test(r.title), `${nm}: tooltip 3 kandidat salah: ${r && r.title}`);
+    if (nm !== 'rute') cek(r && /(Master Rute|Manual): Rp/.test(r.title) && /Master Rate: /.test(r.title) && /Aktual vendor: /.test(r.title) && /\(dipakai\)/.test(r.title), `${nm}: tooltip 3 kandidat salah: ${r && r.title}`);
     const j = await jualDoc(p); cek(j && j.cdd === nilai && j.t > 0, `${nm}: mr_harga_jual harus menyimpan pemenang ${nilai}: ${JSON.stringify(j)}`);
     if (nm === 'aktual' || nm === 'manual') {
       await klik(`button.mrh-src[data-v="${KODE}|cdd"]`); await p.waitForTimeout(500);
