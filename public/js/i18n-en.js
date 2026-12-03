@@ -2060,6 +2060,7 @@
     "Timpa dan lanjut": "Overwrite and continue",
     "Quotation tidak bisa dibuat.": "The quotation cannot be created.",
     "Kamu tidak punya akses mengubah quotation.": "You do not have access to edit quotations.",
+    "perlu diperbarui": "needs update",
 /*K-AKHIR*/
   });
   var H = { Senin: "Monday", Selasa: "Tuesday", Rabu: "Wednesday", Kamis: "Thursday", Jumat: "Friday", Sabtu: "Saturday", Minggu: "Sunday" };
@@ -2169,6 +2170,7 @@
     [/^Komponen (.+)$/, "Component $1"],
     [/^Uang jalan tersimpan jika dihitung ulang: rata-rata (.+) \((\d+) baris\)$/, "Saved trip allowances if recalculated: average $1 ($2 rows)"],
     [/^Draf (.+) gagal dibuat\.(?: Sudah tersimpan: (.+)\.)?$/, function (m) { return "Draft " + m[1] + " could not be created." + (m[2] ? " Already saved: " + m[2] + "." : ""); }],
+    [/^Harga dihitung (.+)$/, "Price calculated $1"],
     /*POLA-AKHIR*/
   ];
   window.ISLBahasa._mulai({ k: k, p: p });

@@ -252,6 +252,11 @@ service cloud.firestore {
         && request.resource.data.harga is number && request.resource.data.harga > 0 && request.resource.data.armada in ['bv', 'cde', 'cdd', 'fu', 'tr', 'te', 'tt']
         && request.resource.data.kode is string && request.resource.data.asalId is string;
       allow delete: if kelola('mr') && (isMaster()); }
+    // Harga jual saran per asal (mr_harga_jual/{asalId}): hanya harga jual per kab/kota, tanpa modal. Semua akun aktif membaca (sales ikut); tulis master/admin.
+    match /mr_harga_jual/{id} { allow read: if (baca('mr') || baca('qt')) && aktif();
+      allow create, update: if kelola('mr') && isKelola() && request.resource.data.keys().hasOnly(['h', 'n', 'diperbaruiPada', 'diperbaruiOleh', 'diperbaruiOlehNama'])
+        && request.resource.data.get('h', {}) is map && request.resource.data.get('h', {}).size() <= 700 && request.resource.data.get('n', []) is list;
+      allow delete: if kelola('mr') && isMaster(); }
     // Riwayat perubahan Pengaturan biaya: hanya ditambah, tidak bisa diubah atau dihapus.
     match /mr_biaya_riwayat/{id} { allow read: if baca('mr') && (isKelola());
       allow create: if kelola('mr') && (isKelola()) && request.resource.data.keys().hasOnly(['jenis', 'teks', 'dampak', 'dampakPct', 'oleh', 'waktu', 'diperbaruiPada', 'diperbaruiOleh', 'diperbaruiOlehNama'])

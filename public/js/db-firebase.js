@@ -336,6 +336,15 @@ export async function simpanSolarUJ(entri, solar, { oleh }) {
 // Harga manual Daftar harga Master Rute: mr_harga/{asalId__kode__armada} {harga, diubahOleh, diubahPada}; ditulis lewat simpanBiayaMR (dok).
 export const muatHargaMR = () => bacaKoleksi("mr_harga");
 export const muatBiayaMR = async () => { const [kapal, tol, riw] = await Promise.all([bacaKoleksi("mr_penyeberangan"), bacaKoleksi("mr_tarif_tol"), bacaKoleksi("mr_biaya_riwayat")]); return { kapal, tol, riw }; };
+// Harga jual saran untuk sales: mr_harga_jual/{asalId} { n: [nama asal], h: { kode_: { bv..tt: harga, t: millis } } }. Tanpa data modal. Sales hanya membaca.
+export const muatHargaJualMR = () => bacaKoleksi("mr_harga_jual");
+export async function simpanHargaJualMR(asalId, { n, ubah = {}, hapus = [] }, { oleh }) {
+  try {
+    pastikanSegar(); const h = { ...ubah }; hapus.forEach((k) => { h[k] = deleteField(); });
+    const b = writeBatch(db); b.set(doc(db, "mr_harga_jual", asalId), { n, h, ...cap(oleh) }, { merge: true });
+    await dengBatasWaktu(b.commit(), "Simpan");
+  } catch (err) { throw galatIzin(err); }
+}
 // Satu batch: pengaturan umum (peng), satu dokumen (dok: { kol, id, data } atau { kol, id, hapus: true }), dan catatan riwayat. Riwayat memuat nama akun, bukan email.
 export async function simpanBiayaMR({ peng, dok, riwayat = [] }, { oleh, nama }) {
   try {

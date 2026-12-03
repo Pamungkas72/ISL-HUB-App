@@ -592,6 +592,20 @@ describe("Pengaturan biaya Master Rute (uj_pengaturan, mr_penyeberangan, mr_tari
     await assertFails(getDoc(doc(sales(), "mr_harga/p1__33.74__cdd")));
     await assertFails(setDoc(doc(sales(), "mr_harga/x5"), h));
   });
+  it("mr_harga_jual: semua akun aktif membaca, hanya master/admin menulis, isi hanya h dan n", async () => {
+    const j = { n: ["Depo Cikarang"], h: { "33_74": { cdd: 2100000, fu: 2500000, t: 1796000000000 } } };
+    await assertSucceeds(setDoc(doc(master(), "mr_harga_jual/depo"), j));
+    await assertSucceeds(setDoc(doc(admin(), "mr_harga_jual/depo2"), j));
+    await assertSucceeds(getDoc(doc(sales(), "mr_harga_jual/depo")));
+    await assertSucceeds(getDocs(collection(sales(), "mr_harga_jual")));
+    await assertFails(setDoc(doc(sales(), "mr_harga_jual/x1"), j));
+    await assertFails(updateDoc(doc(sales(), "mr_harga_jual/depo"), { n: ["x"] }));
+    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), "mr_harga_jual/depo")));
+    await assertFails(setDoc(doc(master(), "mr_harga_jual/x2"), { ...j, modal: 1 }));
+    await assertFails(setDoc(doc(master(), "mr_harga_jual/x3"), { ...j, h: "bukan map" }));
+    await assertFails(deleteDoc(doc(admin(), "mr_harga_jual/depo2")));
+    await assertSucceeds(deleteDoc(doc(master(), "mr_harga_jual/depo2")));
+  });
   it("mr_tarif_tol: master dan admin menulis; hapus hanya master; golongan I-V saja", async () => {
     await assertSucceeds(setDoc(doc(master(), "mr_tarif_tol/jakarta-cikampek"), tol));
     await assertSucceeds(setDoc(doc(admin(), "mr_tarif_tol/t2"), { ...tol, id: "t2" }));
