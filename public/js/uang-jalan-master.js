@@ -9,7 +9,7 @@ import { bacaFile, buatRencanaAuto, unduhTemplateRute, eksporMatriks } from "./u
 import { ARMADA, GRUP_BARU, KONTAINER, OPSIONAL, SOLAR_AWAL, BULAT_AWAL, adaTrailer, armadaDari, rp, angkaRp, desimal, rasioAwal, kunciUJ, namaRute, hitung, rincianSingkat, normKode, kodeTampil, namaKontainer, JENIS, TAMBAHAN_IMPOR, jenisDari, namaTambahan, hitungGrid, pecahRute, templateDariBaris, golArmada, faktorGol } from "./uang-jalan-hitung.js";
 import { pasangBiaya, htmlBiaya, aksiBiaya } from "./master-rute-biaya.js";
 import { pasangHarga, htmlHarga as htmlDaftarHarga, htmlMatriks, mxAktif, tombolMx, aksiHarga } from "./master-rute-harga.js";
-import { pasangTV, muatTV, htmlTV, aksiTV } from "./master-rute-vendor.js";
+import { pasangTV, muatTV, htmlTV, aksiTV, bukaCek } from "./master-rute-vendor.js";
 import { pasangKalk, htmlKalk, htmlKalkHP, aksiKalk, bukaDiKalk } from "./uang-jalan-kalkulator.js";
 
 const U = { muat: "belum", pesan: "", master: [], proyek: [], sub: "master", menu: false, peng: { solar: SOLAR_AWAL, bulat: BULAT_AWAL, rasio: {}, golongan: {}, faktorGol: {}, riwayatSolar: [], insentifArmada: {}, komponen: [], dicekSolar: "", dicekKapal: "" }, f: { cari: "", kode: "semua", grup: "semua", jenis: "semua" } };
@@ -22,9 +22,14 @@ const daftarArmada = () => ARMADA.filter((a) => !a.lama || U.master.some((r) => 
 const tplDari = (kode) => U.proyek.find((t) => normKode(t.kode || t.id) === normKode(kode)) || null;
 const kodeAda = () => [...new Set([...U.proyek.map((t) => normKode(t.kode || t.id)), ...U.master.map((r) => kodeTampil(r.kodeProject))])].filter((k) => k && k !== "UMUM").sort();
 
+// tautan notifikasi "#master-rate/tarif-vendor": langsung ke Master Rute > Tarif vendor > Perlu cek (master/admin)
+function bukaDariHash() {
+  if (!X.S.kelola || !/^#master-rate\/tarif-vendor/.test(location.hash) || bukaDariHash.sudah) return; bukaDariHash.sudah = true;
+  X.S.tab = "uj"; U.sub = "vendor"; bukaCek(); setTimeout(() => muatUJ(), 0);
+}
 let terpasang = false;
 export function pasangUJ(konteks) {
-  X = konteks; pasangHarga({ X, U: () => U }); pasangBiaya({ X, U: () => U, setPeng: (p) => { U.peng = p; }, setSub: (v) => { U.sub = v; } }); pasangTV({ X }); pasangKalk({ X, U: () => U, tambah: tambahkanKeMaster, simpanTpl, tplDari, tutupMenu: () => { U.menu = false; } }); if (terpasang) return; terpasang = true; // dipanggil tiap halaman dibuka; pendengar cukup sekali
+  X = konteks; pasangHarga({ X, U: () => U }); pasangBiaya({ X, U: () => U, setPeng: (p) => { U.peng = p; }, setSub: (v) => { U.sub = v; } }); pasangTV({ X }); bukaDariHash(); pasangKalk({ X, U: () => U, tambah: tambahkanKeMaster, simpanTpl, tplDari, tutupMenu: () => { U.menu = false; } }); if (terpasang) return; terpasang = true; // dipanggil tiap halaman dibuka; pendengar cukup sekali
   document.addEventListener("input", (ev) => { if (ev.target.id === "uj-cari" || ev.target.id === "uj-cari-bar") { U.f.cari = ev.target.value; X.render(); } });
   document.addEventListener("change", (ev) => { if (ev.target.id === "uj-f-kode") { U.f.kode = ev.target.value; X.S.fBuka = true; X.render(); } });
 }

@@ -3,6 +3,7 @@
 import { ikon } from "./ikon.js";
 import { e, $, tgl, toast, bukaLayer, tutupLayer } from "./ui.js";
 import { rp } from "./uang-jalan-hitung.js";
+import { normKota } from "./cocok-kota.js";
 import { siapkanJual } from "./master-rute-harga.js";
 
 const UNIT = { bv: "Blind Van", cde: "CDE", cdd: "CDD", fu: "Fuso", tr: "Tronton", te: "Trailer Engkel", tt: "Trailer Tronton" };
@@ -14,7 +15,7 @@ let X = null;
 const T = { muat: "belum", pesan: "", tv: [], ok: [], wil: [], f: { cari: "", unit: "", div: "", cek: false } };
 const fmt = (n) => Math.round(n || 0).toLocaleString("id-ID");
 const jt = (n) => (n / 1e6).toFixed(2).replace(/0$/, "").replace(/\.0$/, "").replace(".", ",") + " jt";
-const norm = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim(); // teksNorm pemetaan kota
+const norm = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim(); // hanya untuk pencarian layar
 const normV = (s) => String(s || "").toLowerCase().replace(/\b(pt|cv|ud)\b\.?/g, "").replace(/[^a-z0-9]/g, "");
 const pendek = (n) => String(n || "").replace(/^Kabupaten\s+/i, "Kab. ");
 const nama = (kode, teks) => { const w = T.wil.find((x) => x.kode === kode); return w ? pendek(w.nama) : teks || "—"; };
@@ -69,7 +70,7 @@ const daftarCek = () => T.tv.filter((r) => r.status === "perlu-cek").sort((a, b)
 function belumDikenal() { // satu baris per teks kota yang belum cocok kab/kota
   const g = new Map(), m = vendorMaster();
   T.tv.filter((r) => sah(r) && !dikenal(r)).forEach((r) => [["asal", r.asalKode, r.asalTeks], ["tujuan", r.tujuanKode, r.tujuanTeks]].forEach(([sisi, kode, teks]) => {
-    const tn = norm(teks); if (kode || !tn) return; const x = g.get(tn) || g.set(tn, { tn, teks, daftar: [], vendors: new Set(), recs: [] }).get(tn);
+    const tn = normKota(teks); if (kode || !tn) return; const x = g.get(tn) || g.set(tn, { tn, teks, daftar: [], vendors: new Set(), recs: [] }).get(tn);
     x.daftar.push({ id: r.id, sisi }); x.recs.push(r); const v = cariVendor(m, r); x.vendors.add(v ? v.nama || v.namaLengkap : r.vendor);
   }));
   return [...g.values()].map((x) => ({ ...x, last: [...x.recs].sort(urut).pop() })).sort((a, b) => b.recs.length - a.recs.length);
@@ -212,4 +213,5 @@ export function aksiTV(a, el) {
   else if (a === "uj-v-ekspor-v") eksporVendor(k);
   else if (a === "uj-v-muat") muatTV(true);
 }
+export const bukaCek = () => { T.f.cek = true; };
 export const jumlahCekTV = () => (T.muat === "siap" ? daftarCek().length : 0);

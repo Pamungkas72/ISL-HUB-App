@@ -147,7 +147,7 @@ watchAuthState(
         tarifTambah, modalKeMR,
         navAktif: (id) => renderNav(id === "quotation" || id === "customer" || id === "performa" ? id : "customer"),
       };
-      renderNav(RUTE.includes(location.hash.slice(1)) ? location.hash.slice(1) : "customer");
+      renderNav(RUTE.includes(location.hash.slice(1).split("/")[0]) ? location.hash.slice(1).split("/")[0] : "customer");
       // Data dibaca dari server (Master Rate dan Fase 2 bersamaan). Kalau ada salinan lokal dari kunjungan sebelumnya,
       // halaman tampil dari salinan dulu; server dibaca di belakang layar dan simpan diblokir sampai data itu tiba.
       const kunci = "app:" + user.uid + ":" + (master ? "m" : admin ? "a" : sales ? "s" : "l");
@@ -202,7 +202,7 @@ watchAuthState(
         m.muat().then((mod) => mod[m.mulai](user, profil)).catch((err) => { console.error(err); toast("Halaman belum bisa dibuka. Muat ulang aplikasi.", "bahaya"); });
       };
       const rute = () => {
-        const id = location.hash.slice(1);
+        const id = location.hash.slice(1).split("/")[0]; // "#master-rate/tarif-vendor": bagian setelah "/" dibaca halaman itu sendiri
         if (MODUL[id]) {
           if (sales && id !== "beranda" && id !== "dailyjob" && id !== "pengaturan" && id !== "legal") { location.hash = "#quotation"; return; } // akun sales tidak punya menu ini
           if (id === "legal" && !kelola && !sales) { location.hash = "#beranda"; return; } // Legal: master, admin, dan sales (MOM)
