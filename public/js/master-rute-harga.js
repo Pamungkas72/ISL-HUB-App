@@ -68,11 +68,12 @@ export function muatHarga(paksa = false) {
   })());
 }
 // cache jarak per asal: memori + localStorage 30 hari
-const kunciCache = (id) => `isl-mr-jarak-${slug(id)}`;
+const kunciCache = (id) => `isl-mr-jarak-v2-${slug(id)}`; // v2: cache lama (berisi estimasi) dibuang
+const tanpaJ = (J) => !!(J && (J.kosong || J.tanpa)), adaJ = (J) => !!J && !tanpaJ(J); // tanpa = belum ada jarak (gagal atau tidak ada lintasan yang menghubungkan pulau)
 function bacaCache(id) {
-  try { const o = JSON.parse(localStorage.getItem(kunciCache(id)) || "{}"), n = Date.now(); return Object.fromEntries(Object.entries(o).filter(([, v]) => v && v.t && n - v.t < TTL_MS)); } catch (err) { return {}; }
+  try { localStorage.removeItem(`isl-mr-jarak-${slug(id)}`); const o = JSON.parse(localStorage.getItem(kunciCache(id)) || "{}"), n = Date.now(); return Object.fromEntries(Object.entries(o).filter(([, v]) => v && v.t && n - v.t < TTL_MS)); } catch (err) { return {}; }
 }
-const simpanCache = (id, c) => { try { localStorage.setItem(kunciCache(id), JSON.stringify(Object.fromEntries(Object.entries(c).filter(([, v]) => !v.kosong)))); } catch (err) { /* penuh: abaikan */ } };
+const simpanCache = (id, c) => { try { localStorage.setItem(kunciCache(id), JSON.stringify(Object.fromEntries(Object.entries(c).filter(([, v]) => adaJ(v) && v.sumber !== "estimasi")))); } catch (err) { /* penuh: abaikan */ } };
 const cacheAsal = (id) => (H.jarak[id] = H.jarak[id] || bacaCache(id));
 async function panggil(nama, data) {
   const { getFunctions, httpsCallable } = await import("https://www.gstatic.com/firebasejs/10.13.0/firebase-functions.js");
@@ -89,7 +90,7 @@ async function ambilJarak(semua = false) {
     for (let i = 0; i < perlu.length; i += PER_PANGGILAN) {
       const potong = perlu.slice(i, i + PER_PANGGILAN);
       const r = await panggil("hitungJarakMR", { asal: { lat: a.lat, lng: a.lng, nama: a.nama }, tujuan: potong.map((w) => ({ kode: w.kode, lat: w.lat, lng: w.lng, pulau: w.pulau })), armada: KUNCI });
-      (r.hasil || []).forEach((h) => { c[h.kode] = { ...h, t: Date.now() }; });
+      (r.hasil || []).forEach((h) => { c[h.kode] = { ...h, t: Date.now(), ...(h.jarakKm == null || /tanpa-lintasan/.test(String(h.catatan || "")) ? { tanpa: true, jarakKm: null } : {}) }; });
       potong.forEach((w) => { if (!c[w.kode]) c[w.kode] = { kosong: true }; });
       simpanCache(a.id, c); H.prog.n += potong.length; if (X) X.render();
     }
@@ -114,7 +115,7 @@ function cariUJ(idx, w, k) {
   return L.find((r) => !r.kodeProject || /^umum$/i.test(r.kodeProject)) || L[0] || null;
 }
 function sel(a, idx, w, k) {
-  const J = cacheAsal(a.id)[w.kode]; if (!J || J.kosong) return null;
+  const J = cacheAsal(a.id)[w.kode]; if (!adaJ(J)) return null;
   const b = hitungBiaya({ J, k, peng: peng(), kapal: H.kapal, markup: markup(k) }), id = ovId(a.id, w.kode, k), ov = H.ov[id], harga = ov ? Number(ov.harga) : b.saran, uj = cariUJ(idx, w, k);
   return { b, id, harga, ubah: !!ov, uj, margin: uj && uj.total > 0 && harga > 0 ? (harga - uj.total) / harga : null, perkiraan: J.sumber === "estimasi" || !!J.tolPerkiraan || b.tanpaTol || b.kapalHilang };
 }
@@ -150,24 +151,24 @@ function barisMx(a, idx) {
   const q = norm(H.cari);
   return [...ada, ...bebas.values()].filter((b) => !q || norm(`${b.nama} ${b.sub}`).includes(q));
 }
-const selMx = (b, a, k, jarakPP) => (b.sel[k] ? `<button type="button" class="ujm-sel" data-aksi="uj-buka" data-k="${e(b.sel[k].id)}" aria-label="Rincian ${e(NAMA[k])}, ${rp(b.sel[k].total)}"><b>${rp(b.sel[k].total)}</b></button>` : `<button type="button" class="ujm-plus mrh-hitung" data-aksi="uj-baru" data-kode="UMUM" data-rute="${e(a.nama)} → ${e(b.nama)}" data-a="${k}" data-kont="" data-jarak="${e(jarakPP || "")}" aria-label="Hitung ${e(NAMA[k])} untuk ${e(b.nama)}">— hitung</button>`);
+const selMx = (b, a, k, jarakPP, tanpa) => (b.sel[k] ? `<button type="button" class="ujm-sel" data-aksi="uj-buka" data-k="${e(b.sel[k].id)}" aria-label="Rincian ${e(NAMA[k])}, ${rp(b.sel[k].total)}"><b>${rp(b.sel[k].total)}</b></button>` : tanpa ? `<span class="mr-sub">Jarak tidak tersedia</span>` : `<button type="button" class="ujm-plus mrh-hitung" data-aksi="uj-baru" data-kode="UMUM" data-rute="${e(a.nama)} → ${e(b.nama)}" data-a="${k}" data-kont="" data-jarak="${e(jarakPP || "")}" aria-label="Hitung ${e(NAMA[k])} untuk ${e(b.nama)}">— hitung</button>`);
 export function htmlMatriks(hp) {
   if (H.muat === "belum") setTimeout(muatHarga, 0);
   const s = status(); if (s) return tombolMx() + s;
   const L = daftarAsal(); if (!L.length) return tombolMx() + kosongAsal();
   const a = asalAktif(), idx = indeksUJ(a), c = cacheAsal(a.id), B = barisMx(a, idx), tamp = B.slice(0, H.batasMx);
-  const jarakPP = (b) => { const r = Object.values(b.sel)[0], J = b.w && c[b.w.kode]; return r && r.jarak ? r.jarak : J && J.jarakKm ? Math.round(J.jarakKm * 2) : ""; };
+  const tanpaB = (b) => !!(b.w && c[b.w.kode] && c[b.w.kode].tanpa), jarakPP = (b) => { const r = Object.values(b.sel)[0], J = b.w && c[b.w.kode]; return r && r.jarak ? r.jarak : J && J.jarakKm ? Math.round(J.jarakKm * 2) : ""; };
   const bar = `<div class="mrh-bar">${pilihAsal(a, L)}<label class="mr-cari mr-cari--bar">${ikon("cari", 16)}<input data-mrh="cari" type="search" placeholder="Cari kab/kota…" value="${e(H.cari)}" autocomplete="off" aria-label="Cari kab/kota"></label></div><div class="mrh-zona-bar" role="group" aria-label="Zona tujuan">${zonaUrut().map(chipZona).join("")}</div>`;
   const lebih = B.length > tamp.length ? `<button type="button" class="mr-btn mrh-lebih" data-aksi="uj-h-lebih" data-v="mx">Tampilkan ${Math.min(HALAMAN, B.length - tamp.length)} rute lagi (${tamp.length} dari ${B.length})</button>` : "";
   if (!tamp.length) return tombolMx() + bar + `<div class="mr-kosong">${ikon("truk", 28)}<p>${H.zona.length ? "Tidak ada rute yang cocok." : "Belum ada uang jalan untuk asal ini. Pilih zona untuk melihat semua kab/kota, lalu tekan “— hitung” pada sel kosong."}</p></div>`;
-  if (hp) return `${tombolMx()}${bar}<div class="ujm-kl">${tamp.map((b) => `<section class="ujm-kt"><div class="ujm-kt__h"><b>${e(a.nama)} → ${e(b.nama)}</b><small>${e(b.sub)}${jarakPP(b) ? ` · ${e(jarakPP(b))} km PP` : ""}</small></div>${KUNCI.map((k) => `<div class="ujm-ar mrh-ar"><span>${e(PENDEK[k])}</span>${selMx(b, a, k, jarakPP(b))}</div>`).join("")}</section>`).join("")}</div>${lebih}<p class="mr-sub ujm-meta">Rp per trip pulang-pergi</p>`;
-  return `${tombolMx()}${bar}<div class="mr-kartu ujm-mx"><table class="mr-table ujm-mtx"><thead><tr><th class="ujm-k">Rute</th><th class="ujm-r">Jarak PP</th>${KUNCI.map((k) => `<th class="ujm-r">${e(NAMA[k])}</th>`).join("")}</tr></thead><tbody>${tamp.map((b) => `<tr><td class="ujm-k"><b>${e(a.nama)} → ${e(b.nama)}</b><small>${e(b.sub)}</small></td><td class="ujm-r">${jarakPP(b) ? e(jarakPP(b)) + " km" : "–"}</td>${KUNCI.map((k) => `<td class="ujm-c">${selMx(b, a, k, jarakPP(b))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>${lebih}<p class="mr-sub ujm-meta">${fmt(B.length)} rute · Rp per trip pulang-pergi · klik nilai untuk melihat komponennya</p>`;
+  if (hp) return `${tombolMx()}${bar}<div class="ujm-kl">${tamp.map((b) => `<section class="ujm-kt"><div class="ujm-kt__h"><b>${e(a.nama)} → ${e(b.nama)}</b><small>${e(b.sub)}${jarakPP(b) ? ` · ${e(jarakPP(b))} km PP` : ""}</small></div>${KUNCI.map((k) => `<div class="ujm-ar mrh-ar"><span>${e(PENDEK[k])}</span>${selMx(b, a, k, jarakPP(b), tanpaB(b))}</div>`).join("")}</section>`).join("")}</div>${lebih}<p class="mr-sub ujm-meta">Rp per trip pulang-pergi</p>`;
+  return `${tombolMx()}${bar}<div class="mr-kartu ujm-mx"><table class="mr-table ujm-mtx"><thead><tr><th class="ujm-k">Rute</th><th class="ujm-r">Jarak PP</th>${KUNCI.map((k) => `<th class="ujm-r">${e(NAMA[k])}</th>`).join("")}</tr></thead><tbody>${tamp.map((b) => `<tr><td class="ujm-k"><b>${e(a.nama)} → ${e(b.nama)}</b><small>${e(b.sub)}</small></td><td class="ujm-r">${jarakPP(b) ? e(jarakPP(b)) + " km" : "–"}</td>${KUNCI.map((k) => `<td class="ujm-c">${selMx(b, a, k, jarakPP(b), tanpaB(b))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>${lebih}<p class="mr-sub ujm-meta">${fmt(B.length)} rute · Rp per trip pulang-pergi · klik nilai untuk melihat komponennya</p>`;
 }
 
 // ---------- Daftar harga ----------
 const lencanaMargin = (s) => (s.margin === null ? `<small class="mrh-est">estimasi</small>` : `<small class="mrh-mg ${s.margin < 0.1 ? "is-rendah" : ""}">${Math.round(s.margin * 100)}%</small>`);
 const selInput = (w, k, s) => `<input class="mrh-in ${s.ubah ? "is-ubah" : ""}" inputmode="numeric" data-ribuan-live data-mrh-h="${e(w.kode)}|${k}" value="${fmt(s.harga)}" title="Biaya ${rp(s.b.cost)}${s.ubah ? " · harga diubah manual" : ""}" aria-label="Harga ${e(NAMA[k])} ke ${e(w.nama)}">`;
-const kotakRute = (a, w, c) => { const J = c[w.kode], via = J && J.penyeberangan && J.penyeberangan.length ? ` · via ${J.penyeberangan.map((id) => { const f = H.kapal.find((x) => x.id === id); return f ? `${f.asal}–${f.tujuan}` : id; }).join(", ")}` : ""; return `<b>${e(w.nama)}</b><small>${e(w.provinsi)}${e(via)}${J && !J.kosong && (J.sumber === "estimasi" || J.tolPerkiraan) ? ` <span class="mr-tag mrh-perk">perkiraan</span>` : ""}</small>`; };
+const kotakRute = (a, w, c) => { const J = c[w.kode], via = J && J.penyeberangan && J.penyeberangan.length ? ` · via ${J.penyeberangan.map((id) => { const f = H.kapal.find((x) => x.id === id); return f ? `${f.asal}–${f.tujuan}` : id; }).join(", ")}` : ""; return `<b>${e(w.nama)}</b><small>${e(w.provinsi)}${e(via)}${adaJ(J) && (J.sumber === "estimasi" || J.tolPerkiraan) ? ` <span class="mr-tag mrh-perk">perkiraan</span>` : ""}</small>`; };
 const ringkasan = (a, idx, B) => {
   let mg = [], est = 0;
   B.forEach((w) => H.kol.forEach((k) => { const s = sel(a, idx, w, k); if (!s) return; if (s.margin === null) est++; else mg.push(s.margin); }));
@@ -184,21 +185,21 @@ export function htmlHarga(hp) {
   const kolom = `<div class="mrh-kol" role="group" aria-label="Kolom tipe unit">${KUNCI.map((k) => `<label class="mrh-kol__i"><input type="checkbox" data-mrh="kol" data-v="${k}" ${H.kol.includes(k) ? "checked" : ""}>${e(PENDEK[k])}</label>`).join("")}</div>`;
   const aksi = `<button type="button" class="mr-btn" data-aksi="uj-h-xls" ${tamp.length ? "" : "disabled"}>${ikon("download", 15)}Excel</button><button type="button" class="mr-btn" data-aksi="uj-h-pdf" ${tamp.length ? "" : "disabled"}>${ikon("download", 15)}PDF</button>`;
   const cari = `<label class="mr-cari mr-cari--bar">${ikon("cari", 16)}<input data-mrh="cari" type="search" placeholder="Cari kab/kota…" value="${e(H.cari)}" autocomplete="off" aria-label="Cari kab/kota"></label>`;
-  const sudah = (w) => c[w.kode] && !c[w.kode].kosong;
-  const tanpaData = (w) => (c[w.kode] && c[w.kode].kosong ? `<span class="mr-sub">Jarak tidak tersedia</span>` : `<span class="mr-sub">Menghitung…</span>`);
+  const sudah = (w) => adaJ(c[w.kode]);
+  const tanpaData = (w) => (tanpaJ(c[w.kode]) ? `<span class="mr-sub">Jarak tidak tersedia</span>` : `<span class="mr-sub">Menghitung…</span>`);
   if (hp) {
     return `<div class="mrh-ring"><div><b>${R.n}</b><small>rute</small></div><div><b>${R.mg}</b><small>margin rata-rata</small></div><div><b>${R.est}</b><small>estimasi</small></div></div>
     <div class="mrh-zona-bar" role="group" aria-label="Zona tujuan">${zonaUrut().map(chipZona).join("")}</div>
     <div class="mrh-bar">${pilihAsal(a, L)}${cari}</div><div class="mrh-bar">${aksi}</div>${kolom}${galatAsal(a)}${progres()}
-    ${tamp.length ? `<div class="mrh-kartu-l">${tamp.map((w) => `<section class="mrh-kartu ${H.pilih.has(w.kode) ? "is-pilih" : ""}"><label class="mrh-kartu__h"><input type="checkbox" data-mrh="pilih" data-v="${e(w.kode)}" ${H.pilih.has(w.kode) ? "checked" : ""} aria-label="Pilih ${e(w.nama)}"><span class="mrh-kartu__n">${kotakRute(a, w, c)}</span>${sudah(w) ? `<em>${fmt(c[w.kode].jarakKm)} km</em>` : ""}</label>
+    ${tamp.length ? `<div class="mrh-kartu-l">${tamp.map((w) => `<section class="mrh-kartu ${H.pilih.has(w.kode) ? "is-pilih" : ""}"><label class="mrh-kartu__h"><input type="checkbox" data-mrh="pilih" data-v="${e(w.kode)}" ${H.pilih.has(w.kode) ? "checked" : ""} ${sudah(w) ? "" : "disabled"} aria-label="Pilih ${e(w.nama)}"><span class="mrh-kartu__n">${kotakRute(a, w, c)}</span>${sudah(w) ? `<em>${fmt(c[w.kode].jarakKm)} km</em>` : ""}</label>
       ${sudah(w) ? `<div class="mrh-kartu__g">${H.kol.map((k) => { const x = sel(a, idx, w, k); return x ? `<div class="mrh-hs"><span>${e(PENDEK[k])}</span>${selInput(w, k, x)}${lencanaMargin(x)}</div>` : ""; }).join("")}</div>` : tanpaData(w)}</section>`).join("")}</div>${lebih}` : `<div class="mr-kosong">${ikon("truk", 28)}<p>Tidak ada kab/kota yang cocok.</p></div>`}
     ${nPilih ? `<div class="mrh-lekat"><span>${nPilih} rute dipilih</span><button type="button" class="mr-btn mr-btn--utama" data-aksi="uj-h-qt">Buat quotation</button></div>` : ""}`;
   }
   return `<div class="mrh">
     <aside class="mrh__zona mr-kartu"><h4>Zona tujuan</h4>${zonaUrut().map(chipZona).join("")}${pilihAsal(a, L)}<h4>Kolom tipe unit</h4>${kolom}</aside>
     <div class="mrh__isi mr-kartu"><div class="mrh-bar">${cari}${aksi}${nPilih ? `<span class="mr-ruang"></span><b>${nPilih} rute dipilih</b><button type="button" class="mr-btn" data-aksi="uj-h-batal">Batal</button><button type="button" class="mr-btn mr-btn--utama" data-aksi="uj-h-qt">Buat quotation</button>` : ""}</div>${galatAsal(a)}${progres()}
-    ${tamp.length ? `<div class="mrh-gulir"><table class="mr-table mrh-tbl"><thead><tr><th><input type="checkbox" data-mrh="semua" ${tamp.length && tamp.every((w) => H.pilih.has(w.kode)) ? "checked" : ""} aria-label="Pilih semua rute"></th><th>Rute</th><th class="ujm-r">Jarak darat</th>${H.kol.map((k) => `<th class="ujm-r">${e(PENDEK[k])}</th>`).join("")}</tr></thead><tbody>
-      ${tamp.map((w) => `<tr><td><input type="checkbox" data-mrh="pilih" data-v="${e(w.kode)}" ${H.pilih.has(w.kode) ? "checked" : ""} aria-label="Pilih ${e(w.nama)}"></td><td class="mrh-rute">${e(a.nama)} → ${kotakRute(a, w, c)}</td>${sudah(w) ? `<td class="ujm-r">${fmt(c[w.kode].jarakKm)} km</td>${H.kol.map((k) => { const x = sel(a, idx, w, k); return `<td class="ujm-r">${x ? selInput(w, k, x) + lencanaMargin(x) : ""}</td>`; }).join("")}` : `<td colspan="${H.kol.length + 1}">${tanpaData(w)}</td>`}</tr>`).join("")}</tbody></table></div>${lebih}
+    ${tamp.length ? `<div class="mrh-gulir"><table class="mr-table mrh-tbl"><thead><tr><th><input type="checkbox" data-mrh="semua" ${tamp.length && tamp.filter(sudah).every((w) => H.pilih.has(w.kode)) ? "checked" : ""} aria-label="Pilih semua rute"></th><th>Rute</th><th class="ujm-r">Jarak darat</th>${H.kol.map((k) => `<th class="ujm-r">${e(PENDEK[k])}</th>`).join("")}</tr></thead><tbody>
+      ${tamp.map((w) => `<tr><td><input type="checkbox" data-mrh="pilih" data-v="${e(w.kode)}" ${H.pilih.has(w.kode) ? "checked" : ""} ${sudah(w) ? "" : "disabled"} aria-label="Pilih ${e(w.nama)}"></td><td class="mrh-rute">${e(a.nama)} → ${kotakRute(a, w, c)}</td>${sudah(w) ? `<td class="ujm-r">${fmt(c[w.kode].jarakKm)} km</td>${H.kol.map((k) => { const x = sel(a, idx, w, k); return `<td class="ujm-r">${x ? selInput(w, k, x) + lencanaMargin(x) : ""}</td>`; }).join("")}` : `<td colspan="${H.kol.length + 1}">${tanpaData(w)}</td>`}</tr>`).join("")}</tbody></table></div>${lebih}
     <p class="mr-sub ujm-meta">Rp per trip pulang-pergi. Persen = margin terhadap uang jalan tersimpan; estimasi = belum ada uang jalan untuk rute dan tipe unit ini.</p>` : `<div class="mr-kosong">${ikon("truk", 28)}<p>Tidak ada kab/kota yang cocok.</p></div>`}</div></div>`;
 }
 
@@ -223,7 +224,7 @@ async function simpanHarga(w, k, teks) {
 // ---------- Excel dan PDF ----------
 async function dataEkspor() {
   const a = asalAktif(); await ambilJarak(true); const idx = indeksUJ(a), c = cacheAsal(a.id);
-  const B = barisFilter().filter((w) => c[w.kode] && !c[w.kode].kosong);
+  const B = barisFilter().filter((w) => adaJ(c[w.kode])); // rute tanpa jarak (gagal/tanpa lintasan) tidak ikut Excel/PDF
   return { a, B, tidak: barisFilter().length - B.length, isi: (w, k) => (sel(a, idx, w, k) || {}).harga || 0 };
 }
 const tglIso = () => new Date().toISOString().slice(0, 10);
@@ -267,7 +268,7 @@ async function unduhPdf() {
 
 // ---------- Buat quotation ----------
 function bukaQuotation() {
-  const a = asalAktif(), idx = indeksUJ(a), c = cacheAsal(a.id), W = H.wil.filter((w) => H.pilih.has(w.kode) && c[w.kode] && !c[w.kode].kosong);
+  const a = asalAktif(), idx = indeksUJ(a), c = cacheAsal(a.id), W = H.wil.filter((w) => H.pilih.has(w.kode) && adaJ(c[w.kode]));
   const cust = ((window.__islCU && window.__islCU.S.customers) || []).filter((x) => x.status !== "nonaktif").sort((x, y) => String(x.nama).localeCompare(String(y.nama), "id"));
   if (!W.length) return toast("Pilih rute yang sudah punya jarak.", "bahaya");
   if (!cust.length) return toast("Belum ada customer. Tambahkan customer dulu di halaman Customer.", "bahaya");
@@ -301,7 +302,7 @@ export function pasangHarga(konteks) {
     else if (m === "zona") { H.zona = t.checked ? [...H.zona, t.dataset.v] : H.zona.filter((z) => z !== t.dataset.v); H.batas = H.batasMx = HALAMAN; }
     else if (m === "kol") { const baru = t.checked ? KUNCI.filter((k) => H.kol.includes(k) || k === t.dataset.v) : H.kol.filter((k) => k !== t.dataset.v); H.kol = baru.length ? baru : H.kol; }
     else if (m === "pilih") { t.checked ? H.pilih.add(t.dataset.v) : H.pilih.delete(t.dataset.v); }
-    else if (m === "semua") { barisFilter().slice(0, H.batas).forEach((w) => (t.checked ? H.pilih.add(w.kode) : H.pilih.delete(w.kode))); }
+    else if (m === "semua") { barisFilter().slice(0, H.batas).filter((w) => adaJ(cacheAsal(asalAktif().id)[w.kode])).forEach((w) => (t.checked ? H.pilih.add(w.kode) : H.pilih.delete(w.kode))); }
     setTimeout(() => X.render(), 0);
   });
 }
@@ -310,7 +311,7 @@ export function aksiHarga(a, el) {
   if (a === "uj-h-mx") { H.mx = v; try { localStorage.setItem("isl-mr-mx", v); } catch (err) { /* abaikan */ } X.render(); }
   else if (a === "uj-h-muat") { muatJanji = null; muatHarga(true); X.render(); }
   else if (a === "uj-h-lebih") { if (v === "mx") H.batasMx += HALAMAN; else H.batas += HALAMAN; X.render(); }
-  else if (a === "uj-h-ulang") { const as = asalAktif(); if (as) delete H.gagal[as.id]; X.render(); }
+  else if (a === "uj-h-ulang") { const as = asalAktif(); if (as) { delete H.gagal[as.id]; const c = cacheAsal(as.id); barisFilter().slice(0, Math.max(H.batas, H.batasMx)).forEach((w) => delete c[w.kode]); simpanCache(as.id, c); } X.render(); }
   else if (a === "uj-h-batal") { H.pilih = new Set(); X.render(); }
   else if (a === "uj-h-xls") unduhExcel();
   else if (a === "uj-h-pdf") unduhPdf();

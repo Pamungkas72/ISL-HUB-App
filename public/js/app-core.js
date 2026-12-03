@@ -8517,15 +8517,16 @@ window.__islMRHarga = async function (t) {
   if (!t || !t.customerId || !Array.isArray(t.paket) || !t.paket.length) return;
   let n = 0; while (!(window.ISLFL && S.customers.some(c => c.id === t.customerId)) && n++ < 40) await new Promise(r => setTimeout(r, 250));
   if (!S.customers.some(c => c.id === t.customerId)) return toast('Customer tidak ditemukan. Mungkin sudah dihapus.', 'bahaya');
-  window.__pindahHalaman('quotation'); const jadi = [];
+  if (Q.edit && Q.kotor && !await konfirmasi({ judul: 'Timpa quotation yang sedang dibuka?', isi: 'Ada perubahan yang belum disimpan. Membuat quotation dari Daftar harga akan menggantinya.', aksi: 'Timpa dan lanjut', bahaya: true })) return;
+  window.__pindahHalaman('quotation'); const jadi = [], nama = []; let lini = '';
   try {
     for (const p of t.paket) {
-      mulaiBaru(t.customerId); const e = Q.edit; if (!e) return; window.ISLFL.terapkanAwal(e, p.lini); const st = e.formLini.s;
+      lini = namaLini(p.lini); mulaiBaru(t.customerId); const e = Q.edit; if (!e) return toast('<b>Quotation tidak bisa dibuat.</b><br>Kamu tidak punya akses mengubah quotation.', 'bahaya'); window.ISLFL.terapkanAwal(e, p.lini); const st = e.formLini.s;
       if (p.lini === 'trucking_trailer') { st.off = { 0: true, 1: true }; st.rows[2] = p.rows.map((r, i) => ({ g: 'mr' + i, rute: r.rute, h20: r.h20 || '', h40: r.h40 || '', bnt: '', ket: '' })); }
       else { const b = st.bodies.boxdry; b.skema = 'tetap'; b.rows = p.rows.map(r => ({ asal: r.asal, tujuan: r.tujuan, service: 'Reguler', tkbm: '', asuransi: '', h: { ...r.h }, ket: '' })); }
-      window.ISLFL.sinkron(e); jadi.push(await Repo.simpanDraf(e));
+      window.ISLFL.sinkron(e); jadi.push(await Repo.simpanDraf(e)); nama.push(lini);
     }
-  } catch (er) { return toast(`<b>GAGAL membuat draf quotation.</b><br>${esc(er.message || er)}`, 'bahaya'); }
+  } catch (er) { if (jadi.length) bukaId(jadi[0].id); return toast(`<b>GAGAL membuat draf quotation.</b><br>Draf ${esc(lini)} gagal dibuat.${nama.length ? ` Sudah tersimpan: ${esc(nama.join(', '))}.` : ''}<br>${esc(er.message || er)}`, 'bahaya'); }
   bukaId(jadi[0].id); toast(`<b>${jadi.length} draf quotation dibuat.</b> Periksa harga lalu simpan atau kirim.`);
 };
 window.__islBuka = function (t) {

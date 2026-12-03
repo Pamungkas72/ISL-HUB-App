@@ -1994,7 +1994,7 @@
     "Kolom tipe unit": "Unit type columns",
     "Jarak darat": "Land distance",
     "Jarak PP": "Round-trip distance",
-    "Jarak tidak tersedia": "Distance not available",
+    "Jarak tidak tersedia": "Distance unavailable",
     "Menghitung…": "Calculating…",
     "Belum ada Lokasi dengan koordinat. Tambahkan titik peta di tab Lokasi, lalu kembali ke sini.": "No Location with coordinates yet. Add a map point in the Location tab, then come back here.",
     "Memuat daftar harga…": "Loading the price list…",
@@ -2055,6 +2055,11 @@
     "Koordinat tidak valid (latitude −90 sampai 90, longitude −180 sampai 180).": "Invalid coordinates (latitude −90 to 90, longitude −180 to 180).",
     "Isi keempat koordinat, atau kosongkan semuanya.": "Fill in all four coordinates, or leave them all empty.",
     "Tanpa koordinat": "No coordinates",
+    "Timpa quotation yang sedang dibuka?": "Overwrite the quotation that is open?",
+    "Ada perubahan yang belum disimpan. Membuat quotation dari Daftar harga akan menggantinya.": "There are unsaved changes. Creating a quotation from the Price list will replace them.",
+    "Timpa dan lanjut": "Overwrite and continue",
+    "Quotation tidak bisa dibuat.": "The quotation cannot be created.",
+    "Kamu tidak punya akses mengubah quotation.": "You do not have access to edit quotations.",
 /*K-AKHIR*/
   });
   var H = { Senin: "Monday", Selasa: "Tuesday", Rabu: "Wednesday", Kamis: "Thursday", Jumat: "Friday", Sabtu: "Saturday", Minggu: "Sunday" };
@@ -2163,6 +2168,7 @@
     [/^Komponen dihapus: (.+)$/, "Component removed: $1"],
     [/^Komponen (.+)$/, "Component $1"],
     [/^Uang jalan tersimpan jika dihitung ulang: rata-rata (.+) \((\d+) baris\)$/, "Saved trip allowances if recalculated: average $1 ($2 rows)"],
+    [/^Draf (.+) gagal dibuat\.(?: Sudah tersimpan: (.+)\.)?$/, function (m) { return "Draft " + m[1] + " could not be created." + (m[2] ? " Already saved: " + m[2] + "." : ""); }],
     /*POLA-AKHIR*/
   ];
   window.ISLBahasa._mulai({ k: k, p: p });
