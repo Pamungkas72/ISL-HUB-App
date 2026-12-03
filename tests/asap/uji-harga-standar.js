@@ -37,7 +37,9 @@ const saranBaris = (p, nama, ukuran) => p.evaluate(({ nama, ukuran }) => {
   const f = window.__qt._f, R = window.__qt._R; window.__qt.baru('c1');
   const s = f.mrLayananLini('depo').find((x) => x.layananNama === nama && (x.dimensi || {}).ukuran === ukuran), b = f.barisDariLayanan(s, window.__qt._Q.edit, false);
   return { saran: R.jualSaran(b), modal: b.modal, hm: b.hargaMinMR };
-}, { nama, ukuran });
+}, { nama, ukuran }).then(async (r) => { await keMR(p); return r; });
+// __qt.baru pindah ke halaman Quotation (Master Rate tersembunyi); kembali ke Master Rate sebelum mengisi kolom lagi
+const keMR = async (p) => { if (await p.evaluate(() => !document.getElementById('mr-kontainer')?.classList.contains('hidden') && location.hash.startsWith('#master-rate'))) return; await p.evaluate(() => { location.hash = '#quotation'; }); await p.waitForTimeout(300); await p.evaluate(() => { location.hash = '#master-rate'; }); await p.waitForTimeout(1500); };
 
 (async () => {
   const br = await chromium.launch(), galat = [];
