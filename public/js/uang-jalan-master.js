@@ -91,8 +91,12 @@ export function htmlUJ() {
   if (U.sub === "biaya") return subnav() + htmlBiaya();
   return subnav() + htmlMaster();
 }
+const alatLain = () => `<details class="mr-alat mr-alat--menu">
+      <summary class="mr-bar__ib" aria-label="Alat lain" data-tip="Alat lain">${ikon("titik", 18)}</summary>
+      <div class="mr-alat__isi"><button type="button" class="mr-btn" data-aksi="uj-impor">${ikon("upload", 16)}Impor Excel</button><button type="button" class="mr-btn" data-aksi="uj-templat">${ikon("download", 16)}Unduh template</button><button type="button" class="mr-btn" data-aksi="uj-ekspor" ${U.master.length ? "" : "disabled"}>${ikon("download", 16)}Ekspor data</button><hr><button type="button" class="mr-btn" data-aksi="uj-peng">${ikon("koin", 16)}Pengaturan solar</button></div>
+    </details>`; // menu "Alat lain": dipakai tampilan Daftar dan Matriks
 function htmlMaster() {
-  if (mxAktif()) return tombolMx() + htmlMatriks(false);
+  if (mxAktif()) return tombolMx() + (X.S.kelola ? `<div class="mr-toolbar mr-bar">${alatLain()}</div>` : "") + htmlMatriks(false);
   const g = barisMatriks(), kol = kolomArmada(), n = chipUJ().length, kd = kodeOpsi(), head = [];
   kol.forEach((a) => { const t = a.lama ? "Lama" : a.grup, l = head[head.length - 1]; if (l && l.t === t) l.c++; else head.push({ t, c: 1 }); });
   const toolbar = `<div class="mr-toolbar mr-bar">
@@ -105,10 +109,7 @@ function htmlMaster() {
         <div class="mr-alat__lbl">Jenis tarif</div><div class="mr-alat__dua ujm-dua3">${segF(JENIS_F, "jenis", U.f.jenis)}</div>
       </div>
     </details>
-    <details class="mr-alat mr-alat--menu">
-      <summary class="mr-bar__ib" aria-label="Alat lain" data-tip="Alat lain">${ikon("titik", 18)}</summary>
-      <div class="mr-alat__isi"><button type="button" class="mr-btn" data-aksi="uj-impor">${ikon("upload", 16)}Impor Excel</button><button type="button" class="mr-btn" data-aksi="uj-templat">${ikon("download", 16)}Unduh template</button><button type="button" class="mr-btn" data-aksi="uj-ekspor" ${U.master.length ? "" : "disabled"}>${ikon("download", 16)}Ekspor data</button><hr><button type="button" class="mr-btn" data-aksi="uj-peng">${ikon("koin", 16)}Pengaturan solar</button></div>
-    </details>
+    ${alatLain()}
     <button type="button" class="mr-btn mr-btn--utama" data-aksi="uj-sub" data-v="kalkulator">${ikon("truk", 16)}Hitung uang jalan</button>
   </div>${chipBar()}<div class="ujm-solar">${pilSolar()}</div>`;
   if (!g.length) return tombolMx() + toolbar + kosong() + infoTarif();
@@ -131,7 +132,7 @@ function htmlMasterHP() {
       ${ada.map((a) => { const r = b.sel[a.k]; return `<button type="button" class="ujm-ar" data-aksi="uj-buka" data-k="${e(r.id)}" aria-label="Rincian ${e(r.armadaNama)}"><span>${e(namaKol(a))}</span><b>${rp(r.total)}</b>${tagJenis(r)}</button>`; }).join("")}
       ${X.S.kelola && kos ? plus(b, kos, "+ armada").replace('class="ujm-plus"', 'class="ujm-plus ujm-plus--hp"') : ""}</section>`; }).join("")}</div>${infoTarif()}` : kosong()}`;
 }
-export const cariHPUJ = () => { if (U.sub !== "master" || mxAktif()) return ""; const n = chipUJ().length; return `<div class="mr-m-cari"><label class="mr-cari mr-m-cari__in">${ikon("cari", 16)}<input id="uj-cari-bar" type="search" placeholder="Cari rute, kode project…" value="${e(U.f.cari)}" autocomplete="off" enterkeyhint="search"></label>
+export const cariHPUJ = () => { if (U.sub !== "master") return ""; if (mxAktif()) return `<div class="mr-m-cari"><span class="mr-ruang"></span><button type="button" class="mr-m-ib" data-aksi="m-menu" aria-label="Menu lain">${ikon("titik", 19)}</button></div>`; const n = chipUJ().length; return `<div class="mr-m-cari"><label class="mr-cari mr-m-cari__in">${ikon("cari", 16)}<input id="uj-cari-bar" type="search" placeholder="Cari rute, kode project…" value="${e(U.f.cari)}" autocomplete="off" enterkeyhint="search"></label>
   <button type="button" class="mr-m-ib ${n ? "is-aktif" : ""}" data-aksi="m-filter" aria-label="Filter${n ? " (ada filter aktif)" : ""}">${ikon("filter", 19)}${n ? '<i class="mr-m-dot"></i>' : ""}</button><button type="button" class="mr-m-ib" data-aksi="m-menu" aria-label="Menu lain">${ikon("titik", 19)}</button></div>`; };
 // isi sheet Filter (HP): dipasang master-rate.js; aksi m-ujf / m-freset ditangani di sana
 export function sheetUJ() {

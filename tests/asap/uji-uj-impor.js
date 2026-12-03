@@ -16,7 +16,6 @@ const gagal = []; const cek = (k, m) => { if (!k) gagal.push(`[${LAYAR}] ${m}`);
   const p = await ctx.newPage(), err = [];
   p.on('pageerror', e => err.push('PAGE ' + e.message)); p.on('console', m => { if (m.type() === 'error') err.push('CON ' + m.text().slice(0, 200)); });
   await pasang(p, PUBLIK, { awal });
-  await p.addInitScript(() => { try { localStorage.setItem('isl-mr-mx', 'daftar'); } catch (e) {} }); // matriks bawaan tidak punya menu Impor; tes ini menguji tampilan Daftar
   await p.goto('http://isl.test/app.html#master-rate'); await p.waitForTimeout(2500);
   const w = ms => p.waitForTimeout(ms);
   const klik = sel => p.evaluate(s => { const e = document.querySelector(s); if (e) e.click(); return !!e; }, sel);
@@ -29,8 +28,16 @@ const gagal = []; const cek = (k, m) => { if (!k) gagal.push(`[${LAYAR}] ${m}`);
   const unggah = async buf => { await p.setInputFiles('#ujx-file', typeof buf === 'string' ? buf : { name: 'uj.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: buf }); await w(900); };
   const konfirm = async () => { cek(await klik('.mr-konfirm__aksi .mr-btn--bahaya, .mr-konfirm__aksi .mr-btn--utama, [data-ya]'), 'dialog konfirmasi tidak muncul'); await w(2500); };
 
-  await klik('[data-aksi="tab"][data-v="uj"]'); await w(600);
   const menu = () => (hp ? klik('[data-aksi="m-menu"]') : true); // HP: menu ⋯ = sheet; desktop: item sudah ada di DOM
+  // matriks (tampilan bawaan): menu Impor tetap terjangkau dan template terunduh
+  await klik('[data-aksi="tab"][data-v="uj"]'); await w(600);
+  cek(await p.evaluate(() => !!document.querySelector('[data-aksi="uj-h-mx"].is-aktif[data-v="matriks"]')), 'matriks harus jadi tampilan bawaan');
+  cek(await menu(), 'matriks: menu titik tidak ada'); await w(200); cek(await klik('[data-aksi="uj-impor"]'), 'matriks: menu Impor tidak ada'); await w(500);
+  const [dm] = await Promise.all([p.waitForEvent('download'), klik('#ujx-templat')]); cek(dm.suggestedFilename() === 'template-uang-jalan.xlsx', 'matriks: template salah');
+  await klik('[data-aksi="tutup-layer"]'); await w(300);
+  // tampilan Daftar untuk sisa alur
+  await p.evaluate(() => localStorage.setItem('isl-mr-mx', 'daftar')); await p.goto('http://isl.test/app.html#master-rate'); await p.reload(); await w(2500);
+  await klik('[data-aksi="tab"][data-v="uj"]'); await w(600);
   cek(await menu(), 'menu titik tidak ada'); await w(200);
   cek(await klik('[data-aksi="uj-impor"]'), 'menu Impor tidak ada'); await w(500);
 
