@@ -13,7 +13,7 @@ const barisBaru = (o = {}) => ({ id: "b" + ++uid, pilih: true, kode: "", rute: "
 function muat() {
   if (M) return M;
   try { const d = JSON.parse(localStorage.getItem(kunciDraf()) || "null"); if (d && Array.isArray(d.baris) && d.baris.length) { M = { kolom: d.kolom || [], baris: d.baris, aktif: Math.min(d.aktif || 0, d.baris.length - 1) }; uid += d.baris.length + 1; return M; } } catch (err) { /* draf tidak terbaca: mulai kosong */ }
-  return (M = { kolom: [], baris: [barisBaru()], aktif: 0 });
+  M = { kolom: [], baris: [], aktif: 0 }; M.baris.push(bawaan(barisBaru())); return M;
 }
 const simpanDraf = () => { try { localStorage.setItem(kunciDraf(), JSON.stringify(M)); } catch (err) { /* penyimpanan penuh atau diblokir: abaikan */ } };
 const peng = () => C.U().peng, tpl = (r) => C.tplDari(r.kode), hit = (r) => hitungGrid(r, M.kolom, peng(), tpl(r));
@@ -21,6 +21,14 @@ const tplMap = () => Object.fromEntries(C.U().proyek.map((t) => [normKode(t.kode
 const baris = (id) => M.baris.find((r) => r.id === id);
 const terpilih = () => (C.X.HP() ? [M.baris[M.aktif]].filter(Boolean) : M.baris.filter((r) => r.pilih));
 const idKol = () => "k" + ++uid;
+// Bawaan dari Pengaturan biaya: insentif per tipe unit dan komponen tambahan (kolom biaya; per hari x lama jalan 450 km/hari). Semua tetap bisa diubah per baris.
+const insentifBawaan = (k) => angkaRp(((peng().insentifArmada) || {})[k]);
+function bawaan(r) {
+  const ins = insentifBawaan(r.armada), hari = Math.max(1, Math.ceil(desimal(r.jarak) / 450));
+  if (ins && !angkaRp(r.insentif)) r.insentif = fmt(ins);
+  ((peng().komponen) || []).forEach((c) => { if (!c.nama || !(c.nilai > 0)) return; let k = M.kolom.find((x) => (x.nama || "").trim() === c.nama); if (!k) { k = { id: idKol(), nama: c.nama }; M.kolom.push(k); } if (!angkaRp(r.x[k.id])) r.x[k.id] = fmt(c.nilai * (c.satuan === "hari" ? hari : 1)); });
+  return r;
+}
 
 export function pasangKalk(konteks) {
   C = konteks; if (terpasang) return; terpasang = true;
@@ -34,7 +42,7 @@ export function pasangKalk(konteks) {
   document.addEventListener("change", (ev) => {
     const t = ev.target, d = t.dataset || {}; if (!d.kc || !M) return; const r = baris(d.r); if (!r) return;
     if (d.kc === "pilih") r.pilih = t.checked;
-    else if (d.kc === "armada") { r.armada = t.value; if (!adaTrailer(r.armada)) r.kontainer = ""; r.rasio = ""; Object.assign(r, tolAuto(r, r.armada, peng())); }
+    else if (d.kc === "armada") { const lama = insentifBawaan(r.armada); r.armada = t.value; if (!angkaRp(r.insentif) || angkaRp(r.insentif) === lama) r.insentif = insentifBawaan(r.armada) ? fmt(insentifBawaan(r.armada)) : ""; if (!adaTrailer(r.armada)) r.kontainer = ""; r.rasio = ""; Object.assign(r, tolAuto(r, r.armada, peng())); }
     else if (d.kc === "kode") { r.kode = normKode(t.value); t.value = r.kode; terapkanTpl(r); simpanDraf(); setTimeout(() => ulang(), 0); return; } // tunda gambar ulang: fokus sudah pindah ke sel berikutnya, nilai ketikan ada di state
     else if (d.kc === "jenis" || d.kc === "kontainer") r[d.kc] = t.value;
     else return;
@@ -77,7 +85,7 @@ function segarHitung() {
   const s = $("#ujk-struk"); if (s) s.innerHTML = strukIsi();
   $$("[data-ujk-n]").forEach((b) => { b.textContent = terpilih().length; });
 }
-function tambahBaris() { const a = M.baris[M.baris.length - 1]; M.baris.push(barisBaru(a ? { kode: a.kode, armada: a.armada } : {})); M.aktif = M.baris.length - 1; simpanDraf(); ulang(); setTimeout(() => { const el = $(`[data-cel="rute"][data-r="${M.baris[M.aktif].id}"]`); if (el) el.focus(); }, 30); }
+function tambahBaris() { const a = M.baris[M.baris.length - 1]; M.baris.push(bawaan(barisBaru(a ? { kode: a.kode, armada: a.armada } : {}))); M.aktif = M.baris.length - 1; simpanDraf(); ulang(); setTimeout(() => { const el = $(`[data-cel="rute"][data-r="${M.baris[M.aktif].id}"]`); if (el) el.focus(); }, 30); }
 
 // ---------- tampilan ----------
 const bAuto = (r, f) => ((f === "jarak" && r.aj) || (f === "tol" && r.at) ? '<span class="ujk-ba" title="Diisi otomatis dari rute Google">auto</span>' : "");
