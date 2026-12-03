@@ -64,15 +64,26 @@ function ruasDarat(asal, tujuan, rantai) {
 /** Titik ke koordinat datar (km) terhadap asal lokal; cukup akurat untuk koridor puluhan km. */
 const datar = (p, o) => [(p.lng - o.lng) * 111.32 * Math.cos(rad(o.lat)), (p.lat - o.lat) * 110.57];
 /** Estimasi tol satu ruas dari tabel ruas tol: ruas dihitung bila kedua gerbangnya terproyeksi di antara asal dan tujuan (toleransi 5%) dan titik tengahnya <= 25 km dari garis ruas. Null bila tabel kosong. */
-function estimasiTolTabel(a, b, tabel) {
-  if (!Array.isArray(tabel) || !tabel.length) return null;
+/** Tabel (array, atau objek { ruas }) -> array ruas; tarif null diisi rata-rata tarif/km golongan itu pada koridor yang sama (cadangan: semua koridor) x panjangKm, dibulatkan Rp500, ditandai perkiraan (juga sumber "perkiraan"). */
+function siapkanTabel(tabel) {
+  const l = Array.isArray(tabel) ? tabel : tabel && Array.isArray(tabel.ruas) ? tabel.ruas : [];
+  const pasti = l.filter((r) => r.tarif && r.sumber !== "perkiraan" && Number(r.panjangKm) > 0), rata = (arr, g) => { const km = arr.reduce((x, r) => x + Number(r.panjangKm), 0); return km ? arr.reduce((x, r) => x + (Number(r.tarif[g]) || 0), 0) / km : null; };
+  return l.map((r) => {
+    if (r.tarif) return r.sumber === "perkiraan" ? { ...r, perkiraan: true } : r;
+    const sama = pasti.filter((x) => x.koridor === r.koridor), tarif = {};
+    for (const g of GOLONGAN) { const v = rata(sama.length ? sama : pasti, g); tarif[g] = v === null ? 0 : Math.round((v * Number(r.panjangKm || 0)) / 500) * 500; }
+    return { ...r, tarif, perkiraan: true };
+  });
+}
+function estimasiTolTabel(a, b, tabel0, info = {}) {
+  const tabel = siapkanTabel(tabel0); if (!tabel.length) return null; info.perkiraan = info.perkiraan || [];
   const [bx, by] = datar(b, a), pj = bx * bx + by * by, tot = Object.fromEntries(GOLONGAN.map((g) => [g, 0])), dipakai = new Set();
   const proj = (p) => { const [x, y] = datar(p, a); const t = pj ? (x * bx + y * by) / pj : 0, px = t * bx, py = t * by; return { t, d: Math.hypot(x - px, y - py) }; };
   for (const r of tabel) {
     const g1 = pt({ lat: r.latDari, lng: r.lngDari }), g2 = pt({ lat: r.latKe, lng: r.lngKe }); if (!g1 || !g2 || dipakai.has(r.id)) continue;
     const p1 = proj(g1), p2 = proj(g2), pm = proj({ lat: (g1.lat + g2.lat) / 2, lng: (g1.lng + g2.lng) / 2 });
     if (p1.t < -0.05 || p1.t > 1.05 || p2.t < -0.05 || p2.t > 1.05 || pm.d > BUFFER_KM) continue;
-    dipakai.add(r.id); for (const g of GOLONGAN) tot[g] += Number((r.tarif || {})[g]) || 0;
+    dipakai.add(r.id); if (r.perkiraan) info.perkiraan.push(r.id); for (const g of GOLONGAN) tot[g] += Number((r.tarif || {})[g]) || 0;
   }
   return tot;
 }
@@ -90,16 +101,16 @@ async function hitungSatu(ctx, asal, t) {
   const pulauT = t.pulau || pulauTerdekat(tuj, ctx.wilayah);
   const rantai = pilihRantai(asal, tuj, ctx.pulauAsal, pulauT, ctx.ferries, ctx.wilayah), ids = (rantai || []).map((s) => s.id);
   const ruas = rantai ? ruasDarat(asal, tuj, rantai) : [[asal, tuj]];
-  let km = 0, tol = Object.fromEntries(GOLONGAN.map((g) => [g, 0])), google = !!rantai && ctx.adaKunci, adaTabel = false, adaGoogle = false;
+  let km = 0, tol = Object.fromEntries(GOLONGAN.map((g) => [g, 0])), google = !!rantai && ctx.adaKunci, adaTabel = false, adaGoogle = false, perkiraan = [];
   for (const [a, b] of ruas) {
     let r = null;
     if (google) { try { r = await HR.hitungRute(db, "", "", { asalLL: a, tujuanLL: b, sekarang, ambil: ctx.ambil }); } catch (er) { console.error("mr-jarak", er && er.code); google = false; } }
     km += r ? r.jarakKm : haversine(a, b) * FAKTOR_JALAN; // ruas yang gagal memakai estimasi garis lurus
     let tl = r ? tolDariGoogle(r.tolGol1) : null;
-    if (tl) adaGoogle = true; else { tl = estimasiTolTabel(a, b, ctx.tarifTol); if (tl) adaTabel = true; }
+    if (tl) adaGoogle = true; else { const info = {}; tl = estimasiTolTabel(a, b, ctx.tarifTol, info); perkiraan.push(...info.perkiraan || []); if (tl) adaTabel = true; }
     tol = jumlahTol(tol, tl);
   }
-  const hasil = { jarakKm: Math.round(km * 10) / 10, tolPerGol: tol, sumberTol: tol === null ? null : adaTabel ? "tabel" : "google", penyeberangan: ids, sumber: google ? "google" : "estimasi" };
+  const hasil = { jarakKm: Math.round(km * 10) / 10, tolPerGol: tol, sumberTol: tol === null ? null : adaTabel ? "tabel" : "google", tolPerkiraan: perkiraan.length > 0, tolRuasPerkiraan: perkiraan, penyeberangan: ids, sumber: google ? "google" : "estimasi" };
   if (google) await ref.set({ hasil, kedaluwarsa: sekarang + CACHE_MS, hapusPada: admin.firestore.Timestamp.fromMillis(sekarang + CACHE_MS) }); // estimasi tidak di-cache agar Google dicoba lagi
   return { ...hasil, kode, cache: false, ...(rantai ? {} : { catatan: "tanpa-lintasan" }) };
 }
