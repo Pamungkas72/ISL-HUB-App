@@ -123,3 +123,11 @@ export function teksRingkas(rows, kolom, peng, tpls = {}, tgl = "") {
     return [`${kodeTampil(r.kode)} | ${r.rute || "-"}`, `${a ? a.nama : r.armada}${r.kontainer ? " · " + namaKontainer(r.kontainer) : ""}`, ...h.baris.map((b) => `- ${b.n}${b.k === "bbm" && h.liter ? ` (${Math.round(h.liter * 10) / 10} L × ${f(h.solar)})` : ""}: ${f(b.v)}`), `Total: ${f(h.total)}`].join("\n"); });
   return `Rincian Uang Jalan${tgl ? " · " + tgl : ""}\n\n${blok.join("\n\n")}${rows.length > 1 ? `\n\nJumlah: ${f(rows.reduce((a, r) => a + hitungGrid(r, kolom, peng, tpls[normKode(r.kode)]).total, 0))}` : ""}`;
 }
+
+// ---------- Pengaturan biaya Master Rute: pengingat cek 3 bulanan (solar dan tarif penyeberangan, bukan tol) ----------
+export const BATAS_CEK_HARI = 90;
+// Kembalikan yang sudah lewat 90 hari sejak dicek: [{ k: "solar"|"penyeberangan", hari, tgl }]. Tanggal belum pernah diisi = belum dihitung.
+export function cekBiayaLewat(p, sekarang = new Date()) {
+  const umur = (t) => { const d = Date.parse(String(t || "").slice(0, 10) + "T00:00:00"); return isNaN(d) ? null : Math.floor((sekarang - d) / 864e5); };
+  return [["dicekSolar", "solar"], ["dicekKapal", "penyeberangan"]].map(([f, k]) => ({ k, hari: umur(p && p[f]), tgl: String((p && p[f]) || "").slice(0, 10) })).filter((x) => x.hari !== null && x.hari > BATAS_CEK_HARI);
+}
