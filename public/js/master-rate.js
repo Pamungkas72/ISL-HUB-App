@@ -554,6 +554,7 @@ async function nonaktifPilihTab() {
 }
 async function hapusPilihTab() {
   if (!S.master) return;
+  if (!(await tungguSegar())) return toast("<b>Belum dihapus.</b> Data terbaru belum tiba dari server. Muat ulang halaman lalu coba lagi.", "peringatan"); // cek terpakai harus pakai data server terbaru
   const vendor = S.tab === "vendor", lini = S.tab === "lini";
   const ids = [...pilihTabAktif()];
   const bisa = ids.filter((id) => !terpakaiTab(id) && !(vendor && id === VENDOR_INTERNAL));
