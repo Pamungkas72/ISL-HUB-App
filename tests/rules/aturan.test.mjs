@@ -666,6 +666,19 @@ describe("Tarif vendor aktual (mr_tarif_vendor, mr_tarif_vendor_ok, mr_peta_kota
     await assertFails(setDoc(doc(admin(), "mr_tarif_vendor_ok/ok3"), { ...ok, tgl: "2026-12-03T00:00" })); await assertFails(setDoc(doc(admin(), "mr_tarif_vendor_ok/ok3"), { ...ok, jobId: "j".repeat(61) })); await assertFails(setDoc(doc(admin(), "mr_tarif_vendor_ok/ok3"), { ...ok, x: 1 }));
     await assertFails(deleteDoc(doc(master(), "mr_tarif_vendor_ok/ok2")));
   });
+  // Bentuk persis tulisan helper db-firebase (ubahTarifVendorMR / simpanHargaJualMR): merge + cap(oleh).
+  const cap = () => ({ diperbaruiPada: serverTimestamp(), diperbaruiOleh: "uid1", diperbaruiOlehNama: "Admin" });
+  it("helper klien: ok, peta, tarif_vendor, harga_jual lolos dengan cap audit", async () => {
+    await seed();
+    await assertSucceeds(setDoc(doc(admin(), "mr_tarif_vendor_ok/okh"), { cost: 3300000, tgl: "2026-12-03", jobId: "j2", ...cap() }, { merge: true }));
+    await assertSucceeds(setDoc(doc(master(), "mr_tarif_vendor_ok/ok1"), { cost: 5, tgl: "2026-12-03", jobId: "j9", ...cap() }, { merge: true }));
+    await assertSucceeds(setDoc(doc(admin(), "mr_peta_kota/bekasi"), { kode: "32.75", ...cap() }, { merge: true }));
+    await assertSucceeds(setDoc(doc(admin(), "mr_tarif_vendor/tv1"), { status: "ok", dicekOleh: "Admin", dicekPada: "2026-12-03T01:00:00.000Z" }, { merge: true }));
+    await assertSucceeds(setDoc(doc(admin(), "mr_harga_jual/depo"), { n: ["Depo"], h: { "31.71": { tt: 4000000, t: 1 } }, ...cap() }, { merge: true }));
+    await assertFails(setDoc(doc(admin(), "mr_tarif_vendor_ok/okx"), { cost: 1, tgl: "2026-12-03", jobId: "j", ...cap(), diperbaruiOleh: "x".repeat(121) }));
+    await assertFails(setDoc(doc(admin(), "mr_peta_kota/x"), { kode: "1", ...cap(), diperbaruiPada: "bukan waktu" }));
+    await assertFails(setDoc(doc(sales(), "mr_peta_kota/x"), { kode: "1", ...cap() }));
+  });
   it("mr_peta_kota: master dan admin menulis kode sah; sales dan field asing ditolak", async () => {
     await assertSucceeds(setDoc(doc(admin(), "mr_peta_kota/bekasi-raya"), { kode: "32.75" })); await assertSucceeds(deleteDoc(doc(admin(), "mr_peta_kota/bekasi-raya")));
     await assertFails(setDoc(doc(sales(), "mr_peta_kota/x"), { kode: "1" })); await assertFails(setDoc(doc(admin(), "mr_peta_kota/x"), { kode: "12345678901" })); await assertFails(setDoc(doc(admin(), "mr_peta_kota/x"), { kode: 5 })); await assertFails(setDoc(doc(admin(), "mr_peta_kota/x"), { kode: "1", z: 1 }));
