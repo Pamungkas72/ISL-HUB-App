@@ -5,6 +5,7 @@ import { e, $, $$, toast } from "./ui.js";
 import { ARMADA_BARU, GRUP_BARU, KONTAINER, JENIS, adaTrailer, armadaDari, rp, angkaRp, desimal, hitungGrid, semuaArmada, teksRingkas, normKode, kodeTampil, jenisDari, rasioEfektif, solarEfektif, tolAuto } from "./uang-jalan-hitung.js";
 import { bukaRute } from "./uang-jalan-rute.js";
 import { buatPdfRincian, namaFilePdf } from "./uang-jalan-pdf.js";
+import { ambilPetaBaris } from "./uang-jalan-peta.js";
 
 let C = null, M = null, uid = Date.now(), terpasang = false; // M = { kolom, baris, aktif }
 const fmt = (n) => Math.round(n || 0).toLocaleString("id-ID");
@@ -155,15 +156,23 @@ const unduh = (blob, nama) => { const a = document.createElement("a"); a.href = 
 async function bagikan(jenis) {
   const rows = terpilih(); if (!rows.length) return toast("Centang minimal satu baris.", "bahaya");
   const teks = teksRingkas(rows, M.kolom, peng(), tplMap(), new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }));
-  let blob;
-  try { blob = buatPdfRincian(rows, M.kolom, peng(), tplMap(), C.X.S.user && C.X.S.user.email ? C.X.S.namaOleh(C.X.S.user.email, C.X.S.user.displayName) : "").output("blob"); } catch (err) { return toast(`<b>PDF gagal dibuat.</b><br>${e(err.message || err)}`, "bahaya"); }
+  let blob, peta = null, galat = "", diambil = false;
+  if (C.X.S.kelola) { // hanya yang boleh hitung rute yang mengambil peta
+    diambil = true; toast("Menyiapkan peta…"); const info = document.querySelector("#mr-toasts .mr-toast:last-child"); ({ peta, galat } = await ambilPetaBaris(rows)); if (info) info.remove();
+    if (galat) toast(`<b>Peta rute tidak disertakan.</b><br>${e(galat)}`, "bahaya");
+  }
+  try { blob = buatPdfRincian(rows, M.kolom, peng(), tplMap(), C.X.S.user && C.X.S.user.email ? C.X.S.namaOleh(C.X.S.user.email, C.X.S.user.displayName) : "", galat ? null : peta).output("blob"); } catch (err) { return toast(`<b>PDF gagal dibuat.</b><br>${e(err.message || err)}`, "bahaya"); }
   const nama = namaFilePdf();
   if (jenis === "pdf") return unduh(blob, nama);
-  const file = new File([blob], nama, { type: "application/pdf" });
-  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: "Rincian Uang Jalan", text: teks }); return; } catch (err) { if (err && err.name === "AbortError") return; } }
-  unduh(blob, nama);
-  if (jenis === "wa") { window.open(`https://wa.me/?text=${encodeURIComponent(teks)}`, "_blank"); toast("WhatsApp dibuka. <b>Lampirkan PDF yang baru diunduh</b> sebelum mengirim."); }
-  else { window.open(`mailto:?subject=${encodeURIComponent("Rincian Uang Jalan" + (rows.length === 1 ? " " + (rows[0].rute || "") : ""))}&body=${encodeURIComponent(teks)}`, "_blank"); toast("Email dibuka. <b>Lampirkan PDF yang baru diunduh</b> dan isi penerimanya."); }
+  const kirim = async () => {
+    const file = new File([blob], nama, { type: "application/pdf" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: "Rincian Uang Jalan", text: teks }); return; } catch (err) { if (err && err.name === "AbortError") return; } }
+    unduh(blob, nama);
+    if (jenis === "wa") { window.open(`https://wa.me/?text=${encodeURIComponent(teks)}`, "_blank"); toast("WhatsApp dibuka. <b>Lampirkan PDF yang baru diunduh</b> sebelum mengirim."); }
+    else { window.open(`mailto:?subject=${encodeURIComponent("Rincian Uang Jalan" + (rows.length === 1 ? " " + (rows[0].rute || "") : ""))}&body=${encodeURIComponent(teks)}`, "_blank"); toast("Email dibuka. <b>Lampirkan PDF yang baru diunduh</b> dan isi penerimanya."); }
+  };
+  // Setelah menunggu peta, gestur klik sudah hilang (iOS/Chrome memblokir share dan window.open): lanjut lewat klik baru.
+  if (diambil) toast("<b>PDF siap.</b> Ketuk Bagikan untuk melanjutkan.", "ok", { durasi: 30000, aksi: { teks: "Bagikan", fn: kirim } }); else await kirim();
 }
 // Baris master dibuka di kalkulator (mis. hasil impor yang ingin dirinci).
 export function bukaDiKalk(m) {
@@ -181,7 +190,7 @@ export function aksiKalk(a, el) {
   else if (t === "kolom-hapus") { M.kolom = M.kolom.filter((c) => c.id !== el.dataset.k); M.baris.forEach((b) => delete b.x[el.dataset.k]); simpanDraf(); C.X.render(); }
   else if (t === "semua" && r) { const i = M.baris.indexOf(r); M.baris.splice(i, 1, ...semuaArmada(r, () => "b" + ++uid, peng(), tplMap())); M.aktif = i + ARMADA_BARU.findIndex((x) => x.k === r.armada); simpanDraf(); C.X.render(); toast("Salinan tiap armada dibuat. <b>Centang yang dipakai</b>; baris asal sudah tercentang."); }
   else if (t === "semua-pilih") { const v = el.checked; M.baris.forEach((b) => { b.pilih = v; }); simpanDraf(); C.X.render(); }
-  else if (t === "rute" && r) bukaRute({ r, peng: peng(), terapkan: ({ jarak, tol, tolGol1 }) => { r.jarak = String(jarak); r.aj = true; segarHari(r); if (tol !== null) { r.tol = fmt(tol); r.at = true; r.tolGol1 = tolGol1; } simpanDraf(); C.X.render(); toast(tol === null ? "Jarak PP terisi. <b>Tol diisi manual</b>: Google tidak memberi tarif." : tol === 0 ? "Jarak PP terisi. Rute bebas tol: tol Rp0." : "Jarak PP dan tol terisi dari rute.", "ok"); } });
+  else if (t === "rute" && r) bukaRute({ r, peng: peng(), terapkan: ({ jarak, tol, tolGol1, polyline, jarakKm }) => { r.jarak = String(jarak); r.aj = true; if (polyline && polyline.length < 8000) { r.pl = polyline; r.plTeks = r.rute; r.plKm = jarakKm; } else { delete r.pl; } segarHari(r); if (tol !== null) { r.tol = fmt(tol); r.at = true; r.tolGol1 = tolGol1; } simpanDraf(); C.X.render(); toast(tol === null ? "Jarak PP terisi. <b>Tol diisi manual</b>: Google tidak memberi tarif." : tol === 0 ? "Jarak PP terisi. Rute bebas tol: tol Rp0." : "Jarak PP dan tol terisi dari rute.", "ok"); } });
   else if (t === "aktif") { M.aktif = +el.dataset.i; simpanDraf(); C.X.render(); }
   else if (t === "pdf" || t === "wa" || t === "email") bagikan(t);
   else if (t === "tpl") { const p = terpilih()[0]; if (p) C.simpanTpl(p, M.kolom, p.kode); }
