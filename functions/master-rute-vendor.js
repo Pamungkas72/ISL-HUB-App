@@ -6,7 +6,7 @@ require("./admin-ns");
 const { tokenTerbaru, TOKEN_MATI } = require("./dailyjob");
 const U = require("./dailyjob-akun-util");
 
-const REGION = "asia-southeast2", EMAIL_MASTER = "codcodan1@gmail.com", URL_APP = "https://system-marketing-bd-isl-2026.web.app/app.html#master-rate";
+const REGION = "asia-southeast2", EMAIL_MASTER = "codcodan1@gmail.com", URL_APP = "https://system-marketing-bd-isl-2026.web.app/app.html#master-rate/tarif-vendor";
 const KAT_DISTRIBUSI = ["CDE", "CDD", "Fuso", "Tronton", "Grand Max Blind Van"], JENIS_TRAILER = ["impor", "ekspor", "repo", "domestik"];
 const SINGKAT = { jkt: "jakarta", jaksel: "jakarta selatan", jakut: "jakarta utara", jakbar: "jakarta barat", jaktim: "jakarta timur", jakpus: "jakarta pusat", sby: "surabaya", bdg: "bandung", smg: "semarang", tgr: "tangerang", tng: "tangerang", tangsel: "tangerang selatan", bks: "bekasi", bgr: "bogor", dpk: "depok", yk: "yogyakarta", jogja: "yogyakarta", jogjakarta: "yogyakarta", mks: "makassar", mdn: "medan", plg: "palembang", bjm: "banjarmasin", bpp: "balikpapan", pkb: "pekanbaru", sda: "sidoarjo", krw: "karawang" };
 const UNIT_LABEL = { bv: "Blind Van", cde: "CDE", cdd: "CDD", fu: "Fuso", tr: "Tronton", te: "Trailer 20'", tt: "Trailer 40'" };
@@ -120,7 +120,7 @@ async function beritahu(db, rec, namaAsal, namaTujuan, now) {
   const { tetap, usang } = tokenTerbaru((await db.collection("dj_token").get()).docs); await Promise.all(usang.map((d) => d.ref.delete()));
   const mine = tetap.filter((d) => uids.has(d.get("uid")));
   if (mine.length) {
-    const r = await admin.messaging().sendEachForMulticast({ tokens: mine.map((d) => d.get("token")), data: { title: "Tarif vendor naik", body: `${rec.vendor} · ${namaAsal} → ${namaTujuan} · ${UNIT_LABEL[rec.unit]}: ${rp(rec.naik.lama)} → ${rp(rec.cost)} (+${rec.naik.persen}%)`, tag: `tarif-${rec.jobId}`, url: "app.html#master-rate" }, webpush: { headers: { Urgency: "high", TTL: "7200" } } });
+    const r = await admin.messaging().sendEachForMulticast({ tokens: mine.map((d) => d.get("token")), data: { title: "Tarif vendor naik", body: `${rec.vendor} · ${namaAsal} → ${namaTujuan} · ${UNIT_LABEL[rec.unit]}: ${rp(rec.naik.lama)} → ${rp(rec.cost)} (+${rec.naik.persen}%)`, tag: `tarif-${rec.jobId}`, url: "app.html#master-rate/tarif-vendor" }, webpush: { headers: { Urgency: "high", TTL: "7200" } } });
     await Promise.all(r.responses.map((x, i) => (!x.success && x.error && TOKEN_MATI.includes(x.error.code) ? mine[i].ref.delete() : null)));
   }
   console.log(`tarif vendor naik: push ${mine.length} perangkat, email ${email.length} alamat`); // hanya hitungan, tanpa nama atau alamat
