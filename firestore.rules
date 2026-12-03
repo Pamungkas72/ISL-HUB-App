@@ -257,6 +257,20 @@ service cloud.firestore {
       allow create, update: if kelola('mr') && isKelola() && request.resource.data.keys().hasOnly(['h', 'n', 'diperbaruiPada', 'diperbaruiOleh', 'diperbaruiOlehNama'])
         && request.resource.data.get('h', {}) is map && request.resource.data.get('h', {}).size() <= 700 && request.resource.data.get('n', []) is list;
       allow delete: if kelola('mr') && isMaster(); }
+    // Tarif vendor aktual (3 Des 2026): dicatat server dari job Daily Job selesai (trigger dj_job). Dibaca master/admin saja; klien hanya boleh memutuskan status (konfirmasi/dikecualikan), alasan, dan memetakan kab/kota.
+    match /mr_tarif_vendor/{id} { allow read: if baca('mr') && isKelola();
+      allow create, delete: if false;
+      allow update: if kelola('mr') && isKelola() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'alasan', 'dicekOleh', 'dicekPada', 'asalKode', 'tujuanKode'])
+        && request.resource.data.status in ['ok', 'dikecualikan', 'perlu-cek'] && request.resource.data.get('alasan', '') is string && request.resource.data.get('alasan', '').size() <= 200
+        && (request.resource.data.get('asalKode', null) == null || (request.resource.data.asalKode is string && request.resource.data.asalKode.size() <= 10))
+        && (request.resource.data.get('tujuanKode', null) == null || (request.resource.data.tujuanKode is string && request.resource.data.tujuanKode.size() <= 10)); }
+    match /mr_tarif_vendor_ok/{id} { allow read: if baca('mr') && isKelola();
+      allow create, update: if kelola('mr') && isKelola() && request.resource.data.keys().hasOnly(['cost', 'tgl', 'jobId'])
+        && request.resource.data.cost is number && request.resource.data.cost >= 0 && request.resource.data.tgl is string && request.resource.data.tgl.size() <= 10 && request.resource.data.jobId is string && request.resource.data.jobId.size() <= 60;
+      allow delete: if false; }
+    match /mr_peta_kota/{id} { allow read: if baca('mr') && isKelola();
+      allow create, update: if kelola('mr') && isKelola() && request.resource.data.keys().hasOnly(['kode']) && request.resource.data.kode is string && request.resource.data.kode.size() <= 10;
+      allow delete: if kelola('mr') && isKelola(); }
     // Riwayat perubahan Pengaturan biaya: hanya ditambah, tidak bisa diubah atau dihapus.
     match /mr_biaya_riwayat/{id} { allow read: if baca('mr') && (isKelola());
       allow create: if kelola('mr') && (isKelola()) && request.resource.data.keys().hasOnly(['jenis', 'teks', 'dampak', 'dampakPct', 'oleh', 'waktu', 'diperbaruiPada', 'diperbaruiOleh', 'diperbaruiOlehNama'])
