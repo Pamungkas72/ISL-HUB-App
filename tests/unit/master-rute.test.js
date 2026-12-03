@@ -19,16 +19,16 @@ const ferries = [
 const jawab = (m, tol) => ({ ok: true, status: 200, json: async () => ({ routes: [{ distanceMeters: m, duration: "60s", ...(tol ? { travelAdvisory: { tollInfo: { estimatedPrice: [{ currencyCode: "IDR", units: String(tol) }] } } } : {}) }] }) });
 let panggilan = [];
 const ambil = async (u, o) => { panggilan.push(JSON.parse(o.body)); return jawab(100000, 10000); }; // 100 km, tol 10.000 per ruas
-const opsi = { ambil, wilayah, ferries, sekarang: 1000 };
+const opsi = { ambil, wilayah, ferries, tarifTol: [], sekarang: 1000 };
 const asalJkt = { lat: -6.2, lng: 106.8, nama: "Jakarta" };
 (async () => {
   eq("tanpa kunci: estimasi, tol null", await (async () => { const r = (await M.hitungJarak(db, { asal: asalJkt, tujuan: [{ kode: "J2", lat: -7.3, lng: 112.7, pulau: "Jawa" }] }, opsi)).hasil[0]; return [r.sumber, r.tolPerGol, r.penyeberangan, r.jarakKm > 700 && r.jarakKm < 1000, panggilan.length]; })(), ["estimasi", null, [], true, 0]);
   toko.set("pengaturan_server/google", { apiKey: "K" });
   let r = (await M.hitungJarak(db, { asal: asalJkt, tujuan: [{ kode: "J2", lat: -7.3, lng: 112.7, pulau: "Jawa" }] }, opsi)).hasil[0];
-  eq("satu pulau: 1 ruas Google", [r.sumber, r.jarakKm, r.tolPerGol, r.penyeberangan, panggilan.length], ["google", 100, { 1: 10000, 2: 15000, 3: 20000 }, [], 1]);
+  eq("satu pulau: 1 ruas Google", [r.sumber, r.jarakKm, r.tolPerGol, r.penyeberangan, panggilan.length], ["google", 100, { I: 10000, II: 15000, III: 15000, IV: 20000, V: 20000 }, [], 1]);
   panggilan = [];
   r = (await M.hitungJarak(db, { asal: asalJkt, tujuan: [{ kode: "S2", lat: -3.3, lng: 104.7, pulau: "Sumatera" }] }, opsi)).hasil[0];
-  eq("Jawa-Sumatera: 2 ruas darat, laut tidak dihitung", [r.jarakKm, r.tolPerGol[1], r.penyeberangan, panggilan.length], [200, 20000, ["merak-bakauheni"], 2]);
+  eq("Jawa-Sumatera: 2 ruas darat, laut tidak dihitung", [r.jarakKm, r.tolPerGol.I, r.penyeberangan, panggilan.length], [200, 20000, ["merak-bakauheni"], 2]);
   eq("ruas: asal->Merak, Bakauheni->tujuan", [panggilan[0].destination.location.latLng, panggilan[1].origin.location.latLng], [{ latitude: -5.93, longitude: 106.01 }, { latitude: -5.865, longitude: 105.742 }]);
   panggilan = [];
   r = (await M.hitungJarak(db, { asal: asalJkt, tujuan: [{ kode: "B2", lat: -8.65, lng: 115.2, pulau: "Bali" }] }, opsi)).hasil[0];
@@ -41,5 +41,23 @@ const asalJkt = { lat: -6.2, lng: 106.8, nama: "Jakarta" };
   eq("tanpa login ditolak", await kode(M.hitungJarakMR({ data: {} })), "unauthenticated");
   toko.set("pengguna/u1", { peran: "sales", status: "aktif" });
   eq("bukan admin ditolak", await kode(M.hitungJarakMR({ auth: { uid: "u1", token: { email: "a@b.c" } }, data: {} })), "permission-denied");
+  // tabel tol: ruas Jakarta(-6.2,106.8) -> Cikampek(-6.4,107.45); ruas di luar koridor/arah tidak ikut
+  const tabel = [
+    { id: "a", tarif: { I: 1000, II: 1500, III: 1500, IV: 2000, V: 2000 }, latDari: -6.25, lngDari: 106.9, latKe: -6.3, lngKe: 107.1 },
+    { id: "b", tarif: { I: 3000, II: 4500, III: 4500, IV: 6000, V: 6000 }, latDari: -6.3, lngDari: 107.1, latKe: -6.4, lngKe: 107.45 },
+    { id: "jauh", tarif: { I: 9999, II: 9999, III: 9999, IV: 9999, V: 9999 }, latDari: -7.0, lngDari: 107.0, latKe: -7.2, lngKe: 107.3 },
+    { id: "lewat", tarif: { I: 7777, II: 7777, III: 7777, IV: 7777, V: 7777 }, latDari: -6.4, lngDari: 107.45, latKe: -6.5, lngKe: 108.2 },
+  ];
+  eq("estimasi tabel: hanya ruas di antara asal dan tujuan", M.estimasiTolTabel({ lat: -6.2, lng: 106.8 }, { lat: -6.4, lng: 107.45 }, tabel), { I: 4000, II: 6000, III: 6000, IV: 8000, V: 8000 });
+  eq("tabel kosong: null", M.estimasiTolTabel({ lat: 0, lng: 0 }, { lat: 1, lng: 1 }, []), null);
+  eq("golongan tipe unit", [M.GOL_TIPE.bv, M.GOL_TIPE.cdd, M.GOL_TIPE.tr, M.GOL_TIPE.te, M.GOL_TIPE.tt], ["I", "II", "III", "IV", "V"]);
+  toko.clear(); toko.set("pengaturan_server/google", { apiKey: "K" });
+  const bebas = async (u, o) => ({ ok: true, status: 200, json: async () => ({ routes: [{ distanceMeters: 70000, duration: "60s", travelAdvisory: { tollInfo: {} } }] }) }); // tol tanpa harga IDR
+  r = (await M.hitungJarak(db, { asal: asalJkt, armada: ["bv", "tt", "zz"], tujuan: [{ kode: "T1", lat: -6.4, lng: 107.45, pulau: "Jawa" }] }, { ...opsi, ambil: bebas, tarifTol: tabel })).hasil[0];
+  eq("tol Google tak tersedia: pakai tabel, per tipe unit", [r.sumber, r.sumberTol, r.tolPerGol.III, r.tolPerArmada], ["google", "tabel", 6000, { bv: 4000, tt: 8000 }]);
+  r = (await M.hitungJarak(db, { asal: asalJkt, tujuan: [{ kode: "T2", lat: -6.401, lng: 107.451, pulau: "Jawa" }] }, { ...opsi, ambil: async () => ({ ok: false, status: 500, json: async () => ({}) }), tarifTol: tabel })).hasil[0];
+  eq("Google gagal: jarak estimasi, tol tabel", [r.sumber, r.sumberTol, r.tolPerGol.I], ["estimasi", "tabel", 4000]);
+  r = (await M.hitungJarak(db, { asal: asalJkt, tujuan: [{ kode: "T3", lat: -6.4, lng: 107.45, pulau: "Jawa" }] }, { ...opsi, ambil: bebas, tarifTol: [] })).hasil[0];
+  eq("tanpa tabel dan tanpa tol Google: tol null", [r.tolPerGol, r.sumberTol], [null, null]);
   process.exit(gagal ? 1 : 0);
 })();

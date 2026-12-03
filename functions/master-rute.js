@@ -7,9 +7,11 @@ const { hitungBatas } = require("./login-cari");
 const HR = require("./hitung-rute");
 
 const CACHE_MS = 30 * 24 * 3600 * 1000, MAKS_TUJUAN = 50, BATAS_JAM = 30, JAM_MS = 3600 * 1000, FAKTOR_JALAN = 1.3;
-const FAKTOR_GOL = { 1: 1, 2: 1.5, 3: 2 }; // perkiraan: Google hanya memberi tarif golongan I
+const GOLONGAN = ["I", "II", "III", "IV", "V"], FAKTOR_GOL = { I: 1, II: 1.5, III: 1.5, IV: 2, V: 2 }; // perkiraan: Google hanya memberi tarif golongan I
+const GOL_TIPE = { bv: "I", cde: "I", cdd: "II", fu: "II", tr: "III", te: "IV", tt: "V" }, BUFFER_KM = 25;
 const muat = (...p) => { for (const f of p) { try { return require(f); } catch (e) { /* coba berikutnya */ } } return []; };
 const penyeberanganBawaan = () => muat("./data/penyeberangan.json", "../public/data/penyeberangan.json");
+const tarifTolBawaan = () => muat("./data/tarif-tol.json", "../public/data/tarif-tol.json");
 const wilayahBawaan = () => muat("./data/wilayah-kabkota.json", "../public/data/wilayah-kabkota.json");
 
 // Pelabuhan yang kab/kota terdekatnya salah pulau (Gilimanuk dekat Banyuwangi); field pulauAsal/pulauTujuan di data tetap diutamakan.
@@ -59,6 +61,23 @@ function ruasDarat(asal, tujuan, rantai) {
   const r = []; for (let i = 0; i < t.length; i += 2) r.push([t[i], t[i + 1]]);
   return r;
 }
+/** Titik ke koordinat datar (km) terhadap asal lokal; cukup akurat untuk koridor puluhan km. */
+const datar = (p, o) => [(p.lng - o.lng) * 111.32 * Math.cos(rad(o.lat)), (p.lat - o.lat) * 110.57];
+/** Estimasi tol satu ruas dari tabel ruas tol: ruas dihitung bila kedua gerbangnya terproyeksi di antara asal dan tujuan (toleransi 5%) dan titik tengahnya <= 25 km dari garis ruas. Null bila tabel kosong. */
+function estimasiTolTabel(a, b, tabel) {
+  if (!Array.isArray(tabel) || !tabel.length) return null;
+  const [bx, by] = datar(b, a), pj = bx * bx + by * by, tot = Object.fromEntries(GOLONGAN.map((g) => [g, 0])), dipakai = new Set();
+  const proj = (p) => { const [x, y] = datar(p, a); const t = pj ? (x * bx + y * by) / pj : 0, px = t * bx, py = t * by; return { t, d: Math.hypot(x - px, y - py) }; };
+  for (const r of tabel) {
+    const g1 = pt({ lat: r.latDari, lng: r.lngDari }), g2 = pt({ lat: r.latKe, lng: r.lngKe }); if (!g1 || !g2 || dipakai.has(r.id)) continue;
+    const p1 = proj(g1), p2 = proj(g2), pm = proj({ lat: (g1.lat + g2.lat) / 2, lng: (g1.lng + g2.lng) / 2 });
+    if (p1.t < -0.05 || p1.t > 1.05 || p2.t < -0.05 || p2.t > 1.05 || pm.d > BUFFER_KM) continue;
+    dipakai.add(r.id); for (const g of GOLONGAN) tot[g] += Number((r.tarif || {})[g]) || 0;
+  }
+  return tot;
+}
+const jumlahTol = (x, y) => (x === null || y === null ? null : Object.fromEntries(GOLONGAN.map((g) => [g, x[g] + y[g]])));
+const tolDariGoogle = (t1) => (t1 === null ? null : Object.fromEntries(GOLONGAN.map((g) => [g, Math.round(t1 * FAKTOR_GOL[g])])));
 const bulat3 = (v) => Number(v).toFixed(3);
 const kunciJarak = (asal, kode) => crypto.createHash("sha256").update(`${bulat3(asal.lat)},${bulat3(asal.lng)}|${String(kode)}`).digest("hex").slice(0, 40);
 
@@ -71,19 +90,18 @@ async function hitungSatu(ctx, asal, t) {
   const pulauT = t.pulau || pulauTerdekat(tuj, ctx.wilayah);
   const rantai = pilihRantai(asal, tuj, ctx.pulauAsal, pulauT, ctx.ferries, ctx.wilayah), ids = (rantai || []).map((s) => s.id);
   const ruas = rantai ? ruasDarat(asal, tuj, rantai) : [[asal, tuj]];
-  let km = 0, tol = 0, google = !!rantai && ctx.adaKunci;
+  let km = 0, tol = Object.fromEntries(GOLONGAN.map((g) => [g, 0])), google = !!rantai && ctx.adaKunci, adaTabel = false, adaGoogle = false;
   for (const [a, b] of ruas) {
     let r = null;
     if (google) { try { r = await HR.hitungRute(db, "", "", { asalLL: a, tujuanLL: b, sekarang, ambil: ctx.ambil }); } catch (er) { console.error("mr-jarak", er && er.code); google = false; } }
-    if (r) { km += r.jarakKm; tol = tol === null || r.tolGol1 === null ? null : tol + r.tolGol1; }
+    km += r ? r.jarakKm : haversine(a, b) * FAKTOR_JALAN; // ruas yang gagal memakai estimasi garis lurus
+    let tl = r ? tolDariGoogle(r.tolGol1) : null;
+    if (tl) adaGoogle = true; else { tl = estimasiTolTabel(a, b, ctx.tarifTol); if (tl) adaTabel = true; }
+    tol = jumlahTol(tol, tl);
   }
-  if (google) {
-    const hasil = { jarakKm: Math.round(km * 10) / 10, tolPerGol: tol === null ? null : { 1: tol, 2: Math.round(tol * FAKTOR_GOL[2]), 3: Math.round(tol * FAKTOR_GOL[3]) }, penyeberangan: ids, sumber: "google" };
-    await ref.set({ hasil, kedaluwarsa: sekarang + CACHE_MS, hapusPada: admin.firestore.Timestamp.fromMillis(sekarang + CACHE_MS) });
-    return { ...hasil, kode, cache: false };
-  }
-  km = ruas.reduce((s, [a, b]) => s + haversine(a, b) * FAKTOR_JALAN, 0); // cadangan; tidak di-cache agar Google dicoba lagi
-  return { kode, jarakKm: Math.round(km * 10) / 10, tolPerGol: null, penyeberangan: ids, sumber: "estimasi", cache: false, ...(rantai ? {} : { catatan: "tanpa-lintasan" }) };
+  const hasil = { jarakKm: Math.round(km * 10) / 10, tolPerGol: tol, sumberTol: tol === null ? null : adaTabel ? "tabel" : "google", penyeberangan: ids, sumber: google ? "google" : "estimasi" };
+  if (google) await ref.set({ hasil, kedaluwarsa: sekarang + CACHE_MS, hapusPada: admin.firestore.Timestamp.fromMillis(sekarang + CACHE_MS) }); // estimasi tidak di-cache agar Google dicoba lagi
+  return { ...hasil, kode, cache: false, ...(rantai ? {} : { catatan: "tanpa-lintasan" }) };
 }
 
 /** Penyeberangan: koleksi mr_penyeberangan (diedit master/admin) lalu berkas bawaan. */
@@ -92,16 +110,26 @@ async function bacaPenyeberangan(db) {
   return penyeberanganBawaan();
 }
 
-async function hitungJarak(db, data, { ambil = fetch, sekarang = Date.now(), wilayah = wilayahBawaan(), ferries = null } = {}) {
+/** Tabel ruas tol: koleksi mr_tarif_tol (menimpa berkas bila ada isinya), lalu berkas bawaan; kosong bila tak ada. */
+async function bacaTarifTol(db) {
+  try { const s = await db.collection("mr_tarif_tol").get(); const l = s.docs.map((d) => ({ id: d.id, ...d.data() })); if (l.length) return l; } catch (er) { /* pakai berkas */ }
+  return tarifTolBawaan();
+}
+
+async function hitungJarak(db, data, { ambil = fetch, sekarang = Date.now(), wilayah = wilayahBawaan(), ferries = null, tarifTol = null } = {}) {
   data = data || {};
   const asal = pt(data.asal), tujuan = data.tujuan;
   if (!asal) throw new HttpsError("invalid-argument", "Asal butuh koordinat.");
   if (!Array.isArray(tujuan) || !tujuan.length) throw new HttpsError("invalid-argument", "Isi minimal satu tujuan.");
   if (tujuan.length > MAKS_TUJUAN) throw new HttpsError("invalid-argument", `Maksimal ${MAKS_TUJUAN} tujuan per permintaan.`);
   let adaKunci = true; try { await HR.bacaKunci(db); } catch (er) { adaKunci = false; }
-  const ctx = { db, wilayah, adaKunci, ambil, sekarang, ferries: ferries || await bacaPenyeberangan(db), pulauAsal: data.asal.pulau || pulauTerdekat(asal, wilayah) };
+  const ctx = { db, wilayah, adaKunci, ambil, sekarang, ferries: ferries || await bacaPenyeberangan(db), tarifTol: tarifTol || await bacaTarifTol(db), pulauAsal: data.asal.pulau || pulauTerdekat(asal, wilayah) };
   const hasil = [];
-  for (const t of tujuan) hasil.push(await hitungSatu(ctx, asal, t || {}));
+  const armada = Array.isArray(data.armada) ? data.armada.filter((k) => GOL_TIPE[k]) : [];
+  for (const t of tujuan) {
+    const h = await hitungSatu(ctx, asal, t || {});
+    hasil.push(armada.length ? { ...h, tolPerArmada: Object.fromEntries(armada.map((k) => [k, h.tolPerGol ? h.tolPerGol[GOL_TIPE[k]] : null])) } : h);
+  }
   return { hasil };
 }
 
@@ -111,4 +139,4 @@ const hitungJarakMR = HR.bungkus(async (req) => {
   return hitungJarak(db, req.data);
 });
 
-module.exports = { hitungJarakMR, hitungJarak, pilihRantai, ruasDarat, haversine, pulauTerdekat, kunciJarak };
+module.exports = { estimasiTolTabel, GOL_TIPE, hitungJarakMR, hitungJarak, pilihRantai, ruasDarat, haversine, pulauTerdekat, kunciJarak };
