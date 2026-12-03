@@ -1,6 +1,7 @@
 // Uji Master Rute > Pengaturan biaya (Firebase tiruan, aplikasi asli). Jalankan: NODE_PATH=<node_modules playwright> node tests/asap/uji-mr-biaya.js [hp|desktop]
 // Alur: sub-tab, tiap bagian tampil, ubah solar + riwayat, komponen, penyeberangan (seed + tambah), tarif tol, banner 3 bulanan hilang setelah Cek, Kalkulator terisi bawaan.
 const { chromium } = require('playwright');
+const { klikMR } = require('./bantu-mr.js');
 const path = require('path'), fs = require('fs');
 const { pasang } = require('../audit/firebase-tiruan.js');
 const { awal } = require('../audit/data-contoh.js');
@@ -20,7 +21,7 @@ const data = { ...awal, uj_pengaturan: { umum: { solar: 6800, dicekSolar: lama, 
   await pasang(p, PUBLIK, { awal: data });
   await p.goto('http://isl.test/app.html#master-rate'); await p.waitForTimeout(2500);
   const w = ms => p.waitForTimeout(ms);
-  const klik = s => p.evaluate(q => { const e = document.querySelector(q); if (e) e.click(); return !!e; }, s);
+  const klik = s => klikMR(p, s);
   const isi = (s, v) => p.evaluate(({ s, v }) => { const i = document.querySelector(s); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); }, { s, v });
   const teks = s => p.evaluate(q => (document.querySelector(q) || {}).textContent || '', s);
   const fs_ = k => p.evaluate(k => Object.values((window.__FS || {})[k] || {}), k);
@@ -32,7 +33,9 @@ const data = { ...awal, uj_pengaturan: { umum: { solar: 6800, dicekSolar: lama, 
   // 1. tab dan sub-tab
   cek(await klik('[data-aksi="tab"][data-v="uj"]'), 'tab Master Rute tidak ada'); await w(900);
   cek(/Master Rute/.test(await p.evaluate(() => [...document.querySelectorAll('[data-aksi="tab"][data-v="uj"]')].map(e => e.textContent).join())), 'label tab bukan Master Rute');
+  if (hp) { await klik('[data-aksi="m-pilih-uj"]'); await w(500); }
   for (const v of ['master', 'kalkulator', 'harga', 'biaya']) cek(!!await p.$(`[data-aksi="uj-sub"][data-v="${v}"]`), 'sub-tab ' + v + ' tidak ada');
+  if (hp) { await klik('[data-aksi="m-tutup"]'); await w(400); }
   cek(!!await p.$('[data-mrb-banner]'), 'banner pengingat 3 bulanan tidak tampil (dicek 100 hari lalu)');
   await klik('[data-aksi="uj-sub"][data-v="harga"]'); await w(300); cek(!!await p.$('#mr-daftar-harga'), 'wadah #mr-daftar-harga tidak ada');
   await klik('[data-aksi="uj-sub"][data-v="biaya"]'); await w(1200);

@@ -1,6 +1,7 @@
 // Uji Kalkulator Uang Jalan (Firebase tiruan, aplikasi asli). Jalankan: NODE_PATH=<node_modules playwright> node tests/asap/uji-uj-kalkulator.js [hp|desktop] [terang|gelap] [--gambar=<folder>]
 // Alur: grid/form, BBM+total otomatis, kolom tambahan, template project, hitung semua armada, PDF/WA/Email, tambahkan ke master (peringatan nilai lama), draf bertahan.
 const { chromium } = require('playwright');
+const { klikMR } = require('./bantu-mr.js');
 const path = require('path');
 const { pasang } = require('../audit/firebase-tiruan.js');
 const { awal } = require('../audit/data-contoh.js');
@@ -23,7 +24,7 @@ const gagal = []; const cek = (k, m) => { if (!k) gagal.push(`[${LAYAR}] ${m}`);
   await p.addInitScript(() => { window.__terbuka = []; window.open = (u) => { window.__terbuka.push(u); return null; }; });
   await p.goto('http://isl.test/app.html#master-rate'); await p.waitForTimeout(2500);
   const w = ms => p.waitForTimeout(ms);
-  const klik = sel => p.evaluate(s => { const e = document.querySelector(s); if (e) e.click(); return !!e; }, sel);
+  const klik = s => klikMR(p, s);
   const teks = sel => p.evaluate(s => (document.querySelector(s) || {}).textContent || '', sel);
   const isi = (sel, v) => p.evaluate(({ sel, v }) => { const i = document.querySelector(sel); i.focus(); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); }, { sel, v });
   const ubah = (sel, v) => p.evaluate(({ sel, v }) => { const i = document.querySelector(sel); i.value = v; i.dispatchEvent(new Event('change', { bubbles: true })); }, { sel, v });

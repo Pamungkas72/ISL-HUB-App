@@ -1,6 +1,7 @@
 // Uji rekomendasi harga jual gabungan (tertinggi dari Master Rute, Master Rate, Aktual vendor): Daftar harga, mr_harga_jual untuk sales, form quotation, form Tambah tarif.
 // Jalankan: NODE_PATH=<node_modules playwright> node tests/asap/uji-mr-rekom.js [hp|desktop]
 const { chromium } = require('playwright');
+const { klikMR } = require('./bantu-mr.js');
 const path = require('path');
 const { pasang } = require('../audit/firebase-tiruan.js');
 const { awal } = require('../audit/data-contoh.js');
@@ -35,7 +36,7 @@ const baru = async (browser, email, awalData) => {
   return { p, err };
 };
 const daftar = async (p) => {
-  const klik = s => p.evaluate(q => { const e = document.querySelector(q); if (e) e.click(); return !!e; }, s);
+  const klik = s => klikMR(p, s);
   await p.goto('http://isl.test/app.html#master-rate'); await p.waitForTimeout(2500);
   await klik('[data-aksi="tab"][data-v="uj"]'); await p.waitForTimeout(1500); await klik('[data-aksi="uj-sub"][data-v="harga"]'); await p.waitForTimeout(1500);
   await p.evaluate(() => { const i = document.querySelector('input[data-mrh="zona"][data-v="Jawa Tengah & DIY"]'); if (i && !i.checked) i.click(); }); await p.waitForTimeout(2500);

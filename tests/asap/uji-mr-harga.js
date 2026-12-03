@@ -1,6 +1,7 @@
 // Uji Master Rute > matriks Uang jalan dan Daftar harga (Firebase tiruan, aplikasi asli, jarak lewat stub __FN). Jalankan: NODE_PATH=<node_modules playwright> node tests/asap/uji-mr-harga.js [hp|desktop]
 // Alur: matriks (nilai tersimpan, "— hitung", rincian, Kalkulator terisi, daftar lama), Daftar harga (zona, hitungan, margin hanya bila ada uang jalan, edit harga, Excel, PDF), Buat quotation (Trailer + Distribusi).
 const { chromium } = require('playwright');
+const { klikMR } = require('./bantu-mr.js');
 const path = require('path');
 const { pasang } = require('../audit/firebase-tiruan.js');
 const { awal } = require('../audit/data-contoh.js');
@@ -24,7 +25,7 @@ const data = { ...awal,
   await p.addInitScript(() => { window.__panggil = []; window.__FN = { hitungJarakMR: d => { window.__panggil.push(d.tujuan.length); return { hasil: d.tujuan.map(t => ({ kode: t.kode, jarakKm: 425, tolPerGol: { I: 100000 }, tolPerArmada: { bv: 100000, cde: 100000, cdd: 150000, fu: 150000, tr: 200000, te: 250000, tt: 250000 }, sumberTol: 'tabel', tolPerkiraan: false, penyeberangan: [], sumber: 'google' })) }; } }; });
   await p.goto('http://isl.test/app.html#master-rate'); await p.waitForTimeout(2500);
   const w = ms => p.waitForTimeout(ms);
-  const klik = s => p.evaluate(q => { const e = document.querySelector(q); if (e) e.click(); return !!e; }, s);
+  const klik = s => klikMR(p, s);
   const teks = s => p.evaluate(q => (document.querySelector(q) || {}).textContent || '', s);
   const fs_ = k => p.evaluate(k => Object.values((window.__FS || {})[k] || {}), k);
   const luap = () => p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
@@ -34,20 +35,24 @@ const data = { ...awal,
 
   // 1. matriks Uang jalan (bawaan)
   cek(await klik('[data-aksi="tab"][data-v="uj"]'), 'tab Master Rute tidak ada'); await w(1800);
+  // HP selalu Daftar (tanpa toggle, spesifikasi tata letak Opsi C); matriks hanya desktop
+  if (hp) cek(!await p.$('[data-aksi="uj-h-mx"]') && !!await p.$('.ujm-kl'), 'HP harus Daftar tanpa toggle');
+  else {
   cek(!!await p.$('[data-aksi="uj-h-mx"][data-v="matriks"].is-aktif'), 'matriks bukan tampilan bawaan');
-  const mx = await teks('#mr-isi');
-  cek(/Depo Cikarang → Kota Semarang/.test(mx) && /Rp1\.306\.000/.test(mx), 'matriks tidak menampilkan rute dan uang jalan tersimpan');
-  cek(await p.$$eval('.mrh-hitung', l => l.length) === 6, 'sel kosong "— hitung" harus 6 (7 tipe unit, 1 terisi)');
-  cek(await p.$$eval('.mrh-hitung', l => l.every(b => /hitung/.test(b.textContent))), 'label sel kosong bukan "— hitung"');
-  cek(!await luap(), 'overflow horizontal di matriks');
-  await klik('.ujm-sel'); await w(500); cek(/Rincian uang jalan/.test(await teks('.mr-panel, [role="dialog"]') + await teks('body')) && /1\.156\.000|BBM/.test(await teks('body')), 'klik nilai tidak membuka rincian komponen');
-  await klik('[data-aksi="tutup-layer"]'); await w(300);
-  await klik('.mrh-hitung'); await w(700);
-  cek(/Kalkulator/.test(await teks('.ujk-sub__b.is-aktif')) && /Depo Cikarang → Kota Semarang/.test(await p.evaluate(() => [...document.querySelectorAll('input')].map(i => i.value).join('|'))), 'sel kosong tidak membuka Kalkulator terisi rute');
-  await klik('[data-aksi="uj-sub"][data-v="master"]'); await w(500);
-  await klik('[data-aksi="uj-h-mx"][data-v="daftar"]'); await w(500);
-  cek(!!await p.$('.ujm-mtx, .ujm-kl'), 'tampilan daftar lama hilang');
-  await klik('[data-aksi="uj-h-mx"][data-v="matriks"]'); await w(300);
+    const mx = await teks('#mr-isi');
+    cek(/Depo Cikarang → Kota Semarang/.test(mx) && /Rp1\.306\.000/.test(mx), 'matriks tidak menampilkan rute dan uang jalan tersimpan');
+    cek(await p.$$eval('.mrh-hitung', l => l.length) === 6, 'sel kosong "— hitung" harus 6 (7 tipe unit, 1 terisi)');
+    cek(await p.$$eval('.mrh-hitung', l => l.every(b => /hitung/.test(b.textContent))), 'label sel kosong bukan "— hitung"');
+    cek(!await luap(), 'overflow horizontal di matriks');
+    await klik('.ujm-sel'); await w(500); cek(/Rincian uang jalan/.test(await teks('.mr-panel, [role="dialog"]') + await teks('body')) && /1\.156\.000|BBM/.test(await teks('body')), 'klik nilai tidak membuka rincian komponen');
+    await klik('[data-aksi="tutup-layer"]'); await w(300);
+    await klik('.mrh-hitung'); await w(700);
+    cek(/Kalkulator/.test(await p.evaluate(() => (document.querySelector('.mrl-pil b') || document.querySelector('.mrl__m.is-aktif span') || {}).textContent)) && /Depo Cikarang → Kota Semarang/.test(await p.evaluate(() => [...document.querySelectorAll('input')].map(i => i.value).join('|'))), 'sel kosong tidak membuka Kalkulator terisi rute');
+    await klik('[data-aksi="uj-sub"][data-v="master"]'); await w(500);
+    await klik('[data-aksi="uj-h-mx"][data-v="daftar"]'); await w(500);
+    cek(!!await p.$('.ujm-mtx, .ujm-kl'), 'tampilan daftar lama hilang');
+    await klik('[data-aksi="uj-h-mx"][data-v="matriks"]'); await w(300);
+  }
 
   // 2. Daftar harga
   await klik('[data-aksi="uj-sub"][data-v="harga"]'); await w(1500);

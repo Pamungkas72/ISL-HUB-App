@@ -1,6 +1,7 @@
 // Uji tab Uang Jalan di Master Rate (Firebase tiruan, aplikasi asli). Jalankan: NODE_PATH=<node_modules playwright> node tests/asap/uji-uj-master.js [hp|desktop]
 // Alur: tambah (rumus, driver digaji vs tidak, komponen opsional, angka manual), tersimpan + tercatat di Tarif, "sudah ada", ubah + riwayat, hapus.
 const { chromium } = require('playwright');
+const { klikMR } = require('./bantu-mr.js');
 const path = require('path');
 const { pasang } = require('../audit/firebase-tiruan.js');
 const { awal } = require('../audit/data-contoh.js');
@@ -19,7 +20,7 @@ const gagal = []; const cek = (k, m) => { if (!k) gagal.push(`[${LAYAR}] ${m}`);
   await p.addInitScript(t => { try { localStorage.setItem('isl-tema', t); } catch (e) {} }, GELAP ? 'gelap' : 'terang');
   await p.goto('http://isl.test/app.html#master-rate'); await p.waitForTimeout(2500);
   const w = ms => p.waitForTimeout(ms);
-  const klik = async sel => { const ok = await p.evaluate(s => { const e = document.querySelector(s); if (e) e.click(); return !!e; }, sel); return ok; };
+  const klik = sel => klikMR(p, sel);
   const isi = async (sel, v) => p.evaluate(({ sel, v }) => { const i = document.querySelector(sel); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); }, { sel, v });
   const teks = sel => p.evaluate(s => (document.querySelector(s) || {}).textContent || '', sel);
   const fs = k => p.evaluate(k => Object.values((window.__FS || {})[k] || {}), k);
