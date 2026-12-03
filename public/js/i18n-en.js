@@ -2064,6 +2064,7 @@
     "perlu diperbarui": "needs update",
     // Master Rute: Tarif vendor
     "Tarif vendor": "Vendor rates",
+    "Sering dipakai": "Frequently used", "Tambah lewat formulir": "Add via form", "Isi satu uang jalan secara manual": "Fill in one route allowance manually", "Rasio BBM per armada, pembulatan, golongan": "Fuel ratio per fleet, rounding, toll class", // Master Rute: menu halaman
     "Cari vendor / asal / tujuan": "Search vendor / origin / destination",
     "Cari vendor, asal, tujuan": "Search vendor, origin, destination",
     "Semua tipe unit": "All unit types",
@@ -2266,6 +2267,7 @@
     [/^Lihat semua (\d+) rute &amp; riwayat ›$/, "View all $1 routes & history ›"],
     [/^Lihat semua (\d+) rute & riwayat ›$/, "View all $1 routes & history ›"],
     [/^(\d+) rute · (\d+) trip$/, "$1 routes · $2 trips"],
+    [/^(\d+) rute$/, "$1 routes"], [/^(?:· )?(\d+) (?:perlu )?cek$/, function (m) { return (m[0].charAt(0) === "·" ? "· " : "") + m[1] + (/perlu/.test(m[0]) ? " to check" : " to check"); }], [/^Solar (.+)\/liter$/, "Diesel $1/liter"], // menu Master Rute
     [/^(\d+) rute · (\d+) vendor$/, "$1 routes · $2 vendors"],
     [/^(\d+) trip selesai \(90 hari\)$/, "$1 completed trips (90 days)"],
     [/^(\d+) vendor$/, "$1 vendors"],

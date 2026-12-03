@@ -229,7 +229,7 @@ const progres = () => (H.prog ? `<div class="mrh-prog" role="status"><div class=
 const galatAsal = (a) => (H.gagal[a.id] ? `<div class="mr-banner mr-banner--peringatan">${ikon("peringatan")}<div>${e(H.gagal[a.id])} <button type="button" class="mr-btn mr-btn--kecil" data-aksi="uj-h-ulang">Hitung ulang jarak</button></div></div>` : "");
 
 // ---------- matriks Uang jalan ----------
-export const mxAktif = () => H.mx === "matriks";
+export const mxAktif = () => H.mx === "matriks" && !(X && X.HP()); // HP selalu Daftar; toggle hanya desktop
 export const tombolMx = () => `<div class="mrh-seg" role="group" aria-label="Tampilan uang jalan">${[["matriks", "Matriks rute"], ["daftar", "Daftar"]].map(([v, t]) => `<button type="button" class="mr-btn mr-btn--kecil ${H.mx === v ? "is-aktif" : ""}" data-aksi="uj-h-mx" data-v="${v}" aria-pressed="${H.mx === v}">${t}</button>`).join("")}</div>`;
 function barisMx(a, idx) {
   const zs = new Set(H.zona), ada = [];
@@ -241,17 +241,18 @@ function barisMx(a, idx) {
   return [...ada, ...bebas.values()].filter((b) => !q || norm(`${b.nama} ${b.sub}`).includes(q));
 }
 const selMx = (b, a, k, jarakPP, tanpa) => (b.sel[k] ? `<button type="button" class="ujm-sel" data-aksi="uj-buka" data-k="${e(b.sel[k].id)}" aria-label="Rincian ${e(NAMA[k])}, ${rp(b.sel[k].total)}"><b>${rp(b.sel[k].total)}</b></button>` : tanpa ? `<span class="mr-sub">Jarak tidak tersedia</span>` : `<button type="button" class="ujm-plus mrh-hitung" data-aksi="uj-baru" data-kode="UMUM" data-rute="${e(a.nama)} → ${e(b.nama)}" data-a="${k}" data-kont="" data-jarak="${e(jarakPP || "")}" aria-label="Hitung ${e(NAMA[k])} untuk ${e(b.nama)}">— hitung</button>`);
-export function htmlMatriks(hp) {
+export function htmlMatriks(hp, aksi = "") { // aksi: tombol toolbar desktop (Hitung, toggle, ⋯) di baris cari
   if (H.muat === "belum") setTimeout(muatHarga, 0);
-  const s = status(); if (s) return tombolMx() + s;
-  const L = daftarAsal(); if (!L.length) return tombolMx() + kosongAsal();
+  const bar0 = aksi ? `<div class="mrh-bar mrh-bar--aksi">${aksi}</div>` : "";
+  const s = status(); if (s) return bar0 + s;
+  const L = daftarAsal(); if (!L.length) return bar0 + kosongAsal();
   const a = asalAktif(), idx = indeksUJ(a), c = cacheAsal(a.id), B = barisMx(a, idx), tamp = B.slice(0, H.batasMx);
   const tanpaB = (b) => !!(b.w && c[b.w.kode] && c[b.w.kode].tanpa), jarakPP = (b) => { const r = Object.values(b.sel)[0], J = b.w && c[b.w.kode]; return r && r.jarak ? r.jarak : J && J.jarakKm ? Math.round(J.jarakKm * 2) : ""; };
-  const bar = `<div class="mrh-bar">${pilihAsal(a, L)}<label class="mr-cari mr-cari--bar">${ikon("cari", 16)}<input data-mrh="cari" type="search" placeholder="Cari kab/kota…" value="${e(H.cari)}" autocomplete="off" aria-label="Cari kab/kota"></label></div><div class="mrh-zona-bar" role="group" aria-label="Zona tujuan">${zonaUrut().map(chipZona).join("")}</div>`;
+  const bar = `<div class="mrh-bar">${pilihAsal(a, L)}<label class="mr-cari mr-cari--bar">${ikon("cari", 16)}<input data-mrh="cari" type="search" placeholder="Cari kab/kota…" value="${e(H.cari)}" autocomplete="off" aria-label="Cari kab/kota"></label>${aksi}</div><div class="mrh-zona-bar" role="group" aria-label="Zona tujuan">${zonaUrut().map(chipZona).join("")}</div>`;
   const lebih = B.length > tamp.length ? `<button type="button" class="mr-btn mrh-lebih" data-aksi="uj-h-lebih" data-v="mx">Tampilkan ${Math.min(HALAMAN, B.length - tamp.length)} rute lagi (${tamp.length} dari ${B.length})</button>` : "";
-  if (!tamp.length) return tombolMx() + bar + `<div class="mr-kosong">${ikon("truk", 28)}<p>${H.zona.length ? "Tidak ada rute yang cocok." : "Belum ada uang jalan untuk asal ini. Pilih zona untuk melihat semua kab/kota, lalu tekan “— hitung” pada sel kosong."}</p></div>`;
-  if (hp) return `${tombolMx()}${bar}<div class="ujm-kl">${tamp.map((b) => `<section class="ujm-kt"><div class="ujm-kt__h"><b>${e(a.nama)} → ${e(b.nama)}</b><small>${e(b.sub)}${jarakPP(b) ? ` · ${e(jarakPP(b))} km PP` : ""}</small></div>${KUNCI.map((k) => `<div class="ujm-ar mrh-ar"><span>${e(PENDEK[k])}</span>${selMx(b, a, k, jarakPP(b), tanpaB(b))}</div>`).join("")}</section>`).join("")}</div>${lebih}<p class="mr-sub ujm-meta">Rp per trip pulang-pergi</p>`;
-  return `${tombolMx()}${bar}<div class="mr-kartu ujm-mx"><table class="mr-table ujm-mtx"><thead><tr><th class="ujm-k">Rute</th><th class="ujm-r">Jarak PP</th>${KUNCI.map((k) => `<th class="ujm-r">${e(NAMA[k])}</th>`).join("")}</tr></thead><tbody>${tamp.map((b) => `<tr><td class="ujm-k"><b>${e(a.nama)} → ${e(b.nama)}</b><small>${e(b.sub)}</small></td><td class="ujm-r">${jarakPP(b) ? e(jarakPP(b)) + " km" : "–"}</td>${KUNCI.map((k) => `<td class="ujm-c">${selMx(b, a, k, jarakPP(b), tanpaB(b))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>${lebih}<p class="mr-sub ujm-meta">${fmt(B.length)} rute · Rp per trip pulang-pergi · klik nilai untuk melihat komponennya</p>`;
+  if (!tamp.length) return bar + `<div class="mr-kosong">${ikon("truk", 28)}<p>${H.zona.length ? "Tidak ada rute yang cocok." : "Belum ada uang jalan untuk asal ini. Pilih zona untuk melihat semua kab/kota, lalu tekan “— hitung” pada sel kosong."}</p></div>`;
+  if (hp) return `${bar}<div class="ujm-kl">${tamp.map((b) => `<section class="ujm-kt"><div class="ujm-kt__h"><b>${e(a.nama)} → ${e(b.nama)}</b><small>${e(b.sub)}${jarakPP(b) ? ` · ${e(jarakPP(b))} km PP` : ""}</small></div>${KUNCI.map((k) => `<div class="ujm-ar mrh-ar"><span>${e(PENDEK[k])}</span>${selMx(b, a, k, jarakPP(b), tanpaB(b))}</div>`).join("")}</section>`).join("")}</div>${lebih}<p class="mr-sub ujm-meta">Rp per trip pulang-pergi</p>`;
+  return `${bar}<div class="mr-kartu ujm-mx"><table class="mr-table ujm-mtx"><thead><tr><th class="ujm-k">Rute</th><th class="ujm-r">Jarak PP</th>${KUNCI.map((k) => `<th class="ujm-r">${e(NAMA[k])}</th>`).join("")}</tr></thead><tbody>${tamp.map((b) => `<tr><td class="ujm-k"><b>${e(a.nama)} → ${e(b.nama)}</b><small>${e(b.sub)}</small></td><td class="ujm-r">${jarakPP(b) ? e(jarakPP(b)) + " km" : "–"}</td>${KUNCI.map((k) => `<td class="ujm-c">${selMx(b, a, k, jarakPP(b), tanpaB(b))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>${lebih}<p class="mr-sub ujm-meta">${fmt(B.length)} rute · Rp per trip pulang-pergi · klik nilai untuk melihat komponennya</p>`;
 }
 
 // ---------- Daftar harga ----------

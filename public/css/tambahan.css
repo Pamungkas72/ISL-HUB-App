@@ -3278,6 +3278,23 @@ button.bd-btn:hover b { text-decoration: underline; }
 .mrh-rkrow > td { padding-top: 0; }
 .mrh-rkform { grid-column: 1 / -1; } .mrh-rkform__pakai { display: flex; align-items: flex-end; gap: 8px; margin-top: 8px; flex-wrap: wrap; } .mrh-rkform__pakai .mr-f { flex: 1 1 180px; margin: 0; }
 
+/* Master Rute: tata letak Opsi C (menu kiri di desktop, tombol pilihan + lembar bawah di HP) */
+.mrl { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 16px; margin-top: 12px; align-items: start; }
+.mrl__menu { display: flex; flex-direction: column; gap: 2px; padding: 10px; border: 1px solid var(--mr-border); border-radius: var(--mr-r); background: var(--mr-surface); }
+.mrl__menu h4 { margin: 10px 10px 4px; font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; color: var(--mr-muted); } .mrl__menu h4:first-child { margin-top: 2px; }
+.mrl__m { display: flex; justify-content: space-between; align-items: center; gap: 8px; border: 0; background: none; color: var(--mr-ink); font: inherit; font-size: 14.5px; font-weight: 600; padding: 10px 12px; border-radius: 10px; cursor: pointer; text-align: left; }
+.mrl__m:hover, .mrl__m.is-aktif { background: var(--mr-navy-soft); } .mrl__m.is-aktif { color: var(--mr-navy); }
+.mrl__m em { font-style: normal; font-size: 12.5px; font-weight: 500; color: var(--mr-muted); }
+.mrl__m em.is-warn, .mr-sheet__p em.is-warn { color: var(--mr-warn); font-weight: 700; }
+.mrl__isi { min-width: 0; } .mrl__isi > .mrh-bar:first-child, .mrl__isi > .mr-toolbar:first-child { margin-top: 0; }
+.mrl .mrb { grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 0; } /* seksi Pengaturan biaya jadi chip di atas isi, bukan menu kedua */
+.mrl .mrb__menu { flex-direction: row; overflow-x: auto; padding: 4px; scrollbar-width: none; } .mrl .mrb__m { flex: none; white-space: nowrap; padding: 8px 12px; border-radius: 999px; }
+.mrl .mrh-seg { margin: 0; } .mrh-bar--aksi { margin-top: 0; justify-content: flex-end; }
+body:has(.dj-ingat) #mr-kontainer { padding-top: 56px; } /* kartu Pengingat Daily Job melayang tidak menutupi banner dan tab */
+.mrl-hp { display: flex; gap: 8px; margin-top: 12px; }
+.mrl-pil { flex: 1 1 0; min-width: 0; height: 44px; display: flex; align-items: center; gap: 6px; padding: 0 14px; border: 1px solid var(--mr-navy); border-radius: 12px; background: var(--mr-surface); color: var(--mr-ink); font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
+.mrl-pil span { color: var(--mr-muted); } .mrl-pil span.is-warn { color: var(--mr-warn); font-weight: 700; } .mrl-pil svg { margin-left: auto; flex: none; }
+
 /* Beranda Opsi B: kartu KPI tautan dengan aksi tertulis, aksi di butir Perlu tindakan, tabel lini ringkas di HP */
 #bd-root .bd-kartu { overflow: visible; max-height: none; } /* bentrok dengan .bd-kartu milik Master Rate (bandingkan) */
 #bd-root .bd-kpi--tautan { text-decoration: none; color: inherit; transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; overflow: hidden; }
