@@ -16,6 +16,7 @@ const gagal = []; const cek = (k, m) => { if (!k) gagal.push(`[${LAYAR}] ${m}`);
   const p = await ctx.newPage(), err = [];
   p.on('pageerror', e => err.push('PAGE ' + e.message)); p.on('console', m => { if (m.type() === 'error') err.push('CON ' + m.text().slice(0, 200)); });
   await pasang(p, PUBLIK, { awal });
+  await p.addInitScript(() => { try { localStorage.setItem('isl-mr-mx', 'daftar'); } catch (e) {} }); // matriks bawaan tidak punya menu Impor; tes ini menguji tampilan Daftar
   await p.goto('http://isl.test/app.html#master-rate'); await p.waitForTimeout(2500);
   const w = ms => p.waitForTimeout(ms);
   const klik = sel => p.evaluate(s => { const e = document.querySelector(s); if (e) e.click(); return !!e; }, sel);
