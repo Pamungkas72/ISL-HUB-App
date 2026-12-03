@@ -129,7 +129,7 @@ export function htmlTV(hp) {
 // ---------- riwayat vendor (panel di desktop, sheet dari bawah di HP) ----------
 function bukaRiwayat(k) {
   const g = kelompok(false).find((x) => x.k === k); if (!g) return;
-  const semua = T.tv.filter((r) => dikenal(r) && vendorMaster().get(normV(r.vendorNorm)) === g.v && (g.v || "n:" + r.vendorNorm === g.k) || (!g.v && "n:" + r.vendorNorm === g.k));
+  const m = vendorMaster(), semua = T.tv.filter((r) => dikenal(r) && ((cariVendor(m, r) || {}).id || "n:" + r.vendorNorm) === g.k);
   const per = new Map(); semua.forEach((r) => { const rk = `${r.asalKode}|${r.tujuanKode}|${r.unit}`; (per.get(rk) || per.set(rk, []).get(rk)).push(r); });
   const rows = [...per.values()].map((rs) => ({ ...statRute(rs.filter(sah).length ? rs.filter(sah) : rs), semua: [...rs].sort((a, b) => urut(b, a)) })).sort((a, b) => !!b.cek - !!a.cek || b.trip - a.trip);
   const p = bukaLayer(`<div class="mr-panel__kepala"><div><h2 data-no-i18n>${e(g.nama)}</h2><div class="tv-tags">${tagBayar(g)}<span class="mr-tag">${g.rows.length} rute · ${g.trip} trip</span></div><div class="tv-tags">${pic(g.v, g.nama)}</div></div><button type="button" class="mr-ikonbtn" data-aksi="tutup-layer" aria-label="Tutup">${ikon("tutup", 18)}</button></div>

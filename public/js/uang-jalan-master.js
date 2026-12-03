@@ -9,6 +9,7 @@ import { bacaFile, buatRencanaAuto, unduhTemplateRute, eksporMatriks } from "./u
 import { ARMADA, GRUP_BARU, KONTAINER, OPSIONAL, SOLAR_AWAL, BULAT_AWAL, adaTrailer, armadaDari, rp, angkaRp, desimal, rasioAwal, kunciUJ, namaRute, hitung, rincianSingkat, normKode, kodeTampil, namaKontainer, JENIS, TAMBAHAN_IMPOR, jenisDari, namaTambahan, hitungGrid, pecahRute, templateDariBaris, golArmada, faktorGol } from "./uang-jalan-hitung.js";
 import { pasangBiaya, htmlBiaya, aksiBiaya } from "./master-rute-biaya.js";
 import { pasangHarga, htmlHarga as htmlDaftarHarga, htmlMatriks, mxAktif, tombolMx, aksiHarga } from "./master-rute-harga.js";
+import { pasangTV, muatTV, htmlTV, aksiTV } from "./master-rute-vendor.js";
 import { pasangKalk, htmlKalk, htmlKalkHP, aksiKalk, bukaDiKalk } from "./uang-jalan-kalkulator.js";
 
 const U = { muat: "belum", pesan: "", master: [], proyek: [], sub: "master", menu: false, peng: { solar: SOLAR_AWAL, bulat: BULAT_AWAL, rasio: {}, golongan: {}, faktorGol: {}, riwayatSolar: [], insentifArmada: {}, komponen: [], dicekSolar: "", dicekKapal: "" }, f: { cari: "", kode: "semua", grup: "semua", jenis: "semua" } };
@@ -23,7 +24,7 @@ const kodeAda = () => [...new Set([...U.proyek.map((t) => normKode(t.kode || t.i
 
 let terpasang = false;
 export function pasangUJ(konteks) {
-  X = konteks; pasangHarga({ X, U: () => U }); pasangBiaya({ X, U: () => U, setPeng: (p) => { U.peng = p; }, setSub: (v) => { U.sub = v; } }); pasangKalk({ X, U: () => U, tambah: tambahkanKeMaster, simpanTpl, tplDari, tutupMenu: () => { U.menu = false; } }); if (terpasang) return; terpasang = true; // dipanggil tiap halaman dibuka; pendengar cukup sekali
+  X = konteks; pasangHarga({ X, U: () => U }); pasangBiaya({ X, U: () => U, setPeng: (p) => { U.peng = p; }, setSub: (v) => { U.sub = v; } }); pasangTV({ X }); pasangKalk({ X, U: () => U, tambah: tambahkanKeMaster, simpanTpl, tplDari, tutupMenu: () => { U.menu = false; } }); if (terpasang) return; terpasang = true; // dipanggil tiap halaman dibuka; pendengar cukup sekali
   document.addEventListener("input", (ev) => { if (ev.target.id === "uj-cari" || ev.target.id === "uj-cari-bar") { U.f.cari = ev.target.value; X.render(); } });
   document.addEventListener("change", (ev) => { if (ev.target.id === "uj-f-kode") { U.f.kode = ev.target.value; X.S.fBuka = true; X.render(); } });
 }
@@ -66,7 +67,7 @@ function status() {
   return "";
 }
 const infoTarif = () => (U.master.length ? `<p class="mr-hint ujm-info">${ikon("truk", 14)}<span><b>${fmt(U.master.length)} baris tarif</b> otomatis tercatat di tab Tarif · vendor Internal · lini Uang Jalan. Ubah angkanya di sini.</span></p>` : "");
-const subnav = () => `<div class="ujk-sub" role="tablist" aria-label="Master Rute">${[["master", `Uang jalan (${fmt(U.master.length)})`], ["kalkulator", "Kalkulator"], ["harga", "Daftar harga"], ["biaya", "Pengaturan biaya"]].map(([v, t]) => `<button type="button" role="tab" aria-selected="${U.sub === v}" class="ujk-sub__b ${U.sub === v ? "is-aktif" : ""}" data-aksi="uj-sub" data-v="${v}">${t}</button>`).join("")}</div>`;
+const subnav = () => `<div class="ujk-sub" role="tablist" aria-label="Master Rute">${[["master", `Uang jalan (${fmt(U.master.length)})`], ["kalkulator", "Kalkulator"], ["harga", "Daftar harga"], ["biaya", "Pengaturan biaya"], ["vendor", "Tarif vendor"]].map(([v, t]) => `<button type="button" role="tab" aria-selected="${U.sub === v}" class="ujk-sub__b ${U.sub === v ? "is-aktif" : ""}" data-aksi="uj-sub" data-v="${v}">${t}</button>`).join("")}</div>`;
 export const subUJ = () => U.sub;
 // Daftar harga dibangun modul lain: isi hookDaftarHarga.html = (hp) => string, atau dengarkan peristiwa "mr:daftar-harga" (detail: { el, hp, master, peng, X }) lalu pasang ke #mr-daftar-harga.
 export const hookDaftarHarga = { html: null };
@@ -89,6 +90,7 @@ export function htmlUJ() {
   if (U.sub === "kalkulator") return subnav() + htmlKalk();
   if (U.sub === "harga") return subnav() + htmlHarga(false);
   if (U.sub === "biaya") return subnav() + htmlBiaya();
+  if (U.sub === "vendor") return subnav() + htmlTV(false);
   return subnav() + htmlMaster();
 }
 const alatLain = () => `<details class="mr-alat mr-alat--menu">
@@ -122,6 +124,7 @@ export function htmlUJHP() {
   if (U.sub === "kalkulator") return subnav() + htmlKalkHP();
   if (U.sub === "harga") return subnav() + htmlHarga(true);
   if (U.sub === "biaya") return subnav() + htmlBiaya();
+  if (U.sub === "vendor") return subnav() + htmlTV(true);
   return subnav() + htmlMasterHP();
 }
 function htmlMasterHP() {
@@ -530,6 +533,7 @@ export function aksiUJ(a, el) {
   else if (a === "uj-ekspor") { try { eksporMatriks(U.master, `uang-jalan_${tglFile()}.xlsx`); } catch (err) { toast(`<b>Ekspor gagal.</b><br>${e(err.message || err)}`, "bahaya"); } }
   else if (a.indexOf("uj-b-") === 0) aksiBiaya(a, el);
   else if (a.indexOf("uj-h-") === 0) aksiHarga(a, el);
+  else if (a.indexOf("uj-v-") === 0) aksiTV(a, el);
   else if (a === "uj-sub") { U.sub = el.dataset.v; X.render(); }
   else if (a.indexOf("uj-k-") === 0) aksiKalk(a, el);
   else if (a === "uj-filter") { U.f[el.dataset.g] = el.dataset.v; X.render(); }
