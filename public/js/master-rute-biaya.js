@@ -120,12 +120,12 @@ function sKomp() {
   <div class="mrb-komp">${L.length ? L.map(barisKomp).join("") : kosongKet("Belum ada komponen tambahan.")}</div>
   <div class="mrb__aksi"><button type="button" class="mr-btn" data-aksi="uj-b-komp-tambah">${ikon("plus", 15)}Tambah komponen</button><button type="button" class="mr-btn mr-btn--utama" data-aksi="uj-b-komp">Simpan komponen</button></div>`;
 }
-const kartuKapal = (k) => `<article class="mrb-kartu"><div class="mrb-kartu__h"><div><b>${e(k.asal)} → ${e(k.tujuan)}</b><small>${e(k.wilayah || "")}${k.sumber === "perkiraan" ? ` <span class="mr-tag">Perkiraan</span>` : ""}</small></div><button type="button" class="mr-ikonbtn" data-aksi="uj-b-kapal-ubah" data-id="${e(k.id)}" aria-label="Ubah lintasan" title="Ubah">${ikon("edit")}</button></div>
+const kartuKapal = (k) => `<article class="mrb-kartu"><div class="mrb-kartu__h"><div><b>${e(k.asal)} → ${e(k.tujuan)}</b><small>${e(k.wilayah || "")}${k.sumber === "perkiraan" ? ` <span class="mr-tag">Perkiraan</span>` : ""}${k.aktif === false ? ` <span class="mr-tag">Nonaktif</span>` : ""}${k.latAsal == null || k.latTujuan == null ? ` <span class="mr-tag">Tanpa koordinat</span>` : ""}</small></div><button type="button" class="mr-ikonbtn" data-aksi="uj-b-kapal-ubah" data-id="${e(k.id)}" aria-label="Ubah lintasan" title="Ubah">${ikon("edit")}</button></div>
   <div class="mrb-gol mrb-gol--4">${GK.map((g) => `<span><small>Gol ${g}</small><b>${jt((k.tarif || {})[g] || 0)}</b></span>`).join("")}</div></article>`;
 function sKapal() {
   const m = memuat(); const p = peng();
   const q = B.cari.trim().toLowerCase(), L = B.kapal.filter((k) => !q || `${k.asal} ${k.tujuan} ${k.wilayah || ""}`.toLowerCase().includes(q)).sort((a, b) => `${a.asal}${a.tujuan}`.localeCompare(`${b.asal}${b.tujuan}`, "id"));
-  return `${judul("pin", "Penyeberangan", "Tarif tiket truk pulang-pergi per lintasan (rupiah), per golongan V–VIII. Golongan mengikuti tipe unit (lihat Tipe unit).")}
+  return `${judul("pin", "Penyeberangan", "Tarif tiket truk sekali jalan per lintasan (rupiah), per golongan V–VIII. Perhitungan biaya memakainya ×2 (pulang-pergi). Golongan mengikuti tipe unit (lihat Tipe unit).")}
   <div class="mrb__bar"><label class="mr-cari mr-cari--bar">${ikon("cari", 16)}<input id="mrb-cari" type="search" placeholder="Cari pelabuhan atau wilayah…" value="${e(B.cari)}" autocomplete="off" aria-label="Cari pelabuhan"></label><button type="button" class="mr-btn mr-btn--utama" data-aksi="uj-b-kapal-baru">${ikon("plus", 15)}Tambah penyeberangan</button></div>
   <p class="mr-sub">Terakhir dicek: <b>${dicek(p.dicekKapal)}</b> · <button type="button" class="mr-m-link" data-aksi="uj-b-cek" data-v="kapal">Tandai sudah dicek</button></p>
   ${m || (L.length ? `<div class="mrb-grid">${L.slice(0, BATAS_TAMPIL).map(kartuKapal).join("")}</div>${L.length > BATAS_TAMPIL ? `<p class="mr-sub">Menampilkan ${BATAS_TAMPIL} dari ${fmt(L.length)}. Persempit dengan pencarian.</p>` : ""}` : kosongKet(B.kapal.length ? "Tidak ada lintasan yang cocok." : "Belum ada lintasan. Tambahkan lintasan pertama."))}`;
@@ -191,10 +191,16 @@ async function aksiCek(v) {
 const kepala = (t, ket) => `<header class="mr-panel__kepala"><div><h2>${t}</h2><p class="mr-sub">${ket}</p></div><button class="mr-ikonbtn" data-aksi="tutup-layer" aria-label="Tutup">${ikon("tutup")}</button></header>`;
 const kaki = (hapus) => `<footer class="mr-panel__kaki">${hapus ? `<button type="button" class="mr-btn mr-btn--hapus" id="mrb-f-hapus">Hapus</button><span class="mr-ruang"></span>` : ""}<button type="button" class="mr-btn" data-aksi="tutup-layer">Batal</button><button type="button" class="mr-btn mr-btn--utama" id="mrb-f-simpan">Simpan</button></footer>`;
 const tIn = (id, label, v, extra = "") => `<label class="mr-f"><span>${label}</span><div class="ujm-in"><input id="${id}" value="${e(v)}" autocomplete="off" ${extra}></div></label>`;
+const ko = (v) => (v == null || v === "" ? "" : koma(v));
+const koor = (v) => { const t = String(v).trim().replace(",", "."); return t === "" ? null : Number(t); };
 function formKapal(k) {
   const baru = !k, t = (k && k.tarif) || {};
-  const p = bukaLayer(`${kepala(baru ? "Tambah penyeberangan" : "Ubah penyeberangan", baru ? "Lintasan baru dan tarif per golongan." : "Tarif per golongan (rupiah, pulang-pergi).")}
+  const p = bukaLayer(`${kepala(baru ? "Tambah penyeberangan" : "Ubah penyeberangan", baru ? "Lintasan baru dan tarif per golongan." : "Tarif sekali jalan per golongan (rupiah); biaya dihitung ×2 (pulang-pergi).")}
     <div class="mr-panel__isi"><div class="mr-form">${tIn("mrb-f-asal", "Pelabuhan asal", k ? k.asal : "", baru ? "" : "disabled")}${tIn("mrb-f-tujuan", "Pelabuhan tujuan", k ? k.tujuan : "", baru ? "" : "disabled")}${tIn("mrb-f-wil", "Wilayah (mis. Banten → Lampung)", k ? k.wilayah || "" : "")}
+    ${tIn("mrb-f-pa", "Pulau asal (mis. Jawa)", k ? k.pulauAsal || "" : "")}${tIn("mrb-f-pt", "Pulau tujuan (mis. Sumatera)", k ? k.pulauTujuan || "" : "")}
+    ${tIn("mrb-f-lata", "Latitude asal (mis. -5,9)", ko(k && k.latAsal), 'inputmode="decimal"')}${tIn("mrb-f-lnga", "Longitude asal (mis. 106,0)", ko(k && k.lngAsal), 'inputmode="decimal"')}${tIn("mrb-f-latt", "Latitude tujuan", ko(k && k.latTujuan), 'inputmode="decimal"')}${tIn("mrb-f-lngt", "Longitude tujuan", ko(k && k.lngTujuan), 'inputmode="decimal"')}
+    <p class="mr-hint">Koordinat opsional. Tanpa koordinat, lintasan ini tidak dipakai menghitung jarak antar pulau.</p>
+    <label class="mr-toggle"><input type="checkbox" id="mrb-f-aktif" ${!k || k.aktif !== false ? "checked" : ""}> Aktif (dipakai di perhitungan)</label>
     ${GK.map((g) => `<label class="mr-f"><span>Tarif Gol ${g}</span>${rpIn(`data-mrb-g="${g}"`, t[g], "Tarif Gol " + g)}</label>`).join("")}</div><p class="mr-galat" id="mrb-f-galat" hidden></p></div>${kaki(!baru && X.S.master)}`);
   $("#mrb-f-simpan", p).onclick = async () => {
     const g = $("#mrb-f-galat", p), asal = $("#mrb-f-asal", p).value.trim(), tujuan = $("#mrb-f-tujuan", p).value.trim(), tarif = Object.fromEntries(GK.map((x) => [x, angkaRp($(`[data-mrb-g="${x}"]`, p).value)]));
@@ -202,9 +208,14 @@ function formKapal(k) {
     if (!asal || !tujuan) { g.textContent = "Isi pelabuhan asal dan tujuan."; g.hidden = false; return; }
     if (GK.some((x) => !(tarif[x] > 0))) { g.textContent = "Tarif semua golongan harus lebih dari 0."; g.hidden = false; return; }
     if (baru && B.kapal.some((x) => x.id === id)) { g.textContent = "Lintasan ini sudah ada."; g.hidden = false; return; }
-    const data = bersih({ ...(k || {}), id, asal, tujuan, wilayah: $("#mrb-f-wil", p).value.trim(), tarif, sumber: k && k.sumber === "perkiraan" && GK.every((x) => tarif[x] === k.tarif[x]) ? "perkiraan" : "manual", diperbarui: hariIni() }), riw = [];
+    const kd = Object.fromEntries([["latAsal", "mrb-f-lata", 90], ["lngAsal", "mrb-f-lnga", 180], ["latTujuan", "mrb-f-latt", 90], ["lngTujuan", "mrb-f-lngt", 180]].map(([f, i, m]) => [f, [koor($("#" + i, p).value), m]]));
+    if (Object.values(kd).some(([v, m]) => v !== null && (!isFinite(v) || Math.abs(v) > m))) { g.textContent = "Koordinat tidak valid (latitude −90 sampai 90, longitude −180 sampai 180)."; g.hidden = false; return; }
+    if (Object.values(kd).some(([v]) => v === null) && Object.values(kd).some(([v]) => v !== null)) { g.textContent = "Isi keempat koordinat, atau kosongkan semuanya."; g.hidden = false; return; }
+    const kor = Object.fromEntries(Object.entries(kd).map(([f, [v]]) => [f, v === null ? undefined : v])), pulau = { pulauAsal: $("#mrb-f-pa", p).value.trim(), pulauTujuan: $("#mrb-f-pt", p).value.trim() }, aktif = $("#mrb-f-aktif", p).checked;
+    const data = bersih({ ...(k || {}), id, asal, tujuan, wilayah: $("#mrb-f-wil", p).value.trim(), ...kor, ...pulau, aktif, tarif, sumber: k && k.sumber === "perkiraan" && GK.every((x) => tarif[x] === k.tarif[x]) ? "perkiraan" : "manual", diperbarui: hariIni() }), riw = [];
     if (baru) riw.push({ jenis: "kapal", teks: `Penyeberangan baru: ${asal} → ${tujuan}`, ...TANPA }); else GK.filter((x) => tarif[x] !== t[x]).forEach((x) => riw.push({ jenis: "kapal", teks: `${asal} → ${tujuan} Gol ${x} ${rp(t[x])} → ${rp(tarif[x])}`, ...TANPA }));
-    if (!baru && !riw.length && data.wilayah === (k.wilayah || "")) { tutupLayer(); return; }
+    const ubahLain = ["wilayah", "latAsal", "lngAsal", "latTujuan", "lngTujuan", "pulauAsal", "pulauTujuan"].some((f) => (data[f] ?? "") !== (k && k[f] != null ? k[f] : "")) || (k && k.aktif !== false) !== aktif;
+    if (!baru && !riw.length && !ubahLain) { tutupLayer(); return; }
     tutupLayer(); const [ok] = [await simpan({ dok: { kol: "mr_penyeberangan", id, data }, riwayat: riw }, "Penyeberangan tersimpan.")]; if (ok) B.kapal = [...B.kapal.filter((x) => x.id !== id), data]; X.render();
   };
   const h = $("#mrb-f-hapus", p); if (h) h.onclick = async () => { if (!(await konfirmasi("Hapus lintasan?", `<b>${e(k.asal)} → ${e(k.tujuan)}</b> dihapus permanen.`, "Hapus"))) return; tutupLayer(); if (await simpan({ dok: { kol: "mr_penyeberangan", id: k.id, hapus: true }, riwayat: [{ jenis: "kapal", teks: `Penyeberangan dihapus: ${k.asal} → ${k.tujuan}`, ...TANPA }] }, "Lintasan dihapus.")) B.kapal = B.kapal.filter((x) => x.id !== k.id); X.render(); };

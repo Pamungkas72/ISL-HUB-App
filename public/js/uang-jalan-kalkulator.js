@@ -23,11 +23,18 @@ const terpilih = () => (C.X.HP() ? [M.baris[M.aktif]].filter(Boolean) : M.baris.
 const idKol = () => "k" + ++uid;
 // Bawaan dari Pengaturan biaya: insentif per tipe unit dan komponen tambahan (kolom biaya; per hari x lama jalan 450 km/hari). Semua tetap bisa diubah per baris.
 const insentifBawaan = (k) => angkaRp(((peng().insentifArmada) || {})[k]);
+// Lama jalan = jarak sekali jalan (jarak PP / 2) per 450 km/hari; r.ax mencatat nilai otomatis per kolom agar hanya yang belum diubah user ikut dihitung ulang.
+const hariJalan = (r) => Math.max(1, Math.ceil(desimal(r.jarak) / 2 / 450));
 function bawaan(r) {
-  const ins = insentifBawaan(r.armada), hari = Math.max(1, Math.ceil(desimal(r.jarak) / 450));
+  const ins = insentifBawaan(r.armada), hari = hariJalan(r); r.ax = r.ax || {};
   if (ins && !angkaRp(r.insentif)) r.insentif = fmt(ins);
-  ((peng().komponen) || []).forEach((c) => { if (!c.nama || !(c.nilai > 0)) return; let k = M.kolom.find((x) => (x.nama || "").trim() === c.nama); if (!k) { k = { id: idKol(), nama: c.nama }; M.kolom.push(k); } if (!angkaRp(r.x[k.id])) r.x[k.id] = fmt(c.nilai * (c.satuan === "hari" ? hari : 1)); });
+  ((peng().komponen) || []).forEach((c) => { if (!c.nama || !(c.nilai > 0)) return; let k = M.kolom.find((x) => (x.nama || "").trim() === c.nama); if (!k) { k = { id: idKol(), nama: c.nama }; M.kolom.push(k); } if (!angkaRp(r.x[k.id])) { r.x[k.id] = fmt(c.nilai * (c.satuan === "hari" ? hari : 1)); if (c.satuan === "hari") r.ax[k.id] = r.x[k.id]; } });
   return r;
+}
+// Jarak berubah: komponen "per hari" yang masih nilai otomatis dihitung ulang.
+function segarHari(r) {
+  const hari = hariJalan(r); r.ax = r.ax || {};
+  ((peng().komponen) || []).forEach((c) => { if (c.satuan !== "hari" || !(c.nilai > 0)) return; const k = M.kolom.find((x) => (x.nama || "").trim() === c.nama); if (!k) return; const v = r.x[k.id]; if (!angkaRp(v) || v === r.ax[k.id]) { r.x[k.id] = fmt(c.nilai * hari); r.ax[k.id] = r.x[k.id]; } });
 }
 
 export function pasangKalk(konteks) {
@@ -36,7 +43,7 @@ export function pasangKalk(konteks) {
     const t = ev.target, d = t.dataset || {}; if (!d.kc || !M) return;
     if (d.kc === "kolnama") { const k = M.kolom.find((c) => c.id === d.k); if (k) k.nama = t.value; }
     else if (d.x) { const r = baris(d.r); if (r) r.x[d.x] = t.value; }
-    else { const r = baris(d.r); if (r) { r[d.kc] = t.value; if ((d.kc === "jarak" && r.aj) || (d.kc === "tol" && r.at)) { r[d.kc === "jarak" ? "aj" : "at"] = false; const b = t.parentElement.querySelector(".ujk-ba"); if (b) b.remove(); } } }
+    else { const r = baris(d.r); if (r) { r[d.kc] = t.value; if ((d.kc === "jarak" && r.aj) || (d.kc === "tol" && r.at)) { r[d.kc === "jarak" ? "aj" : "at"] = false; const b = t.parentElement.querySelector(".ujk-ba"); if (b) b.remove(); } if (d.kc === "jarak") { segarHari(r); $$(`[data-kc="x"][data-r="${r.id}"]`).forEach((i) => { if (i !== t && r.x[i.dataset.x] != null) i.value = r.x[i.dataset.x]; }); } } }
     segarHitung(); simpanDraf();
   });
   document.addEventListener("change", (ev) => {
@@ -163,7 +170,7 @@ export function bukaDiKalk(m) {
   muat(); const x = {}, lain = m.lain || [];
   lain.forEach((c) => { let k = M.kolom.find((q) => (q.nama || "").trim() === c.nama); if (!k) { k = { id: idKol(), nama: c.nama }; M.kolom.push(k); } x[k.id] = fmt(angkaRp(c.v)); });
   const s = (v) => (angkaRp(v) ? fmt(angkaRp(v)) : "");
-  M.baris.push(barisBaru({ kode: kodeTampil(m.kodeProject), rute: m.rute, armada: m.armada, kontainer: m.kontainer || "", jenis: jenisDari(m), jarak: m.jarak ? String(m.jarak).replace(".", ",") : "", solar: s(m.solar), rasio: m.rasio ? String(m.rasio).replace(".", ",") : "", mel: s(m.mel), tol: s(m.tol), insentif: s((m.opsi || {}).insentif), x }));
+  M.baris.push(bawaan(barisBaru({ kode: kodeTampil(m.kodeProject), rute: m.rute, armada: m.armada, kontainer: m.kontainer || "", jenis: jenisDari(m), jarak: m.jarak ? String(m.jarak).replace(".", ",") : "", solar: s(m.solar), rasio: m.rasio ? String(m.rasio).replace(".", ",") : "", mel: s(m.mel), tol: s(m.tol), insentif: s((m.opsi || {}).insentif), x })));
   M.aktif = M.baris.length - 1; simpanDraf(); C.tutupMenu();
 }
 export function aksiKalk(a, el) {
@@ -174,7 +181,7 @@ export function aksiKalk(a, el) {
   else if (t === "kolom-hapus") { M.kolom = M.kolom.filter((c) => c.id !== el.dataset.k); M.baris.forEach((b) => delete b.x[el.dataset.k]); simpanDraf(); C.X.render(); }
   else if (t === "semua" && r) { const i = M.baris.indexOf(r); M.baris.splice(i, 1, ...semuaArmada(r, () => "b" + ++uid, peng(), tplMap())); M.aktif = i + ARMADA_BARU.findIndex((x) => x.k === r.armada); simpanDraf(); C.X.render(); toast("Salinan tiap armada dibuat. <b>Centang yang dipakai</b>; baris asal sudah tercentang."); }
   else if (t === "semua-pilih") { const v = el.checked; M.baris.forEach((b) => { b.pilih = v; }); simpanDraf(); C.X.render(); }
-  else if (t === "rute" && r) bukaRute({ r, peng: peng(), terapkan: ({ jarak, tol, tolGol1 }) => { r.jarak = String(jarak); r.aj = true; if (tol !== null) { r.tol = fmt(tol); r.at = true; r.tolGol1 = tolGol1; } simpanDraf(); C.X.render(); toast(tol === null ? "Jarak PP terisi. <b>Tol diisi manual</b>: Google tidak memberi tarif." : tol === 0 ? "Jarak PP terisi. Rute bebas tol: tol Rp0." : "Jarak PP dan tol terisi dari rute.", "ok"); } });
+  else if (t === "rute" && r) bukaRute({ r, peng: peng(), terapkan: ({ jarak, tol, tolGol1 }) => { r.jarak = String(jarak); r.aj = true; segarHari(r); if (tol !== null) { r.tol = fmt(tol); r.at = true; r.tolGol1 = tolGol1; } simpanDraf(); C.X.render(); toast(tol === null ? "Jarak PP terisi. <b>Tol diisi manual</b>: Google tidak memberi tarif." : tol === 0 ? "Jarak PP terisi. Rute bebas tol: tol Rp0." : "Jarak PP dan tol terisi dari rute.", "ok"); } });
   else if (t === "aktif") { M.aktif = +el.dataset.i; simpanDraf(); C.X.render(); }
   else if (t === "pdf" || t === "wa" || t === "email") bagikan(t);
   else if (t === "tpl") { const p = terpilih()[0]; if (p) C.simpanTpl(p, M.kolom, p.kode); }

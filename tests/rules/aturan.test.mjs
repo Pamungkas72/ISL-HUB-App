@@ -572,6 +572,11 @@ describe("Pengaturan biaya Master Rute (uj_pengaturan, mr_penyeberangan, mr_tari
     await assertFails(setDoc(doc(master(), "mr_penyeberangan/k3"), { ...kapal, tarif: { V: -1, VI: 1, VII: 1, VIII: 1 } }));
     await assertFails(setDoc(doc(master(), "mr_penyeberangan/k4"), { ...kapal, tarif: { V: 1, IX: 1 } }));
     await assertFails(setDoc(doc(master(), "mr_penyeberangan/k5"), { ...kapal, asal: "" }));
+    await assertSucceeds(setDoc(doc(master(), "mr_penyeberangan/k6"), { ...kapal, id: "k6", latAsal: -5.9, lngAsal: 106, latTujuan: -5.8, lngTujuan: 105.7, pulauAsal: "Jawa", pulauTujuan: "Sumatera", aktif: false }));
+    await assertFails(setDoc(doc(master(), "mr_penyeberangan/k7"), { ...kapal, latAsal: 95 }));
+    await assertFails(setDoc(doc(master(), "mr_penyeberangan/k8"), { ...kapal, lngTujuan: "106" }));
+    await assertFails(setDoc(doc(master(), "mr_penyeberangan/k9"), { ...kapal, aktif: "ya" }));
+    await assertFails(setDoc(doc(master(), "mr_penyeberangan/k10"), { ...kapal, pulauAsal: 5 }));
   });
   it("mr_harga: master/admin menulis, hapus hanya master, harga dan armada dicek, sales ditolak", async () => {
     const h = { asalId: "p1", asalNama: "Depo Cikarang", kode: "33.74", kota: "Kota Semarang", armada: "cdd", harga: 2970000, diubahOleh: "Ega", diubahPada: "2026-12-03T00:00:00Z" };

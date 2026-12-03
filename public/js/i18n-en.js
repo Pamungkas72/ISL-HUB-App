@@ -1926,7 +1926,7 @@
     "Tambah komponen": "Add component",
     "Simpan komponen": "Save components",
     "Belum ada komponen tambahan.": "No extra components yet.",
-    "Tarif tiket truk pulang-pergi per lintasan (rupiah), per golongan V–VIII. Golongan mengikuti tipe unit (lihat Tipe unit).": "Round-trip truck ticket rate per crossing (rupiah), per class V–VIII. The class follows the unit type (see Unit type).",
+    "Tarif tiket truk sekali jalan per lintasan (rupiah), per golongan V–VIII. Perhitungan biaya memakainya ×2 (pulang-pergi). Golongan mengikuti tipe unit (lihat Tipe unit).": "One-way truck ticket rate per crossing (rupiah), per class V–VIII. Cost calculation uses it ×2 (round trip). The class follows the unit type (see Unit type).",
     "Cari pelabuhan atau wilayah…": "Search port or region…",
     "Cari pelabuhan": "Search port",
     "Tambah penyeberangan": "Add crossing",
@@ -1945,7 +1945,7 @@
     "Data gagal dimuat.": "Data failed to load.",
     "Ubah penyeberangan": "Edit crossing",
     "Lintasan baru dan tarif per golongan.": "New crossing and its rate per class.",
-    "Tarif per golongan (rupiah, pulang-pergi).": "Rate per class (rupiah, round trip).",
+    "Tarif sekali jalan per golongan (rupiah); biaya dihitung ×2 (pulang-pergi).": "One-way rate per class (rupiah); cost is calculated ×2 (round trip).",
     "Pelabuhan asal": "Origin port",
     "Pelabuhan tujuan": "Destination port",
     "Wilayah (mis. Banten → Lampung)": "Region (e.g. Banten → Lampung)",
@@ -2044,7 +2044,18 @@
     "Tarif penyeberangan dicek, tidak berubah": "Ferry fares checked, unchanged",
     "Berlaku untuk perhitungan baru; uang jalan tersimpan tidak berubah": "Applies to new calculations; saved trip allowances are unchanged",
     "Tidak mengubah uang jalan tersimpan": "Does not change saved trip allowances",
-    /*K-AKHIR*/
+        "Pulau asal (mis. Jawa)": "Origin island (e.g. Java)",
+    "Pulau tujuan (mis. Sumatera)": "Destination island (e.g. Sumatra)",
+    "Latitude asal (mis. -5,9)": "Origin latitude (e.g. -5.9)",
+    "Longitude asal (mis. 106,0)": "Origin longitude (e.g. 106.0)",
+    "Latitude tujuan": "Destination latitude",
+    "Longitude tujuan": "Destination longitude",
+    "Koordinat opsional. Tanpa koordinat, lintasan ini tidak dipakai menghitung jarak antar pulau.": "Coordinates are optional. Without coordinates, this crossing is not used to calculate inter-island distance.",
+    "Aktif (dipakai di perhitungan)": "Active (used in calculations)",
+    "Koordinat tidak valid (latitude −90 sampai 90, longitude −180 sampai 180).": "Invalid coordinates (latitude −90 to 90, longitude −180 to 180).",
+    "Isi keempat koordinat, atau kosongkan semuanya.": "Fill in all four coordinates, or leave them all empty.",
+    "Tanpa koordinat": "No coordinates",
+/*K-AKHIR*/
   });
   var H = { Senin: "Monday", Selasa: "Tuesday", Rabu: "Wednesday", Kamis: "Thursday", Jumat: "Friday", Sabtu: "Saturday", Minggu: "Sunday" };
   var p = [
