@@ -76,6 +76,7 @@ jobs:
           node tests/unit/username-akun.test.js
           node tests/unit/dailyjob-ingatkan.test.js
           node tests/unit/hitung-rute.test.js
+          node tests/unit/master-rute.test.js
           node tests/unit/tanda-tangan-email.test.js
           node tests/unit/kategori-layanan.test.mjs
 

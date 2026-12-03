@@ -500,6 +500,7 @@ describe("Kunci Google Maps (pengaturan_server/google) dan cache_rute", () => {
     for (const k of [admin, sales]) { await assertFails(setDoc(doc(k(), "pengaturan_server/google"), sah())); await assertFails(getDoc(doc(k(), "pengaturan_server/google"))); }
   });
   it("cache_rute tertutup untuk semua klien", async () => { for (const k of [master, admin]) { await assertFails(getDoc(doc(k(), "cache_rute/h1"))); await assertFails(setDoc(doc(k(), "cache_rute/h1"), { x: 1 })); } });
+  it("mr_jarak tertutup untuk semua klien", async () => { for (const k of [master, admin]) { await assertFails(getDoc(doc(k(), "mr_jarak/h1"))); await assertFails(setDoc(doc(k(), "mr_jarak/h1"), { x: 1 })); } });
 });
 
 describe("Tanda tangan email (pengaturan_umum/tanda_tangan_email)", () => {

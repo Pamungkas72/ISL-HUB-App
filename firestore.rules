@@ -534,6 +534,10 @@ service cloud.firestore {
     match /cache_rute/{hash} {
       allow read, write: if false;
     }
+    // Jarak darat Master Rute (server saja, TTL hapusPada).
+    match /mr_jarak/{hash} {
+      allow read, write: if false;
+    }
     // Penghitung batas percobaan cariLogin (server saja).
     match /batas_login/{kunci} {
       allow read, write: if false;
