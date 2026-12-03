@@ -1295,10 +1295,10 @@ const ASAL_AWAL = ['Jakarta (Gudang Marunda)', 'Bekasi (Gudang Cikarang)'];
 const KELAS_MR = { 'Blind Van': 'bv', CDE: 'cde', CDD: 'cdd', FUSO: 'fu', Tronton: 'tr' };
 function saranMRInfo(asal, tujuan, k) {
   if (!asal || !tujuan || !k) return null; const M = window.ISLMasterRute;
-  if (!M || !M.hargaSaran) { if (!saranMR.muat) { saranMR.muat = 1; import('./master-rute-harga.js').then(m => m.siapkanSaran()).catch(() => { }); } return null; }
+  if (!M || !M.hargaSaran) { if (!saranRute.muat) { saranRute.muat = 1; import('./master-rute-harga.js').then(m => m.siapkanSaran()).catch(() => { }); } return null; }
   try { const v = M.hargaSaran(asal, tujuan, k); if (v > 0) return { v }; const j = M.hargaJual && M.hargaJual(asal, tujuan, k); return j || null; } catch (er) { return null; } /* master: hitungan langsung; sales (dan cadangan): harga jual tersimpan mr_harga_jual */
 }
-function saranMR(asal, tujuan, k) { const i = saranMRInfo(asal, tujuan, k); return i ? i.v : null; }
+function saranRute(asal, tujuan, k) { const i = saranMRInfo(asal, tujuan, k); return i ? i.v : null; }
 /* tanda kecil bila harga jual tersimpan sudah lebih dari 30 hari; hanya saat kolom kosong (saran tampil sebagai placeholder) */
 const tagUsang = (i, kosong) => i && i.usang && kosong ? `<small class="fl-usang" title="Harga dihitung ${new Date(i.t).toISOString().slice(0, 10)}">perlu diperbarui</small>` : '';
 const saranTrailerInfo = (rute, kol) => { const p = String(rute || '').split(/\s+[–-]\s+/).map(x => x.trim()).filter(Boolean); return p.length >= 2 ? saranMRInfo(p[0], p[p.length - 1], kol === 'h40' ? 'tt' : 'te') : null; };
@@ -1329,7 +1329,7 @@ function rencanaTemplat(st, K) {
   t.rute.forEach(rt => {
     const tujuan = String(rt.n || '').trim(); if (!tujuan) return;
     let r = ada0.find(x => nm(x.tujuan) === nm(tujuan)); const lama = !!r; if (!r) { r = { ...barisBaru(null, pk), tujuan }; }
-    const h = {}; kls.forEach(k => { if (num((r.h || {})[k]) > 0) return; const v = num((rt.h || {})[k]); if (v > 0) { h[k] = v; dariTpl++; return; } const i = minDstInfo({ ...r, tujuan }, k); if (i && ada(i.min) && i.min > 0) { h[k] = i.min; dariMin++; return; } const sm = saranMR(r.asal || pk, tujuan, KELAS_MR[k]); if (sm) { h[k] = sm; dariMin++; } });
+    const h = {}; kls.forEach(k => { if (num((r.h || {})[k]) > 0) return; const v = num((rt.h || {})[k]); if (v > 0) { h[k] = v; dariTpl++; return; } const i = minDstInfo({ ...r, tujuan }, k); if (i && ada(i.min) && i.min > 0) { h[k] = i.min; dariMin++; return; } const sm = saranRute(r.asal || pk, tujuan, KELAS_MR[k]); if (sm) { h[k] = sm; dariMin++; } });
     if (!lama) baru.push({ r, h }); else if (Object.keys(h).length) isi.push({ r, h });
   });
   return { pk, skemaBaru, baru, isi, dariTpl, dariMin, kls, ada0 };
