@@ -67,7 +67,7 @@ before(async () => {
     await isi("qt_quotations/h-ditolak", { pemilikUid: "uid-sales", status: "ditolak", nomor: "003/QL", customerId: "c1", baris: [] });
     await isi("qt_quotations/h-tdk-dipakai", { pemilikUid: "uid-sales", status: "tidak_dipakai", nomor: "004/QL", customerId: "c1", baris: [] });
     await isi("qt_quotations/h-ditolak-master", { pemilikUid: "uid-sales", status: "ditolak", nomor: "005/QL", customerId: "c1", baris: [] });
-    await isi("qt_quotations/h-terkirim-sales", { pemilikUid: "uid-sales", status: "terkirim", nomor: "006/QL", customerId: "c1", baris: [] });
+    await isi("qt_quotations/h-terkirim-sales", { pemilikUid: "uid-sales", status: "terkirim", nomor: "006/QL", customerId: "c1", baris: [], dokumenModel: { nomor: "006/QL" } });
     await isi("qt_templates/h-tpl-admin", { pemilikUid: "uid-admin", nama: "Template admin hapus" });
     await isi("qt_templates/h-tpl-sales", { pemilikUid: "uid-sales", nama: "Template sales hapus" });
     await isi("qt_riwayat/h-rw-admin", { pemilikUid: "uid-admin", nomor: "R1", customerNama: "PT Uji" });
@@ -110,6 +110,13 @@ describe("Sales: draf customer sendiri boleh dihapus; rate hanya miliknya", () =
 });
 
 describe("Sales: customer disetujui hanya boleh naik prospek ke aktif", () => {
+  // Tandai diabaikan (status tersimpan): sales hanya miliknya, lihat saja tidak
+  it("sales menandai quotation terkirim miliknya diabaikan", () => assertSucceeds(updateDoc(doc(sales(), "qt_quotations/h-terkirim-sales"), { status: "diabaikan" })));
+  it("sales lain tidak menandai quotation orang lain diabaikan", () => assertFails(updateDoc(doc(sales2(), "qt_quotations/h-terkirim-sales"), { status: "diabaikan" })));
+  it("lihat saja tidak menandai quotation diabaikan", () => assertFails(updateDoc(doc(lihat(), "qt_quotations/h-terkirim-sales"), { status: "diabaikan" })));
+  it("master menandai quotation terkirim diabaikan", () => assertSucceeds(updateDoc(doc(master(), "qt_quotations/h-terkirim-sales"), { status: "diabaikan" })));
+  it("sales menandai riwayat PDF miliknya diabaikan", () => assertSucceeds(updateDoc(doc(sales(), "qt_riwayat/h-rw-sales"), { status: "diabaikan" })));
+  it("sales lain tidak menandai riwayat PDF orang lain diabaikan", () => assertFails(updateDoc(doc(sales2(), "qt_riwayat/h-rw-sales"), { status: "diabaikan" })));
   it("sales menaikkan prospek menjadi aktif", () => assertSucceeds(updateDoc(doc(sales(), "cu_customers/c-prospek"), { status: "aktif" })));
   it("sales tidak menonaktifkan customer aktif", () => assertFails(updateDoc(doc(sales(), "cu_customers/c1"), { status: "nonaktif" })));
   it("sales tidak mengubah nama customer disetujui", () => assertFails(updateDoc(doc(sales(), "cu_customers/c1"), { nama: "PT Lain" })));

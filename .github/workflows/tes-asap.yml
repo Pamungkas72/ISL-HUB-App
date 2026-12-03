@@ -129,6 +129,10 @@ jobs:
         run: |
           node tests/asap/uji-qt-tahap.js hp
           node tests/asap/uji-qt-tahap.js desktop
+      - name: Uji tandai quotation diabaikan (HP dan desktop)
+        env:
+          NODE_PATH: ${{ runner.temp }}/tes/node_modules
+        run: node tests/asap/uji-qt-abaikan.js
       - name: Uji kop surat terkunci
         env:
           NODE_PATH: ${{ runner.temp }}/tes/node_modules

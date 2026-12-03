@@ -56,7 +56,7 @@ async function jalan(nama, vp, mobile, b) {
   const A = async (v, a, b2) => { const [x, y] = await aksi(v, [a, b2]); return [x.join('|'), y.join('|')]; };
   let [xs, xr] = await A('menunggu', S.menunggu, 'RW-MENUNGGU');
   cek(`${nama}: Menunggu sistem dan riwayat = Setujui, Tolak${mobile ? ', Aksi lain' : ''}`, xs === xr && xs.startsWith('Setujui|Tolak'), `${xs} / ${xr}`);
-  [xs, xr] = await A('diabaikan', S.abai, 'RW-ABAI'); cek(`${nama}: Diabaikan sistem dan riwayat = Follow up, Setujui`, xs === xr && xs.startsWith('Follow up|Setujui'), `${xs} / ${xr}`);
+  [xs, xr] = await A('diabaikan', S.abai, 'RW-ABAI'); cek(`${nama}: Diabaikan sistem dan riwayat = Follow up, Abaikan, Setujui`, xs === xr && xs.startsWith('Follow up|Abaikan|Setujui'), `${xs} / ${xr}`);
   [xs, xr] = await A('kedaluwarsa', S.kdl, 'RW-KDL'); cek(`${nama}: Kedaluwarsa = Revisi (PC: Revisi tarif terbaru; riwayat: Buat quotation baru)`, mobile ? xs === xr && xs.startsWith('Revisi') : xs === 'Revisi tarif terbaru' && xr === 'Buat quotation baru', `${xs} / ${xr}`);
   [xs, xr] = await A('disetujui', S.setuju, 'RW-SETUJU'); cek(`${nama}: Disetujui sistem dan riwayat = Bagikan, Unduh`, xs === xr && xs.startsWith('Bagikan|Unduh'), `${xs} / ${xr}`);
   // pada HP tiap baris diakhiri Aksi lain; kolom Aksi PC punya menu ⋯
