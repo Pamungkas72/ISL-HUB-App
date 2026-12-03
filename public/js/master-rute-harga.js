@@ -121,7 +121,7 @@ function cariUJ(idx, w, k) {
 const kelolaAkun = () => (X ? !!X.S.kelola : !!(window.__ISL && window.__ISL.kelola));
 const dataMR = () => (X ? X.S : window.__islMR || {});
 let idxK = null, idxRec = null, idxTar = null;
-const kota = () => (idxK && idxK.wil === H.wil ? idxK : (idxK = { ...indeksKota(H.wil), wil: H.wil }));
+const kota = () => (idxK && idxK.wil === H.wil ? idxK : (idxK = indeksKota(H.wil)));
 const kodeA = {};
 const kodeAsal = (a) => (a.id in kodeA ? kodeA[a.id] : (kodeA[a.id] = kodeTerdekat(a.lat, a.lng, kota())));
 const kodeDari = (t) => kodeKota(t, kota(), H.rek.peta);
