@@ -140,12 +140,14 @@ service cloud.firestore {
     }
     match /open_yard_lokasi/{id} {
       allow read: if (baca('mr') || baca('qt')) && (aktif());
-      allow create, update, delete: if kelola('mr') && (isKelola());
+      allow create, update: if kelola('mr') && (isKelola());
+      allow delete: if isMaster();   // hanya master yang menghapus lokasi (3 Des 2026)
     }
     // Profil fasilitas (Master Rate > Lokasi): depo, open yard, gudang dry, chiller, cold room, frozen
     match /profil_fasilitas/{id} {
       allow read: if (baca('mr') || baca('qt')) && (aktif());
-      allow create, update, delete: if kelola('mr') && (isKelola());
+      allow create, update: if kelola('mr') && (isKelola());
+      allow delete: if isMaster();   // hanya master yang menghapus lokasi (3 Des 2026)
     }
     match /depo_lokasi/{id}         { allow read: if (baca('mr') || baca('qt')) && (aktif()); }
     match /warehouse_fasilitas/{id} { allow read: if (baca('mr') || baca('qt')) && (aktif()); }

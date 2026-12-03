@@ -19,7 +19,7 @@ import "./tanggal.js";
 import { e, $, $$, angka, tgl, toast, bukaLayer, tutupLayer, konfirmasi, konfirmasiKetik } from "./ui.js";
 import { bukaTambahItem } from "./form-tambah.js";
 import { bukaVendor, statusBerlaku, kurangVendor } from "./form-vendor.js";
-import { htmlTabProfil, htmlTabProfilHP, infoFilterProfil, infoJenisProfil, hapusProfilLangsung, ubahStatusProfil, bukaProfil, bukaDetailProfil, kartuProfil, filterProfil, isiContohProfil, isiTitikSemua, daftarProfil, profilTampil, segarPeta, pilihPeta } from "./profil-fasilitas.js";
+import { htmlTabProfil, htmlTabProfilHP, infoFilterProfil, infoJenisProfil, hapusProfilLangsung, hapusDataLokasi, lokasiTerpakai, ubahStatusProfil, bukaProfil, bukaDetailProfil, kartuProfil, filterProfil, isiContohProfil, isiTitikSemua, daftarProfil, profilTampil, segarPeta, pilihPeta } from "./profil-fasilitas.js";
 import { bukaLaporan } from "./laporan-ui.js";
 import { vendorUntukLini, kelompokkan, kunciKelompok } from "./tampilan-data.js";
 import { hueVendor, inisial } from "./warna.js";
@@ -214,7 +214,10 @@ function bagiHalaman(unit, ukuran) {
 }
 
 // ---------- render ----------
+let sigLok = ""; // tab + filter Lokasi terakhir; berubah = pilihan dikosongkan
 function render() {
+  const sig = `${S.tab}|${JSON.stringify(infoFilterProfil())}`;
+  if (sig !== sigLok) { sigLok = sig; S.pilihLok.clear(); if (MH.pilihTab === "lokasi") MH.pilih = false; }
   const root = $("#mr-kontainer");
   if (!root) return;
   if (S.muat === "memuat") {
@@ -262,7 +265,7 @@ function render() {
     ${S.kelola && S.tab === "vendor" ? `<button type="button" class="mr-fab fab-d fab--tarif fab--hp" data-aksi="vendor-tambah" aria-label="Tambah vendor">${ikon("vendor", 24)}<span class="fab-teks">Tambah vendor</span></button>` : ""}
     ${S.kelola && S.tab === "lokasi" ? `<button type="button" class="mr-fab fab-d fab--tarif fab--hp" data-aksi="lokasi-tambah" aria-label="Tambah fasilitas">${ikon("pin", 24)}<span class="fab-teks">Tambah fasilitas</span></button>` : ""}
     ${S.kelola && S.tab === "lini" && !S.hsLini ? `<button type="button" class="mr-fab fab-d fab--tarif" data-aksi="lini-tambah" aria-label="Tambah lini bisnis">${ikon("lini", 24)}<span class="fab-teks">Tambah lini bisnis</span></button>` : ""}
-    <div id="mr-isi">${S.tab === "tarif" ? htmlTarif() : S.tab === "vendor" ? htmlVendor() : S.tab === "lini" ? htmlLini() : S.tab === "uj" ? htmlUJ() : barPilihTab(S.pilihLok.size, profilTampil(S, namaVendor).filter((p) => !p.lama).length) + htmlTabProfil(S, namaVendor)}</div>`;
+    <div id="mr-isi">${S.tab === "tarif" ? htmlTarif() : S.tab === "vendor" ? htmlVendor() : S.tab === "lini" ? htmlLini() : S.tab === "uj" ? htmlUJ() : barLokasi(S.pilihLok.size, profilTampil(S, namaVendor).length) + htmlTabProfil(S, namaVendor, { pilih: pilihAktif() })}</div>`;
   if (window.ISLMorph) window.ISLMorph(root, isiHtml); else root.innerHTML = isiHtml;
   if (S.tab === "lokasi") segarPeta(S, namaVendor);
 }
@@ -476,7 +479,7 @@ const pilihTabAktif = () => (S.tab === "vendor" ? S.pilihV : S.tab === "lokasi" 
 // id yang sedang tampil di tab aktif (sesudah filter); lokasi virtual dari open yard lama tidak ikut
 function idTabTampil() {
   if (S.tab === "vendor") return vendorTampil().map((v) => v.id);
-  if (S.tab === "lokasi") return profilTampil(S, namaVendor).filter((p) => !p.lama).map((p) => p.id);
+  if (S.tab === "lokasi") return profilTampil(S, namaVendor).map((p) => p.id);
   if (S.tab === "lini") return liniTampilHP().map((l) => l.id);
   return [];
 }
@@ -496,14 +499,20 @@ function barPilihTab(n, total) {
     </div>
   </div>`;
 }
+// Bilah aksi Lokasi: HP menempel di atas menu bawah, desktop melayang kanan bawah (gaya .mr-lokbar). Batal ada di tombol toolbar
+function barLokasi(n, total) {
+  if (!pilihAktif()) return "";
+  const mati = n ? "" : "disabled";
+  return `<div class="mr-lokbar" role="region" aria-label="Pilih banyak"><div class="mr-lokbar__a"><span><b>${angka(n)}</b> dipilih</span>${n < total ? `<button type="button" class="mr-link" data-aksi="tab-semua">Pilih semua (${angka(total)})</button>` : ""}</div>
+    <div class="mr-lokbar__b"><button type="button" class="mr-btn" data-aksi="tab-nonaktif" ${mati}>${ikon("tutup", 15)}Nonaktifkan</button>${S.master ? `<button type="button" class="mr-btn mr-btn--hapus" data-aksi="tab-hapus" ${mati}>${ikon("tong", 15)}Hapus (${angka(n)})</button>` : ""}</div></div>`;
+}
 // Tarif, vendor, atau lokasi yang masih dipakai tarif atau quotation tidak boleh dihapus
 function terpakaiTab(id) {
   if (S.tab === "lini") return S.tarif.some((t) => t.liniBisnisId === id);
   const quotation = (cocok) => (window.__ISL_DATA?.quotations || []).some((q) => [q, ...(q.baris || [])].some(cocok));
   if (S.tab === "vendor") return S.tarif.some((t) => t.vendorId === id) || quotation((x) => x.vendorId === id);
-  const p = (S.ref.profil || []).find((x) => x.id === id);
-  const kunci = new Set([id, p && p.lokasiRefId].filter(Boolean));
-  return S.tarif.some((t) => kunci.has(t.lokasiId)) || quotation((x) => kunci.has(x.lokasiId));
+  const p = daftarProfil(S).find((x) => x.id === id);
+  return p ? lokasiTerpakai(S, p) : false;
 }
 // Layar dari salinan lokal memblokir simpan (pastikanSegar); aksi massal menunggu data server dulu, bukan gagal diam-diam
 async function tungguSegar(batas = 20000) {
@@ -520,7 +529,7 @@ async function nonaktifPilihTab() {
   if (!ok) return;
   if (!(await tungguSegar())) return toast("<b>Belum dinonaktifkan.</b> Data terbaru belum tiba dari server. Muat ulang halaman lalu coba lagi.", "peringatan");
   const gagal = [];
-  let pesan = "";
+  let pesan = "", lawas = 0;
   for (const id of ids) {
     try {
       if (lini) {
@@ -531,7 +540,7 @@ async function nonaktifPilihTab() {
         if (v) Object.assign(v, await DB.simpanVendor(id, { aktif: false }, { baru: false, oleh: S.user.email }));
       } else {
         const p = (S.ref.profil || []).find((x) => x.id === id);
-        if (p) Object.assign(p, await DB.simpanProfilFasilitas(id, { status: "tidak_tersedia" }, { baru: false, oleh: S.user.email }));
+        if (p) Object.assign(p, await DB.simpanProfilFasilitas(id, { status: "tidak_tersedia" }, { baru: false, oleh: S.user.email })); else lawas++;
       }
       pilihTabAktif().delete(id);
     } catch (err) {
@@ -539,11 +548,13 @@ async function nonaktifPilihTab() {
       pesan = pesan || err.message;
     }
   }
+  if (S.tab === "lokasi") { MH.pilih = false; S.pilihLok.clear(); } // selesai: keluar dari mode pilih
   render();
-  toast(gagal.length ? `<b>${angka(ids.length - gagal.length)} dinonaktifkan, ${angka(gagal.length)} gagal.</b> ${e(pesan)}` : `<b>${angka(ids.length)} dinonaktifkan.</b>`, gagal.length ? "peringatan" : "ok");
+  toast(gagal.length ? `<b>${angka(ids.length - gagal.length - lawas)} dinonaktifkan, ${angka(gagal.length)} gagal.</b> ${e(pesan)}` : `<b>${angka(ids.length - lawas)} dinonaktifkan.</b>${lawas ? ` ${angka(lawas)} lokasi lawas dilewati (belum punya profil).` : ""}`, gagal.length ? "peringatan" : "ok");
 }
 async function hapusPilihTab() {
   if (!S.master) return;
+  if (!(await tungguSegar())) return toast("<b>Belum dihapus.</b> Data terbaru belum tiba dari server. Muat ulang halaman lalu coba lagi.", "peringatan"); // cek terpakai harus pakai data server terbaru
   const vendor = S.tab === "vendor", lini = S.tab === "lini";
   const ids = [...pilihTabAktif()];
   const bisa = ids.filter((id) => !terpakaiTab(id) && !(vendor && id === VENDOR_INTERNAL));
@@ -562,14 +573,15 @@ async function hapusPilihTab() {
         try { await DB.hapusDokumen("vendor_rahasia", id); } catch { /* dokumen rahasia mungkin belum ada */ }
         S.vendor = S.vendor.filter((x) => x.id !== id);
       } else {
-        await DB.hapusDokumen("profil_fasilitas", id);
-        S.ref.profil = (S.ref.profil || []).filter((x) => x.id !== id);
+        const p = daftarProfil(S).find((x) => x.id === id);
+        if (p) await hapusDataLokasi({ S, DB, p });
       }
       pilihTabAktif().delete(id);
     } catch (err) {
       gagal.push(id);
     }
   }
+  if (S.tab === "lokasi") { MH.pilih = false; S.pilihLok.clear(); } // selesai: keluar dari mode pilih
   render();
   const berhasil = bisa.length - gagal.length;
   toast(`<b>${angka(berhasil)} dihapus permanen.</b>${dilewati ? ` ${angka(dilewati)} dilewati karena masih dipakai.` : ""}${gagal.length ? ` ${angka(gagal.length)} gagal.` : ""}`, gagal.length ? "peringatan" : "ok");
@@ -2060,8 +2072,8 @@ function htmlHP(h, banners) {
   else if (S.tab === "lini") isi = htmlLiniHP();
   else if (S.tab === "uj") isi = htmlUJHP();
   else {
-    const tampilLok = profilTampil(S, namaVendor).filter((p) => !p.lama);
-    isi = pilihBarHP(S.pilihLok.size, tampilLok.length, "lokasi") + htmlTabProfilHP(S, namaVendor, { pilih });
+    const tampilLok = profilTampil(S, namaVendor);
+    isi = barLokasi(S.pilihLok.size, tampilLok.length) + htmlTabProfilHP(S, namaVendor, { pilih });
   }
   const perlu = h.kosong + h.tanpaLini + (S.kelola ? h.verifikasi : 0);
   const cari = S.tab === "tarif" ? cariHP({ id: "mr-cari-bar", ph: "Cari layanan, vendor, lokasi…", nilai: S.f.cari, filterAktif: S.f.lini !== "semua" || S.f.vendor !== "semua", menu: true, badge: perlu })
@@ -2162,7 +2174,7 @@ function sheetAksiVendor(v) {
 function sheetAksiLok(p) {
   const k = `data-k="${e(p.id)}"`, tersedia = p.status === "tersedia";
   bukaSheetMR({ judul: p.nama, sub: p.kawasan || p.alamat || "Kawasan belum diisi", isi: `${itemMR("pf-detail", "foto", "Lihat profil", "Foto, spesifikasi, fasilitas, dan PIC", k)}${S.kelola ? itemMR("lokasi-edit", "edit", "Ubah lokasi", "Data profil lokasi", k) : ""}
-    ${S.kelola && !p.lama ? itemMR("m-lstat", tersedia ? "tutup" : "cek", tersedia ? "Tandai tidak tersedia" : "Tandai tersedia", tersedia ? "Lokasi ditandai Tidak tersedia, profil tetap tersimpan" : "Perlu kawasan, luas, foto, dan PIC", `${k} data-v="${tersedia ? "tidak_tersedia" : "tersedia"}"`) + itemMR("m-pilih-mulai", "cek", "Pilih beberapa", "Mulai memilih banyak lokasi", `${k} data-tipe="l"`) : ""}
+    ${S.kelola && !p.lama ? itemMR("m-lstat", tersedia ? "tutup" : "cek", tersedia ? "Tandai tidak tersedia" : "Tandai tersedia", tersedia ? "Lokasi ditandai Tidak tersedia, profil tetap tersimpan" : "Perlu kawasan, luas, foto, dan PIC", `${k} data-v="${tersedia ? "tidak_tersedia" : "tersedia"}"`) : ""}${S.kelola ? itemMR("m-pilih-mulai", "cek", "Pilih beberapa", "Mulai memilih banyak lokasi", `${k} data-tipe="l"`) : ""}
     ${S.master ? itemMR("m-hapus", "tong", "Hapus lokasi", "Tarif Master Rate tidak ikut terhapus. Tidak bisa dibatalkan", `${k} data-jenis="lokasi"`, "is-bahaya") : ""}` });
 }
 
@@ -2361,7 +2373,18 @@ function pasangEventHP() {
   };
   document.addEventListener("touchend", () => akhir(false), { passive: true });
   document.addEventListener("touchcancel", () => akhir(true), { passive: true });
-  document.addEventListener("contextmenu", (ev) => { if (window.__rute === "master-rate" && ev.target.closest && ev.target.closest(".mr-m-sw")) ev.preventDefault(); });
+  document.addEventListener("contextmenu", (ev) => { if (window.__rute === "master-rate" && ev.target.closest && ev.target.closest(HP() ? ".mr-m-sw, .mr-gal, .mr-pt__item" : ".mr-m-sw")) ev.preventDefault(); });
+  // tekan lama kartu lokasi (Galeri/Peta) di HP = masuk mode pilih
+  let tLok = null;
+  const batalLok = () => { if (tLok) { clearTimeout(tLok); tLok = null; } };
+  document.addEventListener("touchstart", (ev) => {
+    if (window.__rute !== "master-rate" || !S.kelola || S.tab !== "lokasi" || pilihAktif() || ev.touches.length !== 1) return;
+    const k = ev.target.closest && ev.target.closest(".mr-gal[data-id], .mr-pt__item[data-pt]"); if (!k || ev.target.closest("button, a")) return;
+    const id = k.dataset.id || k.dataset.pt;
+    tLok = setTimeout(() => { tLok = null; S.pilihLok.add(id); MH.pilih = true; MH.pilihTab = "lokasi"; MH.tahanId = "*"; MH.tahanSampai = Date.now() + 700; try { navigator.vibrate && navigator.vibrate(15); } catch { /* abaikan */ } render(); }, 520);
+  }, { passive: true });
+  ["touchmove", "touchend", "touchcancel"].forEach((t) => document.addEventListener(t, batalLok, { passive: true }));
+  document.addEventListener("click", (ev) => { if (Date.now() < MH.tahanSampai && MH.tahanId === "*" && ev.target.closest && ev.target.closest(".mr-gal, .mr-pt__item")) { ev.stopPropagation(); ev.preventDefault(); } }, true);
 }
 
 // ---------- mulai ----------
