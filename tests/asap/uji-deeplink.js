@@ -4,6 +4,7 @@ const { chromium } = require('playwright');
 const path = require('path');
 const { pasang } = require('../audit/firebase-tiruan.js');
 const { awal } = require('../audit/data-contoh.js');
+const { tambahan, RINGKAS } = require('./beranda-data.js');
 const PUBLIK = path.join(__dirname, '..', '..', 'public') + path.sep;
 let gagal = 0; const cek = (n, ok, cat = '') => { if (!ok) gagal++; console.log(ok ? 'LULUS' : 'GAGAL', n, ok ? '' : '- ' + cat); };
 const KONTAINER = ['cu-root', 'qt-root', 'lp-root', 'lr-root', 'pf-root', 'bd-root', 'mr-kontainer', 'nf-halaman', 'dj-root', 'lg-root', 'st-root'];
@@ -19,6 +20,16 @@ async function buka(b, lebar, hash) {
   await pasang(p, PUBLIK, { awal: data() });
   await p.goto('http://isl.test/app.html' + hash, { waitUntil: 'load' }); await p.waitForTimeout(2200);
   await p.evaluate(() => document.querySelectorAll('.ip-lapis').forEach((x) => x.remove()));
+  return { c, p };
+}
+// Data Beranda tiruan (uji-beranda.js): akun master dengan kelompok/job Daily Job dan revenue tiruan
+async function bukaBeranda(b, lebar) {
+  const c = await b.newContext({ viewport: { width: lebar, height: lebar < 700 ? 844 : 900 }, isMobile: lebar < 700, hasTouch: lebar < 700 }), p = await c.newPage(); p.galat = [];
+  p.on('pageerror', (e) => p.galat.push(e.message.slice(0, 120)));
+  await pasang(p, PUBLIK, { email: 'codcodan1@gmail.com', awal: { ...awal, ...tambahan } });
+  await p.goto('http://isl.test/app.html#beranda', { waitUntil: 'load' }); await p.waitForSelector('.bd-top', { timeout: 8000 }); await p.waitForTimeout(2000);
+  await p.evaluate(() => document.querySelectorAll('.ip-lapis').forEach((x) => x.remove()));
+  await p.evaluate(RINGKAS); await p.waitForTimeout(600);
   return { c, p };
 }
 const ke = async (p, hash) => { await p.evaluate(() => document.querySelectorAll('.toast,.mr-toast,[role=alert],[role=status]').forEach((x) => x.remove())); await p.evaluate((h) => { location.hash = h; }, hash); await p.waitForTimeout(1300); };
@@ -66,6 +77,23 @@ const ke = async (p, hash) => { await p.evaluate(() => document.querySelectorAll
     await p.goBack(); await p.waitForTimeout(1000);
     cek(T('Kembali ke Beranda: hanya Beranda tampil'), (await tampil(p)).join() === 'bd-root', String(await tampil(p)));
     cek(T('tanpa galat halaman'), !p.galat.length, p.galat.join('|'));
+    // Beranda: hero dan butir Perlu tindakan pindah ke tujuannya; satu kontainer tampil, bd-root tersembunyi
+    { const { c: cb, p: pb } = await bukaBeranda(b, lebar), TB = (s) => `[${nama}] Beranda ${s}`;
+      cek(TB('punya tombol hero'), (await pb.locator('.bd-hero__b').count()) === 1);
+      await pb.click('.bd-hero__b'); await pb.waitForTimeout(1300);
+      const hh = await pb.evaluate(() => location.hash), kh = await tampil(pb);
+      cek(TB('klik hero: pindah halaman, satu kontainer tampil, bd-root tersembunyi'), hh !== '#beranda' && kh.length === 1 && kh[0] !== 'bd-root', hh + ' ' + kh);
+      // butir Perlu tindakan: pilih yang menuju quotation bila ada, selain itu butir apa pun
+      const n = Math.min(await pb.locator('[data-bd-buka]').count(), 5); let quot = false, hb = '', kb = [];
+      cek(TB('ada butir Perlu tindakan'), n > 0);
+      for (let i = 0; i < n && !quot; i++) {
+        await pb.keyboard.press('Escape'); await ke(pb, '#beranda'); await pb.locator('[data-bd-buka]').nth(i).click(); await pb.waitForTimeout(1000);
+        hb = await pb.evaluate(() => location.hash); kb = await tampil(pb); quot = /^#quotation/.test(hb);
+      }
+      cek(TB(quot ? 'butir Perlu tindakan ke quotation: hanya qt-root tampil' : 'butir Perlu tindakan: hash berubah, bd-root tersembunyi'),
+        quot ? kb.join() === 'qt-root' : hb !== '#beranda' && kb.length === 1 && kb[0] !== 'bd-root', hb + ' ' + kb);
+      cek(TB('tanpa galat halaman'), !pb.galat.length, pb.galat.join('|'));
+      await cb.close(); }
     await c.close();
   }
   await b.close();
