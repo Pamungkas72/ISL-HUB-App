@@ -10,7 +10,8 @@ Prototipe: `prototipe/distribusi-alur.html` (v2, https://claude.ai/artifact/1Q1j
 5. **Cash/TOP:** bawaan dari profil vendor Master Rate (perorangan/truck owner = Cash, PT = TOP), bisa diganti per pengiriman. **TOP:** tanpa input rate, tarif Master Rate, tanpa pengajuan. **Cash:** rate + skema termin (bawaan vendor: Lunas setelah POD, 70/30 pick up–POD, Di muka; bisa diubah per pengiriman).
 6. **Pengajuan dana:** semua anggota Tracking boleh mengajukan. Kategori pengiriman (TKBM, tol, parkir, inap, lift on/off) dan operasional armada (solar, ban, storing/bengkel, driver pengganti, lainnya); tertaut pengiriman atau plat; nominal, dibayar ke, rekening, **foto nota wajib**.
 7. **Persetujuan:** semua rate cash dan pengajuan dana menunggu **Head Tracking**; yang dibuat Head langsung disetujui.
-8. **Modul Finance (versi awal, belum final):** menu baru Finance: **Antrean bayar** (siap transfer, tandai dibayar + bukti transfer, pengaju diberi tahu) dan **Rekap** (bulan ini vs lalu, per minggu, ranking vendor cost + ritase, antar vendor per rute, per kategori, per pengaju, Excel). Final setelah semua lini/kelompok terhubung (`RENCANA-FINANCE.md`).
+8. **Finance:** halaman/menu sendiri di luar Daily Job; **isinya belum dibangun** (dirancang setelah semua lini rampung, `RENCANA-FINANCE.md`). Tampilan Antrean bayar dan Rekap di prototipe hanya bahan ide. Penyerahan pengajuan yang sudah disetujui ke Finance selama halaman itu belum ada: lihat keputusan tertunda.
+11. **Seragam lintas lini:** pengajuan dana adalah konsep bersama semua Daily Job (aturan CLAUDE.md); Tracking yang pertama, kategori lain menyusul per lini.
 9. **Email customer:** otomatis per tahap (berangkat, tiba/bongkar, POD), diatur per customer; berisi tautan halaman pelacakan berfoto.
 10. **Tidak termasuk:** tagihan ke customer, job ledger/profit, approval berjenjang per nominal, impor Excel, pertanggungjawaban sisa dana.
 
@@ -36,4 +37,5 @@ Prototipe: `prototipe/distribusi-alur.html` (v2, https://claude.ai/artifact/1Q1j
 4. Trailer: foto per tahap memakai stepper Trailer yang ada; menyusul setelah Fase A.
 
 ## Keputusan pemilik
+- 4 Des 2026 (2): pengajuan dana seragam di semua lini; Finance halaman utuh sendiri, isinya belum dibangun.
 - 4 Des 2026: lapangan oleh semua akun Tracking (utama Ops dan driver); driver lewat tautan; termin per kesepakatan vendor (bawaan profil, bisa diubah); persetujuan Head untuk semua (Head otomatis); email otomatis per tahap; Cash/TOP hibrid; rekap per pengaju, periode, vendor per rute, ranking vendor; Finance di modul baru (versi awal).

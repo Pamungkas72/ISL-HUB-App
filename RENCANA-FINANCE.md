@@ -2,6 +2,11 @@
 
 Acuan: alur Mekari Expense (pengajuan, approval berjenjang, pencairan) digabung dengan **order-to-cash** per nomor job.
 
+## Keputusan 4 Des 2026 (pemilik)
+- Finance = **satu menu/halaman utuh tersendiri**, bukan tab di Daily Job, karena pekerjaannya jauh lebih kompleks.
+- **Isi halaman Finance belum dibangun.** Dirancang menyeluruh setelah semua lini bisnis/kelompok kerja rampung dan terhubung, agar tidak sia-sia direvisi.
+- Sumber data yang akan masuk: **pengajuan dana dari Daily Job semua lini** (konsep seragam, lihat `docs/kesepakatan/tracking-lapangan-dana.md`), termin rate vendor cash Tracking. Ide antrean bayar dan rekap (per pengaju, per periode, antar vendor per rute, ranking vendor) ada di prototipe Tracking v2 sebagai bahan, bukan keputusan final.
+
 ## Prinsip
 - **Nomor job = buku besar mini**: cost, tagihan, pembayaran, profit.
 - **Dua lajur status**: Operasional (Open → Berjalan → Selesai) dan Keuangan (Cost keluar → Siap ditagih → Ditagih → Terbayar → **Clear**).
