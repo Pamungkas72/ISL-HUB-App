@@ -66,6 +66,7 @@ button.chip.on{background:var(--nv);color:#fff;border-color:var(--nv)}
 .seg.dua{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
 .seg.dua button{display:grid;text-align:left;padding:8px 12px;gap:1px}
 .seg.dua small{font-size:12px;font-weight:400;opacity:.85}
+body.l-hp .seg.dua small{display:none}/* HP: tanpa keterangan, hemat ruang */
 .pilih2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
 .pilih2 button{display:grid;gap:4px;text-align:left;border:1px solid var(--bd);background:var(--sf2);border-radius:12px;padding:14px;color:inherit}
 .pilih2 b{font-size:15px}.pilih2 small{color:var(--mu);font-size:12px}
@@ -197,7 +198,7 @@ const antrean=()=>[...S.J.flatMap(j=>termin(j).filter(t=>t.st==='diajukan'||t.st
 const tungguHead=()=>(S.kel==='tr'?S.J.filter(j=>j.setuju==='tunggu').length:0)+PK().filter(p=>p.status==='tunggu').length;
 const TABS={admin:[['daftar','Pengiriman'],['pj','Pengajuan dana'],['email','Email customer']],head:[['daftar','Pengiriman'],['setuju','Persetujuan'],['pj','Pengajuan dana']],ops:[['tugas','Tugas hari ini'],['pj','Pengajuan dana']],driver:[['driver','Pengiriman saya']],anggota:[['mjob','Daftar job'],['pj','Pengajuan dana']],kepala:[['mjob','Daftar job'],['setuju','Persetujuan'],['pj','Pengajuan dana']],finance:[['bayar','Antrean bayar'],['rekap','Rekap']]};
 function shell(){
- const d=$('#dev');d.className='dev'+(S.layar==='hp'?' hp':'');
+ const d=$('#dev');d.className='dev'+(S.layar==='hp'?' hp':'');document.body.classList.toggle('l-hp',S.layar==='hp');
  PERAN=PERAN_KEL[S.kel];if(!PERAN[S.peran])S.peran=Object.keys(PERAN)[0];
  document.querySelectorAll('#kel button').forEach(b=>b.classList.toggle('on',b.dataset.k===S.kel));
  $('#peran').innerHTML=Object.entries(PERAN).map(([k,v])=>`<button data-p="${k}" class="${S.peran===k?'on':''}">${v}</button>`).join('');

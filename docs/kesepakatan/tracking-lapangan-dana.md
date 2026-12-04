@@ -40,6 +40,7 @@ Prototipe: `prototipe/distribusi-alur.html` (v8, pemilih kelompok Tracking / Mar
 4. Trailer: foto per tahap memakai stepper Trailer yang ada; menyusul setelah Fase A.
 
 ## Keputusan pemilik
+- 4 Des 2026 (11): di HP pilihan 2 kolom (Jenis, Pembayaran pengiriman/Operasional, Pemilik unit) tampil tanpa keterangan kecil; desktop tetap dengan keterangan.
 - 4 Des 2026 (10): pengajuan Tracking dipisah **Pembayaran pengiriman** dan **Operasional** lewat pilihan 2 kolom di atas form (satu tombol + Ajukan dana). Pembayaran pengiriman: pilih pengiriman tercatat (unit, driver, rute, tanggal, vendor, rekening terisi otomatis, bisa diubah) atau isi manual bila belum tercatat; field: tanggal pengiriman, tipe kendaraan, plat, rute, pemilik unit (perorangan/perusahaan; perusahaan + nama perusahaan dan PIC), driver + no. HP, rate, skema bayar, dibayar ke + rekening (wajib). Tanggal bawaan hari ini; tanggal lalu wajib **alasan input mundur** (dilihat Head); tanggal depan tidak bisa. Vendor TOP tidak lewat pengajuan. Operasional: form yang ada (Jenis, kategori, untuk pengiriman/armada, nominal, nota).
 - 4 Des 2026 (9): kategori bisa **diketik**; daftar kategori tersaring dan disarankan saat mengetik; bila tidak ada yang cocok muncul **+ Usulkan "…"** (kepala kelompok menyetujui).
 - 4 Des 2026 (8): istilah "Uang muka" diganti **Permintaan dana** (EN: Fund request); pilihan Jenis tampil 2 kolom berdampingan di HP dan desktop.
