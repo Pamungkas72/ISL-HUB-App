@@ -1,0 +1,39 @@
+# Daily Job Tracking: pencatatan lapangan, pengajuan dana, modul Finance awal (draf 4 Des 2026)
+
+Prototipe: `prototipe/distribusi-alur.html` (v2, https://claude.ai/artifact/1Q1jXTxaRVa1NSysjMyPLh). Status: **menunggu "Sepakat, bangun"**.
+
+## Ringkasan
+1. **Tujuan:** satu pengiriman (Distribusi dan Trailer) tercatat dari order diterima sampai selesai, mudah di HP dan desktop; permintaan bayar di grup WA diganti **Pengajuan dana** yang terdata, disetujui, dan bisa direkap Finance.
+2. **Peran:** Admin Tracking (catat order, rate), Head Tracking (setujui, pantau), Operasional (update lapangan, ajukan biaya), Driver (tautan tanpa login), Finance (antrean bayar, rekap), Customer (email).
+3. **Lapangan:** per titik pick up/drop: Tiba → Mulai muat/bongkar → Selesai (wajib ≥1 foto, cap waktu + lokasi), lalu POD (foto). Lapor kendala → Head. Ops: tampilan "Tugas hari ini" dengan satu tombol Langkah berikut.
+4. **Driver:** semua driver (internal dan vendor) lewat **tautan per pengiriman** dikirim via WA, tanpa akun; berlaku sampai POD, bisa dicabut; rate/biaya tidak tampil.
+5. **Cash/TOP:** bawaan dari profil vendor Master Rate (perorangan/truck owner = Cash, PT = TOP), bisa diganti per pengiriman. **TOP:** tanpa input rate, tarif Master Rate, tanpa pengajuan. **Cash:** rate + skema termin (bawaan vendor: Lunas setelah POD, 70/30 pick up–POD, Di muka; bisa diubah per pengiriman).
+6. **Pengajuan dana:** semua anggota Tracking boleh mengajukan. Kategori pengiriman (TKBM, tol, parkir, inap, lift on/off) dan operasional armada (solar, ban, storing/bengkel, driver pengganti, lainnya); tertaut pengiriman atau plat; nominal, dibayar ke, rekening, **foto nota wajib**.
+7. **Persetujuan:** semua rate cash dan pengajuan dana menunggu **Head Tracking**; yang dibuat Head langsung disetujui.
+8. **Modul Finance (versi awal, belum final):** menu baru Finance: **Antrean bayar** (siap transfer, tandai dibayar + bukti transfer, pengaju diberi tahu) dan **Rekap** (bulan ini vs lalu, per minggu, ranking vendor cost + ritase, antar vendor per rute, per kategori, per pengaju, Excel). Final setelah semua lini/kelompok terhubung (`RENCANA-FINANCE.md`).
+9. **Email customer:** otomatis per tahap (berangkat, tiba/bongkar, POD), diatur per customer; berisi tautan halaman pelacakan berfoto.
+10. **Tidak termasuk:** tagihan ke customer, job ledger/profit, approval berjenjang per nominal, impor Excel, pertanggungjawaban sisa dana.
+
+## Tabel logika
+| Jika | Maka |
+|---|---|
+| Unit internal | Uang jalan dari Master Rate; tanpa pengajuan rate |
+| Vendor TOP (bawaan atau dipilih) | Tarif Master Rate, tanpa input rate, tanpa pengajuan |
+| Vendor Cash, dibuat selain Head | Rate ditahan sampai Head setuju; Head diberi tahu |
+| Vendor Cash, dibuat Head | Langsung disetujui |
+| Skema Di muka / 70-30 / Lunas POD | Termin masuk antrean Finance saat penugasan / pick up selesai (70%) dan POD (30%) / POD |
+| Pengajuan dana oleh Admin/Ops | Tunggu Head → disetujui → antrean Finance; dikembalikan → pengaju diberi tahu |
+| Finance tandai dibayar | Wajib bukti transfer; pengaju diberi tahu; masuk rekap |
+| Selesai muat/bongkar, POD | Wajib ≥1 foto |
+| Semua pick up / semua drop / POD | Email berangkat / tiba / POD bila aktif untuk customer itu |
+| POD kembali + semua termin dibayar | Pengiriman Selesai |
+| Driver buka tautan | Hanya pengiriman itu, tanpa biaya; kedaluwarsa setelah POD |
+
+## Usulan urutan bangun
+1. **Fase A:** lapangan Distribusi (titik Tiba/Mulai/Selesai + foto, Tugas hari ini, tautan driver, Lapor kendala).
+2. **Fase B:** Cash/TOP per pengiriman, termin, Pengajuan dana, Persetujuan Head, modul Finance (Antrean, Rekap), untuk Distribusi dan Trailer.
+3. **Fase C:** email customer + halaman pelacakan publik.
+4. Trailer: foto per tahap memakai stepper Trailer yang ada; menyusul setelah Fase A.
+
+## Keputusan pemilik
+- 4 Des 2026: lapangan oleh semua akun Tracking (utama Ops dan driver); driver lewat tautan; termin per kesepakatan vendor (bawaan profil, bisa diubah); persetujuan Head untuk semua (Head otomatis); email otomatis per tahap; Cash/TOP hibrid; rekap per pengaju, periode, vendor per rute, ranking vendor; Finance di modul baru (versi awal).
