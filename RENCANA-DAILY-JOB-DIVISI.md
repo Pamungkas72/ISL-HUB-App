@@ -154,6 +154,6 @@ Uang jalan kini diurus di Master Rate. Dihapus: sub-tab Armada > Uang jalan (tar
 - **Foto POD:** tombol Unggah foto POD di kartu POD pada detail (`rinci.podBerkas`), juga untuk unit internal. Resi (ekspedisi, no. resi, foto) dan bukti bayar tetap di detail.
 
 ## Pengajuan dana seragam di semua lini (4 Des 2026, aturan pemilik)
-- Semua lini kini mengajukan biaya operasional mendesak lewat grup WA (tidak terdata, tidak bisa direkap). Penggantinya: **Pengajuan dana di Daily Job tiap kelompok**, konsep sama di semua lini; hanya kategori yang berbeda (Tracking: rate vendor cash, TKBM, tol, parkir, inap, solar, ban, storing, driver pengganti; Gudang: belt, tali, dst.).
+- Semua lini kini mengajukan biaya operasional mendesak lewat grup WA (tidak terdata, tidak bisa direkap). Penggantinya: **Pengajuan dana di Daily Job tiap kelompok**, konsep sama di semua lini; hanya kategori yang berbeda (Tracking: rate vendor cash, TKBM, tol, parkir, inap, solar, ban, storing, driver pengganti; Gudang: belt, tali; **Marketing dan BD: entertain customer**, transport/perjalanan, dan kebutuhan lain; dst.). Berlaku di semua kelompok yang ada (Marketing dan BD, Tracking) dan kelompok yang akan dibuat.
 - Alur: anggota mengajukan (tertaut job atau aset, nominal, dibayar ke, rekening, foto nota wajib) → kepala kelompok menyetujui (pengajuan kepala langsung disetujui) → diteruskan ke Finance.
 - B2B/TOP tidak lewat pengajuan. Finance memproses di halamannya sendiri (belum dibangun). Rinci Tracking: `docs/kesepakatan/tracking-lapangan-dana.md`.

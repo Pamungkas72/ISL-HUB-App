@@ -11,7 +11,7 @@ Prototipe: `prototipe/distribusi-alur.html` (v2, https://claude.ai/artifact/1Q1j
 6. **Pengajuan dana:** semua anggota Tracking boleh mengajukan. Kategori pengiriman (TKBM, tol, parkir, inap, lift on/off) dan operasional armada (solar, ban, storing/bengkel, driver pengganti, lainnya); tertaut pengiriman atau plat; nominal, dibayar ke, rekening, **foto nota wajib**.
 7. **Persetujuan:** semua rate cash dan pengajuan dana menunggu **Head Tracking**; yang dibuat Head langsung disetujui.
 8. **Finance:** halaman/menu sendiri di luar Daily Job; **isinya belum dibangun** (dirancang setelah semua lini rampung, `RENCANA-FINANCE.md`). Tampilan Antrean bayar dan Rekap di prototipe hanya bahan ide. **Selama itu Finance ditunda sepenuhnya:** pengajuan berhenti di status *Disetujui Head*; pembayaran dikabarkan manual. Tim Tracking tetap mencatat tanggal transfer + bukti bayar rate vendor cash di detail pengiriman (fitur yang sudah ada).
-11. **Seragam lintas lini:** pengajuan dana adalah konsep bersama semua Daily Job (aturan CLAUDE.md); Tracking yang pertama, kategori lain menyusul per lini.
+11. **Seragam lintas lini:** pengajuan dana adalah konsep bersama semua Daily Job (aturan CLAUDE.md); berlaku juga untuk **Marketing dan BD** (entertain customer, transport, kebutuhan lain; tertaut job atau customer) dan kelompok mendatang.
 9. **Email customer:** otomatis per tahap (berangkat, tiba/bongkar, POD), diatur per customer; berisi tautan halaman pelacakan berfoto.
 10. **Tidak termasuk:** tagihan ke customer, job ledger/profit, approval berjenjang per nominal, impor Excel, pertanggungjawaban sisa dana.
 
@@ -32,11 +32,12 @@ Prototipe: `prototipe/distribusi-alur.html` (v2, https://claude.ai/artifact/1Q1j
 
 ## Usulan urutan bangun
 1. **Fase A:** lapangan Distribusi (titik Tiba/Mulai/Selesai + foto, Tugas hari ini, tautan driver, Lapor kendala).
-2. **Fase B:** Cash/TOP per pengiriman, termin, Pengajuan dana, Persetujuan Head, untuk Distribusi dan Trailer (tanpa Finance).
+2. **Fase B:** Pengajuan dana sebagai komponen umum Daily Job, **aktif sekaligus di semua kelompok** (Marketing dan BD, Tracking): tab Pengajuan dana + persetujuan kepala kelompok. Kategori: bawaan per kelompok (Marketing: Entertain customer, Transport/perjalanan, Akomodasi, Hadiah/souvenir, Event/pameran, Lainnya; Tracking: TKBM, tol, parkir, inap, lift on/off, solar, ban, storing, driver pengganti, lainnya), bisa ditambah/diubah master/admin di Pengaturan. Khusus Tracking: Cash/TOP per pengiriman, rate vendor cash + termin. Tanpa Finance.
 3. **Fase C:** email customer + halaman pelacakan publik.
 4. Trailer: foto per tahap memakai stepper Trailer yang ada; menyusul setelah Fase A.
 
 ## Keputusan pemilik
+- 4 Des 2026 (4): Marketing dan BD ikut pengajuan dana; kategori bawaan + diatur di Pengaturan; dibangun untuk semua kelompok sekaligus.
 - 4 Des 2026 (3): Finance ditunda sepenuhnya; pengajuan berakhir di Disetujui Head.
 - 4 Des 2026 (2): pengajuan dana seragam di semua lini; Finance halaman utuh sendiri, isinya belum dibangun.
 - 4 Des 2026: lapangan oleh semua akun Tracking (utama Ops dan driver); driver lewat tautan; termin per kesepakatan vendor (bawaan profil, bisa diubah); persetujuan Head untuk semua (Head otomatis); email otomatis per tahap; Cash/TOP hibrid; rekap per pengaju, periode, vendor per rute, ranking vendor; Finance di modul baru (versi awal).
