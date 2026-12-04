@@ -114,7 +114,7 @@ td.n,th.n{text-align:right}
 </head>
 <body>
 <div class="ctl">
-  <h1>Prototipe Daily Job Tracking v2<small>Data contoh · pengiriman Distribusi dan Trailer, pengajuan dana pengganti grup WA, rekap Finance</small></h1>
+  <h1>Prototipe Daily Job Tracking v2<small>Data contoh · pengiriman Distribusi dan Trailer, pengajuan dana pengganti grup WA (Finance ditunda)</small></h1>
   <div class="seg" id="peran"></div>
   <div class="seg" id="layar"><button data-v="desktop">Desktop</button><button data-v="hp">HP</button></div>
   <button class="btn s" id="reset">Atur ulang</button>
@@ -124,7 +124,7 @@ td.n,th.n{text-align:right}
 <div id="lay"></div>
 <script>
 {
-const PERAN={admin:'Admin Tracking',head:'Head Tracking',ops:'Operasional',driver:'Driver (tautan)',finance:'Finance'};
+const PERAN={admin:'Admin Tracking',head:'Head Tracking',ops:'Operasional',driver:'Driver (tautan)'};
 const NAMA={admin:'Sari (Admin)',head:'Bayu (Head)',ops:'Andi (Ops)'};
 const SKEMA={pod:{n:'Lunas setelah POD',t:[[100,'pod']]},p73:{n:'70/30 (pick up, POD)',t:[[70,'pickup'],[30,'pod']]},muka:{n:'Di muka',t:[[100,'awal']]}};
 const SAAT={awal:'saat penugasan',pickup:'saat pick up selesai',pod:'saat POD kembali'};
@@ -206,7 +206,7 @@ function titikHtml(j,t,i,ubah){
  ${t.foto.length?`<div class="ph">${t.foto.map(f=>`<figure><img alt="" src="${f[2]||foto(f[1])}"><figcaption>${f[0]}</figcaption></figure>`).join('')}</div>`:''}
  ${ubah&&cur?`<div class="row" style="margin-top:10px"><button class="btn p" data-a="langkah" data-j="${j.id}">${LANGKAH[t.t][t.ev.length]}</button></div>`:''}</li>`;
 }
-const STP={tunggu:['Tunggu Head','w'],setuju:['Di Finance','i'],dibayar:['Dibayar','ok'],tolak:['Dikembalikan','no']};
+const STP={tunggu:['Tunggu Head','w'],setuju:['Disetujui Head','ok'],dibayar:['Dibayar','ok'],tolak:['Dikembalikan','no']};
 const pjBaris=(p,aksi)=>`<div class="tm"><span class="chip ${STP[p.status][1]}">${STP[p.status][0]}</span><div><b>${p.kat}</b> · <span class="num">${rp(p.nom)}</span><div class="mu">${[p.jobId?J(p.jobId).do:'Armada '+p.plat,p.ke,p.ket,NAMA[p.oleh]+' · '+p.w].filter(Boolean).join(' · ')}</div></div>${aksi&&p.status==='tunggu'&&S.peran==='head'?`<div class="row"><button class="btn ok s" data-a="pj-ok" data-id="${p.id}">Setujui</button><button class="btn s" data-a="pj-no" data-id="${p.id}">Kembalikan</button></div>`:'<span></span>'}</div>`;
 function detailHtml(j,kembali){
  if(!j)return '<div class="card empty">Pilih pengiriman</div>';
@@ -320,7 +320,7 @@ function formCatat(){
 }
 function formAjukan(jobId){
  const kats=[...KAT.kirim.map(k=>['kirim',k]),...KAT.ops.map(k=>['ops',k])];
- ov(`<h2>Ajukan dana</h2><p class="mu">Pengganti permintaan di grup WA. ${S.peran==='head'?'Dibuat Head: langsung disetujui.':'Head Tracking menyetujui, lalu masuk ke Finance.'}</p><div class="fl">
+ ov(`<h2>Ajukan dana</h2><p class="mu">Pengganti permintaan di grup WA. ${S.peran==='head'?'Dibuat Head: langsung disetujui.':'Head Tracking menyetujui; pembayaran dikabarkan manual sampai halaman Finance dibangun.'}</p><div class="fl">
  <label>Kategori<div class="row" id="a-kat">${kats.map(([g,k],i)=>`<button type="button" class="chip ${i===0&&jobId||(!jobId&&k==='Solar tambahan')?'on':''}" data-v="${k}" data-g="${g}">${k}</button>`).join('')}</div></label>
  <label>Untuk<select id="a-job"><option value="">Armada (bukan pengiriman tertentu)</option>${S.J.map(j=>`<option value="${j.id}" ${j.id===jobId?'selected':''}>${j.do} · ${j.cust} · ${j.plat}</option>`).join('')}</select></label>
  <div class="g2"><label>Nominal (Rp)<input id="a-nom" inputmode="numeric" value="350000"></label><label>Plat<input id="a-plat" value="${jobId?J(jobId).plat:'B 9123 KJT'}"></label></div>
