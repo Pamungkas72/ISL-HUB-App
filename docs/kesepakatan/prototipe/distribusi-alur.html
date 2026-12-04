@@ -217,7 +217,7 @@ function titikHtml(j,t,i,ubah){
  ${ubah&&cur?`<div class="row" style="margin-top:10px"><button class="btn p" data-a="langkah" data-j="${j.id}">${LANGKAH[t.t][t.ev.length]}</button></div>`:''}</li>`;
 }
 const STP={tunggu:['Tunggu persetujuan','w'],setuju:['Disetujui','ok'],dibayar:['Dibayar','ok'],tolak:['Dikembalikan','no']};
-const pjBaris=(p,aksi)=>`<div class="tm"><span class="chip ${STP[p.status][1]}">${STP[p.status][0]}</span><div><b>${p.kat}</b> · <span class="num">${rp(p.nom)}</span><div class="mu">${(p.kel==='mk'?[p.jenis,p.jobId?M(p.jobId).judul:'',p.cust,p.tglK&&'kegiatan '+p.tglK,p.peserta,p.ket,NAMA[p.oleh]+' · '+p.w]:[p.jobId?J(p.jobId).do:'Armada '+p.plat,p.ke,p.ket,NAMA[p.oleh]+' · '+p.w]).filter(Boolean).join(' · ')}</div></div>${aksi&&p.status==='tunggu'&&KEPALA.includes(S.peran)?`<div class="row"><button class="btn ok s" data-a="pj-ok" data-id="${p.id}">Setujui</button><button class="btn s" data-a="pj-no" data-id="${p.id}">Kembalikan</button></div>`:'<span></span>'}</div>`;
+const pjBaris=(p,aksi)=>`<div class="tm"><span class="chip ${STP[p.status][1]}">${STP[p.status][0]}</span><div><b>${p.kat}</b> · <span class="num">${rp(p.nom)}</span><div class="mu">${(p.kel==='mk'?[p.jenis,p.jobId?M(p.jobId).judul:'',p.cust,p.tglK&&'kegiatan '+p.tglK,p.peserta,p.ket,NAMA[p.oleh]+' · '+p.w]:[p.jenis,p.jobId?J(p.jobId).do:'Armada '+p.plat,p.ke,p.ket,NAMA[p.oleh]+' · '+p.w]).filter(Boolean).join(' · ')}</div></div>${aksi&&p.status==='tunggu'&&KEPALA.includes(S.peran)?`<div class="row"><button class="btn ok s" data-a="pj-ok" data-id="${p.id}">Setujui</button><button class="btn s" data-a="pj-no" data-id="${p.id}">Kembalikan</button></div>`:'<span></span>'}</div>`;
 function detailHtml(j,kembali){
  if(!j)return '<div class="card empty">Pilih pengiriman</div>';
  const ubah=S.peran!=='finance',biaya=['admin','head'].includes(S.peran),nx=berikut(j),tm=termin(j),f=FASE[fase(j)];
@@ -332,6 +332,7 @@ function formAjukan(jobId){
  if(S.kel==='mk')return formAjukanMk(jobId);
  const kats=[...KAT.kirim.map(k=>['kirim',k]),...KAT.ops.map(k=>['ops',k])];
  ov(`<h2>Ajukan dana</h2><p class="mu">Pengganti permintaan di grup WA. ${S.peran==='head'?'Dibuat Head: langsung disetujui.':'Head Tracking menyetujui; pembayaran dikabarkan manual sampai halaman Finance dibangun.'}</p><div class="fl">
+ <label>Jenis<div class="seg" id="a-jenis"><button type="button" data-v="Uang muka" class="on">Uang muka (sebelum)</button><button type="button" data-v="Reimburse">Reimburse (sudah dibayar)</button></div></label>
  <label>Kategori<div class="row" id="a-kat">${kats.map(([g,k],i)=>`<button type="button" class="chip ${i===0&&jobId||(!jobId&&k==='Solar tambahan')?'on':''}" data-v="${k}" data-g="${g}">${k}</button>`).join('')}</div></label>
  <label>Untuk<select id="a-job"><option value="">Armada (bukan pengiriman tertentu)</option>${S.J.map(j=>`<option value="${j.id}" ${j.id===jobId?'selected':''}>${j.do} · ${j.cust} · ${j.plat}</option>`).join('')}</select></label>
  <div class="g2"><label>Nominal (Rp)<input id="a-nom" inputmode="numeric" value="350000"></label><label>Plat<input id="a-plat" value="${jobId?J(jobId).plat:'B 9123 KJT'}"></label></div>
@@ -339,10 +340,11 @@ function formAjukan(jobId){
  <label>Keterangan<input id="a-ket" placeholder="mis. 8 buruh muat, ban pecah di tol"></label>
  <label>Foto nota atau bukti<input type="file" id="a-f" accept="image/*,application/pdf"></label><label><span><input type="checkbox" id="a-x" checked> Pakai foto contoh (prototipe)</span></label>
  <div class="row" style="justify-content:flex-end"><button class="btn" data-a="tutup">Batal</button><button class="btn a" id="a-ok">Kirim pengajuan</button></div></div>`);
+ $('#a-jenis').onclick=e=>{const b=e.target.closest('[data-v]');if(b)$('#a-jenis').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))};
  $('#a-kat').onclick=e=>{const b=e.target.closest('[data-v]');if(b){$('#a-kat').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))}};
  $('#a-job').onchange=()=>{const j=J($('#a-job').value);if(j)$('#a-plat').value=j.plat};
  $('#a-ok').onclick=()=>{if(!$('#a-f').files.length&&!$('#a-x').checked)return toast('Lampirkan foto nota atau bukti.');const nom=+$('#a-nom').value;if(!nom)return toast('Isi nominal.');
-  const hd=S.peran==='head',p={id:'p'+Date.now(),kel:'tr',kat:$('#a-kat .on')?.dataset.v||'Lainnya',jobId:$('#a-job').value,plat:$('#a-plat').value,nom,ke:$('#a-ke').value||'–',ket:$('#a-ket').value,oleh:S.peran,status:hd?'setuju':'tunggu',w:jam()};
+  const hd=S.peran==='head',p={id:'p'+Date.now(),kel:'tr',jenis:$('#a-jenis .on').dataset.v,kat:$('#a-kat .on')?.dataset.v||'Lainnya',jobId:$('#a-job').value,plat:$('#a-plat').value,nom,ke:$('#a-ke').value||'–',ket:$('#a-ket').value,oleh:S.peran,status:hd?'setuju':'tunggu',w:jam()};
   S.P.push(p);tutup();
   if(hd){kabar('finance',`${p.kat} ${rp(nom)} siap dibayar`);toast('Disetujui otomatis (kepala kelompok).')}else{kabar('head',`Pengajuan ${p.kat} ${rp(nom)} dari ${NAMA[S.peran]}`);toast('Terkirim. Head Tracking diberi tahu.')}
   shell()};

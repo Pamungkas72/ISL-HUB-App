@@ -37,6 +37,7 @@ Prototipe: `prototipe/distribusi-alur.html` (v4, pemilih kelompok Tracking / Mar
 4. Trailer: foto per tahap memakai stepper Trailer yang ada; menyusul setelah Fase A.
 
 ## Keputusan pemilik
+- 4 Des 2026 (6): jenis **Uang muka** (nota menyusul) dan **Reimburse** (nota wajib) berlaku di **semua kelompok** (Tracking, Marketing dan BD, lini lain).
 - 4 Des 2026 (5): prototipe Marketing dan BD: pengajuan tertaut job Marketing (atau tanpa job), jenis Uang muka (nota menyusul) atau Reimburse (nota wajib), customer, tanggal kegiatan, peserta untuk entertain.
 - 4 Des 2026 (4): Marketing dan BD ikut pengajuan dana; kategori bawaan + diatur di Pengaturan; dibangun untuk semua kelompok sekaligus.
 - 4 Des 2026 (3): Finance ditunda sepenuhnya; pengajuan berakhir di Disetujui Head.
