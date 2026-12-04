@@ -1,6 +1,6 @@
 # Daily Job Tracking: pencatatan lapangan dan pengajuan dana (draf 4 Des 2026)
 
-Prototipe: `prototipe/distribusi-alur.html` (v10, pemilih kelompok Tracking / Marketing dan BD, https://claude.ai/artifact/1Q1jXTxaRVa1NSysjMyPLh). Status: **menunggu "Sepakat, bangun"**.
+Prototipe: `prototipe/distribusi-alur.html` (v11, pemilih kelompok Tracking / Marketing dan BD, https://claude.ai/artifact/1Q1jXTxaRVa1NSysjMyPLh). Status: **menunggu "Sepakat, bangun"**.
 
 ## Ringkasan
 1. **Tujuan:** satu pengiriman (Distribusi dan Trailer) tercatat dari order diterima sampai selesai, mudah di HP dan desktop; permintaan bayar di grup WA diganti **Pengajuan dana** yang terdata, disetujui, dan bisa direkap Finance.
@@ -28,6 +28,9 @@ Prototipe: `prototipe/distribusi-alur.html` (v10, pemilih kelompok Tracking / Ma
 | Pembayaran pengiriman, tanggal sebelum hari ini | Wajib alasan input mundur; tanggal depan ditolak |
 | Pembayaran pengiriman dari DO tercatat | Data unit, driver, rute, vendor, rekening terisi otomatis, bisa diubah |
 | Kategori diketik tidak ada di daftar | Jadi usulan kategori baru, kepala kelompok menyetujui |
+| Catat order | No. DO otomatis ISL-DIS/TRL-yymm-urut; boleh diganti manual |
+| Admin/Head ubah No. DO | Kapan saja; riwayat lama → baru, oleh, waktu tercatat |
+| Cetak surat jalan, barang kosong | Baris barang kosong untuk diisi tangan |
 | Selesai muat/bongkar, POD | Wajib ≥1 foto |
 | Semua pick up / semua drop / POD | Email berangkat / tiba / POD bila aktif untuk customer itu |
 | POD kembali + semua termin dibayar | Pengiriman Selesai |
@@ -40,6 +43,7 @@ Prototipe: `prototipe/distribusi-alur.html` (v10, pemilih kelompok Tracking / Ma
 4. Trailer: foto per tahap memakai stepper Trailer yang ada; menyusul setelah Fase A.
 
 ## Keputusan pemilik
+- 4 Des 2026 (13): **No. DO/surat jalan otomatis** saat Catat order (sebaiknya sebelum pengiriman), format **ISL-DIS-2612-0021** (Trailer: ISL-TRL-…; urut per bulan per subdivisi). Bisa diganti manual saat catat (order yang dicatat setelah kirim mengikuti nomor di surat jalan/dokumen), dan sesudahnya **Admin/Head boleh mengubah kapan saja** dengan riwayat perubahan; nomor otomatis yang diganti tidak dipakai ulang. Detail pengiriman punya **Cetak surat jalan** (Cetak/PDF): nomor, tanggal, customer, muat, tujuan, armada, plat, driver, daftar barang, tanda tangan pengirim/driver/penerima. **Barang diisi opsional di Catat order** (nama, qty, satuan); bila kosong, surat jalan dicetak dengan baris kosong untuk diisi tangan.
 - 4 Des 2026 (12): UX form pengajuan memakai **Desain 1: satu halaman berbagian** (judul bernomor: Pengiriman · Truck owner dan driver · Biaya dan pembayaran; Operasional: Jenis dan kategori · Keperluan · Pembayaran; Marketing dan BD: Jenis dan kategori · Kegiatan · Nota). Form **Operasional** terpisah dari data pengiriman: kolom **Untuk diketik bebas** (armada, kantor, gudang, DO), tanpa Plat/pilih pengiriman. Setiap pengajuan **tercatat dengan nama dan username akun** pengaju (tampil di form dan daftar). Label "Nama pemilik unit" menjadi **Truck owner**; "Dibayar ke" menjadi **Nama rekening**. **Skema bayar** (form pengajuan pengiriman dan Catat order): **Cash di awal**, **Cash setelah POD**, **Hybrid DP** (DP di awal, pelunasan setelah POD; pilihan cepat 70/30, 50/50, 20/80, atau DP bebas 5–95%); Hybrid = satu pengajuan dengan **dua permintaan transfer** (DP dan pelunasan).
 - 4 Des 2026 (11): di HP pilihan 2 kolom (Jenis, Pembayaran pengiriman/Operasional, Pemilik unit) tampil tanpa keterangan kecil; desktop tetap dengan keterangan.
 - 4 Des 2026 (10): pengajuan Tracking dipisah **Pembayaran pengiriman** dan **Operasional** lewat pilihan 2 kolom di atas form (satu tombol + Ajukan dana). Pembayaran pengiriman: pilih pengiriman tercatat (unit, driver, rute, tanggal, vendor, rekening terisi otomatis, bisa diubah) atau isi manual bila belum tercatat; field: tanggal pengiriman, tipe kendaraan, plat, rute, pemilik unit (perorangan/perusahaan; perusahaan + nama perusahaan dan PIC), driver + no. HP, rate, skema bayar, dibayar ke + rekening (wajib). Tanggal bawaan hari ini; tanggal lalu wajib **alasan input mundur** (dilihat Head); tanggal depan tidak bisa. Vendor TOP tidak lewat pengajuan. Operasional: form yang ada (Jenis, kategori, untuk pengiriman/armada, nominal, nota).

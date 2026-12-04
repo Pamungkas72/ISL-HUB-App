@@ -85,6 +85,11 @@ body.l-hp .seg.dua small{display:none}/* HP: tanpa keterangan, hemat ruang */
 .stp li{font-size:12px;font-weight:600;padding:7px 8px;border-radius:9px;background:var(--sf2);color:var(--mu);text-align:center;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stp li.on{background:var(--nv);color:#fff}.stp li.done{color:var(--ok)}
 .aksi{justify-content:flex-end;margin-top:14px}
+.kertas{background:#fff;color:#111;border-radius:6px;padding:22px;font-size:12px;line-height:1.45}
+.kertas h3{margin:0;font-size:17px;letter-spacing:.5px}.kertas table{width:100%;border-collapse:collapse;margin-top:10px}
+.kertas td,.kertas th{border:1px solid #999;padding:5px 6px;text-align:left;color:#111;background:#fff}.kertas .kop{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #111;padding-bottom:8px}
+.kertas .ttd{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px;text-align:center}.kertas .ttd div{padding-top:46px;border-bottom:1px solid #111}
+.kertas .kv2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;margin-top:10px}
 .pilih2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
 .pilih2 button{display:grid;gap:4px;text-align:left;border:1px solid var(--bd);background:var(--sf2);border-radius:12px;padding:14px;color:inherit}
 .pilih2 b{font-size:15px}.pilih2 small{color:var(--mu);font-size:12px}
@@ -166,6 +171,9 @@ const KAT_MK=['Entertain customer','Transport / perjalanan','Akomodasi','Hadiah 
 const SKEMA={muka:{n:'Cash di awal'},pod:{n:'Cash setelah POD'},hib:{n:'Hybrid DP'}};
 const skT=j=>j.skema==='hib'?[[j.dp||70,'awal'],[100-(j.dp||70),'pod']]:j.skema==='muka'?[[100,'awal']]:[[100,'pod']];
 const skN=j=>j.skema==='hib'?`Hybrid: DP ${j.dp||70}% di awal, pelunasan ${100-(j.dp||70)}% setelah POD`:SKEMA[j.skema].n;
+/* nomor DO/surat jalan otomatis saat order dicatat; format dipilih pemilik */
+const noDo=(sub,n)=>{const u=String(n).padStart(4,'0');return ({a:`SJ/ISL/2612/${u}`,b:`DO-261204-${String(n%100).padStart(2,'0')}`,c:`ISL-${sub==='Trailer'?'TRL':'DIS'}-2612-${u}`})[window.FMT||'c']};
+let urutDo=21;
 const AKUN={admin:'sari.adm',head:'bayu.head',ops:'andi.ops',anggota:'rina.mkt',kepala:'dewi.bd'};
 const SAAT={awal:'di awal (DP)',pickup:'saat pick up selesai',pod:'saat POD kembali'};
 const VENDOR={'Pak Darto':{badan:'Perorangan',bayar:'cash',skema:'hib',dp:70,rek:'BCA 123-456-7890'},'CV Cepat Jaya':{badan:'CV',bayar:'cash',skema:'pod',rek:'BRI 0345-01-99'},'Bu Ratna':{badan:'Perorangan',bayar:'cash',skema:'muka',rek:'Mandiri 1400-22-11'},'PT Trans Logistik':{badan:'PT',bayar:'top',top:30,skema:'pod',rek:'Mandiri 0700-11-22'}};
@@ -268,7 +276,7 @@ function detailHtml(j,kembali){
  const pjs=pjJob(j),pjh=ubah&&S.peran!=='driver'?`<div class="card"><div class="row sp"><h3 style="margin:0">Biaya tambahan pengiriman</h3><button class="btn s" data-a="ajukan" data-j="${j.id}">+ Ajukan</button></div>${pjs.length?pjs.map(p=>pjBaris(p,1)).join(''):'<p class="mu">Belum ada. TKBM, tol, parkir, atau inap diajukan di sini dengan foto nota.</p>'}</div>`:'';
  const eh=biaya?`<div class="card"><h3>Kabar ke customer · ${CUST[j.cust].email}</h3>${j.email.length?j.email.map(([k,w])=>`<div class="tm"><span class="chip ok">✓</span><div>${{berangkat:'Berangkat dari pick up',tiba:'Tiba dan bongkar selesai',pod:'POD kembali'}[k]}</div><span class="mu">${w}</span></div>`).join(''):'<p class="mu">Belum ada email. Terkirim otomatis saat tahap tercapai.</p>'}<button class="btn s" data-a="pratinjau" data-j="${j.id}" style="margin-top:8px">Pratinjau email</button></div>`:'';
  return `<div class="list">${kembali?`<button class="btn s" data-a="kembali" style="justify-self:start">‹ Kembali</button>`:''}
- <div class="card"><div class="row sp"><div><b style="font-size:18px">${j.cust}</b><div class="mu">${j.sub} · ${j.do} · ${j.arm} · ${j.tgl}</div></div><span class="chip ${f[1]}">${f[0]}</span></div>
+ <div class="card"><div class="row sp"><div><b style="font-size:18px">${j.cust}</b><div class="mu">${j.sub} · ${j.do} · ${j.arm} · ${j.tgl}</div></div><span class="chip ${f[1]}">${f[0]}</span></div>${ubah&&S.peran!=='driver'?`<div class="row" style="margin-top:10px"><button class="btn s" data-a="sj" data-j="${j.id}">🖨 Cetak surat jalan</button>${['admin','head'].includes(S.peran)?`<button class="btn s" data-a="ubah-do" data-j="${j.id}">Ubah No. DO</button>`:''}</div>`:''}
  <div class="kv" style="margin-top:10px"><div><span>Driver</span><b>${j.driver} · ${j.plat}</b></div><div><span>Unit</span><b>${unitTeks(j)}</b></div></div>
  ${biaya?`<div class="row" style="margin-top:10px"><button class="btn s" data-a="tautan" data-j="${j.id}">Kirim tautan ke driver (WA)</button><button class="btn s" data-a="kendala" data-j="${j.id}">Lapor kendala</button></div>`:''}</div>
  ${j.kendala.map(k=>`<div class="al no"><b>Kendala ${k.w}: ${k.jenis}</b><br>${k.cat||''}</div>`).join('')}
@@ -336,7 +344,8 @@ function formCatat(){
  ov(`<h2>Catat order</h2><p class="mu">Satu layar. Driver bisa menyusul.</p><form class="fl" id="fc">
  <label>Subdivisi<div class="seg" id="f-sub"><button type="button" data-v="Distribusi" class="on">Truk Distribusi</button><button type="button" data-v="Trailer">Tracking Trailer</button></div></label>
  <label>Customer<select id="f-cust">${Object.keys(CUST).map(c=>`<option>${c}</option>`).join('')}</select></label>
- <div class="g2"><label>No. DO<input id="f-do" value="DO-2420"></label><label>Tanggal muat<input id="f-tgl" value="05 Des"></label></div>
+ <label>No. DO / surat jalan<div class="row" style="flex-wrap:nowrap"><input id="f-do" readonly value="${noDo('Distribusi',urutDo)}" style="flex:1;min-width:0"><button type="button" class="btn s" id="f-do-ubah">Ubah</button></div><small class="mu" id="f-do-i">Otomatis, dicetak di surat jalan.</small></label><label>Tanggal muat<input id="f-tgl" value="05 Des"></label>
+ <label>Barang (opsional, dicetak di surat jalan)<div id="f-brg" class="fl" style="margin-top:0;gap:6px"></div><button type="button" class="btn s" id="f-brg-t" style="justify-self:start;margin-top:6px">+ Tambah barang</button></label>
  <label>Rute (pisahkan dengan →)<input id="f-rute" value="Gudang Cikarang → Toko Bandung"></label>
  <label>Armada<select id="f-arm"><option>CDD Box</option><option>CDE Box</option><option>Fuso Box Reefer</option><option>Blind Van</option><option>Trailer 40′ · Impor</option></select></label>
  <label>Unit<div class="seg" id="f-unit"><button type="button" data-v="vendor" class="on">Vendor</button><button type="button" data-v="internal">Internal</button></div></label>
@@ -355,12 +364,14 @@ function formCatat(){
  const pilihVendor=()=>{const v=VENDOR[$('#f-vendor').value];on('f-bayar',v.bayar);skemaSet('f-skema',v.skema,v.dp,()=>+$('#f-cost').value);cek()};
  pilihVendor();$('#f-vendor').onchange=pilihVendor;$('#f-cost').oninput=cek;
  $('#f-bayar').onclick=e=>{if(e.target.dataset.v){on('f-bayar',e.target.dataset.v);cek()}};
- $('#f-sub').onclick=e=>{if(e.target.dataset.v){on('f-sub',e.target.dataset.v);if(e.target.dataset.v==='Trailer'){$('#f-arm').value='Trailer 40′ · Impor';$('#f-rute').value='Tj Priok → Gudang Cikarang → Depo MT Cakung'}}};
+ const brg=()=>{const d=document.createElement('div');d.className='g2';d.style.gridTemplateColumns='2fr 1fr 1fr';d.innerHTML='<input placeholder="Nama barang"><input placeholder="Qty" inputmode="numeric"><input placeholder="Satuan">';$('#f-brg').append(d)};brg();$('#f-brg-t').onclick=brg;
+ $('#f-do-ubah').onclick=()=>{const d=$('#f-do'),m=d.readOnly;d.readOnly=!m;$('#f-do-ubah').textContent=m?'Otomatis':'Ubah';$('#f-do-i').textContent=m?'Manual: ikuti nomor di surat jalan/dokumen yang ada.':'Otomatis, dicetak di surat jalan.';if(m){d.value='';d.focus()}else d.value=noDo(val('f-sub'),urutDo)};
+ $('#f-sub').onclick=e=>{if(e.target.dataset.v){on('f-sub',e.target.dataset.v);if($('#f-do').readOnly)$('#f-do').value=noDo(e.target.dataset.v,urutDo);if(e.target.dataset.v==='Trailer'){$('#f-arm').value='Trailer 40′ · Impor';$('#f-rute').value='Tj Priok → Gudang Cikarang → Depo MT Cakung'}}};
  $('#f-unit').onclick=e=>{if(e.target.dataset.v){on('f-unit',e.target.dataset.v);$('#f-v').style.display=e.target.dataset.v==='vendor'?'':'none'}};
  $('#fc').onsubmit=e=>{e.preventDefault();const ven=val('f-unit')==='vendor',by=ven?val('f-bayar'):'internal',c=+$('#f-cost').value,t=+$('#f-tarif').value,r=$('#f-rute').value.split('→').map(x=>x.trim());
   const j={id:'j'+Date.now(),sub:val('f-sub'),cust:$('#f-cust').value,do:$('#f-do').value,arm:$('#f-arm').value,vendor:ven?$('#f-vendor').value:'',bayar:by,driver:$('#f-drv').value||'–',plat:$('#f-plat').value||'–',tarif:t,cost:by==='cash'?c:t,...skemaAmbil('f-skema'),setuju:by==='cash'&&S.peran!=='head'?'tunggu':'ok',oleh:S.peran,lunas:{},pod:null,tgl:$('#f-tgl').value,
    titik:r.map((x,i)=>T(i?'D':'P',x,'')),kendala:[],email:[]};
-  S.J.unshift(j);S.sel=j.id;tutup();
+  j.barang=[...$('#f-brg').children].map(d=>[...d.querySelectorAll('input')].map(i=>i.value.trim())).filter(b=>b[0]);S.J.unshift(j);if($('#f-do').readOnly)urutDo++;j.doAuto=$('#f-do').readOnly;S.sel=j.id;tutup();
   if(j.setuju==='tunggu'){kabar('head',`Rate ${j.do} ${j.vendor}: ${rp(c)} (tarif ${rp(t)})`);toast('Tersimpan. Head Tracking diberi tahu untuk menyetujui rate.')}
   else{if(termin(j).some(x=>x.st==='diajukan'))kabar('finance',`Permintaan bayar ${j.vendor} · ${j.do}`);toast('Tersimpan.')}
   shell()};
@@ -483,6 +494,11 @@ document.addEventListener('click',e=>{
  const a=e.target.closest('[data-a]');if(!a)return;const j=J(a.dataset.j),k=a.dataset.a;
  if(k==='tutup'){if(e.target===a||a.tagName==='BUTTON')tutup();return}
  if(k==='catat')return formCatat();
+ if(k==='sj')return ov(`<h2>Surat jalan</h2><p class="mu">Nomor dan data dari order; kolom barang diisi tangan bila belum ada di order.</p><div class="kertas" data-no-i18n><div class="kop"><div><b style="font-size:15px">ISL</b><div>Trucking · ${j.sub}</div></div><div style="text-align:right"><h3>SURAT JALAN</h3><div>No. <b>${j.do}</b></div><div>Tanggal: ${j.tgl} 2026</div></div></div>
+  <div class="kv2"><div>Customer: <b>${j.cust}</b></div><div>Armada: ${j.arm}</div><div>Muat: ${j.titik.filter(t=>t.t==='P').map(t=>t.nama).join(', ')}</div><div>Plat: <b>${j.plat}</b></div><div>Tujuan: ${j.titik.filter(t=>t.t==='D').map(t=>t.nama).join(', ')}</div><div>Driver: ${j.driver}</div></div>
+  <table><thead><tr><th style="width:28px">No</th><th>Nama barang</th><th style="width:60px">Qty</th><th style="width:60px">Satuan</th><th>Keterangan</th></tr></thead><tbody>${(()=>{const b=j.barang||[];return Array.from({length:Math.max(4,b.length)},(_,i)=>`<tr><td>${i+1}</td><td>${b[i]?.[0]||''}</td><td>${b[i]?.[1]||''}</td><td>${b[i]?.[2]||''}</td><td></td></tr>`).join('')})()}</tbody></table>
+  <div class="ttd"><div>Pengirim</div><div>Driver</div><div>Penerima</div></div></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-a="tutup">Tutup</button><button class="btn a" onclick="window.print()">Cetak / PDF</button></div>`);
+ if(k==='ubah-do'){ov(`<h2>Ubah No. DO</h2><p class="mu">Admin/Head, kapan saja. Samakan dengan nomor di surat jalan atau dokumen yang diunggah. Nomor otomatis yang diganti tidak dipakai ulang.</p>${(j.doRiw||[]).map(x=>`<p class="mu" style="margin:2px 0">${x[0]} → ${x[1]} · ${x[2]} · ${x[3]}</p>`).join('')}<div class="fl"><label>No. DO / surat jalan<input id="u-do" value="${j.do}"></label><label>Foto surat jalan/dokumen (opsional)<input type="file" accept="image/*,application/pdf"></label><div class="row" style="justify-content:flex-end"><button class="btn" data-a="tutup">Batal</button><button class="btn a" id="u-ok">Simpan</button></div></div>`);$('#u-ok').onclick=()=>{const v=$('#u-do').value.trim();if(!v)return toast('Isi nomor DO.');(j.doRiw=j.doRiw||[]).push([j.do,v,NAMA[S.peran],jam()]);j.do=v;j.doAuto=false;tutup();toast('No. DO diperbarui. Riwayat perubahan tercatat.');shell()};return}
  if(k==='ajukan')return formAjukan(a.dataset.j||a.dataset.m||'',a.dataset.tipe||(a.dataset.j&&MASUK()!=='pilih'?'ops':''));
  if(k==='kembali'){S.buka=null;return shell()}
  if(k==='buka'){S.buka=j.id;return shell()}
