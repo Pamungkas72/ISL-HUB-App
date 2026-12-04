@@ -62,6 +62,9 @@ button.chip.on{background:var(--nv);color:#fff;border-color:var(--nv)}
 .roll::-webkit-scrollbar{display:none}
 .roll>*{flex:none;scroll-snap-align:start}
 .geser{border:1px solid var(--bd);background:var(--sf);border-radius:50%;width:34px;height:34px;font-weight:700}
+.seg.dua{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+.seg.dua button{display:grid;text-align:left;padding:8px 12px;gap:1px}
+.seg.dua small{font-size:12px;font-weight:400;opacity:.85}
 .chip.usul{border-style:dashed;color:var(--ac)}
 .list{display:grid;gap:8px}
 .it{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);gap:12px;align-items:center;background:var(--sf);border:1px solid var(--bd);border-left:4px solid var(--bd);border-radius:12px;padding:12px 14px;text-align:left;width:100%}
@@ -130,6 +133,7 @@ td.n,th.n{text-align:right}
 <p class="note">Foto memakai gambar contoh; di aplikasi kamera HP langsung terbuka. Notifikasi ke kepala kelompok dan email customer ditiru di sini (tidak benar-benar terkirim).</p>
 <div id="lay"></div>
 <script>
+const DEPAN=()=>window.DEPAN||'Permintaan dana';
 {
 const PERAN_KEL={tr:{admin:'Admin Tracking',head:'Head Tracking',ops:'Operasional',driver:'Driver (tautan)'},mk:{anggota:'Anggota Marketing',kepala:'Kepala Marketing dan BD'}};
 let PERAN=PERAN_KEL.tr;
@@ -158,7 +162,7 @@ const awal=()=>({J:[
   titik:[T('P','Gudang Cikarang','Bekasi',['06.30','06.40','07.30'],[['Selesai muat',2]]),T('D','Toko Karawang','Karawang',['09.10','09.20','10.05'],[['Selesai bongkar',3]])],kendala:[],email:[['berangkat','07.31'],['tiba','10.06'],['pod','15.21']]}],
  P:[{id:'p1',kat:'TKBM / buruh',jobId:'j1',plat:'B 9021 KLA',nom:350000,ke:'Mandor Gudang Cikarang',ket:'8 buruh muat',oleh:'ops',status:'tunggu',w:'08.50'},
     {id:'p2',kat:'Ban',jobId:'',plat:'B 9123 KJT',nom:1850000,ke:'Toko Ban Jaya Cikarang',ket:'Ban belakang kanan pecah',oleh:'ops',status:'setuju',w:'Kemarin'},
-    {id:'m1',kel:'mk',kat:'Entertain customer',jobId:'q1',cust:'PT Abadi Pangan',jenis:'Uang muka',tglK:'06 Des',peserta:'3 orang (2 customer)',nom:1250000,ke:'Rina (Marketing)',ket:'Makan siang bahas kontrak cold storage',oleh:'anggota',status:'tunggu',w:'09.15'},
+    {id:'m1',kel:'mk',kat:'Entertain customer',jobId:'q1',cust:'PT Abadi Pangan',jenis:DEPAN(),tglK:'06 Des',peserta:'3 orang (2 customer)',nom:1250000,ke:'Rina (Marketing)',ket:'Makan siang bahas kontrak cold storage',oleh:'anggota',status:'tunggu',w:'09.15'},
     {id:'m2',kel:'mk',kat:'Transport / perjalanan',jobId:'q2',cust:'PT Maju Retail',jenis:'Reimburse',tglK:'03 Des',peserta:'',nom:420000,ke:'Rina (Marketing)',ket:'Grab + tol visit Cikarang',oleh:'anggota',status:'setuju',w:'Kemarin'},
     {id:'p3',kat:'Solar tambahan',jobId:'j4',plat:'B 9123 KJT',nom:400000,ke:'Udin (driver)',ket:'Macet tol Cikampek',oleh:'head',status:'dibayar',w:'02 Des'}],notif:[],M:[{id:'q1',judul:'Quotation cold storage Semarang',cust:'PT Abadi Pangan',kat:'Quotation',pic:'Rina',st:'Proses',tgt:'08 Des'},{id:'q2',judul:'Visit dan DSR proyek gudang',cust:'PT Maju Retail',kat:'DSR Projek',pic:'Rina',st:'Proses',tgt:'05 Des'},{id:'q3',judul:'RFQ trucking Jawa Timur',cust:'PT Sinar Jaya',kat:'RFQ',pic:'Dewi',st:'Baru',tgt:'10 Des'}]});
 /* riwayat pembayaran untuk rekap (bulan ini = Des, bulan lalu = Nov) */
@@ -335,6 +339,7 @@ function formCatat(){
   else{if(termin(j).some(x=>x.st==='diajukan'))kabar('finance',`Permintaan bayar ${j.vendor} · ${j.do}`);toast('Tersimpan.')}
   shell()};
 }
+const jenisPilih=id=>`<div class="seg dua" id="${id}"><button type="button" data-v="${DEPAN()}" class="on"><b>${DEPAN()}</b><small>dana sebelum kegiatan, nota menyusul</small></button><button type="button" data-v="Reimburse"><b>Reimburse</b><small>sudah dibayar sendiri, nota wajib</small></button></div>`;
 const katPilih=(id,list,aktif)=>`<div class="katw"><button type="button" class="geser" data-geser="-1" aria-label="Geser kiri">‹</button><div class="roll" id="${id}">${list.map(k=>`<button type="button" class="chip ${k===aktif?'on':''}" data-v="${k}">${k}</button>`).join('')}<button type="button" class="chip usul" data-v="__baru">+ Usulkan kategori</button></div><button type="button" class="geser" data-geser="1" aria-label="Geser kanan">›</button></div><input id="${id}-baru" style="display:none;margin-top:8px" placeholder="Nama kategori baru, mis. Sewa forklift">`;
 const katAmbil=id=>{const on=$('#'+id+' .on');if(!on)return null;if(on.dataset.v!=='__baru')return{kat:on.dataset.v};const v=$('#'+id+'-baru').value.trim();return v?{kat:v,baru:1}:null};
 const katKlik=id=>{$('#'+id).onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;$('#'+id).querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));const baru=b.dataset.v==='__baru';$('#'+id+'-baru').style.display=baru?'':'none';if(baru)$('#'+id+'-baru').focus()}};
@@ -342,7 +347,7 @@ const katSetuju=(p,ok)=>{const L=p.kel==='mk'?KAT_MK:KAT.ops;if(ok){if(!L.includ
 function formAjukan(jobId){
  if(S.kel==='mk')return formAjukanMk(jobId);
  ov(`<h2>Ajukan dana</h2><p class="mu">Pengganti permintaan di grup WA. ${S.peran==='head'?'Dibuat Head: langsung disetujui.':'Head Tracking menyetujui; pembayaran dikabarkan manual sampai halaman Finance dibangun.'}</p><div class="fl">
- <label>Jenis<div class="seg" id="a-jenis"><button type="button" data-v="Uang muka" class="on">Uang muka (sebelum)</button><button type="button" data-v="Reimburse">Reimburse (sudah dibayar)</button></div></label>
+ <label>Jenis${jenisPilih('a-jenis')}</label>
  <label>Kategori${katPilih('a-kat',[...KAT.kirim,...KAT.ops],jobId?KAT.kirim[0]:'Solar tambahan')}</label>
  <label>Untuk<select id="a-job"><option value="">Armada (bukan pengiriman tertentu)</option>${S.J.map(j=>`<option value="${j.id}" ${j.id===jobId?'selected':''}>${j.do} · ${j.cust} · ${j.plat}</option>`).join('')}</select></label>
  <div class="g2"><label>Nominal (Rp)<input id="a-nom" inputmode="numeric" value="350000"></label><label>Plat<input id="a-plat" value="${jobId?J(jobId).plat:'B 9123 KJT'}"></label></div>
@@ -362,16 +367,16 @@ function formAjukan(jobId){
 function formAjukanMk(jobId){
  const kp=S.peran==='kepala';
  ov(`<h2>Ajukan dana</h2><p class="mu">Pengganti permintaan di grup WA. ${kp?'Dibuat kepala: langsung disetujui.':'Kepala Marketing dan BD menyetujui; pembayaran dikabarkan manual sampai halaman Finance dibangun.'}</p><div class="fl">
- <label>Jenis<div class="seg" id="b-jenis"><button type="button" data-v="Uang muka" class="on">Uang muka (sebelum kegiatan)</button><button type="button" data-v="Reimburse">Reimburse (sudah dibayar)</button></div></label>
+ <label>Jenis${jenisPilih('b-jenis')}</label>
  <label>Kategori${katPilih('b-kat',KAT_MK,KAT_MK[0])}</label>
  <label>Untuk job<select id="b-job"><option value="">Tanpa job (kegiatan umum)</option>${S.M.map(m=>`<option value="${m.id}" ${m.id===jobId?'selected':''}>${m.judul} · ${m.cust}</option>`).join('')}</select></label>
  <div class="g2"><label>Customer<input id="b-cust" value="${jobId?M(jobId).cust:''}" placeholder="Nama customer"></label><label>Tanggal kegiatan<input id="b-tgl" value="06 Des"></label></div>
  <div class="g2"><label>Nominal (Rp)<input id="b-nom" inputmode="numeric" value="1000000"></label><label id="b-psrt">Peserta<input id="b-ps" placeholder="mis. 3 orang (2 customer)"></label></div>
  <label>Keterangan<input id="b-ket" placeholder="mis. makan siang bahas kontrak"></label>
  <label id="b-nota">Foto nota atau bukti<input type="file" id="b-f" accept="image/*,application/pdf"></label><label><span><input type="checkbox" id="b-x" checked> Pakai foto contoh (prototipe)</span></label>
- <p class="mu" id="b-info">Uang muka: nota menyusul setelah kegiatan (pertanggungjawaban).</p>
+ <p class="mu" id="b-info"></p>
  <div class="row" style="justify-content:flex-end"><button class="btn" data-a="tutup">Batal</button><button class="btn a" id="b-ok">Kirim pengajuan</button></div></div>`);
- const sync=()=>{const j=$('#b-jenis .on').dataset.v,k=($('#b-kat .on')||{dataset:{}}).dataset.v;$('#b-info').textContent=j==='Reimburse'?'Reimburse: foto nota wajib dilampirkan sekarang.':'Uang muka: nota menyusul setelah kegiatan (pertanggungjawaban).';$('#b-psrt').style.display=k==='Entertain customer'?'':'none'};
+ const sync=()=>{const j=$('#b-jenis .on').dataset.v,k=($('#b-kat .on')||{dataset:{}}).dataset.v;$('#b-info').textContent=j==='Reimburse'?'Reimburse: foto nota wajib dilampirkan sekarang.':DEPAN()+': nota menyusul setelah kegiatan (pertanggungjawaban).';$('#b-psrt').style.display=k==='Entertain customer'?'':'none'};
  $('#b-jenis').onclick=e=>{const b=e.target.closest('[data-v]');if(b){$('#b-jenis').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));sync()}};
  katKlik('b-kat');$('#b-kat').addEventListener('click',()=>setTimeout(sync));
  $('#b-job').onchange=()=>{const m=M($('#b-job').value);if(m)$('#b-cust').value=m.cust};sync();
