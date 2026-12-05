@@ -711,7 +711,7 @@ describe("Daily Job Tracking: aturan baru", () => {
   const kep = () => ctx("uid-tkep", "tkep@isl.test"), adm = () => ctx("uid-tadm", "tadm@isl.test"), ops = () => ctx("uid-tops", "tops@isl.test"), lain = () => ctx("uid-tlain", "tlain@isl.test");
   const fin = () => ctx("uid-fin", "fin@isl.test"), mas = () => master(), adminSis = () => admin();
   const job = (extra = {}) => ({ kelompokId: "kt", judul: "Kirim", status: "baru", ...extra });
-  const dana = (oleh, extra = {}) => ({ kelompokId: "kt", oleh, status: "tunggu", putaran: 0, diskusi: [], nominal: 1000, ...extra });
+  const dana = (oleh, extra = {}) => ({ kelompokId: "kt", oleh, status: "tunggu", putaran: 0, diskusi: [], jenis: "permintaan", kategori: "Solar", nominal: 1000, ...extra });
   before(async () => {
     await env.withSecurityRulesDisabled(async (c) => {
       const db = c.firestore(), isi = (p, d) => setDoc(doc(db, p), d);
@@ -746,7 +746,11 @@ describe("Daily Job Tracking: aturan baru", () => {
   });
   it("dj_kelompok: admin sistem mengubah kategoriDana dan sla; kepala hanya sla", async () => {
     await assertSucceeds(updateDoc(doc(adminSis(), "dj_kelompok/kt"), { kategoriDana: ["Tol", "Solar"], sla: { wilayah: [{ n: "Bali", hari: 4 }] } }));
-    await assertFails(updateDoc(doc(kep(), "dj_kelompok/kt"), { kategoriDana: ["X"] }));
+    await assertSucceeds(updateDoc(doc(kep(), "dj_kelompok/kt"), { kategoriDana: ["Tol", "Solar", "Parkir"] }));
+    await assertFails(updateDoc(doc(kep(), "dj_kelompok/kt"), { kategoriDana: Array.from({ length: 61 }, (_, i) => "k" + i) }));
+    await assertFails(updateDoc(doc(kep(), "dj_kelompok/kt"), { kategoriDana: "X" }));
+    await assertFails(updateDoc(doc(kep(), "dj_kelompok/kt"), { nama: "Baru", kategoriDana: ["X"] }));
+    await assertFails(updateDoc(doc(ops(), "dj_kelompok/kt"), { kategoriDana: ["X"] }));
     await assertSucceeds(updateDoc(doc(kep(), "dj_kelompok/kt"), { sla: { wilayah: [] } }));
   });
 
@@ -857,6 +861,17 @@ describe("Daily Job Tracking: aturan baru", () => {
     await assertFails(setDoc(doc(lain(), "dj_dana/n4"), dana("uid-tlain")));
     await assertFails(setDoc(doc(ops(), "dj_dana/n5"), dana("uid-tkep")));
     await assertFails(setDoc(doc(ops(), "dj_dana/n6"), dana("uid-tops", { putaran: 1 })));
+  });
+  it("dana create: kunci asing, nominal tidak sah, jenis, kategori, nota ditolak", async () => {
+    await assertFails(setDoc(doc(ops(), "dj_dana/v1"), dana("uid-tops", { diperiksa: true })));
+    await assertFails(setDoc(doc(ops(), "dj_dana/v2"), dana("uid-tops", { nominal: 0 })));
+    await assertFails(setDoc(doc(ops(), "dj_dana/v3"), dana("uid-tops", { nominal: "1000" })));
+    await assertFails(setDoc(doc(ops(), "dj_dana/v4"), dana("uid-tops", { jenis: "hibah" })));
+    await assertFails(setDoc(doc(ops(), "dj_dana/v5"), dana("uid-tops", { kategori: 5 })));
+    await assertFails(setDoc(doc(ops(), "dj_dana/v6"), dana("uid-tops", { kategori: "x".repeat(61) })));
+    await assertFails(setDoc(doc(ops(), "dj_dana/v7"), dana("uid-tops", { nota: "x" })));
+    await assertFails(setDoc(doc(ops(), "dj_dana/v8"), dana("uid-tops", { nota: Array.from({ length: 11 }, () => ({})) })));
+    await assertSucceeds(setDoc(doc(ops(), "dj_dana/v9"), dana("uid-tops", { jenis: "reimburse", nota: [{ nama: "a" }], dibayarKe: { nama: "x" }, tgl: "2026-12-01", katBaru: true })));
   });
   it("dana kepala: setujui, tanya (putaran < 2, diskusi +1), tolak wajib alasan", async () => {
     await assertSucceeds(updateDoc(doc(kep(), "dj_dana/d-ops"), { status: "ditanya", putaran: 1, diskusi: [{ oleh: "uid-tkep", t: "nota?" }] }));

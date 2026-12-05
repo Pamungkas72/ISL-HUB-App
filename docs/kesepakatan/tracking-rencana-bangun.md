@@ -33,3 +33,4 @@ Aturan bersama: kamus `i18n-en.js` per PR diberi blok bertanda; uji luas oleh QA
 - Jangan tulis `noDo: ""` bila job lama tidak punya `noDo` (rules menganggap berubah; Ops ditolak setelah `adminKel` diisi).
 - PR6 lanjutan (perluas kontrak `djDriver`/`djPantau`): nomor WA admin di pantau, foto/POD terkirim di snapshot driver (ganti localStorage), jumlah+kemasan di dokumentasi, "Minta pelunasan" Hybrid di POD, kartu lokasi live (20).
 - djDriver langkah: server menyaring titik seperti klien (`titikAktif`, hanya P/D) sebelum memakai indeks, atau klien kirim indeks asli (tinjauan #158).
+- PR10 wajib memuat pengaturan **Admin Tracking** per kelompok (master menulis `dj_kelompok.adminKel`); sebelum itu ada, semua anggota dianggap Admin (transisi).

@@ -32,6 +32,7 @@ import { statusPush, aktifkanPush, matikanPush, jagaPush } from "./daily-job-pus
 import { bukaFormKelompok, hapusKelompok } from "./akun-divisi.js";
 import { namaDari, padaNamaAkun } from "./nama-akun.js";
 import * as IG from "./daily-job-ingatkan.js";
+import { htmlDana, klikDana, segarkanDana } from "./daily-job-dana.js";
 import * as KU from "./daily-job-kirim-ui.js";
 import * as CT from "./daily-job-catat.js";
 import { UBAH_TR, pasangTr, ANTRE, alasanTr, cocokAntre, chipJenis, armadaTr, chipSt, tandaTr, rute, htmlTabelTracking, htmlPerformaTracking, bagStatusTr, bacaDok, ubahDok, langkahTracking, polaTitik, pasangRute, sinkronRute, rinciDariForm, catatRuteBaru, aturChipTracking, ubahTitik, ubahJumlah, ubahRute, pilihRute, ruteBaru } from "./daily-job-tr-ui.js";
@@ -501,13 +502,15 @@ function judulKelompok() {
   h.innerHTML = `Daily Job${S.kelAktif ? `<span class="dj-kelt${ganti ? " dj-kelt--g" : ""}">${e(nama)}${ganti ? `${ikon("turun", 13)}<select class="dj-kelt__s" data-dj="kel-aktif" aria-label="Ganti kelompok">${opsi(S.kelompok.map((k) => [k.id, k.nama]), S.kelAktif)}</select>` : ""}</span>` : ""}`;
 }
 
+/** Potongan state yang dibutuhkan tab Dana (daily-job-dana.js). */
+const ctxDana = () => ({ u: S.u, kelola: S.kelola, lihatSaja: S.lihatSaja, kelId: S.kelAktif, kel: kelById(S.kelAktif), jobs: S.jobs.filter((j) => j.kelompokId === S.kelAktif && !j.arsip), armada: S.armada.filter((a) => a.kelompokId === S.kelAktif && a.aktif !== false), rekVendor: S.rekVendor, hp: layarHp(), render });
 function render() {
   const el = $("#dj-root"); if (!el) return;
   const now = H.hariIni(), perlu = S.kelola || S.kelompokSaya;
   if (profilAktif() === "tracking" && !S.muat && !S.galat && perlu && S.u) KU.tabAwal();
   if (S.tab === "kelompok" && !S.kelola && !kepalaTracking()) S.tab = "job"; // Pengaturan: master/admin, dan kepala kelompok Tracking (hanya target SLA)
   const armLewat = profilAktif() === "tracking" && DZ.tugasArmada(armadaKel(), now).some((x) => x.tingkat === "lewat");
-  const tabs0 = [["job", "Daftar job"], ...(profilAktif() === "tracking" ? [["giat", "Aktivitas"]] : []), ...(profilAktif() === "tracking" ? [["armada", "Armada" + (armLewat ? '<i class="dj-tdot" title="Ada urusan lewat tempo" aria-label="Ada urusan lewat tempo"></i>' : "")]] : []), ["performa", "Performa"], ...(S.kelola || kepalaTracking() ? [["kelompok", "Pengaturan"]] : [])], tabs = profilAktif() === "tracking" ? KU.tabKirim(tabs0) : tabs0;
+  const tabs0 = [["job", "Daftar job"], ...(profilAktif() === "tracking" ? [["giat", "Aktivitas"]] : []), ...(profilAktif() === "tracking" ? [["armada", "Armada" + (armLewat ? '<i class="dj-tdot" title="Ada urusan lewat tempo" aria-label="Ada urusan lewat tempo"></i>' : "")]] : []), ...(perlu ? [["dana", "Dana"]] : []), ["performa", "Performa"], ...(S.kelola || kepalaTracking() ? [["kelompok", "Pengaturan"]] : [])], tabs = profilAktif() === "tracking" ? KU.tabKirim(tabs0) : tabs0;
   const pushOn = statusPush(S.u.uid) === "aktif";
   const bukanBawaan = S.tab === "job" ? bukanBawaanDaftar() : periodeAktif() !== "bulan" || S.fPic || S.fKat || S.sub || (S.kelola && S.fKel);
   const ikb = (aksi, ikn, judul, kelas = "") => `<button type="button" class="mr-btn dj-ib ${kelas}" data-dj="${aksi}" title="${judul}" aria-label="${judul}">${ikn}</button>`;
@@ -527,10 +530,10 @@ function render() {
   else if (S.galat) isi = `<div class="dj-alert dj-alert--bahaya" data-galat>${e(S.galat)}</div>`;
   else if (!perlu) isi = `<section class="mr-kartu dj-kartu"><h3>Akun ini belum masuk kelompok</h3><p class="mr-sub">Minta master atau admin menetapkan kelompok Daily Job untuk akun Anda.</p></section>`;
   else if (S.detail && S.tab === "job") isi = htmlDetail(now);
-  else isi = S.tab === "performa" ? kepalaP + (profilAktif() === "tracking" ? htmlPerformaTracking(now) : htmlPengingat(now) + htmlPerforma(now)) : S.tab === "giat" ? htmlAktivitas() : S.tab === "armada" ? htmlArmada(armadaKel(), S.subArm, now, !S.lihatSaja) : S.tab === "tugas" && profilAktif() === "tracking" ? KU.htmlTabTugas() : S.tab === "job" ? kepalaD + (profilAktif() === "tracking" ? KU.htmlDaftarKirim() : htmlDaftar(now)) : htmlKelompok();
+  else isi = S.tab === "performa" ? kepalaP + (profilAktif() === "tracking" ? htmlPerformaTracking(now) : htmlPengingat(now) + htmlPerforma(now)) : S.tab === "giat" ? htmlAktivitas() : S.tab === "armada" ? htmlArmada(armadaKel(), S.subArm, now, !S.lihatSaja) : S.tab === "dana" ? htmlDana(ctxDana()) : S.tab === "tugas" && profilAktif() === "tracking" ? KU.htmlTabTugas() : S.tab === "job" ? kepalaD + (profilAktif() === "tracking" ? KU.htmlDaftarKirim() : htmlDaftar(now)) : htmlKelompok();
   judulKelompok();
   el.innerHTML = `${tabs.length > 1 ? `<div class="dj-tabs" role="tablist">${tabs.map(([k, t]) => `<button type="button" role="tab" class="${S.tab === k ? "is-aktif" : ""}" data-dj="tab" data-v="${k}">${t}</button>`).join("")}</div>`: ""}${isi}
-    ${perlu && !S.muat && !S.detail && !S.lihatSaja && S.tab !== "armada" && (profilAktif() !== "tracking" || S.tab === "giat" || (S.tab !== "tugas" && CT.bolehCatat(S, S.kelAktif))) ? (() => { const g = S.tab === "giat", t = profilAktif() === "tracking" ? "pengiriman" : "job"; return `<button type="button" class="mr-fab fab-d fab--job" data-dj="${g ? "g-baru" : "baru"}" aria-label="Catat ${g ? "aktivitas" : t} baru">${ikon("papan-plus", 24)}<span class="fab-teks">Catat ${g ? "aktivitas" : t}</span></button>`; })() : ""}`;
+    ${perlu && !S.muat && !S.detail && !S.lihatSaja && S.tab !== "armada" && S.tab !== "dana" && (profilAktif() !== "tracking" || S.tab === "giat" || (S.tab !== "tugas" && CT.bolehCatat(S, S.kelAktif))) ? (() => { const g = S.tab === "giat", t = profilAktif() === "tracking" ? "pengiriman" : "job"; return `<button type="button" class="mr-fab fab-d fab--job" data-dj="${g ? "g-baru" : "baru"}" aria-label="Catat ${g ? "aktivitas" : t} baru">${ikon("papan-plus", 24)}<span class="fab-teks">Catat ${g ? "aktivitas" : t}</span></button>`; })() : ""}`;
   if (S.detail && S.tab === "job" && !S.muat) muatPratinjau();
   if (layarHp() && S.tab === "job" && !S.muat && !S.detail && !pilihAktif()) intipGeser();
   const kid = S.kelAktif; if (S.tab === "job" && !S.muat && kid && !S.lihatSaja && tingkatSaya(kid) >= 2 && !(S.timCoba = S.timCoba || new Set()).has(kid) && S.timCoba.add(kid)) anggotaDari(kid); // telepon PIC siap sebelum WA diketuk
@@ -1017,7 +1020,8 @@ document.addEventListener("click", async (ev) => {
   const a = t.dataset.dj, id = t.dataset.id, v = t.dataset.v;
   if (t.tagName === "SELECT" || t.tagName === "INPUT") return;
   if (S.lihatSaja && UBAH_DJ.has(a)) return toast("Akses Daily Job akun ini lihat saja.", "bahaya"); // server juga menolak (firestore.rules)
-  if (a === "tab") { if (v === "kelompok" && !S.kelola && !kepalaTracking()) return; S.tab = v; S.detail = null; render(); if (v === "kelompok") kepalaDi().forEach((k) => muatTim(k.id)); return; }
+  if (a.startsWith("dn-")) return klikDana(a, t, ctxDana()); // pengajuan dana: daily-job-dana.js
+  if (a === "tab") { if (v === "kelompok" && !S.kelola && !kepalaTracking()) return; if (v === "dana") segarkanDana(); S.tab = v; S.detail = null; render(); if (v === "kelompok") kepalaDi().forEach((k) => muatTim(k.id)); return; }
   if (a === "baru") return formJob(null);
   if (a.startsWith("ing-")) return ingatkan(id, a.slice(4));
   if (a === "g-baru") return formGiat(null);

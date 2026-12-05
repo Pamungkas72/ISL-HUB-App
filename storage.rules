@@ -85,11 +85,12 @@ service firebase.storage {
       allow read: if isMaster() || anggotaDJ(kelompok) || isAdmin();
       allow write: if false;
     }
-    // Nota pengajuan dana: anggota kelompok unggah (gambar/PDF, maks. 5 MB); hapus hanya master.
-    match /dailyjob/{kelompok}/dana/{allPaths=**} {
-      allow read: if isMaster() || anggotaDJ(kelompok) || isAdmin();
+    // Nota pengajuan dana: dana/{uid pengaju}/{id}/...; baca hanya pemilik, kepala kelompok, master, admin. Create hanya oleh pemilik (gambar/PDF, maks. 5 MB); hapus hanya master.
+    function kepalaDJ(kelompok) { return profilAktif() && request.auth.uid in firestore.get(/databases/(default)/documents/dj_kelompok/$(kelompok)).data.get('kepala', []); }
+    match /dailyjob/{kelompok}/dana/{uid}/{allPaths=**} {
+      allow read: if isMaster() || isAdmin() || (profilAktif() && request.auth.uid == uid) || kepalaDJ(kelompok);
       // Nota tidak boleh ditimpa (bukti): hanya create pada path baru; mengganti = hapus (master) lalu unggah ulang.
-      allow create: if resource == null && (isMaster() || anggotaDJ(kelompok) || isAdmin()) && request.resource.size <= 5 * 1024 * 1024
+      allow create: if resource == null && profilAktif() && request.auth.uid == uid && anggotaDJ(kelompok) && request.resource.size <= 5 * 1024 * 1024
         && (request.resource.contentType.matches('image/.*') || request.resource.contentType == 'application/pdf');
       allow delete: if isMaster();
     }

@@ -635,8 +635,9 @@ service cloud.firestore {
       // adminKel (Admin Tracking, keputusan 53) hanya ditulis master.
       allow create: if kelola('dj') && isKelola() && kelompokSah() && (!('adminKel' in request.resource.data) || isMaster());
       allow update: if kelola('dj') && isKelola() && kelompokSah() && (isMaster() || request.resource.data.get('adminKel', []) == resource.data.get('adminKel', []));
-      // Kepala kelompok hanya boleh mengubah target SLA (sla) kelompoknya.
-      allow update: if kelola('dj') && djKepalaDesig(id) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sla']) && request.resource.data.get('sla', {}) is map;
+      // Kepala kelompok hanya boleh mengubah target SLA (sla) dan menambah kategori dana (kategoriDana, saat menyetujui usulan) kelompoknya.
+      allow update: if kelola('dj') && djKepalaDesig(id) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sla', 'kategoriDana']) && request.resource.data.get('sla', {}) is map
+        && request.resource.data.get('kategoriDana', []) is list && request.resource.data.get('kategoriDana', []).size() <= 60;
       allow delete: if kelola('dj') && (isKelola());
     }
     // Ajuan kategori baru dari anggota; master/admin yang menyetujui (menambah ke dj_kelompok.kategori) atau menolak.
@@ -780,7 +781,11 @@ service cloud.firestore {
       allow create: if kelola('dj') && (isKelola() || djAnggota(request.resource.data.get('kelompokId', null)))
         && request.resource.data.oleh == request.auth.uid
         && request.resource.data.status in ['tunggu', 'disetujui'] && (request.resource.data.status == 'tunggu' || djKepala(request.resource.data.get('kelompokId', null)))
-        && request.resource.data.get('putaran', 0) == 0 && request.resource.data.get('diskusi', []).size() == 0 && !('putus' in request.resource.data);
+        && request.resource.data.get('putaran', 0) == 0 && request.resource.data.get('diskusi', []).size() == 0 && !('putus' in request.resource.data)
+        && request.resource.data.keys().hasOnly(['kelompokId', 'oleh', 'olehNama', 'olehUsername', 'status', 'putaran', 'diskusi', 'jenis', 'kategori', 'katBaru', 'jobId', 'jobLabel', 'plat', 'untuk', 'nominal', 'dibayarKe', 'tgl', 'keterangan', 'nota', 'notaMenyusul', 'dibuat', 'diubah'])
+        && request.resource.data.nominal is number && request.resource.data.nominal > 0 && request.resource.data.jenis in ['permintaan', 'reimburse']
+        && request.resource.data.kategori is string && request.resource.data.kategori.size() > 0 && request.resource.data.kategori.size() <= 60
+        && request.resource.data.get('nota', []) is list && request.resource.data.get('nota', []).size() <= 10;
       allow update: if kelola('dj') && request.resource.data.get('kelompokId', null) == resource.data.get('kelompokId', null) && request.resource.data.get('oleh', null) == resource.data.get('oleh', null)
         && (
           // Kepala: Setujui / Tanya (putaran < 2, diskusi +1) / Tolak (alasan wajib); hanya dari 'tunggu'.
