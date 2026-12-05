@@ -23,7 +23,7 @@ export const waktuMs = (ms) => (ms ? new Date(ms).toLocaleTimeString("id-ID", { 
 /** Tahap berikon dari snapshot; { rinci } agar memakai aturan yang sama dengan aplikasi. */
 export function tahapHtml(snap, status) {
   const job = { status: status || "", rinci: snap }, L = tahapDaftar(job), { i, st } = tahapKini(job);
-  return `<ol class="dr-tahap">${L.map((x, k) => `<li class="dr-tahap__i${st[k] === "d" ? " is-sudah" : st[k] === "c" ? " is-kini" : ""}"${k === i ? ' aria-current="step"' : ""}><span class="dr-tahap__ik" aria-hidden="true">${st[k] === "d" ? "✓" : x.ik}</span><span class="dr-tahap__n">${e(x.n)}</span></li>`).join("")}</ol>`;
+  return `<ol class="dr-tahap">${L.map((x, k) => `<li class="dr-tahap__i${st[k] === "d" ? " is-sudah" : st[k] === "c" ? " is-kini" : ""}"${k === i ? ' aria-current="step"' : ""}><span class="dr-tahap__ik" aria-hidden="true">${x.ik}</span><span class="dr-tahap__n">${e(x.n)}</span></li>`).join("")}</ol>`;
 }
 export const titikAktif = (snap) => (snap.titik || []).filter((x) => x && (x.t === "P" || x.t === "D"));
 export const labelRute = (snap) => titikAktif(snap).map((x) => x.kota || x.nama).filter(Boolean).join(" → ");
