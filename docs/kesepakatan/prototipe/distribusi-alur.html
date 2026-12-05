@@ -44,6 +44,8 @@ button{cursor:pointer}
 .hc-cd{background:var(--sf);border:1px solid var(--bd);border-left:4px solid var(--ac);border-radius:16px;overflow:hidden;box-shadow:light-dark(0 6px 16px rgba(19,40,61,.08),none)}.hc-cd.bad{border-left-color:var(--no)}.hc-cd.ok{border-left-color:var(--ok)}.hc-cd.i{border-left-color:var(--nv)}.hc-cd .t{padding:12px 14px;display:flex;justify-content:space-between;gap:8px;cursor:pointer}.hc-cd .r{text-align:right;display:grid;gap:4px;justify-items:end;align-content:start}
 .hc-dots{display:flex;gap:4px;margin-top:8px}.hc-dots i{width:18px;height:18px;border-radius:50%;background:var(--sf2);font-size:10px;display:grid;place-items:center;font-style:normal}.hc-dots i.d{background:var(--ok);color:#fff}.hc-dots i.c{background:var(--ac);color:#1d1205}
 .hc-ft{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;padding:11px 14px;background:light-dark(#fff6ea,var(--sf2));border:0;border-top:1px solid var(--bd);font:inherit;font-size:12.5px;color:var(--mu);cursor:pointer;text-align:left}.hc-ft span{white-space:nowrap;font-size:11.5px}.hc-ft b{color:light-dark(#c96a00,var(--ac));text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+/* HP: status pengiriman di daftar = ikon tahap saat ini tanpa teks */
+.st-ik{display:none}.dev.hp .st-ik{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;font-size:19px;margin-left:auto;background:var(--sf2);border:1.5px solid var(--bd)}.dev.hp .st-ik.w{background:var(--acs);border-color:var(--ac)}.dev.hp .st-ik.i{background:var(--nvs);border-color:var(--nv)}.dev.hp .st-ik.ok{background:var(--oks);border-color:var(--ok)}.dev.hp .st-ik.no{background:var(--nos);border-color:var(--no)}.dev.hp .it .c2 .chip.st{display:none}.dev.hp .it .c2{display:grid;justify-items:end;gap:4px}
 .tabs{display:flex;gap:4px;padding:0 18px;background:var(--sf);border-bottom:1px solid var(--bd);overflow-x:auto}
 .tabs button{border:0;background:none;padding:11px 10px;border-bottom:2px solid transparent;color:var(--mu);font-weight:600;white-space:nowrap;flex:none}
 .tabs button.on{color:var(--nv);border-color:var(--ac)}
@@ -321,7 +323,7 @@ function itemHtml(j){
  const f=FASE[fase(j)],ph=perhatian(j),c=ph.some(p=>p[1]==='no')?'bad':fase(j)==='selesai'?'done':ph.length?'warn':'';
  const dots=j.titik.map(t=>`<span class="${t.ev.length===3?'d':t.ev.length?'n':''}"></span>`).join('')+`<span class="${j.pod?'d':''}"></span>`;
  return `<button class="it ${c} ${S.sel===j.id&&S.tab==='daftar'?'sel':''}" data-j="${j.id}"><div class="c1"><b>${j.cust}</b><span class="mu">${j.do} · ${j.titik.map(t=>t.kota).join(' → ')}</span></div>
- <div class="c2"><span class="chip ${f[1]}">${f[0]}</span><div class="mu">${j.tgl}</div></div>
+ <div class="c2"><span class="chip st ${f[1]}">${f[0]}</span><span class="st-ik ${f[1]}" role="img" title="${f[0]}" aria-label="${f[0]}">${j.batal?'⛔':fase(j)==='selesai'?'✅':fase(j)==='bayar'?'💳':(()=>{const T=tahapL(j);return T[Math.min(tahap(j).i,T.length-1)][0]})()}</span><div class="mu">${j.tgl}</div></div>
  <div class="c3"><div class="dots">${dots}</div><span class="mu"><span class="chip">${j.sub}</span> ${j.kont?`<b>${kontRingkas(j)}</b>${j.cons?' · '+j.cons:''} · B/L ${j.bl} · ${j.tps}${j.kont.some(k=>k.bb)?' <span class="chip no">⚠ DG</span>':''}`:`${j.arm} · ${unitTeks(j)}`}</span></div>
  <div class="c4 row">${ph.map(p=>`<span class="chip ${p[1]}">${p[0]}</span>`).join('')}</div></button>`;
 }
