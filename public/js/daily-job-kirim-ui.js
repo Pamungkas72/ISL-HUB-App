@@ -11,6 +11,8 @@ import * as A from "./daily-job-kirim-aksi.js";
 import { htmlPodBayar } from "./daily-job-tracking.js";
 import { tautanBagi } from "./tautan-pendek.js";
 import * as D from "./daily-job-dana-hitung.js";
+import { biayaBersih, judulBiaya, ribuan, kategoriBiaya } from "./daily-job-catat-hitung.js";
+import { pasangBiaya, simpanKategoriBaru } from "./daily-job-biaya-ui.js";
 
 let C; // { S, render, jobById, layarHp, formJob, bukaDetail }
 export const pasangKirim = (c) => { C = c; };
@@ -123,7 +125,7 @@ function linimasa(j, ubah) {
     isi = L.slice(0, -2).map((x, k) => `<li class="dk-tp${st[k] === "c" ? " cur" : ""}"><div class="dk-tp__h"><div><span class="dk-chip dk-chip--${st[k] === "d" ? "ok" : "mu"}">${x.ik} ${e(x.n)}</span><div class="mu">${st[k] === "d" ? e(fmtW(tg[x.k] || (x.k === "ambilkt" && tg.pickup) || (x.k === "empty" && tg.mtreturn) || (x.k === "ambilempty" && tg.ambilmt) || "")) : st[k] === "c" ? "Berikutnya" : "–"}</div></div>${st[k] === "d" ? '<span class="dk-chip dk-chip--ok">✓</span>' : ""}</div>${ubah && nx && nx.tipe === "tahap" && nx.key === x.k ? `<div class="dk-row"><button type="button" class="dk-btn dk-btn--p" data-dk="lanjut" data-id="${e(j.id)}">${e(nx.label)}</button></div>` : ""}</li>`).join("")
       + t.map((x) => `<li class="dk-tp dk-tp--info"><div class="dk-tp__h"><div><span class="dk-chip dk-chip--${x.t === "P" ? "i" : "ok"}">${x.t === "P" ? "Pick up" : "Drop"}</span> <b>${e(x.nama || x.kota || "–")}</b></div></div></li>`).join("");
   }
-  const pf = r.podFisik, pod = `<li class="dk-tp${nx && nx.tipe === "pod" ? " cur" : ""}"><div class="dk-tp__h"><div><span class="dk-chip">POD</span> <b>Surat jalan tertanda kembali</b></div>${P.podKembali(j) ? `<span class="dk-chip dk-chip--ok">✓ diterima ${e(tglP(r.tglPod))}</span>` : ""}</div>${pf ? `<div class="mu">POD fisik diterima ${e(fmtW(pf.w))}${pf.oleh ? " · " + e(pf.oleh) : ""}</div>` : ""}${ubah && nx && nx.tipe === "pod" ? `<div class="dk-row"><button type="button" class="dk-btn dk-btn--p" data-dk="lanjut" data-id="${e(j.id)}">POD fisik diterima</button></div>` : ""}</li>`;
+  const repo = K.jenisKirim(j) === "repo", pf = r.podFisik, pod = `<li class="dk-tp${nx && nx.tipe === "pod" ? " cur" : ""}"><div class="dk-tp__h"><div><span class="dk-chip">${repo ? "EIR" : "POD"}</span> <b>${repo ? "Kontainer diserahkan, EIR diterima" : "Surat jalan tertanda kembali"}</b></div>${P.podKembali(j) ? `<span class="dk-chip dk-chip--ok">✓ diterima ${e(tglP(r.tglPod))}</span>` : ""}</div>${pf ? `<div class="mu">POD fisik diterima ${e(fmtW(pf.w))}${pf.oleh ? " · " + e(pf.oleh) : ""}</div>` : ""}${ubah && nx && nx.tipe === "pod" ? `<div class="dk-row"><button type="button" class="dk-btn dk-btn--p" data-dk="lanjut" data-id="${e(j.id)}">${repo ? "Selesai + EIR" : "POD fisik diterima"}</button></div>` : ""}</li>`;
   return `<div class="dk-card"><h3>${C.layarHp() ? "Perjalanan" : "Linimasa perjalanan"}${t.length && (distribusi || K.jenisKirim(j) === "domestik") ? ` · ${t.length} titik` : ""}</h3><ol class="dk-tl">${isi}${pod}</ol></div>`;
 }
 function kartuRate(j, adm, ubah) {
@@ -135,7 +137,10 @@ function kartuRate(j, adm, ubah) {
   const termin = c === "cash" && Number(r.rate || r.cost) ? tm.map((t) => `<div class="dk-tm"><span>${t.persen}%</span><b>${e(rp(t.nominal))}</b><span class="mu">${t.saat === "awal" ? "Di awal" : "Setelah POD"}</span>${(([x, k]) => `<span class="dk-chip dk-chip--${k} dk-tm__s">${x}</span>`)(statusTermin(j, t))}</div>`).join("") : "";
   const setuju = rs === "tunggu" && head && ubah && j.status !== "batal" ? `<div class="dk-row"><button type="button" class="dk-btn dk-btn--ok" data-dk="setuju" data-id="${e(j.id)}">Setujui rate</button></div>` : "";
   const bayar = !P.internal(j) ? htmlPodBayar(j, ubah, K.terkirim(j) || P.podKembali(j), 0) : "";
-  return `<div class="dk-card"><h3>${c === "cash" ? "Rate vendor cash" : "Biaya"}</h3><div class="dk-kv">${baris}</div>${termin}${setuju}${bayar}</div>`;
+  const bt = biayaBersih(r.biayaTambahan);
+  // Biaya tambahan (rate beli, bukan harga jual): hanya admin/Head yang melihat dan mengubah; Ops tidak sampai ke kartu ini.
+  const biaya = (bt.length || ubah) ? `<div class="dk-bt"><div class="dk-dana__h"><div><b>Biaya tambahan</b><div class="mu">${e(judulBiaya(bt) || "Belum ada")}</div></div>${ubah && j.status !== "batal" ? `<button type="button" class="dk-btn dk-btn--s" data-dk="biaya" data-id="${e(j.id)}">${bt.length ? "Ubah" : "+ Tambah"}</button>` : ""}</div>${bt.length ? `<div class="dk-kv">${bt.map((b) => `<div><span>${e(b.kat)}</span><b>${e(rp(b.nom))}</b></div>`).join("")}</div>` : ""}</div>` : "";
+  return `<div class="dk-card"><h3>${c === "cash" ? "Rate vendor cash" : "Biaya"}</h3><div class="dk-kv">${baris}</div>${termin}${biaya}${setuju}${bayar}</div>`;
 }
 const STD = { tunggu: ["Menunggu persetujuan", "w"], disetujui: ["Disetujui", "ok"], ditanya: ["Ditanya", "i"], ditolak: ["Ditolak", "no"] };
 /** Biaya tambahan pengiriman: pengajuan dana (dj_dana) yang tertaut job ini. */
@@ -160,7 +165,7 @@ export function htmlDetailKirim(j) {
     ...(ubah ? [R("💬", "Tautan driver", td && td.token ? `Terkirim ${e(fmtW(td.terkirim || td.dibuat) || "")}${td.terkirimUrus ? " · + " + e((r.pengurus && r.pengurus.nama) || "pengurus") : ""}${td.dibuka ? " · dibuka" : ""}` : "Belum dikirim", td && td.token ? `<span class="dk-chip dk-chip--${it.aktif ? "ok" : "mu"}">${e(it.teks)}</span>` : "")] : []),
     R("📍", pos && pos.w ? `Terakhir terlihat ${e(fmtW(pos.w))}` : "Lokasi", pos && pos.lat != null ? `<a href="https://www.google.com/maps?q=${encodeURIComponent(pos.lat + "," + pos.lng)}" target="_blank" rel="noopener">Buka di Google Maps</a>` : "Belum dikirim driver"),
     R("🔴", "Lokasi live", r.liveMaps && /^https:\/\//.test(r.liveMaps.url || "") ? `<a href="${e(r.liveMaps.url)}" target="_blank" rel="noopener noreferrer">Buka</a>` : "Belum dikirim driver"),
-    ...(tr ? [r.consignee ? R("🏭", "Consignee", e(r.consignee)) : "", r.platKeluar ? R("🚛", "Nopol masuk · keluar", e(`${r.plat || "–"} · ${r.platKeluar}`)) : "", r.forwarder ? R("🏢", "Forwarder", e(r.forwarder)) : "", j.impor ? R("🗂️", "Sumber data", e(`${j.impor.sumber} #${j.impor.baris}`)) : "", r.bl || r.tps ? R("📄", "B/L · TPS asal", e([r.bl, r.tps].filter(Boolean).join(" · "))) : "",  r.doPelayaran ? R("📑", "DO pelayaran · Exp", e(`${r.doPelayaran} · ${r.expDo || "–"}`)) : "", r.depo ? R("🔲", jn === "ekspor" ? "Depo ambil empty" : "Depo pemulangan", e(r.depo)) : "", kont.length ? R("📦", `Kontainer · party ${kont.length}`, kont.map((k) => `${e(`${k.no || "?"} ${k.size}′ ${k.tipe}`)}${k.dg ? ' <span class="dk-dg">⚠ DG</span>' : ""}`).join("<br>")) : ""] : [])].join("");
+    ...(tr ? [r.consignee ? R("🏭", "Pemilik barang (Shipment)", e(r.consignee)) : "", r.entitas || r.fe ? R("🧾", "Entitas · F/E", e([r.entitas, r.fe].filter(Boolean).join(" · "))) : "", r.platKeluar ? R("🚛", "Nopol masuk · keluar", e(`${r.plat || "–"} · ${r.platKeluar}`)) : "", r.forwarder ? R("🏢", "Forwarder", e(r.forwarder)) : "", j.impor ? R("🗂️", "Sumber data", e(`${j.impor.sumber} #${j.impor.baris}`)) : "", r.bl || r.tps ? R("📄", "B/L · TPS asal", e([r.bl, r.tps].filter(Boolean).join(" · "))) : "",  r.doPelayaran ? R("📑", "DO pelayaran · Exp", e(`${r.doPelayaran} · ${r.expDo || "–"}`)) : "", r.depo ? R("🔲", jn === "ekspor" ? "Depo ambil empty" : "Depo pemulangan", e(r.depo)) : "", kont.length ? R("📦", `Kontainer · party ${kont.length}`, kont.map((k) => `${e(`${k.no || "?"} ${k.size}′ ${k.tipe}`)}${k.dg ? ' <span class="dk-dg">⚠ DG</span>' : ""}`).join("<br>")) : ""] : [])].join("");
   const hook = (a, ik, l, h) => (HOOK[h] ? [[ik, l, "hook", "", h]] : []);
   const empty = ubah && A.bisaEmpty(j) ? [["🔲", jn === "impor" ? "Empty dikembalikan" : "Empty diambil", "empty"]] : [];
   const AK = ubah ? [["💬", td && td.token ? "Kirim ulang tautan" : "Tautan driver", "tautan", "driver"], ["📍", "Pantau customer", "tautan", "pantau"], ["⚠️", "Kendala", "kendala"], ...hook("aj", "💳", "Ajukan biaya", "ajukan"), ...empty, ...(adm ? [["✏️", "Ubah No. DO", "ubah-do"], ["🛠", "Ubah pengiriman", "ubah"]] : []), ...hook("sj", "🖨", "Surat jalan", "sj"), ...(adm ? hook("ba", "📝", "Berita acara", "ba") : [])] : [];
@@ -234,6 +239,18 @@ function panelDo(id) {
   const j = jobById(id); if (!j) return; const r = rinci(j);
   bukaLayer(`${panelKepala("Ubah No. DO", judulJob(j))}<div class="mr-panel__isi"><div class="mr-form dj-form" style="grid-template-columns:1fr"><label class="mr-f"><span>No. DO baru</span><input id="dk-do" value="${e(r.noDo || "")}" maxlength="60" autocomplete="off"></label><p class="mr-sub">Perubahan tercatat di riwayat (nomor lama, baru, siapa, kapan).</p></div></div>${kaki("ubah-do-simpan", id, "Simpan No. DO")}`);
 }
+let biayaDraf = [];
+const kelJob = (j) => C.S.kelompok.find((x) => x.id === j.kelompokId), jenisBiayaJob = (j) => (K.jenisKirim(j) === "distribusi" ? "distribusi" : "trailer");
+function panelBiaya(id) {
+  const j = jobById(id); if (!j) return;
+  biayaDraf = biayaBersih(rinci(j).biayaTambahan).map((b) => ({ kat: b.kat, nom: ribuan(b.nom) }));
+  bukaLayer(`${panelKepala("Biaya tambahan", judulJob(j))}<div class="mr-panel__isi"><div class="ct-bw" id="dk-bi"></div></div>${kaki("biaya-simpan", id, "Simpan biaya")}`);
+  pasangBiaya($("#dk-bi"), biayaDraf, kategoriBiaya(kelJob(j), jenisBiayaJob(j)));
+}
+async function simpanBiaya(id) {
+  const j = jobById(id);
+  if (await tulis(id, () => ({ "rinci.biayaTambahan": biayaBersih(biayaDraf) }), "Biaya tambahan disimpan.")) { if (j) await simpanKategoriBaru(kelJob(j), jenisBiayaJob(j), biayaDraf); tutupLayer(); }
+}
 async function simpanDo(id) {
   const baru = (($("#dk-do") || {}).value || "").trim(), w = A.stempel(); let ada = false;
   if (!baru) return toast("Isi No. DO.", "bahaya");
@@ -295,7 +312,7 @@ async function setujuiRate(id) {
 
 /* ---------- pendengar ---------- */
 const aktifDj = (ev) => window.__rute === "dailyjob" || (ev.target.closest && ev.target.closest("#mr-layer"));
-const TULIS = new Set(["lanjut", "tautan", "kendala", "kendala-simpan", "kendala-selesai", "ubah-do", "ubah-do-simpan", "batal", "batal-simpan", "wa-kirim", "cabut", "setuju", "ubah", "qa-catat", "empty"]);
+const TULIS = new Set(["lanjut", "tautan", "kendala", "kendala-simpan", "kendala-selesai", "ubah-do", "ubah-do-simpan", "batal", "batal-simpan", "wa-kirim", "cabut", "setuju", "ubah", "qa-catat", "empty", "biaya", "biaya-simpan"]);
 document.addEventListener("click", async (ev) => {
   if (!C || !aktifDj(ev)) return;
   const t = ev.target.closest("[data-dk]"); if (!t) { document.querySelectorAll(".dk-menu[open]").forEach((m) => { if (!m.contains(ev.target)) m.removeAttribute("open"); }); return; }
@@ -324,6 +341,8 @@ document.addEventListener("click", async (ev) => {
   if (a === "kendala-selesai") return selesaiKendala(id, v);
   if (a === "ubah-do") return panelDo(id);
   if (a === "ubah-do-simpan") return simpanDo(id);
+  if (a === "biaya") return panelBiaya(id);
+  if (a === "biaya-simpan") return simpanBiaya(id);
   if (a === "batal") return panelBatal(id);
   if (a === "batal-simpan") return simpanBatal(id);
   if (a === "empty") { const j = jobById(id), w = A.stempel(); return j && tulis(id, (x) => A.jalurEmpty(x, w), `${A.kunciEmpty(j) === "empty" ? "Empty dikembalikan" : "Empty diambil"} · ${w.slice(11)}`); }

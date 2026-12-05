@@ -35,6 +35,7 @@ import * as IG from "./daily-job-ingatkan.js";
 import { htmlDana, klikDana, segarkanDana, ajukanDariJob } from "./daily-job-dana.js";
 import * as KU from "./daily-job-kirim-ui.js";
 import * as CT from "./daily-job-catat.js";
+import { htmlKategoriBiaya, pasangKategoriBiaya } from "./daily-job-biaya-ui.js";
 import { UBAH_TR, pasangTr, ANTRE, alasanTr, cocokAntre, chipJenis, armadaTr, chipSt, tandaTr, rute, htmlTabelTracking, htmlPerformaTracking, bagStatusTr, bacaDok, ubahDok, langkahTracking, polaTitik, pasangRute, sinkronRute, rinciDariForm, catatRuteBaru, aturChipTracking, ubahTitik, ubahJumlah, ubahRute, pilihRute, ruteBaru } from "./daily-job-tr-ui.js";
 const nmx = (x) => namaDari({ uid: x.uid, nama: x.oleh }); // nama terbaru akun penulis catatan (uid dari aktivitas)
 
@@ -402,12 +403,12 @@ async function simpanSla(inp) {
   try { await updateDoc(doc(db, "dj_kelompok", k.id), { sla }); k.sla = sla; inp.value = inp.dataset.dj === "sla-hari" ? SLA.hariSla(sla, z) ?? "" : sla.kota[z] || ""; toast("Target SLA tersimpan."); } catch (err) { console.error(err); toast("Belum tersimpan: " + e(err.message || err), "bahaya"); }
 }
 function htmlKelompok() {
-  return (S.kelola ? htmlProfilKel() + htmlKelompokKelola() : kepalaTracking() ? htmlSla(S.kelompok.find((x) => x.id === S.kelompokSaya)) : "") + kepalaDi().map(htmlTim).join("") + (!S.kelola && !kepalaDi().length ? `<section class="mr-kartu dj-kartu"><p class="mr-sub">Hanya kepala divisi yang bisa mengurus tim.</p></section>` : "");
+  return (S.kelola ? htmlProfilKel() + htmlKelompokKelola() : kepalaTracking() ? htmlSla(S.kelompok.find((x) => x.id === S.kelompokSaya)) + htmlKategoriBiaya(S.kelompok.find((x) => x.id === S.kelompokSaya)) : "") + kepalaDi().map(htmlTim).join("") + (!S.kelola && !kepalaDi().length ? `<section class="mr-kartu dj-kartu"><p class="mr-sub">Hanya kepala divisi yang bisa mengurus tim.</p></section>` : "");
 }
 /** Master/admin: kategori (tambah, ubah nama, hapus), ajuan anggota, dan target hari kalender per kategori untuk satu kelompok. */
 function htmlTargetKategori(kid) {
   const k = S.kelompok.find((x) => x.id === (kid || S.kelAtur)) || S.kelompok[0]; if (!k) return "";
-  if (k.profil === "tracking") return `${kid ? "" : selF("kel-atur", "Kelompok", opsi(S.kelompok.map((x) => [x.id, x.nama]), k.id))}${htmlSla(k)}`;
+  if (k.profil === "tracking") return `${kid ? "" : selF("kel-atur", "Kelompok", opsi(S.kelompok.map((x) => [x.id, x.nama]), k.id))}${htmlSla(k)}${htmlKategoriBiaya(k)}`;
   const tr = k.profil === "tracking", daftar = tr ? [...TR.SUBDIVISI.kecil.kategori, ...TR.SUBDIVISI.besar.kategori] : katDari(k.id);
   const baris = (kat) => `<div class="dj-tgtk__r"><span>${e(kat)}</span><input type="number" min="0" max="365" inputmode="numeric" data-dj="tgt-kat" data-k="${e(k.id)}" data-kat="${e(kat)}" value="${e((k.targetKategori || {})[kat] || "")}" placeholder="–" aria-label="Target ${e(kat)} (hari)"><small>hari</small>${tr ? "" : `<button type="button" class="mr-ikonbtn" data-dj="kat-ubah" data-k="${e(k.id)}" data-kat="${e(kat)}" aria-label="Ubah ${e(kat)}">${ikon("edit", 15)}</button><button type="button" class="mr-ikonbtn" data-dj="kat-hapus" data-k="${e(k.id)}" data-kat="${e(kat)}" aria-label="Hapus ${e(kat)}">${ikon("tong", 15)}</button>`}</div>`;
   return `${htmlAjuanKat()}<section class="mr-kartu dj-kartu"><h3>Kategori dan target</h3><p class="mr-sub">Master dan admin mengatur kategori. Anggota yang butuh kategori baru mengajukannya dari form job. Target job baru = tanggal masuk + hari kalender di bawah; kosong atau 0 = tanpa target otomatis.</p>
@@ -1165,6 +1166,7 @@ document.addEventListener("input", (ev) => { if (window.__rute === "dailyjob" &&
 
 /* ---------- pintu masuk ---------- */
 KU.pasangKirim({ S, render: () => render(), jobById: (id) => jobId(id), layarHp: () => layarHp(), formJob: (j) => formJob(j), bukaDetail: (id) => bukaDetail(id) });
+pasangKategoriBiaya({ kelompok: () => S.kelompok, render: () => render() });
 pasangTr({ S, pilihAktif: () => pilihAktif(), bolehIng: (j) => bolehIng(j), cbx: (...a) => cbx(...a), infoJob: (j) => infoJob(j), tglPendek: (j) => tglPendek(j), badgeTarget: (...a) => badgeTarget(...a), chip: (k, t) => chip(k, t), profilAktif: () => profilAktif(), armadaKel: () => armadaKel(), tampak: () => tampak(), rentangAktif: () => rentangAktif(), pBln: (t) => pBln(t), cocokTind: (...a) => cocokTind(...a), opsi: (...a) => opsi(...a), IK_LK, menuJob: (...a) => menuJob(...a) }); // pembantu bersama disuntik ke modul Tracking
 export async function mulaiDailyJob(user, profil) {
   S.u = { uid: user.uid, email: user.email, nama: namaAkun(profil, user) };

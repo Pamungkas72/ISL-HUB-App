@@ -29,12 +29,12 @@ async function buka(b, { tema, layar, email = 'codcodan1@gmail.com' }) {
   const hp = layar === 'hp', c = await b.newContext({ viewport: hp ? { width: 390, height: 844 } : { width: 1280, height: 800 }, isMobile: hp, hasTouch: hp, colorScheme: tema === 'gelap' ? 'dark' : 'light' }), p = await c.newPage(), galat = [];
   p.on('pageerror', (e) => galat.push(e.message.slice(0, 160)));
   await pasang(p, PUBLIK, { awal: DATA(), email });
-  await p.addInitScript((t) => { try { localStorage.setItem('isl-tema', t); } catch (e) {} window.__FN = { djTautan: (d) => ({ token: 'tok' + d.jenis + 'x'.repeat(28), berlakuSampai: Date.now() + 36e5 * 40, aktif: true, jenis: d.jenis }) }; window.__buka = []; window.open = (u) => { window.__buka.push(u); return null; }; }, tema);
+  await p.addInitScript((t) => { try { localStorage.setItem('isl-tema', t); } catch (e) {} window.__FN = { djNomor: (d) => ({ nomor: 'ISL-' + (d.jenis || 'DIS') + '-2612-0099' }), djTautan: (d) => ({ token: 'tok' + d.jenis + 'x'.repeat(28), berlakuSampai: Date.now() + 36e5 * 40, aktif: true, jenis: d.jenis }) }; window.__buka = []; window.open = (u) => { window.__buka.push(u); return null; }; }, tema);
   await p.goto('http://isl.test/app.html#dailyjob'); await p.waitForSelector('#dj-root .dk-daftar, #dj-root .dk-hp, #dj-root .dk-tugas', { timeout: 12000 }).catch(() => {});
   await p.evaluate(() => { document.getElementById('dj-ingat')?.remove(); document.querySelectorAll('.ip-lapis').forEach((x) => x.remove()); }); await tunggu(p, 900);
   return { c, p, galat };
 }
-const foto = async (p, nama) => { if (GAMBAR) await p.screenshot({ path: `${OUT}pr5-${nama}.png` }); };
+const foto = async (p, nama, awalan = 'pr5') => { if (GAMBAR) await p.screenshot({ path: `${OUT}${awalan}-${nama}.png` }); };
 const teks = (p, s) => p.evaluate((x) => (document.querySelector(x) || {}).innerText || '', s);
 
 (async () => {
@@ -126,6 +126,72 @@ const teks = (p, s) => p.evaluate((x) => (document.querySelector(x) || {}).inner
     if (tema === 'terang' && hp) {
       await klik(p, '[data-dk="tutup"]'); await tunggu(p, 300);
     }
+    cek(`${id}: tanpa galat halaman`, !galat.length, galat.join(' | '));
+    await c.close();
+  }
+  // Catat order model C (4 langkah): validasi per langkah, indikator bisa diketuk, Distribusi lalu Trailer Repo + biaya tambahan, detail
+  for (const tema of ['terang', 'gelap']) for (const layar of ['hp', 'desktop']) {
+    const id = `catat-${layar}-${tema}`, { c, p, galat } = await buka(b, { tema, layar }), sat = () => p.evaluate(() => ({ lg: (document.querySelector('.ct-lg__i.on') || {}).textContent, salah: [...document.querySelectorAll('#ct .ct-salah')].filter((x) => x.offsetParent).length, lnj: !document.querySelector('#ct-lnj').hidden, simpan: !document.querySelector('#ct-simpan').hidden, kbl: document.querySelector('#ct-kbl').textContent, sub: document.querySelector('#ct-subjudul').textContent }));
+    const isi = (k, v) => p.evaluate(([k, v]) => { const el = [...document.querySelectorAll(`#ct [data-k="${k}"]`)].find((x) => x.offsetParent); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }, [k, v]);
+    if (layar === 'hp') await klik(p, '.dj-tabs [data-v="job"]'); await tunggu(p, 300);
+    await p.evaluate(() => (window.__FS.dj_job_sebelum = Object.keys(window.__FS.dj_job)));
+    if (!(await klik(p, '[data-dk="qa-catat"]'))) await klik(p, '[data-dj="baru"]'); await p.waitForSelector('#ct', { timeout: 4000 }).catch(() => {}); await tunggu(p, 400);
+    let t = await sat();
+    cek(`${id}: langkah 1, Batal di kiri, Lanjut di kanan, 4 indikator`, /^1/.test(t.lg) && t.kbl === 'Batal' && t.lnj && !t.simpan && (await p.evaluate(() => document.querySelectorAll('.ct-lg__i').length)) === 4 && /jenis order/.test(t.sub), JSON.stringify(t));
+    await foto(p, `1-${id}`, 'formc');
+    await klik(p, '#ct-lnj'); await tunggu(p, 200); t = await sat();
+    cek(`${id}: Lanjut dengan isian wajib kosong tidak pindah, isian ditandai`, /^1/.test(t.lg) && t.salah === 3, JSON.stringify(t));
+    await foto(p, `1-galat-${id}`, 'formc');
+    await isi('customer', 'PT Sinar Jaya'); await isi('pick.0', 'Gudang Cikarang'); await isi('drop.0', 'Toko Bandung'); t = await sat();
+    cek(`${id}: isian terisi melepas tanda merah`, t.salah === 0, JSON.stringify(t));
+    await klik(p, '#ct-lnj'); await tunggu(p, 200); t = await sat();
+    cek(`${id}: Lanjut pindah ke langkah 2, tombol Kembali`, /^2/.test(t.lg) && t.kbl === 'Kembali' && /muatan/.test(t.sub), JSON.stringify(t));
+    await klik(p, '.ct-lg__i:nth-child(4)'); await tunggu(p, 200); t = await sat();
+    cek(`${id}: ketuk indikator 4 berhenti di langkah 3 (vendor/rate kosong), ditandai`, /^3/.test(t.lg) && t.salah === 2, JSON.stringify(t));
+    await isi('vendor', 'Pak Darto'); await isi('rate', '1800000'); await klik(p, '#ct-lnj'); await tunggu(p, 200); t = await sat();
+    cek(`${id}: langkah 4 = ringkasan + Simpan, tanpa Lanjut`, /^4/.test(t.lg) && t.simpan && !t.lnj && (await p.evaluate(() => document.querySelectorAll('.ct-rg').length)) >= 7, JSON.stringify(t));
+    await foto(p, `4-${id}`, 'formc');
+    await klik(p, '.ct-lg__i:nth-child(1)'); await tunggu(p, 200); await klik(p, '[data-ct="set"][data-v="Trailer"]'); await tunggu(p, 200);
+    await klik(p, '[data-ct="set"][data-k="jenisTr"][data-v="Repo"]'); await tunggu(p, 200);
+    cek(`${id}: Repo mengganti label rute`, /Tujuan \(depo/.test(await teks(p, '#ct-b-rute')), await teks(p, '#ct-b-rute'));
+    await isi('pick.0', 'Depo MT A'); await isi('drop.0', 'Gudang Cikarang'); await klik(p, '#ct-lnj'); await tunggu(p, 200);
+    cek(`${id}: Repo langkah 2: kontainer wajib; Customer dan dokumen`, /^2/.test((await sat()).lg) && /Repo: kontainer kosong/.test(await teks(p, '#ct-b-kontainer')), (await sat()).lg);
+    await klik(p, '#ct-lnj'); await tunggu(p, 200); t = await sat();
+    cek(`${id}: Lanjut di langkah 2 menandai kontainer (customer sudah terisi dari langkah Distribusi)`, /^2/.test(t.lg) && t.salah === 1, JSON.stringify(t));
+    const dk = await p.evaluate(() => ({ bl: !!document.querySelector('#ct [data-k="bl"]'), aju: !!document.querySelector('#ct [data-k="aju"]'), tps: !!document.querySelector('#ct [data-k="tps"]'), fe: (document.querySelector('#ct-b-dokumen .is-aktif[data-k="fe"]') || {}).textContent, ent: (document.querySelector('#ct-b-dokumen .is-aktif[data-k="entitas"]') || {}).textContent, size: [...document.querySelectorAll('#ct select[data-k="kont.0.size"] option')].map((x) => x.textContent).join(), tipe: [...document.querySelectorAll('#ct select[data-k="kont.0.tipe"] option')].map((x) => x.textContent).join() }));
+    cek(`${id}: Repo menyembunyikan B/L, AJU, TPS; F/E MTY, entitas ISL, size dan type baru`, !dk.bl && !dk.aju && !dk.tps && dk.fe === 'MTY' && dk.ent === 'ISL' && dk.size === '20,40,40 OQ' && dk.tipe === 'DRY,TNK,RF,FLT', JSON.stringify(dk));
+    await foto(p, `2-repo-${id}`, 'formc');
+    await isi('customer', 'UNIAIR'); await isi('kont.0.no', 'TEMU4707229'); await klik(p, '[data-ct="set"][data-k="entitas"][data-v="LIANI"]'); await klik(p, '#ct-lnj'); await tunggu(p, 200); t = await sat();
+    cek(`${id}: langkah 3 setelah langkah 2 lengkap`, /^3/.test(t.lg), JSON.stringify(t));
+    await klik(p, '[data-ct="set"][data-k="unit"][data-v="internal"]'); await tunggu(p, 200);
+    await klik(p, '#ct-r-biaya .ct-h'); await tunggu(p, 200); await klik(p, '[data-bi-kat="LOLO"]'); await klik(p, '[data-bi-kat="Parkir"]'); 
+    await p.evaluate(() => { document.querySelectorAll('#ct [data-bi]').forEach((el, i) => { el.value = i ? '50000' : '150000'; el.dispatchEvent(new Event('input', { bubbles: true })); }); }); await tunggu(p, 200);
+    await klik(p, '[data-bi-lain]'); await p.fill('[data-bi-nama]', 'Kuli'); await p.fill('[data-bi-nom2]', '25000'); await klik(p, '[data-bi-ok]'); await tunggu(p, 200);
+    cek(`${id}: judul kartu biaya "n biaya · Rp total" + Kategori lain`, /3 biaya · Rp 225\.000/.test(await teks(p, '#ct-r-biaya .ct-r')) && /Rp 225\.000/.test(await teks(p, '[data-bi-total]')), await teks(p, '#ct-r-biaya .ct-r'));
+    await foto(p, `3-biaya-${id}`, 'formc');
+    await klik(p, '#ct-lnj'); await tunggu(p, 200); await klik(p, '#ct-simpan'); await tunggu(p, 900);
+    const rp = await p.evaluate(() => { const l = Object.values(window.__FS.dj_job).filter((x) => x.customer === 'UNIAIR'); return l[0] || null; });
+    cek(`${id}: Repo tersimpan: kategori, F/E, entitas, biaya tambahan, tanpa B/L`, !!rp && rp.kategori === 'Trailer Repo' && rp.rinci.jenis === 'repo' && rp.rinci.fe === 'MTY' && rp.rinci.entitas === 'LIANI' && JSON.stringify(rp.rinci.biayaTambahan) === JSON.stringify([{ kat: 'LOLO', nom: 150000 }, { kat: 'Parkir', nom: 50000 }, { kat: 'Kuli', nom: 25000 }]) && !rp.rinci.bl && rp.rinci.kontainerList[0].no === 'TEMU4707229', JSON.stringify(rp && rp.rinci));
+    await tunggu(p, 500); if (layar === 'hp') await klik(p, '.dj-tabs [data-v="job"]'); await tunggu(p, 300);
+    await p.evaluate(() => [...document.querySelectorAll('#dj-root .dk-it')].find((x) => /UNIAIR/.test(x.textContent)).click()); await tunggu(p, 700);
+    const dt = await p.evaluate(() => ({ bt: (document.querySelector('.dk-bt') || {}).innerText || '', ubah: !!document.querySelector('[data-dk="biaya"]'), eir: /EIR/.test(document.querySelector('.dk-tl').innerText), shipment: false }));
+    cek(`${id}: detail: kartu Biaya memuat biaya tambahan + tombol Ubah, tahap Repo berlabel EIR`, /LOLO/.test(dt.bt) && /3 biaya · Rp 225\.000/.test(dt.bt) && dt.ubah && dt.eir, JSON.stringify(dt));
+    await foto(p, `detail-${id}`, 'formc');
+    await klik(p, '[data-dk="biaya"]'); await tunggu(p, 400);
+    await p.evaluate(() => { const el = document.querySelector('#dk-bi [data-bi="0"]'); el.value = '175000'; el.dispatchEvent(new Event('input', { bubbles: true })); }); await klik(p, '[data-dk="biaya-simpan"]'); await tunggu(p, 600);
+    const ub = await p.evaluate(() => Object.values(window.__FS.dj_job).find((x) => x.customer === 'UNIAIR'));
+    cek(`${id}: ubah biaya tambahan ditulis per jalur rinci.biayaTambahan`, JSON.stringify(ub['rinci.biayaTambahan']) === JSON.stringify([{ kat: 'LOLO', nom: 175000 }, { kat: 'Parkir', nom: 50000 }, { kat: 'Kuli', nom: 25000 }]), JSON.stringify(ub['rinci.biayaTambahan']));
+    const kb = await p.evaluate(() => (window.__FS.dj_kelompok.k1 || {}).kategoriBiaya || null);
+    cek(`${id}: nama baru masuk dj_kelompok.kategoriBiaya.trailer (daftar lengkap); distribusi tetap bawaan`, !!kb && kb.trailer.length === 11 && kb.trailer[10] === 'Kuli' && kb.trailer[0] === 'LOLO' && kb.distribusi.length === 7, JSON.stringify(kb));
+    // Pengaturan kelompok: kelola daftar kategori biaya (tambah, naik, hapus)
+    await klik(p, '.dj-tabs [data-v="kelompok"]'); await tunggu(p, 400); await klik(p, '[data-dj="subkel"][data-v="kpi"]'); await tunggu(p, 500);
+    const n0 = await p.evaluate(() => document.querySelectorAll('[data-kb-kel] .kb-lini:first-of-type .kb-baris span:first-child').length);
+    await p.fill('[data-kb-nama="trailer"]', 'Timbang'); await klik(p, '[data-kb="tambah"][data-j="trailer"]'); await tunggu(p, 500);
+    const kb2 = await p.evaluate(() => window.__FS.dj_kelompok.k1.kategoriBiaya);
+    cek(`${id}: Pengaturan menambah kategori biaya Trailer`, n0 > 0 && kb2.trailer[kb2.trailer.length - 1] === 'Timbang' && kb2.trailer.length === 12, JSON.stringify(kb2 && kb2.trailer));
+    await klik(p, '[data-kb="hapus"][data-j="trailer"][data-i="11"]'); await tunggu(p, 500);
+    cek(`${id}: Pengaturan menghapus kategori`, (await p.evaluate(() => window.__FS.dj_kelompok.k1.kategoriBiaya.trailer.length)) === 11);
+    await foto(p, `pengaturan-${id}`, 'formc');
     cek(`${id}: tanpa galat halaman`, !galat.length, galat.join(' | '));
     await c.close();
   }

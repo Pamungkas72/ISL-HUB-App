@@ -812,6 +812,40 @@ describe("Daily Job Tracking: aturan baru", () => {
     await assertFails(setDoc(doc(adm(), "dj_job/c-srv"), job({ rinci: { posisi: { lat: 1 } } })));
     await assertSucceeds(updateDoc(doc(kep(), "dj_job/t1"), { "rinci.sla.batas": 6 }));
   });
+  const bt = (n) => Array.from({ length: n }, (_, i) => ({ kat: "K" + i, nom: 1000 * (i + 1) }));
+  it("job: biayaTambahan diubah kepala atau Admin Tracking; Ops dan kelompok lain ditolak", async () => {
+    await assertSucceeds(updateDoc(doc(adm(), "dj_job/t1"), { "rinci.biayaTambahan": [{ kat: "LOLO", nom: 150000 }, { kat: "Parkir", nom: 0 }] }));
+    await assertSucceeds(updateDoc(doc(kep(), "dj_job/t1"), { "rinci.biayaTambahan": bt(12) }));
+    await assertFails(updateDoc(doc(ops(), "dj_job/t1"), { "rinci.biayaTambahan": [{ kat: "LOLO", nom: 1 }] }));
+    await assertFails(updateDoc(doc(lain(), "dj_job/t1"), { "rinci.biayaTambahan": [] }));
+    await assertSucceeds(updateDoc(doc(ops(), "dj_job/t1"), { "rinci.catatan": "ok" })); // field lain tetap bebas bagi Ops
+  });
+  it("job: biayaTambahan maksimal 12 baris, nom angka >= 0, kat teks", async () => {
+    await assertFails(updateDoc(doc(kep(), "dj_job/t1"), { "rinci.biayaTambahan": bt(13) }));
+    await assertFails(updateDoc(doc(kep(), "dj_job/t1"), { "rinci.biayaTambahan": [{ kat: "LOLO", nom: -1 }] }));
+    await assertFails(updateDoc(doc(kep(), "dj_job/t1"), { "rinci.biayaTambahan": [{ kat: "LOLO", nom: "100" }] }));
+    await assertFails(updateDoc(doc(kep(), "dj_job/t1"), { "rinci.biayaTambahan": [{ kat: 5, nom: 1 }] }));
+    await assertFails(updateDoc(doc(kep(), "dj_job/t1"), { "rinci.biayaTambahan": [{ kat: "x".repeat(41), nom: 1 }] }));
+    await assertSucceeds(updateDoc(doc(kep(), "dj_job/t1"), { "rinci.biayaTambahan": [{ kat: "Kategori buatan sendiri", nom: 1 }] }));
+    await assertFails(updateDoc(doc(kep(), "dj_job/t1"), { "rinci.biayaTambahan": "banyak" }));
+  });
+  it("job: buat dengan biayaTambahan sah (maks 12 baris); ubah entitas/fe di luar daftar ditolak", async () => {
+    await assertSucceeds(setDoc(doc(adm(), "dj_job/c-biaya"), job({ rinci: { entitas: "LIANI", fe: "MTY", biayaTambahan: bt(2) } })));
+    await assertFails(setDoc(doc(adm(), "dj_job/c-biaya2"), job({ rinci: { biayaTambahan: bt(13) } })));
+    await assertFails(updateDoc(doc(kep(), "dj_job/t1"), { "rinci.fe": "XYZ" }));
+  });
+  it("dj_kelompok: kategoriBiaya ditulis Head dan Admin Tracking (map trailer/distribusi, daftar <= 40); Ops dan lain ditolak", async () => {
+    const kb = { trailer: ["LOLO", "Tol"], distribusi: ["Parkir"] };
+    await assertSucceeds(updateDoc(doc(kep(), "dj_kelompok/kt"), { kategoriBiaya: kb }));
+    await assertSucceeds(updateDoc(doc(adm(), "dj_kelompok/kt"), { kategoriBiaya: { ...kb, trailer: [...kb.trailer, "Baru"] } }));
+    await assertSucceeds(updateDoc(doc(adminSis(), "dj_kelompok/kt"), { kategoriBiaya: kb }));
+    await assertFails(updateDoc(doc(ops(), "dj_kelompok/kt"), { kategoriBiaya: kb }));
+    await assertFails(updateDoc(doc(lain(), "dj_kelompok/kt"), { kategoriBiaya: kb }));
+    await assertFails(updateDoc(doc(adm(), "dj_kelompok/kt"), { kategoriBiaya: { trailer: Array.from({ length: 41 }, (_, i) => "k" + i) } }));
+    await assertFails(updateDoc(doc(adm(), "dj_kelompok/kt"), { kategoriBiaya: { lain: ["x"] } }));
+    await assertFails(updateDoc(doc(adm(), "dj_kelompok/kt"), { kategoriBiaya: "x" }));
+    await assertFails(updateDoc(doc(adm(), "dj_kelompok/kt"), { nama: "Baru", kategoriBiaya: kb }));
+  });
   it("job arsip: hanya baca bagi klien, master boleh", async () => {
     await assertSucceeds(getDoc(doc(ops(), "dj_job/t-arsip")));
     await assertFails(updateDoc(doc(kep(), "dj_job/t-arsip"), { status: "x" }));
