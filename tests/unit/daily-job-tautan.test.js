@@ -37,7 +37,7 @@ const req = (uid, data, extra = {}) => ({ auth: uid ? { uid, token: { email: `${
   eq("pantau memuat nama driver dan plat, tanpa alamat", [sp.includes("Budi"), sp.includes("B 1234 CD"), sp.includes("Jl. A 1")], [true, true, false]);
   eq("tahap hanya teks", I.snapshotPantau(JOB()).tahap, { siap: "2026-12-05" });
   // token dan masa berlaku
-  const tk = I.tokenBaru(); eq("token 32 karakter acak, valid", [tk.length >= 32, I.tokenValid(tk), I.tokenBaru() !== tk], [true, true, true]);
+  const tk = I.tokenBaru(); eq("token 22 karakter acak, valid", [tk.length === 22, I.tokenValid(tk), I.tokenBaru() !== tk], [true, true, true]);
   eq("token pendek atau aneh ditolak", [I.tokenValid("abc"), I.tokenValid("a/b".padEnd(40, "x")), I.tokenValid(null)], [false, false, false]);
   eq("berlaku awal = batas SLA + 1 hari", I.berlakuAwal(JOB(), NOW), Date.parse("2026-12-07") + HARI);
   eq("tanpa SLA: 3 hari + 1", I.berlakuAwal({ rinci: {} }, NOW), NOW + 4 * HARI);
@@ -88,7 +88,7 @@ const req = (uid, data, extra = {}) => ({ auth: uid ? { uid, token: { email: `${
 
   // djTautan
   toko.set("dj_job/j1", JOB()); toko.set("pengguna/uAdmin", { status: "aktif", kelompokDJ: "kt" });
-  eq("djTautan: staf biasa ditolak", await galat(() => T.djTautan(req("uStaf", { jobId: "j1", aksi: "buat", jenis: "driver" }))), "permission-denied");
+  eq("djTautan: staf (Ops) tidak boleh cabut/perpanjang", [await galat(() => T.djTautan(req("uStaf", { jobId: "j1", aksi: "cabut", jenis: "driver" }))), await galat(() => T.djTautan(req("uStaf", { jobId: "j1", aksi: "perpanjang", jenis: "driver" })))], ["permission-denied", "permission-denied"]);
   const b = await T.djTautan(req("uAdmin", { jobId: "j1", aksi: "buat", jenis: "driver" })), tdoc = toko.get(`dj_tautan/${b.token}`);
   eq("buat: dokumen tautan + ringkas di job", [tdoc.jenis, tdoc.jobId, tdoc.kelompokId, tdoc.aktif, tdoc.berlakuSampai, toko.get("dj_job/j1").rinci.tautanDriver.token === b.token], ["driver", "j1", "kt", true, Date.parse("2026-12-07") + HARI, true]);
   eq("buat lagi (masih aktif) memakai token yang sama", (await T.djTautan(req("uKepala", { jobId: "j1", aksi: "buat", jenis: "driver" }))).token, b.token);

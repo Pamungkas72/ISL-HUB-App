@@ -25,6 +25,7 @@ export const getDoc = async r => snapDoc(r.kol, r.id, (S()[r.kol] || {})[r.id]);
 export const arrayUnion = (...v) => ({ __au: v });
 const au = (lama, d) => Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v && v.__au ? [...(lama[k] || []), ...v.__au.filter(x => !(lama[k] || []).some(y => JSON.stringify(y) === JSON.stringify(x)))] : v]));
 export const setDoc = async (r, d, o) => { const s = S(); s[r.kol] = s[r.kol] || {}; const l = s[r.kol][r.id] || {}; const dm = (a, b) => { const r = { ...a }; Object.entries(b).forEach(([k, v]) => { if (v === undefined) delete r[k]; else r[k] = v && typeof v === 'object' && !Array.isArray(v) && !v.__au ? dm(a[k] || {}, v) : v; }); return r; }; s[r.kol][r.id] = o && o.merge ? dm(l, au(l, d)) : au({}, d); };
+export const addDoc = async (c, d) => { const r = doc(c); await setDoc(r, d); return r; };
 export const updateDoc = async (r, d) => { const s = S(); s[r.kol] = s[r.kol] || {}; s[r.kol][r.id] = { ...(s[r.kol][r.id] || {}), ...d }; };
 export const deleteDoc = async r => { const s = S(); if (s[r.kol]) delete s[r.kol][r.id]; };
 export const deleteField = () => undefined; export const serverTimestamp = () => new Date().toISOString();
