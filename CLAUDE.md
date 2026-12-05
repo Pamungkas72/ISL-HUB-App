@@ -35,6 +35,7 @@ Berlaku untuk **fitur, konsep, menu, atau logika baru** (bukan perbaikan bug kec
 
 ## Desain PDF seragam (aturan pemilik, 5 Des 2026)
 - **Semua PDF/dokumen cetak yang dihasilkan sistem** (quotation, surat jalan/DO, berita acara, laporan tarik data, dan dokumen baru apa pun) **wajib memakai kop dan bingkai yang sama dengan quotation** sebagai ciri khas: bingkai tema-b (strip gradien kiri, pita diagonal kanan atas, aksen bawah), kop logo + garis pemisah + "PT INDO SUKSES LOGISTIK", tagline, alamat, garis gradien biru→oranye, kaki "PT Indo Sukses Logistik · <judul> No. <nomor> · Hal x/n", A4.
+- **Pengecualian kop (5 Des 2026)**: surat jalan/DO dan laporan tarik data **tanpa kop surat**; cukup membawa aksen bahasa desainnya (garis gradien biru→oranye, aksen diagonal, logo kecil, judul beraksen oranye, kaki bergaris oranye). Kop penuh untuk dokumen surat resmi (quotation, berita acara, dan sejenisnya).
 - Sumber acuan: `DOC_CSS`, `kopSuratHtml`, `renderDok` di `public/js/app-core.js` (tema-b) dan logo `public/js/logo.js`. Dokumen baru **memakai ulang** fungsi/CSS itu, jangan membuat kop atau bingkai sendiri.
 
 ## Bahasa tampilan ID/EN (aturan pemilik, 2 Des 2026)
