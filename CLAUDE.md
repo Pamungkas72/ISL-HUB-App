@@ -33,6 +33,18 @@ Berlaku untuk **fitur, konsep, menu, atau logika baru** (bukan perbaikan bug kec
 - Teks statis lini yang baru ditambahkan di `formulir-lini.js` atau `app-core.js` **wajib punya terjemahan** di `DOK_EN` / `DOK_EN_POLA` (app-core.js) atau `FL.TNC_LINI_EN` (S&K bawaan lini). Uji asap `tests/asap/uji-asap.js` merender dokumen English tiap lini dan gagal bila masih ada teks Indonesia; tambahkan kata Indonesia baru ke pola `ID` di tes itu bila perlu.
 
 
+## Desain PDF seragam (aturan pemilik, 5 Des 2026)
+- **Semua PDF/dokumen cetak yang dihasilkan sistem** (quotation, surat jalan/DO, berita acara, laporan tarik data, dan dokumen baru apa pun) **wajib memakai kop dan bingkai yang sama dengan quotation** sebagai ciri khas: bingkai tema-b (strip gradien kiri, pita diagonal kanan atas, aksen bawah), kop logo + garis pemisah + "PT INDO SUKSES LOGISTIK", tagline, alamat, garis gradien biru→oranye, kaki "PT Indo Sukses Logistik · <judul> No. <nomor> · Hal x/n", A4.
+- **Kop atau aksen? Bedakan per sifat dokumen** (aturan pemilik, 5 Des 2026):
+
+| Sifat dokumen | Contoh | Tampilan |
+|---|---|---|
+| **Formal** (surat resmi ke pihak luar, mengikat, bisa dipakai sebagai bukti) | quotation, berita acara, invoice, kontrak, surat penawaran/pernyataan/kuasa | **kop surat penuh** + bingkai tema-b |
+| **Operasional / data** (dokumen kerja, rekap, tarik data) | surat jalan/DO, laporan dan rekap, daftar/manifest, tanda terima, label | **tanpa kop**: hanya aksen (garis gradien biru→oranye, aksen diagonal kecil, logo kecil, judul beraksen oranye, kaki bergaris oranye) |
+
+  Dokumen baru: tentukan sifatnya dulu; bila ragu, tanyakan pemilik.
+- Sumber acuan: `DOC_CSS`, `kopSuratHtml`, `renderDok` di `public/js/app-core.js` (tema-b) dan logo `public/js/logo.js`. Dokumen baru **memakai ulang** fungsi/CSS itu, jangan membuat kop atau bingkai sendiri.
+
 ## Bahasa tampilan ID/EN (aturan pemilik, 2 Des 2026)
 - **Seluruh UI wajib bisa dipakai dalam Indonesia dan English**, dipilih per akun (Pengaturan › Tampilan dan akun; desktop juga tombol 🌐 ID/EN di topbar, HP hanya lewat Pengaturan). Mekanisme: `js/i18n.js` + kamus `js/i18n-en.js`.
 - **Setiap halaman, fitur, desain, dialog, toast, dan teks UI baru wajib langsung punya terjemahan English** di kamus (frasa atau pola). Halaman HTML baru wajib memuat `js/i18n.js` setelah `tema.js`. Isian pengguna dan dokumen quotation/PDF tidak diterjemahkan oleh UI (dokumen punya bahasa sendiri, lihat bagian Bahasa dokumen); wadahnya ditandai `data-no-i18n`.
@@ -54,6 +66,8 @@ Berlaku untuk **fitur, konsep, menu, atau logika baru** (bukan perbaikan bug kec
 
 ## Daily Job per kelompok (aturan pemilik, 18 Nov 2026)
 - Kerangka sama di semua kelompok; **pencatatan job, daftar, dashboard Performa, laporan, dan impor berbeda isinya per divisi**, ditentukan kelompok akun yang login. Jangan menganggap satu bentuk untuk semua. Catatan lengkap: `RENCANA-DAILY-JOB-DIVISI.md`.
+- **Pengajuan dana seragam di semua lini (aturan pemilik, 4 Des 2026)**: biaya operasional mendesak yang kini diminta lewat grup WA (Tracking: rate vendor cash, TKBM, tol, solar, ban; Gudang: belt, tali; Marketing dan BD: entertain customer dan kebutuhan lain; dst.) diajukan lewat **Daily Job kelompok masing-masing** dengan konsep yang sama: tertaut job atau aset, nominal, dibayar ke, foto nota wajib, persetujuan kepala kelompok (pengajuan kepala langsung disetujui), lalu diteruskan ke Finance. Jenis pengajuan sama di semua lini: **Permintaan dana** (sebelum kegiatan, nota menyusul; istilah "uang muka" tidak dipakai) atau **Reimburse** (nota wajib). Yang berbeda per lini hanya daftar kategori. Vendor/lini B2B dengan TOP **tidak** lewat pengajuan (tarif dari Master Rate, ditagih lewat invoice). Berlaku untuk **semua kelompok Daily Job, termasuk Marketing dan BD**; setiap kelompok baru wajib membawa fitur ini. Acuan: `docs/kesepakatan/tracking-lapangan-dana.md`.
+- **Finance bukan bagian Daily Job**: Finance punya satu menu/halaman utuh sendiri. Isi halaman itu **belum dibangun** dan baru dirancang menyeluruh setelah semua lini bisnis rampung (`RENCANA-FINANCE.md`), supaya tidak dibangun lalu direvisi ulang.
 
 ## Tombol "Ke atas" (aturan pemilik, 18 Nov 2026)
 - Satu tombol global (`js/ke-atas.js`, gaya `.ke-atas` di `tambahan.css`): **tengah bawah, melayang, transparan, muncul hanya setelah halaman digulir**. Berlaku di semua halaman; halaman atau fitur baru yang punya daftar/gulir otomatis memakainya. Jangan membuat tombol ke atas sendiri atau memindahkan posisinya per halaman.

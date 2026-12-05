@@ -8,7 +8,7 @@
 //  - quotation_pdf/    PDF quotation yang terbit  : akun aktif boleh melihat, master dan sales mengunggah
 //  - dokumen/          dokumen bertanda tangan, foto galeri formulir lini : akun aktif boleh melihat, master dan sales mengunggah
 //  - quotation_riwayat/ PDF quotation terkirim di luar sistem (riwayat) : akun aktif boleh melihat, master dan sales mengunggah
-//  - dailyjob/{kelompok}/  lampiran Daily Job : anggota kelompok itu, master, dan admin (maks 4 MB; gambar, PDF, Office, CSV, ZIP)
+//  - dailyjob/{kelompok}/  lampiran Daily Job : anggota kelompok itu, master, dan admin (maks 4 MB; gambar, PDF, Office, CSV, ZIP); driver/ hanya baca (server menulis); dana/ nota maks 5 MB
 //  - legal/            PDF kontrak berjalan   : hanya master dan admin (baca, tulis, hapus)
 //  - mom/{uid}/        foto dokumentasi MOM   : pemilik, master, dan admin
 //  - open_yard/, vendor_dokumen/  seperti sebelumnya
@@ -71,9 +71,27 @@ service firebase.storage {
       && (request.resource.contentType.matches('image/.*') || request.resource.contentType in ['application/pdf', 'text/csv', 'text/plain', 'application/zip', 'application/x-zip-compressed',
         'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.ms-excel',
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/vnd.ms-powerpoint', 'application/vnd.openxmlformats-officedocument.presentationml.presentation']); }
-    match /dailyjob/{kelompok}/{allPaths=**} {
+    // driver/ (foto dari tautan driver) hanya ditulis server (Admin SDK); dana/ (nota pengajuan dana) punya aturan sendiri di bawah.
+    function djUmum(kelompok, sub) { return sub != 'driver' && sub != 'dana' && (isMaster() || anggotaDJ(kelompok) || isAdmin()); }
+    match /dailyjob/{kelompok}/{sub}/{allPaths=**} {
+      allow read, delete: if djUmum(kelompok, sub);
+      allow create, update: if djUmum(kelompok, sub) && djBoleh();
+    }
+    match /dailyjob/{kelompok}/{berkas} {
       allow read, delete: if isMaster() || anggotaDJ(kelompok) || isAdmin();
       allow create, update: if (isMaster() || anggotaDJ(kelompok) || isAdmin()) && djBoleh();
+    }
+    match /dailyjob/{kelompok}/driver/{allPaths=**} {
+      allow read: if isMaster() || anggotaDJ(kelompok) || isAdmin();
+      allow write: if false;
+    }
+    // Nota pengajuan dana: anggota kelompok unggah (gambar/PDF, maks. 5 MB); hapus hanya master.
+    match /dailyjob/{kelompok}/dana/{allPaths=**} {
+      allow read: if isMaster() || anggotaDJ(kelompok) || isAdmin();
+      // Nota tidak boleh ditimpa (bukti): hanya create pada path baru; mengganti = hapus (master) lalu unggah ulang.
+      allow create: if resource == null && (isMaster() || anggotaDJ(kelompok) || isAdmin()) && request.resource.size <= 5 * 1024 * 1024
+        && (request.resource.contentType.matches('image/.*') || request.resource.contentType == 'application/pdf');
+      allow delete: if isMaster();
     }
 
     // Legal: PDF kontrak berjalan hanya untuk master dan admin; foto dokumentasi MOM untuk pemiliknya, master, dan admin.
@@ -91,7 +109,7 @@ service firebase.storage {
       allow read: if aktif() && folder != 'vendor_rahasia' && folder != 'rahasia' && folder != 'dailyjob' && folder != 'legal' && folder != 'mom';
       allow create, update: if (isMaster() || ((isSales() || isAdmin()) && folder in ['quotation_pdf', 'dokumen', 'quotation_riwayat'])
           || (isAdmin() && folder in ['open_yard', 'vendor_dokumen', 'profil_fasilitas']))
-        && folder != 'vendor_rahasia' && folder != 'rahasia' && folder != 'legal' && folder != 'mom' && fileBolehDiunggah(4 * 1024 * 1024);
+        && folder != 'vendor_rahasia' && folder != 'rahasia' && folder != 'dailyjob' && folder != 'legal' && folder != 'mom' && fileBolehDiunggah(4 * 1024 * 1024);
       allow delete: if isMaster() && folder != 'vendor_rahasia' && folder != 'rahasia' && folder != 'dailyjob' && folder != 'legal' && folder != 'mom';
     }
   }

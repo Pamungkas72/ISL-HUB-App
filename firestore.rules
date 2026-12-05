@@ -565,6 +565,12 @@ service cloud.firestore {
     // Kepala divisi: master dan admin, atau akun yang ditetapkan di dj_kelompok.kepala. Hanya kepala yang boleh menilai (Setujui / Perlu revisi).
     function djKepalaDesig(k) { return k is string && djAnggota(k) && request.auth.uid in get(/databases/$(database)/documents/dj_kelompok/$(k)).data.get('kepala', []); }
     function djKepala(k) { return isKelola() || djKepalaDesig(k); }
+    // Admin Tracking per kelompok: uid di dj_kelompok.adminKel (ditandai master; keputusan 53). Anggota lain = Ops.
+    // adminKel kosong = masa transisi: semua anggota dianggap Admin Tracking sampai master menandai
+    function djAdminKel(k) { return k is string && djAnggota(k) && (get(/databases/$(database)/documents/dj_kelompok/$(k)).data.get('adminKel', []).size() == 0 || request.auth.uid in get(/databases/$(database)/documents/dj_kelompok/$(k)).data.get('adminKel', [])); }
+    function djKelolaTrk(k) { return djKepala(k) || djAdminKel(k); }
+    function djTracking(k) { return k is string && exists(/databases/$(database)/documents/dj_kelompok/$(k)) && get(/databases/$(database)/documents/dj_kelompok/$(k)).data.get('profil', 'marketing') == 'tracking'; }
+    function isFinance() { return profilAda() && profil().status == 'aktif' && profil().get('peran', null) == 'finance'; }
     // Tingkat penetap target (deadline): master 4 > admin 3 > kepala divisi 2 > anggota 1. Yang lebih rendah tidak bisa mengubah target yang sudah ditetapkan tingkat lebih tinggi.
     // Non-master: satu pembacaan profil (let) supaya hemat ekspresi; hasilnya sama dengan isAdmin() / djKepalaDesig().
     // Master (email, tanpa dokumen profil) tidak boleh membaca profil, jadi dipisah supaya let tidak dievaluasi untuknya.
@@ -616,8 +622,19 @@ service cloud.firestore {
       allow read, write: if false;
     }
     match /dj_kelompok/{id} {
+      function kelompokSah() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['nama', 'dibuat', 'kepala', 'bawaan', 'targetKategori', 'profil', 'kategori', 'awalan', 'arsip', 'sla', 'adminKel', 'kategoriDana'])
+          && d.get('sla', {}) is map && (!('awalan' in d) || (d.awalan is string && d.awalan.matches('[A-Z]{2,4}'))) && d.get('arsip', false) is bool
+          && d.get('kategori', []) is list && d.get('kategori', []).size() <= 60 && d.get('kategoriDana', []) is list && d.get('kategoriDana', []).size() <= 60
+          && d.get('adminKel', []) is list && d.get('adminKel', []).size() <= 20
+          && d.get('kepala', []) is list && d.get('kepala', []).size() <= 1 && d.get('bawaan', false) is bool && d.get('targetKategori', {}) is map
+          && d.get('profil', 'marketing') in ['marketing', 'tracking'];
+      }
       allow read: if baca('dj') && (aktifDJ());
-      allow create, update: if kelola('dj') && (isKelola() && request.resource.data.keys().hasOnly(['nama', 'dibuat', 'kepala', 'bawaan', 'targetKategori', 'profil', 'kategori', 'awalan', 'arsip', 'sla']) && request.resource.data.get('sla', {}) is map && (!('awalan' in request.resource.data) || (request.resource.data.awalan is string && request.resource.data.awalan.matches('[A-Z]{2,4}'))) && request.resource.data.get('arsip', false) is bool && request.resource.data.get('kategori', []) is list && request.resource.data.get('kategori', []).size() <= 60 && request.resource.data.get('kepala', []) is list && request.resource.data.get('kepala', []).size() <= 1 && request.resource.data.get('bawaan', false) is bool && request.resource.data.get('targetKategori', {}) is map && request.resource.data.get('profil', 'marketing') in ['marketing', 'tracking']);
+      // adminKel (Admin Tracking, keputusan 53) hanya ditulis master.
+      allow create: if kelola('dj') && isKelola() && kelompokSah() && (!('adminKel' in request.resource.data) || isMaster());
+      allow update: if kelola('dj') && isKelola() && kelompokSah() && (isMaster() || request.resource.data.get('adminKel', []) == resource.data.get('adminKel', []));
       // Kepala kelompok hanya boleh mengubah target SLA (sla) kelompoknya.
       allow update: if kelola('dj') && djKepalaDesig(id) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sla']) && request.resource.data.get('sla', {}) is map;
       allow delete: if kelola('dj') && (isKelola());
@@ -652,8 +669,15 @@ service cloud.firestore {
       allow write: if false;
     }
     // Pengaturan notifikasi email per kelompok (template, waktu kirim): master dan admin.
+    // Kepala kelompok hanya mengubah sakelar non-kritis dan slaWilayah (keputusan 50); yang kritis tetap master/admin.
     match /notif_pengaturan/{id} {
-      allow read, write: if isKelola();
+      allow read: if isKelola() || djKepalaDesig(id);
+      allow write: if isKelola();
+      allow update: if djKepalaDesig(id) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sakelar', 'slaWilayah', 'diubah', 'diubahOleh'])
+        && request.resource.data.get('diubahOleh', null) == request.auth.uid
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['slaWilayah']) || request.resource.data.slaWilayah is list)
+        && request.resource.data.get('sakelar', {}) is map
+        && request.resource.data.get('sakelar', {}).diff(resource.data.get('sakelar', {})).affectedKeys().hasOnly(['rekapHarian', 'pengingatPodFisik', 'kabarBayarVendor', 'ringkasanPagi', 'jamTenang']);
     }
     // Rekening vendor yang dipakai bayar Cash (29 Nov 2026): anggota kelompok membaca dan menambah; Cloud Function memasukkannya ke vendor_rahasia (master).
     match /dj_vendor_rek/{id} {
@@ -673,17 +697,115 @@ service cloud.firestore {
       allow delete: if kelola('dj') && (isKelola() || djAnggota(resource.data.get('kelompokId', null)));
     }
     match /dj_job/{id} {
+      // Dipecah ke fungsi ber-let agar di bawah batas 1000 ekspresi; rinci hanya diperiksa bila field rinci berubah.
+      function judulSah(d) { return d.judul is string && d.judul.size() > 0 && d.judul.size() <= 200; }
+      // Field server (Admin SDK) tidak boleh diubah klien, master pun; rateStatus 'disetujui' hanya kepala; No. DO dan batal hanya Admin Tracking atau kepala (53).
+      // a = rinci baru, b = rinci lama; kp = kepala, kt = kepala atau Admin Tracking (dihitung sekali di ubahOk, hemat ekspresi).
+      function rinciUbahOk(a, b, kp, kt) {
+        let rk = a.diff(b).affectedKeys();
+        return !rk.hasAny(['rateTarifMR', 'posisi'])
+          && (!rk.hasAny(['sla']) || a.get('sla', {}).get('level', null) == b.get('sla', {}).get('level', null))
+          && (!rk.hasAny(['tautanDriver']) || a.get('tautanDriver', {}).get('dibuka', null) == b.get('tautanDriver', {}).get('dibuka', null))
+          && (!rk.hasAny(['noDoRiwayat', 'batal', 'noDo', 'noDoOto', 'dokNomor']) || kt)
+          // Rate/cost berubah oleh non-kepala: persetujuan wajib diulang (rateStatus kosong/'tunggu'; Ops boleh mencabut 'disetujui').
+          && (!rk.hasAny(['rate', 'cost', 'rateStatus']) || kp
+              || (rk.hasAny(['rate', 'cost']) ? (a.get('rateStatus', null) == null || a.get('rateStatus', null) == 'tunggu') : (a.get('rateStatus', null) != 'disetujui' && b.get('rateStatus', null) != 'disetujui')));
+      }
+      function rinciBuatOk(a, kel) {
+        return !a.keys().hasAny(['rateTarifMR', 'posisi']) && a.get('sla', {}).get('level', null) == null && a.get('tautanDriver', {}).get('dibuka', null) == null
+          && (a.get('rateStatus', null) != 'disetujui' || djKepala(kel));
+      }
+      function buatOk() {
+        let d = request.resource.data;
+        let kel = d.get('kelompokId', null);
+        return kelola('dj') && (isKelola() || djAnggota(kel)) && judulSah(d) && d.get('targetTingkat', 1) <= djTingkat(kel)
+          // Tracking: catat order hanya Admin Tracking atau kepala (53); Marketing/BD tetap seperti semula. Arsip hanya dibuat master.
+          && (isKelola() || !djTracking(kel) || djKepalaDesig(kel) || djAdminKel(kel))
+          && (d.get('arsip', false) != true || isMaster())
+          && rinciBuatOk(d.get('rinci', {}), kel);
+      }
+      function ubahOk() {
+        let d = request.resource.data;
+        let r = resource.data;
+        let kel = r.get('kelompokId', null);
+        let ak = d.diff(r).affectedKeys();
+        let sis = isKelola();
+        let kk = kel is string && exists(/databases/$(database)/documents/dj_kelompok/$(kel)) ? get(/databases/$(database)/documents/dj_kelompok/$(kel)).data : {};
+        let kp = sis || request.auth.uid in kk.get('kepala', []); // non-anggota sudah ditolak oleh syarat anggota di bawah
+        let kt = kp || kk.get('adminKel', []).size() == 0 || request.auth.uid in kk.get('adminKel', []);
+        return kelola('dj') && (sis || (djAnggota(kel) && d.get('kelompokId', null) == kel)) && judulSah(d)
+          && !ak.hasAny(['pengingatTerakhir']) // jeda pengingat PIC hanya ditulis server (ingatkanPicDJ)
+          && (!ak.hasAny(['review']) || kp)
+          // Membatalkan job hanya Admin Tracking atau kepala (kelompok tanpa adminKel: semua anggota, jadi Marketing tidak terdampak).
+          && (r.get('status', null) == 'batal' || d.get('status', null) != 'batal' || kt)
+          && (!ak.hasAny(['tglTarget', 'targetTingkat']) || (djTingkat(kel) >= r.get('targetTingkat', 1) && d.get('targetTingkat', 1) == djTingkat(kel)))
+          // Arsip (impor lama) hanya baca bagi klien selain master.
+          && ((r.get('arsip', false) != true && d.get('arsip', false) != true) || isMaster())
+          && (!ak.hasAny(['rinci']) || rinciUbahOk(d.get('rinci', {}), r.get('rinci', {}), kp, kt));
+      }
       allow read: if baca('dj') && (isKelola() || djAnggota(resource.data.get('kelompokId', null)));
-      allow create: if kelola('dj') && ((isKelola() || djAnggota(request.resource.data.get('kelompokId', null)))
-        && request.resource.data.judul is string && request.resource.data.judul.size() > 0 && request.resource.data.judul.size() <= 200
-        && request.resource.data.get('targetTingkat', 1) <= djTingkat(request.resource.data.get('kelompokId', null)));
-      allow update: if kelola('dj') && ((isKelola() || (djAnggota(resource.data.get('kelompokId', null)) && djAnggota(request.resource.data.get('kelompokId', null))))
-        && request.resource.data.judul is string && request.resource.data.judul.size() > 0 && request.resource.data.judul.size() <= 200
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['pengingatTerakhir']) // jeda pengingat PIC hanya ditulis server (ingatkanPicDJ)
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['review']) || djKepala(resource.data.get('kelompokId', null)))
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['tglTarget', 'targetTingkat'])
-            || (djTingkat(resource.data.get('kelompokId', null)) >= resource.data.get('targetTingkat', 1) && request.resource.data.get('targetTingkat', 1) == djTingkat(resource.data.get('kelompokId', null)))));
-      allow delete: if kelola('dj') && (isKelola() || djAnggota(resource.data.get('kelompokId', null)));
+      allow create: if buatOk();
+      allow update: if ubahOk();
+      allow delete: if kelola('dj') && ((isKelola() || (djAnggota(resource.data.get('kelompokId', null)) && djKelolaTrk(resource.data.get('kelompokId', null)))) && (resource.data.get('arsip', false) != true || isMaster()));
+
+      // Kendala lapangan: anggota melapor, kepala/Admin Tracking menindaklanjuti (ubah status); tidak ada hapus.
+      match /kendala/{kid} {
+        function kelJ() { return get(/databases/$(database)/documents/dj_job/$(id)).data.get('kelompokId', null); }
+        allow read: if isKelola() || djAnggota(kelJ());
+        allow create: if (isKelola() || djAnggota(kelJ()))
+          && request.resource.data.keys().hasOnly(['uid', 'oleh', 'teks', 'foto', 'lat', 'lng', 'dibuat', 'waktu', 'status', 'dari', 'kategori'])
+          && request.resource.data.get('status', null) == 'buka' && request.resource.data.get('uid', null) == request.auth.uid && request.resource.data.get('dari', null) != 'driver';
+        allow update: if djKelolaTrk(kelJ()) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['uid', 'oleh', 'dibuat', 'waktu']);
+        allow delete: if false;
+      }
+      // Berita acara: kepala dan Admin Tracking menulis; anggota membaca.
+      match /ba/{n} {
+        function kelJ() { return get(/databases/$(database)/documents/dj_job/$(id)).data.get('kelompokId', null); }
+        allow read: if isKelola() || djAnggota(kelJ());
+        allow create, update: if djKelolaTrk(kelJ());
+        allow delete: if isMaster();
+      }
+      // Titik posisi driver: ditulis server (djDriver), klien hanya membaca.
+      match /posisi/{t} {
+        allow read: if isKelola() || djAnggota(get(/databases/$(database)/documents/dj_job/$(id)).data.get('kelompokId', null));
+        allow write: if false;
+      }
+    }
+
+    // Pengajuan dana seragam semua kelompok (keputusan 14, 49): pengaju membuat; kepala menyetujui/menanya (maks. 2 putaran)/menolak.
+    match /dj_dana/{id} {
+      // Item diskusi terbaru wajib atas nama penulisnya (oleh == uid), tidak bisa dipalsukan.
+      function selisihDiskusi(n) { let dk = request.resource.data.get('diskusi', []); return dk.size() == resource.data.get('diskusi', []).size() + n && dk.hasAll(resource.data.get('diskusi', [])) && dk[dk.size() - 1].get('oleh', null) == request.auth.uid; }
+      allow read: if baca('dj') && (isKelola() || isFinance() || (sesiBerlaku() && resource.data.get('oleh', null) == request.auth.uid) || djKepalaDesig(resource.data.get('kelompokId', null)));
+      allow create: if kelola('dj') && (isKelola() || djAnggota(request.resource.data.get('kelompokId', null)))
+        && request.resource.data.oleh == request.auth.uid
+        && request.resource.data.status in ['tunggu', 'disetujui'] && (request.resource.data.status == 'tunggu' || djKepala(request.resource.data.get('kelompokId', null)))
+        && request.resource.data.get('putaran', 0) == 0 && request.resource.data.get('diskusi', []).size() == 0 && !('putus' in request.resource.data);
+      allow update: if kelola('dj') && request.resource.data.get('kelompokId', null) == resource.data.get('kelompokId', null) && request.resource.data.get('oleh', null) == resource.data.get('oleh', null)
+        && (
+          // Kepala: Setujui / Tanya (putaran < 2, diskusi +1) / Tolak (alasan wajib); hanya dari 'tunggu'.
+          (djKepala(resource.data.get('kelompokId', null)) && resource.data.status == 'tunggu' && (
+            (request.resource.data.status == 'disetujui' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'diubah']))
+            || (request.resource.data.status == 'ditanya' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'putaran', 'diskusi', 'diubah'])
+                && resource.data.get('putaran', 0) < 2 && request.resource.data.putaran == resource.data.get('putaran', 0) + 1 && selisihDiskusi(1))
+            || (request.resource.data.status == 'ditolak' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'putus', 'diubah'])
+                && request.resource.data.putus is map && request.resource.data.putus.get('alasan', '') is string && request.resource.data.putus.get('alasan', '').size() > 0)))
+          // Pengaju: hanya menambah satu diskusi, dan mengubah 'ditanya' menjadi 'tunggu' (jawab).
+          || (sesiBerlaku() && resource.data.oleh == request.auth.uid && resource.data.status in ['tunggu', 'ditanya']
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'diskusi', 'diubah']) && selisihDiskusi(1)
+              && (request.resource.data.status == resource.data.status || (resource.data.status == 'ditanya' && request.resource.data.status == 'tunggu')))
+        );
+      allow delete: if false;
+    }
+    // Tautan driver/pantau tanpa login (server saja menulis): dibaca per token selama aktif dan belum kedaluwarsa.
+    match /dj_tautan/{token} {
+      allow get: if resource.data.aktif == true
+        && ((resource.data.berlakuSampai is timestamp && resource.data.berlakuSampai > request.time) || (resource.data.berlakuSampai is number && resource.data.berlakuSampai > request.time.toMillis()));
+      allow list, write: if false;
+    }
+    // Penghitung nomor DO/BA per kelompok-bulan: server saja.
+    match /dj_nomor/{kunci} {
+      allow read, write: if false;
     }
 
     // Selain daftar di atas: ditutup. (Aturan umum lama dihapus supaya tidak membuka celah lewat "ATAU".)

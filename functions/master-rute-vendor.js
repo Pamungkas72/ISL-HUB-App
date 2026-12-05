@@ -177,9 +177,19 @@ async function proses(db, jobId, job, opsi = {}) {
   return h.rec.status;
 }
 
+/** Tarif Master Rate terkonfirmasi (mr_tarif_vendor_ok) untuk vendor, rute, dan unit job Tracking yang belum selesai; null bila internal, rute belum terpetakan, atau belum ada tarif. */
+async function tarifTerkonfirmasi(db, job, wilayah) {
+  const r = job.rinci || {}, divisi = divisiJob(job); if (!divisi || internal(r.vendor)) return null;
+  const unit = unitDari(divisi, job), rute = ruteTeks(divisi, job), wil = wilayah || cacheW || (cacheW = wilayahBawaan()), daf = dafWilayah(wil); if (!unit) return null;
+  const cari = async (t) => { const k = normKota(t); if (!k) return null; const p = await db.doc(`mr_peta_kota/${k}`).get(); return cariKode(t, wil, p.exists && p.data().kode ? { [k]: p.data().kode } : {}, daf); };
+  const asal = await cari(rute.asal), tujuan = await cari(rute.tujuan); if (!asal || !tujuan) return null;
+  const s = await db.doc(`mr_tarif_vendor_ok/${vendorNorm(r.vendor)}__${asal}__${tujuan}__${unit}`).get(), c = s.exists ? Number(s.data().cost) : 0; return c > 0 ? c : null;
+}
+
 exports.tarifVendorDariJob = onDocumentWritten({ document: "dj_job/{id}", region: REGION }, async (ev) => {
   const sesudah = ev.data.after.exists ? ev.data.after.data() : null, sebelum = ev.data.before.exists ? ev.data.before.data() : null;
   if (!kualifikasi(sebelum) && !kualifikasi(sesudah)) return; // tidak pernah/tidak lagi layak: tanpa baca Firestore
   await proses(admin.firestore(), ev.params.id, sesudah);
 });
+exports.tarifTerkonfirmasi = tarifTerkonfirmasi;
 exports._uji = { normKota, cariKode, kualifikasi, unitDari, divisiJob, hitung, proses, susunEmail, susunEmailPencilan, kunciNotif, medianDari, cekPencilan };

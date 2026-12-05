@@ -43,3 +43,6 @@ jobs:
 
       - name: Jalankan tes aturan di emulator Firestore
         run: npx --yes firebase-tools@13.35.1 emulators:exec --only firestore --project isl-uji-aturan "npm --prefix tests/rules test"
+
+      - name: Uji aturan Storage
+        run: npx --yes firebase-tools@13.35.1 emulators:exec --only firestore,storage --project isl-uji-aturan "npm --prefix tests/rules run test:storage"

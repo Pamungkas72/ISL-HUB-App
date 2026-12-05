@@ -1,0 +1,147 @@
+// Jalankan: node tests/unit/daily-job-tautan.test.js (logika murni tautan driver/pantau, nomor, batas laju; Firestore tiruan kecil untuk callable dan pemicu)
+const Module = require("module"), asli = Module._load;
+class HttpsError extends Error { constructor(code, msg, det) { super(msg); this.code = code; this.details = det; } }
+const toko = new Map(), simpanFile = [], DEL = { __hapus: 1 };
+const ambil = (o, p) => p.split(".").reduce((x, k) => (x == null ? x : x[k]), o);
+const isi = (o, p, v) => { const k = p.split("."); let x = o; k.slice(0, -1).forEach((a) => { if (typeof x[a] !== "object" || x[a] === null) x[a] = {}; x = x[a]; }); const t = k[k.length - 1]; if (v === DEL) delete x[t]; else if (v && v.__u) x[t] = [...(x[t] || []), ...v.__u]; else x[t] = v; };
+const kloning = (d) => JSON.parse(JSON.stringify(d));
+const snap = (p) => ({ id: p.split("/").pop(), exists: toko.has(p), data: () => kloning(toko.get(p)), get: (f) => (toko.get(p) || {})[f], ref: ref(p) });
+const ref = (p) => ({ path: p, get: async () => snap(p), set: async (d) => { toko.set(p, kloning(d)); }, create: async (d) => { if (toko.has(p)) throw Object.assign(new Error("ada"), { code: 6 }); toko.set(p, kloning(d)); },
+  update: async (u) => { const d = toko.has(p) ? kloning(toko.get(p)) : {}; Object.entries(u).forEach(([k, v]) => isi(d, k, v)); toko.set(p, d); },
+  collection: (n) => ({ add: async (d) => { toko.set(`${p}/${n}/${toko.size}`, kloning(d)); }, count: () => ({ get: async () => ({ data: () => ({ count: [...toko.keys()].filter((k) => k.startsWith(`${p}/${n}/`)).length }) }) }) }) });
+const db = { doc: ref, collection: (n) => ({ where(f, op, v) { const c = (this.c || []).concat([[f, v]]); return { c, where: this.where, get: async () => ({ docs: [...toko.keys()].filter((k) => k.startsWith(n + "/") && c.every(([ff, vv]) => (toko.get(k) || {})[ff] === vv)).map(snap) }) }; } }),
+  runTransaction: async (fn) => fn({ get: async (r) => r.get(), set: (r, d) => { toko.set(r.path, kloning(d)); }, update: (r, u) => { const d = kloning(toko.get(r.path)); Object.entries(u).forEach(([k, v]) => isi(d, k, v)); toko.set(r.path, d); } }) };
+Module._load = function (req, ...r) {
+  if (req === "firebase-functions/v2/https") return { onCall: (o, f) => f || o, HttpsError };
+  if (req === "firebase-functions/v2/firestore") return { onDocumentWritten: (o, f) => f };
+  if (req === "firebase-functions/v2/scheduler") return { onSchedule: (o, f) => f };
+  if (req === "./admin-ns") return {};
+  if (req === "firebase-admin") return { firestore: Object.assign(() => db, { Timestamp: { fromMillis: (ms) => ({ ms }) }, FieldValue: { delete: () => DEL, arrayUnion: (...v) => ({ __u: v }) } }), storage: () => ({ bucket: () => ({ file: (p) => ({ save: async (b, o) => { simpanFile.push({ p, n: b.length, t: o.contentType }); } }) }) }) };
+  return asli.call(this, req, ...r);
+};
+const I = require("../../functions/dailyjob-tautan-inti.js"), T = require("../../functions/dailyjob-tautan.js"), K = require("../../functions/dailyjob-kirim-trigger.js")._uji, { hitungBatas } = require("../../functions/login-cari.js");
+let gagal = 0; const eq = (n, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) gagal++; console.log(ok ? "LULUS" : "GAGAL", n, ok ? "" : `dapat ${JSON.stringify(a)}, harus ${JSON.stringify(b)}`); };
+const galat = async (f) => { try { await f(); return "ok"; } catch (e) { return e.code; } };
+const NOW = Date.UTC(2026, 11, 5, 3, 0), HARI = 864e5; // 5 Des 2026 10.00 WIB
+const JOB = () => ({ kelompokId: "kt", customer: "PT Uji", status: "berjalan", dibuatOleh: "uStaf", rinci: { jenis: "distribusi", noDo: "ISL-DIS-2612-0001", driver: "Budi", plat: "B 1234 CD", waDriver: "08123", vendor: "CV Rahasia", rate: 900000, cost: 800000, skema: { jenis: "hybrid" }, termin: [{ n: 1 }], rateTarifMR: 1, pengurus: { nama: "Sari", wa: "0899" }, armada: { jenis: "CDD", box: "box" }, tahap: { siap: "2026-12-05", obyek: { x: 1 } }, sla: { batas: "2026-12-07" }, barang: [{ nama: "Kardus", qty: 10, satuan: "dus", harga: 5 }], titik: [{ t: "P", nama: "Gudang A", kota: "Bekasi", alamat: "Jl. A 1" }, { t: "D", nama: "Toko B", kota: "Bogor" }] } });
+const KEL = { profil: "tracking", kepala: ["uKepala"], adminKel: ["uAdmin"] };
+const req = (uid, data, extra = {}) => ({ auth: uid ? { uid, token: { email: `${uid}@x.id` } } : null, data, rawRequest: { ip: extra.ip || "1.1.1.1", headers: {} } });
+
+(async () => {
+  // snapshot
+  const sp = JSON.stringify(I.snapshotPantau(JOB())), sd = JSON.stringify(I.snapshotDriver(JOB()));
+  eq("pantau tanpa tarif, rate, vendor, nomor driver", ["900000", "800000", "Rahasia", "08123", "hybrid", "rateTarifMR", "Sari", "0899"].filter((x) => sp.includes(x)), []);
+  eq("driver tanpa tarif, rate, vendor, skema, nomor driver", ["900000", "800000", "Rahasia", "08123", "hybrid", "rateTarifMR"].filter((x) => sd.includes(x)), []);
+  eq("driver memuat titik, barang, pengurus, customer", [sd.includes("Toko B"), sd.includes("Kardus"), sd.includes("0899"), sd.includes("PT Uji"), sd.includes("Jl. A 1")], [true, true, true, true, true]);
+  eq("barang hanya nama, qty, satuan", Object.keys(I.snapshotDriver(JOB()).barang[0]), ["nama", "qty", "satuan"]);
+  eq("pantau memuat nama driver dan plat, tanpa alamat", [sp.includes("Budi"), sp.includes("B 1234 CD"), sp.includes("Jl. A 1")], [true, true, false]);
+  eq("tahap hanya teks", I.snapshotPantau(JOB()).tahap, { siap: "2026-12-05" });
+  // token dan masa berlaku
+  const tk = I.tokenBaru(); eq("token 32 karakter acak, valid", [tk.length >= 32, I.tokenValid(tk), I.tokenBaru() !== tk], [true, true, true]);
+  eq("token pendek atau aneh ditolak", [I.tokenValid("abc"), I.tokenValid("a/b".padEnd(40, "x")), I.tokenValid(null)], [false, false, false]);
+  eq("berlaku awal = batas SLA + 1 hari", I.berlakuAwal(JOB(), NOW), Date.parse("2026-12-07") + HARI);
+  eq("tanpa SLA: 3 hari + 1", I.berlakuAwal({ rinci: {} }, NOW), NOW + 4 * HARI);
+  eq("SLA sudah lewat: minimal 1 hari dari sekarang", I.berlakuAwal({ rinci: { sla: { batas: "2026-01-01" } } }, NOW), NOW + HARI);
+  eq("perpanjang +1 hari dari masa berlaku", I.berlakuPerpanjang(NOW + 2 * HARI, NOW), NOW + 3 * HARI);
+  eq("perpanjang tautan yang sudah lewat: dari sekarang", I.berlakuPerpanjang(NOW - 5 * HARI, NOW), NOW + HARI);
+  const doc = (o = {}) => ({ jenis: "driver", aktif: true, berlakuSampai: NOW + 1000, ...o });
+  eq("tautan sah", I.cekTautan(doc(), "driver", NOW), "");
+  eq("tautan tidak ada / jenis salah / dicabut / kedaluwarsa", [I.cekTautan(null, "driver", NOW), I.cekTautan(doc({ jenis: "pantau" }), "driver", NOW), I.cekTautan(doc({ aktif: false }), "driver", NOW), I.cekTautan(doc({ berlakuSampai: NOW }), "driver", NOW)], ["tidak-ada", "tidak-ada", "dicabut", "kedaluwarsa"]);
+  eq("yang boleh kelola: admin kel dan kepala saja", [I.bolehKelola("uAdmin", KEL, true), I.bolehKelola("uKepala", KEL), I.bolehKelola("uStaf", KEL, true), I.bolehKelola(null, KEL)], [true, true, false, false]);
+  eq("adminKel kosong: anggota boleh, bukan anggota tidak", [I.bolehKelola("uStaf", { kepala: [] }, true), I.bolehKelola("uLuar", { kepala: [] }, false)], [true, false]);
+  // nomor
+  eq("yymm WIB melewati tengah malam UTC", [I.yymmWib(Date.UTC(2026, 11, 5)), I.yymmWib(Date.UTC(2026, 11, 31, 18)), I.yymmWib(Date.UTC(2026, 0, 31, 17, 30))], ["2612", "2701", "2602"]);
+  eq("format nomor", [I.nomorDok("DIS", "2612", 1), I.nomorDok("TRL", "2612", 21), I.nomorDok("BA", "2701", 12345)], ["ISL-DIS-2612-0001", "ISL-TRL-2612-0021", "ISL-BA-2701-12345"]);
+  // foto, koordinat, langkah, posisi
+  const jpg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2]).toString("base64"), png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 1]).toString("base64");
+  eq("foto jpeg/png sah", [I.periksaFoto("image/jpeg", jpg).ok, I.periksaFoto("image/png", png).ok], [true, true]);
+  eq("foto: MIME salah, isi tak cocok, bukan base64, kosong", [I.periksaFoto("image/gif", jpg).ok, I.periksaFoto("image/png", jpg).ok, I.periksaFoto("image/jpeg", "<?php>").ok, I.periksaFoto("image/jpeg", "").ok], [false, false, false, false]);
+  const besar = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(1024 * 1024)]).toString("base64");
+  eq("foto di atas 1 MB ditolak; tepat 1 MB lolos", [I.periksaFoto("image/jpeg", besar).ok, I.periksaFoto("image/jpeg", Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(1024 * 1024 - 3)]).toString("base64")).ok], [false, true]);
+  eq("koordinat", [I.koordinat(-6.2, 106.8), I.koordinat(91, 0), I.koordinat("1", 2), I.koordinat(1)], [{ lat: -6.2, lng: 106.8 }, null, null, null]);
+  eq("posisi minimal 5 menit", [I.posisiBoleh(null, NOW), I.posisiBoleh(NOW - 299000, NOW), I.posisiBoleh(NOW - 300000, NOW)], [true, false, true]);
+  const t0 = JOB().rinci.titik, a = I.terapkanLangkah(t0, 0, "tiba", "2026-12-05T10:00");
+  eq("langkah tiba tercatat", a.titik[0].langkah, { tiba: "2026-12-05T10:00" });
+  eq("urutan: mulai sebelum tiba ditolak, selesai sebelum mulai ditolak", [!!I.terapkanLangkah(t0, 0, "mulai", "w").galat, !!I.terapkanLangkah(a.titik, 0, "selesai", "w").galat], [true, true]);
+  const c = I.terapkanLangkah(I.terapkanLangkah(a.titik, 0, "mulai", "m").titik, 0, "selesai", "s");
+  eq("selesai mengisi titik.selesai (dibaca tampilan lama)", [c.titik[0].selesai, c.titik[0].langkah.mulai], ["s", "m"]);
+  eq("langkah ulang tidak menimpa", I.terapkanLangkah(a.titik, 0, "tiba", "lain").sama, true);
+  eq("titik/langkah tak dikenal", [!!I.terapkanLangkah(t0, 5, "tiba", "w").galat, !!I.terapkanLangkah(t0, 0, "x", "w").galat], [true, true]);
+  // rate
+  const ds = (r, s = {}) => ({ status: "berjalan", rinci: { rate: r, ...s } });
+  eq("perluRate: baru, berubah, sudah berstatus, kosong, batal", [I.perluRate(null, ds(5)), I.perluRate(ds(5), ds(6)), I.perluRate(ds(5), ds(5)), I.perluRate(null, ds(5, { rateStatus: "tunggu" })), I.perluRate(null, ds(0)), I.perluRate(null, { ...ds(5), status: "batal" })], [true, true, false, false, false, false]);
+  eq("putusan rate", [I.putusanRate(false, 700000), I.putusanRate(true, null)], [{ rateStatus: "tunggu", rateTarifMR: 700000 }, { rateStatus: "disetujui", rateTarifMR: null }]);
+
+  // batas laju: IP + token (+ unggah), jendela 10 menit
+  const sim = {}, dbb = { doc: (k) => k, runTransaction: async (fn) => fn({ get: async (k) => ({ exists: k in sim, data: () => sim[k] }), set: (k, v) => { sim[k] = v; } }) };
+  const kunci = I.daftarBatas((s) => `h${s}`, "TOK", "9.9.9.9", true);
+  eq("daftar batas: ip, token, unggah", kunci.map((x) => x[0].split("_")[0]), ["djip", "djtk", "djup"]);
+  const lolos = []; for (let i = 0; i < I.BATAS.unggah + 1; i++) lolos.push(await galat(() => hitungBatas(dbb, "djup_x", I.BATAS.unggah, 1000 + i)));
+  eq("unggah ke-21 ditolak, sebelumnya lolos", [lolos.slice(0, 20).every((x) => x === "ok"), lolos[20]], [true, "resource-exhausted"]);
+
+  // djNomor
+  toko.set("dj_kelompok/kt", KEL); toko.set("pengguna/uStaf", { status: "aktif", kelompokDJ: "kt" }); toko.set("pengguna/uLain", { status: "aktif", kelompokDJ: "lain" });
+  const n1 = await T.djNomor(req("uStaf", { kelompokId: "kt", jenis: "DIS" })), n2 = await T.djNomor(req("uStaf", { kelompokId: "kt", jenis: "DIS" })), b1 = await T.djNomor(req("uStaf", { kelompokId: "kt", jenis: "BA" }));
+  const yymm = I.yymmWib(Date.now());
+  eq("djNomor urut per jenis", [n1.nomor, n2.nomor, b1.nomor], [`ISL-DIS-${yymm}-0001`, `ISL-DIS-${yymm}-0002`, `ISL-BA-${yymm}-0001`]);
+  eq("djNomor: bukan anggota, tanpa login, jenis salah", [await galat(() => T.djNomor(req("uLain", { kelompokId: "kt", jenis: "DIS" }))), await galat(() => T.djNomor(req(null, { kelompokId: "kt", jenis: "DIS" }))), await galat(() => T.djNomor(req("uStaf", { kelompokId: "kt", jenis: "XYZ" })))], ["permission-denied", "unauthenticated", "invalid-argument"]);
+
+  // djTautan
+  toko.set("dj_job/j1", JOB()); toko.set("pengguna/uAdmin", { status: "aktif", kelompokDJ: "kt" });
+  eq("djTautan: staf biasa ditolak", await galat(() => T.djTautan(req("uStaf", { jobId: "j1", aksi: "buat", jenis: "driver" }))), "permission-denied");
+  const b = await T.djTautan(req("uAdmin", { jobId: "j1", aksi: "buat", jenis: "driver" })), tdoc = toko.get(`dj_tautan/${b.token}`);
+  eq("buat: dokumen tautan + ringkas di job", [tdoc.jenis, tdoc.jobId, tdoc.kelompokId, tdoc.aktif, tdoc.berlakuSampai, toko.get("dj_job/j1").rinci.tautanDriver.token === b.token], ["driver", "j1", "kt", true, Date.parse("2026-12-07") + HARI, true]);
+  eq("buat lagi (masih aktif) memakai token yang sama", (await T.djTautan(req("uKepala", { jobId: "j1", aksi: "buat", jenis: "driver" }))).token, b.token);
+  const p0 = tdoc.berlakuSampai, pp = await T.djTautan(req("uAdmin", { jobId: "j1", aksi: "perpanjang", jenis: "driver" }));
+  eq("perpanjang +1 hari", pp.berlakuSampai, p0 + HARI);
+  toko.set("pengguna/uSis", { status: "aktif", peran: "admin" }); toko.set("pengguna/uSisNon", { status: "nonaktif", peran: "admin" });
+  eq("djTautan: admin sistem boleh; admin nonaktif ditolak", [(await T.djTautan(req("uSis", { jobId: "j1", aksi: "buat", jenis: "driver" }))).token === b.token, await galat(() => T.djTautan(req("uSisNon", { jobId: "j1", aksi: "buat", jenis: "driver" })))], [true, "permission-denied"]);
+  const pa = await T.djTautan(req("uAdmin", { jobId: "j1", aksi: "buat", jenis: "pantau" })); eq("tautan pantau terpisah, tanpa tarif", [pa.token !== b.token, JSON.stringify(toko.get(`dj_tautan/${pa.token}`).snapshot).includes("900000")], [true, false]);
+
+  // djDriver
+  const D = (data, ip) => T.djDriver(req(null, { token: b.token, ...data }, { ip }));
+  const l = await D({ aksi: "lihat" });
+  eq("lihat: snapshot driver dan dibuka tercatat", [l.snapshot.titik.length, typeof toko.get("dj_job/j1").rinci.tautanDriver.dibuka], [2, "number"]);
+  eq("token salah ditolak dengan alasan", [(await D({ aksi: "lihat", token: "x".repeat(40) }).catch((e) => e.details)).alasan], ["tidak-ada"]);
+  eq("langkah tiba + posisi", (await D({ aksi: "langkah", titik: 0, langkah: "tiba", lat: -6.2, lng: 106.8 })).snapshot.titik[0].tiba !== null, true);
+  eq("posisi ikut tersimpan dari langkah", toko.get("dj_job/j1").rinci.posisi.lat, -6.2);
+  eq("langkah di luar urutan ditolak", await galat(() => D({ aksi: "langkah", titik: 0, langkah: "selesai" })), "failed-precondition");
+  eq("posisi <5 menit sejak terakhir dilewati (tidak dicatat)", (await D({ aksi: "posisi", lat: -6.3, lng: 106.9 })).dicatat, false);
+  const lamaPos = toko.get("dj_job/j1"); lamaPos.rinci.posisi.w = Date.now() - 6 * 60000; toko.set("dj_job/j1", lamaPos);
+  eq("posisi ≥5 menit dicatat", [(await D({ aksi: "posisi", lat: -6.3, lng: 106.9 })).dicatat, toko.get("dj_job/j1").rinci.posisi.lat], [true, -6.3]);
+  eq("foto buruk ditolak, foto sah tersimpan di Storage", [await galat(() => D({ aksi: "foto", mime: "image/gif", data: jpg })), (await D({ aksi: "foto", mime: "image/jpeg", data: jpg, titik: 0 })).ok, /^dailyjob\/kt\/driver\/j1\/\d+_[0-9a-f]{8}\.jpg$/.test(simpanFile[0].p)], ["invalid-argument", true, true]);
+  eq("POD: ekspedisi tanpa resi ditolak; antar sah", [await galat(() => D({ aksi: "pod", cara: "ekspedisi", ekspedisi: "JNE", mime: "image/png", data: png })), (await D({ aksi: "pod", cara: "antar", mime: "image/png", data: png })).ok, toko.get("dj_job/j1").rinci.podKirim.cara, toko.get("dj_job/j1").rinci.podFoto.length], ["invalid-argument", true, "antar", 1]);
+  eq("kendala: teks wajib; tersimpan di subkoleksi", [await galat(() => D({ aksi: "kendala", teks: "a" })), (await D({ aksi: "kendala", teks: "Ban pecah" })).ok, [...toko.entries()].some(([k, v]) => k.startsWith("dj_job/j1/kendala/") && v.teks === "Ban pecah" && v.status === "buka")], ["invalid-argument", true, true]);
+  const rj = toko.get("dj_job/j1").rinci, podAsal = rj.podFoto; rj.podFoto = Array.from({ length: 20 }, () => ({ path: "x" }));
+  eq("POD: batas 20 foto", await galat(() => D({ aksi: "pod", cara: "antar", mime: "image/png", data: png })), "resource-exhausted"); rj.podFoto = podAsal;
+  Array.from({ length: 99 }, (_, n) => toko.set(`dj_job/j1/kendala/x${n}`, { teks: "x" }));
+  eq("kendala: batas 100 per job", await galat(() => D({ aksi: "kendala", teks: "Satu lagi" })), "resource-exhausted");
+  [...toko.keys()].filter((k) => k.startsWith("dj_job/j1/kendala/x")).forEach((k) => toko.delete(k));
+  eq("aksi tak dikenal", await galat(() => D({ aksi: "hapus" })), "invalid-argument");
+  eq("token pantau tidak bisa dipakai di djDriver", await galat(() => T.djDriver(req(null, { token: pa.token, aksi: "lihat" }))), "permission-denied");
+  const pt = await T.djPantau(req(null, { token: pa.token }));
+  eq("djPantau: snapshot + posisi terakhir (tautan Maps)", [pt.snapshot.driver, pt.posisi.maps], ["Budi", "https://www.google.com/maps?q=-6.3,106.9"]);
+  eq("djPantau menolak token driver", await galat(() => T.djPantau(req(null, { token: b.token }))), "permission-denied");
+  await T.djTautan(req("uAdmin", { jobId: "j1", aksi: "cabut", jenis: "driver" }));
+  eq("tautan dicabut tidak bisa dipakai", (await D({ aksi: "lihat" }).catch((e) => e.details)).alasan, "dicabut");
+  const kd = toko.get(`dj_tautan/${b.token}`); kd.aktif = true; kd.berlakuSampai = Date.now() - 1; toko.set(`dj_tautan/${b.token}`, kd);
+  eq("tautan lewat masa berlaku ditolak", (await D({ aksi: "lihat" }).catch((e) => e.details)).alasan, "kedaluwarsa");
+  const lim = []; for (let i = 0; i < 305; i++) lim.push(await galat(() => T.djDriver(req(null, { token: String(i).padStart(40, "y"), aksi: "lihat" }, { ip: "7.7.7.7" }))));
+  eq("batas laju per IP: setelah 300 permintaan ditolak", [lim[299], lim[300]], ["permission-denied", "resource-exhausted"]);
+
+  const lt = []; for (let i = 0; i < 122; i++) lt.push(await galat(() => T.djDriver(req(null, { token: "z".repeat(40), aksi: "lihat" }, { ip: `8.8.${i}.1` }))));
+  eq("batas laju per token: setelah 120 permintaan ditolak (IP berbeda)", [lt[119], lt[120]], ["permission-denied", "resource-exhausted"]);
+
+  // pemicu: snapshot ikut berubah, rate, tanpa loop
+  toko.clear(); toko.set("dj_kelompok/kt", KEL); toko.set("dj_job/j2", JOB());
+  toko.set("dj_tautan/aktif", { jenis: "driver", jobId: "j2", aktif: true, snapshot: I.snapshotDriver(JOB()) }); toko.set("dj_tautan/mati", { jenis: "driver", jobId: "j2", aktif: false, snapshot: {} }); toko.set("dj_tautan/pnt", { jenis: "pantau", jobId: "j2", aktif: true, snapshot: I.snapshotPantau(JOB()) });
+  const ubah = JOB(); ubah.rinci.driver = "Andi"; await K.segarkanTautan(db, "j2", JOB(), ubah);
+  eq("snapshot tautan aktif diperbarui, yang mati tidak", [toko.get("dj_tautan/aktif").snapshot.driver, toko.get("dj_tautan/mati").snapshot, toko.get("dj_tautan/pnt").snapshot.driver], ["Andi", {}, "Andi"]);
+  const sebelum = JOB(); delete sebelum.rinci.rate; const sesudah = JOB(); delete sesudah.rinci.rateTarifMR;
+  toko.set("dj_job/j2", sesudah); await K.prosesRate(db, "j2", sebelum, sesudah);
+  eq("rate baru dari staf: tunggu, rateTarifMR kosong (tanpa Master Rate)", [toko.get("dj_job/j2").rinci.rateStatus, toko.get("dj_job/j2").rinci.rateTarifMR], ["tunggu", null]);
+  const lagi = toko.get("dj_job/j2"); eq("rate sudah berstatus: tidak diproses lagi (tanpa loop)", I.perluRate(sebelum, lagi), false);
+  const kepala = JOB(); kepala.dibuatOleh = "uKepala"; delete kepala.rinci.rateTarifMR; toko.set("dj_job/j3", kepala); await K.prosesRate(db, "j3", sebelum, kepala);
+  eq("rate dari kepala langsung disetujui", toko.get("dj_job/j3").rinci.rateStatus, "disetujui");
+  process.exit(gagal ? 1 : 0);
+})();
