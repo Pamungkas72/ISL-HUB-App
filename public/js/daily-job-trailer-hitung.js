@@ -18,9 +18,11 @@ export const MAKS_TUJUAN = 4;
 export const semuaTujuan = (j) => { const r = rinci(j); return [r.tujuan, ...(r.tujuanLain || [])].filter(Boolean); };
 export const ruteTrailer = (j) => [rinci(j).asal, ...semuaTujuan(j)].filter(Boolean).join(" → ");
 export const internal = P.internal;
-const tahapSelesai = (j) => { const r = rinci(j), t = tahapJenis(r.jenis); return t.filter(([k]) => r.tahap && r.tahap[k]).length; };
+/** Tahap terisi; form baru menulis `ambilkt` (setara `pickup` lama). */
+const adaT = (r, k) => !!(r.tahap && (r.tahap[k] || (k === "pickup" && r.tahap.ambilkt)));
+const tahapSelesai = (j) => { const r = rinci(j), t = tahapJenis(r.jenis); return t.filter(([k]) => adaT(r, k)).length; };
 /** Tahap yang sudah selesai berurutan: tahap tidak boleh dilompati. */
-export const kemajuan = (j) => { const r = rinci(j), t = tahapJenis(r.jenis); let n = 0; while (n < t.length && r.tahap && r.tahap[t[n][0]]) n++; return n; };
+export const kemajuan = (j) => { const r = rinci(j), t = tahapJenis(r.jenis); let n = 0; while (n < t.length && adaT(r, t[n][0])) n++; return n; };
 export const tahapBerikut = (j) => tahapJenis(rinci(j).jenis)[kemajuan(j)] || null;
 /** Tandai tahap berikut selesai; mengembalikan rinci baru. POD ikut mengisi pod/tglPod. */
 export function tandaiTahap(j, waktu) {
@@ -47,7 +49,7 @@ export function fase(j) {
   if (j.status === "batal") return "batal";
   const r = rinci(j);
   if (podKembali(j) || operasionalSelesai(j)) return P.fasePasca(j);
-  return kemajuan(j) <= 1 && !(r.tahap && r.tahap[tahapJenis(r.jenis)[1][0]]) ? "belum" : "jalan";
+  return kemajuan(j) <= 1 && !adaT(r, tahapJenis(r.jenis)[1][0]) ? "belum" : "jalan";
 }
 export const selesaiOtomatis = P.selesaiOtomatis;
 export const perluBayar = P.perluBayar;
