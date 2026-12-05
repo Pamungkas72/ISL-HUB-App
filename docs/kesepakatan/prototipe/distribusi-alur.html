@@ -96,8 +96,9 @@ body.l-hp .seg.dua small{display:none}/* HP: tanpa keterangan, hemat ruang */
 .tg>div.d:not(:last-child)::after{background:var(--ok)}
 .tg i{font-style:normal;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--sf2);border:1px solid var(--bd);font-size:16px;filter:grayscale(1);opacity:.6}
 .tg .d i{filter:none;opacity:1;border-color:var(--ok)}.tg .c i{filter:none;opacity:1;background:var(--acs);border:2px solid var(--ac)}.tg .c{color:var(--tx);font-weight:700}
-/* 7 tahap (Trailer Impor/Ekspor) di HP: ikon dan label lebih kecil agar tidak bertumpuk */
-body.l-hp .tg.t7>div{font-size:9px;letter-spacing:-.2px}body.l-hp .tg.t7 i{width:28px;height:28px;font-size:13px}body.l-hp .tg.t7>div:not(:last-child)::after{top:14px;left:calc(50% + 15px);right:calc(-50% + 15px)}
+/* 7 tahap (Trailer Impor/Ekspor) di HP: ikon saja berjarak lega, label tahap aktif ditulis di bawah */
+.tg-k{display:none}body.l-hp .tg.t7{margin-bottom:4px}body.l-hp .tg.t7>div>span{display:none}body.l-hp .tg.t7 i{width:28px;height:28px;font-size:13px}body.l-hp .tg.t7>div:not(:last-child)::after{top:14px;left:calc(50% + 17px);right:calc(-50% + 17px)}
+body.l-hp .tg-k{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin:0 0 10px}.tg-k b{color:var(--tx)}
 .tgv{list-style:none;margin:10px 0;padding:0;display:grid;gap:2px}
 .tgv li{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;font-size:13px;color:var(--mu)}
 .tgv li i{font-style:normal;text-align:center;filter:grayscale(1);opacity:.55}.tgv li.d i,.tgv li.c i{filter:none;opacity:1}.tgv li.c{color:var(--tx);font-weight:700}.tgv li.d{color:var(--ok)}
@@ -317,7 +318,7 @@ const tahap=j=>{const D=j.titik.filter(t=>t.t==='D'),db=D.filter(t=>t.ev.length=
 const tahapHtml=j=>{const {i,ket}=tahap(j),TAHAP=tahapL(j),v=window.TG||'ikon',st=k=>k<i?'d':k===i?'c':'';
  if(v==='garis')return `<ol class="tgv">${TAHAP.map(([ic,l],k)=>`<li class="${st(k)}"><i>${k<i?'✅':ic}</i><span>${l}${ket[k]?' · '+ket[k]:''}</span><span class="mu">${k<i?'✓':k===i?'sekarang':''}</span></li>`).join('')}</ol>`;
  if(v==='kartu'){const n=TAHAP.length-1,c=TAHAP[Math.min(i,n)];return `<div class="tgk"><div class="bsr">${c[0]}</div><div><b>${c[1]}${ket[i]?' · '+ket[i]:''}</b><div class="mu">Tahap ${Math.min(i,n)+1} dari ${n+1}</div><div class="kc">${TAHAP.map(([ic],k)=>`<i class="${k<=i?'d':''}">${ic}</i>`).join('')}</div></div></div>`}
- return `<div class="tg${TAHAP.length>6?' t7':''}">${TAHAP.map(([ic,l],k)=>`<div class="${st(k)}"><i>${k<i?'✓':ic}</i><span>${l}${ket[k]&&k===i?'<br>'+ket[k]:''}</span></div>`).join('')}</div>`};
+ const n=TAHAP.length,k_=Math.min(i,n-1);return `<div class="tg${n>6?' t7':''}">${TAHAP.map(([ic,l],k)=>`<div class="${st(k)}" title="${l}"><i>${k<i?'✓':ic}</i><span>${l}${ket[k]&&k===i?'<br>'+ket[k]:''}</span></div>`).join('')}</div>${n>6?`<div class="tg-k"><span><b>${TAHAP[k_][1]}</b>${ket[k_]?' · '+ket[k_]:''}</span><span class="mu">Tahap ${k_+1}/${n}${TAHAP[k_+1]?' · lalu '+TAHAP[k_+1][1]:''}</span></div>`:''}`};
 /* SLA per wilayah tujuan, hari kerja Senin–Sabtu, mulai dari selesai muat */
 const SLA=[['Jabodetabek',1],['Jawa Barat',1],['Jawa Tengah',2],['Jawa Timur',3],['Bali',4],['Sumatera',5]];
 const WIL={Bekasi:'Jabodetabek','Jakarta Utara':'Jabodetabek','Jakarta Timur':'Jabodetabek',Karawang:'Jawa Barat',Bandung:'Jawa Barat',Cimahi:'Jawa Barat',Semarang:'Jawa Tengah'};
