@@ -63,6 +63,14 @@ export function jalurLangkah(job, i, langkah, waktu, oleh) {
 }
 /** Tahap Trailer selesai (per kunci tahap). */
 export const jalurTahap = (key, waktu) => ({ [`rinci.tahap.${key}`]: waktu });
+/** Tahap empty Trailer (keputusan 33): Impor = dikembalikan, Ekspor = diambil; tanggal dicatat di rinci.tahap. */
+export const kunciEmpty = (job) => ({ impor: "empty", ekspor: "ambilempty" })[K.jenisKirim(job)] || null;
+export function jalurEmpty(job, waktu) {
+  const k = kunciEmpty(job), t = rinci(job).tahap || {};
+  if (!k) return { galat: "Hanya untuk Trailer Impor atau Ekspor." };
+  return t[k] || (k === "empty" ? t.mtreturn : t.ambilmt) ? { sama: true } : jalurTahap(k, waktu);
+}
+export const bisaEmpty = (job) => { const h = jalurEmpty(job, ""); return !h.galat && !h.sama && job.status !== "batal" && !K.selesaiKirim(job); };
 /** POD fisik diterima; status ikut Selesai bila pembayaran vendor sudah beres. */
 export function jalurPodFisik(job, waktu, oleh) {
   const r = rinci(job), baru = { ...job, rinci: { ...r, pod: "kembali" } }, tgl = waktu.slice(0, 10);
@@ -136,7 +144,7 @@ export function tugasHariIni(jobs, now = new Date()) {
 /** Nomor WA ke format wa.me (62...). */
 export function nomorWa(no) { const d = String(no || "").replace(/\D/g, ""); return d.startsWith("0") ? "62" + d.slice(1) : d.startsWith("62") ? d : d.length >= 8 ? "62" + d : ""; }
 export const urlWa = (no, pesan) => `https://wa.me/${nomorWa(no)}?text=${encodeURIComponent(pesan)}`;
-const tglWib = (ms) => new Date(ms + 7 * 36e5).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const tglWib = (ms) => new Date(ms + 7 * 36e5).toLocaleString("id-ID", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC" }) + " WIB";
 /** Pesan siap kirim ke driver (sapaan, DO, plat, rute, petunjuk, tautan, masa aktif). */
 export function pesanDriver(job, url, berlakuSampai, nama) {
   const r = rinci(job), n = nama || r.driver || "";

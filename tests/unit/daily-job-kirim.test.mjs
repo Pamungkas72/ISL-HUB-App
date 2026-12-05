@@ -73,6 +73,7 @@ eq("nomorDo", [K.nomorDo("DIS", "2612", 1), K.nomorDo("TRL", "2612", 123)], ["IS
 const cari = dis({ noDo: "ISL-DIS-2612-0007", plat: "B 9123 KJT", driver: "Udin", vendor: "CV Cepat Jaya", rate: 4500000, titik: [P1, D1], armada: { jenis: "CDD", box: "Box dry" } });
 eq("cari customer", K.cocokCari(cari, "sinar jaya"), true);
 eq("cari urutan bebas + huruf besar", K.cocokCari(cari, "BANDUNG sinar"), true);
+eq("cari nopol keluar dan forwarder (impor Excel)", [K.cocokCari({ customer: "X", rinci: { jenis: "impor", platKeluar: "B9296UFY", forwarder: "BDPI" } }, "b9296ufy"), K.cocokCari({ customer: "X", rinci: { forwarder: "BDPI" } }, "bdpi")], [true, true]);
 eq("cari plat tanpa spasi persis", K.cocokCari(cari, "b 9123"), true);
 eq("cari DO", K.cocokCari(cari, "0007"), true);
 eq("cari rate dengan titik ribuan", K.cocokCari(cari, "4.500.000"), true);

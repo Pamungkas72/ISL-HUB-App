@@ -15,4 +15,5 @@ eq("isi Indonesia", [t.subjek, /POD dan tagihan akan segera kami kirimkan/.test(
 eq("isi English", [E.susunEmail("terkirim", job({}), { ...c, bahasa: "en" }).subjek, /proof of delivery/.test(E.susunEmail("terkirim", job({}), { ...c, bahasa: "en" }).isi)], ["Shipment completed · DO-1", true]);
 const a = E.antrean("diterima", "j1", job({}, { kelompokId: "kt" }), c), b = E.antrean("diterima", "j1", job({}), null);
 eq("antrean: kunci tetap, status", [a.kunci, a.doc.status, a.doc.ke, b.doc.status], ["j1_diterima", "antre", "b@x.id", "tanpa-email"]);
+eq("hasil impor Excel: tidak ada email customer (dibuat maupun selesai)", [E.tahapBaru(null, job({ titik: sel }, { impor: { sumber: "x", baris: 2 } })), E.tahapBaru(job({}), job({ titik: sel }, { impor: { sumber: "x", baris: 2 } }))], [[], []]);
 process.exit(gagal ? 1 : 0);

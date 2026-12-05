@@ -40,7 +40,7 @@ const lampiranHtml = (l) => (l || []).map((x) => `<a class="dn-lamp" href="${ama
 /* ---------- daftar (desain B) ---------- */
 function baris(p, c) {
   const [lab, nada] = D.STATUS[p.status] || ["–", "mu"];
-  return `<button type="button" class="dn-r${X.sel === p.id && !c.hp ? " is-on" : ""}" data-dj="dn-buka" data-id="${e(p.id)}"><i class="dn-ik dn-ik--${nada}" aria-hidden="true">${D.ikonKategori(p.kategori)}</i><span class="dn-r__t"><small>${e(D.untukDana(p))} · ${e(nama(p))} · <span>${e(tglId(p.dibuat || p.tgl))}</span></small><b>${e(p.kategori)} · <span class="dn-num">${e(D.rupiah(p.nominal))}</span></b></span><span class="dj-chip dj-chip--${nada}">${lab}</span></button>`;
+  return `<button type="button" class="dn-r${X.sel === p.id && !c.hp ? " is-on" : ""}" data-dj="dn-buka" data-id="${e(p.id)}"><i class="dn-ik dn-ik--${nada}" aria-hidden="true">${D.ikonKategori(p.kategori)}</i><span class="dn-r__t"><small>${[D.untukDana(p) === "–" ? "" : D.untukDana(p), nama(p), tglId(p.dibuat || p.tgl)].filter(Boolean).map(e).join(" · ")}</small><b>${e(p.kategori)}</b></span><span class="dn-r__k"><b class="dn-num">${e(D.rupiah(p.nominal))}</b><span class="dj-chip dj-chip--${nada}">${lab}</span></span></button>`;
 }
 const kv = (l, v) => (v ? `<div><span>${l}</span><b>${v}</b></div>` : "");
 const AKSI = { tanya: ["Pertanyaan untuk pengaju *", "Kirim pertanyaan"], tolak: ["Alasan menolak *", "Tolak pengajuan"], jawab: ["Jawaban *", "Kirim jawaban"], catatan: ["Catatan atau nota susulan", "Kirim"] };
@@ -160,10 +160,14 @@ function segarkanRingkas() {
   document.querySelectorAll("#dn-sheet [data-sum]").forEach((el) => { const k = el.dataset.sum, v = ringkas(k, f), w = BARIS.find((b) => b[0] === k)[3](f); el.textContent = v || kosongTeks(k, f); el.className = v ? "" : w ? "dn-kosong" : "dn-opsi"; });
   const bar = $("#dn-bar-s"); if (bar) bar.innerHTML = barIsi(f);
 }
-function formBukaBaru(c) {
+function formBukaBaru(c, job) {
   if (c.lihatSaja || !c.kelId) return;
-  tutupSemua(); X.f = formBaru(c); X.sheet = "form"; isiForm(c);
+  tutupSemua(); X.c = c; X.f = formBaru(c);
+  if (job) Object.assign(X.f, { tipe: "job", jobId: job.id, jobLabel: [job.judul, job.customer].filter(Boolean).join(" · ") }); // dari detail pengiriman: job terisi
+  X.sheet = "form"; isiForm(c);
 }
+/** Dibuka dari detail/beranda Tracking (HOOK.ajukan). */
+export const ajukanDariJob = (c, job) => formBukaBaru(c, job);
 /** Isi bank dan no. rekening dari rekening vendor terdaftar bila nama cocok (dj_vendor_rek); hanya mengisi yang masih kosong. */
 function isiDariVendor(c, f) {
   const r = c.rekVendor.find((x) => x.kelompokId === c.kelId && x.kunciVendor === normVendor(f.nama)); if (!r) return;

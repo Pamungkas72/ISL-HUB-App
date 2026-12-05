@@ -8,5 +8,5 @@ Diingatkan sesi di akhir setiap revisi yang selesai. Centang/hapus baris bila su
 | 2 | Kirim contoh file RFQ customer (Excel) | Chat sesi | 3 Des 2026 | RFQ tahap 2 (isi balik file customer) belum bisa dibangun |
 | 3 | Putuskan klausul suhu Chiller dan margin per varian Gudang | Pop-up sesi berikutnya | 28 Nov 2026 | Template Gudang memakai S&K cold storage bawaan |
 | 4 | Putuskan Tipe bak Trailer | Pop-up sesi berikutnya | 24 Nov 2026 | Isian tipe bak Trailer belum ada |
-| 5 | Kirim file Excel rekap Tracking lama (Distribusi + Trailer) | Chat sesi | 5 Des 2026 | Data lama belum masuk Arsip Tracking |
+| 5 | Impor data Tracking lama (DATABASE_TRUCKING_.xlsx): setelah skrip impor siap, tambah secret **IMPOR_KUNCI** di GitHub lalu jalankan Actions **Impor arsip Tracking** (mode `uji` dulu, lalu `tulis`) | GitHub | 5 Des 2026 | Data Trailer dan Distribusi lama belum masuk Daily Job Tracking |
 | 6 | Pilih dan pasang **domain kustom pendek** untuk aplikasi (mis. `trk.<domain-ISL>`), lalu hubungkan di Firebase console › Hosting › Add custom domain | Firebase console + pengelola DNS | 5 Des 2026 | Tautan berbagi masih memuat nama project di `system-marketing-bd-isl-2026.web.app/d/…` |

@@ -56,4 +56,13 @@ body.dr { margin: 0; background: var(--bg); color: var(--text); font-family: var
 .dr-slot .dr-btn { width: auto; min-height: 40px; }
 .dr-aksi { display: flex; gap: 8px; margin-top: 14px; }
 .dr-aksi .dr-btn { flex: 1; }
+/* K-PR6B: kartu lokasi live, kotak centang pelunasan, lipatan foto tambahan */
+.dr-live { background: var(--mr-warn-bg); border-color: var(--accent); }
+.dr-live .dr-btn { margin-top: 10px; }
+.dr-live-ok { margin: 0; font-size: 13.5px; font-weight: 600; color: var(--success); }
+.dr-cara { margin: 6px 0 0; padding-left: 20px; color: var(--muted); font-size: 13.5px; line-height: 1.6; }
+.dr-cek { display: flex; align-items: flex-start; gap: 10px; margin-top: 12px; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius, 8px); }
+.dr-cek input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent); }
+.dr-cek span { display: grid; gap: 2px; } .dr-cek small { color: var(--muted); font-size: 12.5px; }
+.dr-lipat { margin-top: 10px; } .dr-lipat summary { cursor: pointer; padding: 8px 0; font-size: 13.5px; font-weight: 600; color: var(--navy); }
 @media (min-width: 761px) { .dr__isi { padding-top: 28px; } }
