@@ -48,6 +48,10 @@ describe("Storage Daily Job: driver/ dan dana/", () => {
     await assertFails(getBytes(ref(b(), "dailyjob/kt/dana/d1/nota.jpg")));
     await assertFails(uploadBytes(ref(b(), "dailyjob/kt/dana/d2/x.jpg"), kecil, gbr));
   });
+  it("dana: hanya membuat path baru, tidak menimpa (anggota maupun master)", async () => {
+    await assertFails(uploadBytes(ref(a(), "dailyjob/kt/dana/d1/nota.jpg"), kecil, gbr));
+    await assertFails(uploadBytes(ref(m(), "dailyjob/kt/dana/d1/nota.jpg"), kecil, gbr));
+  });
   it("dana: jenis selain gambar/PDF dan di atas 5 MB ditolak", async () => {
     await assertFails(uploadBytes(ref(a(), "dailyjob/kt/dana/d2/x.zip"), kecil, { contentType: "application/zip" }));
     await assertFails(uploadBytes(ref(a(), "dailyjob/kt/dana/d2/besar.jpg"), new Uint8Array(5 * 1024 * 1024 + 1), gbr));

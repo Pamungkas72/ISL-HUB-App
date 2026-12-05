@@ -674,6 +674,8 @@ service cloud.firestore {
       allow read: if isKelola() || djKepalaDesig(id);
       allow write: if isKelola();
       allow update: if djKepalaDesig(id) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sakelar', 'slaWilayah', 'diubah', 'diubahOleh'])
+        && request.resource.data.get('diubahOleh', null) == request.auth.uid
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['slaWilayah']) || request.resource.data.slaWilayah is list)
         && request.resource.data.get('sakelar', {}) is map
         && request.resource.data.get('sakelar', {}).diff(resource.data.get('sakelar', {})).affectedKeys().hasOnly(['rekapHarian', 'pengingatPodFisik', 'kabarBayarVendor', 'ringkasanPagi', 'jamTenang']);
     }
@@ -698,13 +700,16 @@ service cloud.firestore {
       // Dipecah ke fungsi ber-let agar di bawah batas 1000 ekspresi; rinci hanya diperiksa bila field rinci berubah.
       function judulSah(d) { return d.judul is string && d.judul.size() > 0 && d.judul.size() <= 200; }
       // Field server (Admin SDK) tidak boleh diubah klien, master pun; rateStatus 'disetujui' hanya kepala; No. DO dan batal hanya Admin Tracking atau kepala (53).
-      function rinciUbahOk(a, b, kel) {
+      // a = rinci baru, b = rinci lama; kp = kepala, kt = kepala atau Admin Tracking (dihitung sekali di ubahOk, hemat ekspresi).
+      function rinciUbahOk(a, b, kp, kt) {
         let rk = a.diff(b).affectedKeys();
         return !rk.hasAny(['rateTarifMR', 'posisi'])
           && (!rk.hasAny(['sla']) || a.get('sla', {}).get('level', null) == b.get('sla', {}).get('level', null))
           && (!rk.hasAny(['tautanDriver']) || a.get('tautanDriver', {}).get('dibuka', null) == b.get('tautanDriver', {}).get('dibuka', null))
-          && (!rk.hasAny(['noDoRiwayat', 'batal']) || djKelolaTrk(kel))
-          && (!rk.hasAny(['rateStatus']) || (a.get('rateStatus', null) != 'disetujui' && b.get('rateStatus', null) != 'disetujui') || djKepala(kel));
+          && (!rk.hasAny(['noDoRiwayat', 'batal', 'noDo', 'noDoOto', 'dokNomor']) || kt)
+          // Rate/cost berubah oleh non-kepala: persetujuan wajib diulang (rateStatus kosong/'tunggu'; Ops boleh mencabut 'disetujui').
+          && (!rk.hasAny(['rate', 'cost', 'rateStatus']) || kp
+              || (rk.hasAny(['rate', 'cost']) ? (a.get('rateStatus', null) == null || a.get('rateStatus', null) == 'tunggu') : (a.get('rateStatus', null) != 'disetujui' && b.get('rateStatus', null) != 'disetujui')));
       }
       function rinciBuatOk(a, kel) {
         return !a.keys().hasAny(['rateTarifMR', 'posisi']) && a.get('sla', {}).get('level', null) == null && a.get('tautanDriver', {}).get('dibuka', null) == null
@@ -724,24 +729,32 @@ service cloud.firestore {
         let r = resource.data;
         let kel = r.get('kelompokId', null);
         let ak = d.diff(r).affectedKeys();
-        return kelola('dj') && (isKelola() || (djAnggota(kel) && djAnggota(d.get('kelompokId', null)))) && judulSah(d)
+        let sis = isKelola();
+        let kk = kel is string && exists(/databases/$(database)/documents/dj_kelompok/$(kel)) ? get(/databases/$(database)/documents/dj_kelompok/$(kel)).data : {};
+        let kp = sis || request.auth.uid in kk.get('kepala', []); // non-anggota sudah ditolak oleh syarat anggota di bawah
+        let kt = kp || kk.get('adminKel', []).size() == 0 || request.auth.uid in kk.get('adminKel', []);
+        return kelola('dj') && (sis || (djAnggota(kel) && d.get('kelompokId', null) == kel)) && judulSah(d)
           && !ak.hasAny(['pengingatTerakhir']) // jeda pengingat PIC hanya ditulis server (ingatkanPicDJ)
-          && (!ak.hasAny(['review']) || djKepala(kel))
+          && (!ak.hasAny(['review']) || kp)
+          // Membatalkan job hanya Admin Tracking atau kepala (kelompok tanpa adminKel: semua anggota, jadi Marketing tidak terdampak).
+          && (r.get('status', null) == 'batal' || d.get('status', null) != 'batal' || kt)
           && (!ak.hasAny(['tglTarget', 'targetTingkat']) || (djTingkat(kel) >= r.get('targetTingkat', 1) && d.get('targetTingkat', 1) == djTingkat(kel)))
           // Arsip (impor lama) hanya baca bagi klien selain master.
           && ((r.get('arsip', false) != true && d.get('arsip', false) != true) || isMaster())
-          && (!ak.hasAny(['rinci']) || rinciUbahOk(d.get('rinci', {}), r.get('rinci', {}), kel));
+          && (!ak.hasAny(['rinci']) || rinciUbahOk(d.get('rinci', {}), r.get('rinci', {}), kp, kt));
       }
       allow read: if baca('dj') && (isKelola() || djAnggota(resource.data.get('kelompokId', null)));
       allow create: if buatOk();
       allow update: if ubahOk();
-      allow delete: if kelola('dj') && ((isKelola() || djAnggota(resource.data.get('kelompokId', null))) && (resource.data.get('arsip', false) != true || isMaster()));
+      allow delete: if kelola('dj') && ((isKelola() || (djAnggota(resource.data.get('kelompokId', null)) && djKelolaTrk(resource.data.get('kelompokId', null)))) && (resource.data.get('arsip', false) != true || isMaster()));
 
       // Kendala lapangan: anggota melapor, kepala/Admin Tracking menindaklanjuti (ubah status); tidak ada hapus.
       match /kendala/{kid} {
         function kelJ() { return get(/databases/$(database)/documents/dj_job/$(id)).data.get('kelompokId', null); }
         allow read: if isKelola() || djAnggota(kelJ());
-        allow create: if isKelola() || djAnggota(kelJ());
+        allow create: if (isKelola() || djAnggota(kelJ()))
+          && request.resource.data.keys().hasOnly(['uid', 'oleh', 'teks', 'foto', 'lat', 'lng', 'dibuat', 'waktu', 'status', 'dari', 'kategori'])
+          && request.resource.data.get('status', null) == 'buka' && request.resource.data.get('uid', null) == request.auth.uid && request.resource.data.get('dari', null) != 'driver';
         allow update: if djKelolaTrk(kelJ()) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['uid', 'oleh', 'dibuat', 'waktu']);
         allow delete: if false;
       }
@@ -761,7 +774,8 @@ service cloud.firestore {
 
     // Pengajuan dana seragam semua kelompok (keputusan 14, 49): pengaju membuat; kepala menyetujui/menanya (maks. 2 putaran)/menolak.
     match /dj_dana/{id} {
-      function selisihDiskusi(n) { return request.resource.data.get('diskusi', []).size() == resource.data.get('diskusi', []).size() + n && request.resource.data.get('diskusi', []).hasAll(resource.data.get('diskusi', [])); }
+      // Item diskusi terbaru wajib atas nama penulisnya (oleh == uid), tidak bisa dipalsukan.
+      function selisihDiskusi(n) { let dk = request.resource.data.get('diskusi', []); return dk.size() == resource.data.get('diskusi', []).size() + n && dk.hasAll(resource.data.get('diskusi', [])) && dk[dk.size() - 1].get('oleh', null) == request.auth.uid; }
       allow read: if baca('dj') && (isKelola() || isFinance() || (sesiBerlaku() && resource.data.get('oleh', null) == request.auth.uid) || djKepalaDesig(resource.data.get('kelompokId', null)));
       allow create: if kelola('dj') && (isKelola() || djAnggota(request.resource.data.get('kelompokId', null)))
         && request.resource.data.oleh == request.auth.uid

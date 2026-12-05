@@ -88,7 +88,8 @@ service firebase.storage {
     // Nota pengajuan dana: anggota kelompok unggah (gambar/PDF, maks. 5 MB); hapus hanya master.
     match /dailyjob/{kelompok}/dana/{allPaths=**} {
       allow read: if isMaster() || anggotaDJ(kelompok) || isAdmin();
-      allow create, update: if (isMaster() || anggotaDJ(kelompok) || isAdmin()) && request.resource.size <= 5 * 1024 * 1024
+      // Nota tidak boleh ditimpa (bukti): hanya create pada path baru; mengganti = hapus (master) lalu unggah ulang.
+      allow create: if resource == null && (isMaster() || anggotaDJ(kelompok) || isAdmin()) && request.resource.size <= 5 * 1024 * 1024
         && (request.resource.contentType.matches('image/.*') || request.resource.contentType == 'application/pdf');
       allow delete: if isMaster();
     }

@@ -8,7 +8,7 @@ const kloning = (d) => JSON.parse(JSON.stringify(d));
 const snap = (p) => ({ id: p.split("/").pop(), exists: toko.has(p), data: () => kloning(toko.get(p)), get: (f) => (toko.get(p) || {})[f], ref: ref(p) });
 const ref = (p) => ({ path: p, get: async () => snap(p), set: async (d) => { toko.set(p, kloning(d)); }, create: async (d) => { if (toko.has(p)) throw Object.assign(new Error("ada"), { code: 6 }); toko.set(p, kloning(d)); },
   update: async (u) => { const d = toko.has(p) ? kloning(toko.get(p)) : {}; Object.entries(u).forEach(([k, v]) => isi(d, k, v)); toko.set(p, d); },
-  collection: (n) => ({ add: async (d) => { toko.set(`${p}/${n}/${toko.size}`, kloning(d)); } }) });
+  collection: (n) => ({ add: async (d) => { toko.set(`${p}/${n}/${toko.size}`, kloning(d)); }, count: () => ({ get: async () => ({ data: () => ({ count: [...toko.keys()].filter((k) => k.startsWith(`${p}/${n}/`)).length }) }) }) }) });
 const db = { doc: ref, collection: (n) => ({ where(f, op, v) { const c = (this.c || []).concat([[f, v]]); return { c, where: this.where, get: async () => ({ docs: [...toko.keys()].filter((k) => k.startsWith(n + "/") && c.every(([ff, vv]) => (toko.get(k) || {})[ff] === vv)).map(snap) }) }; } }),
   runTransaction: async (fn) => fn({ get: async (r) => r.get(), set: (r, d) => { toko.set(r.path, kloning(d)); }, update: (r, u) => { const d = kloning(toko.get(r.path)); Object.entries(u).forEach(([k, v]) => isi(d, k, v)); toko.set(r.path, d); } }) };
 Module._load = function (req, ...r) {
@@ -94,6 +94,8 @@ const req = (uid, data, extra = {}) => ({ auth: uid ? { uid, token: { email: `${
   eq("buat lagi (masih aktif) memakai token yang sama", (await T.djTautan(req("uKepala", { jobId: "j1", aksi: "buat", jenis: "driver" }))).token, b.token);
   const p0 = tdoc.berlakuSampai, pp = await T.djTautan(req("uAdmin", { jobId: "j1", aksi: "perpanjang", jenis: "driver" }));
   eq("perpanjang +1 hari", pp.berlakuSampai, p0 + HARI);
+  toko.set("pengguna/uSis", { status: "aktif", peran: "admin" }); toko.set("pengguna/uSisNon", { status: "nonaktif", peran: "admin" });
+  eq("djTautan: admin sistem boleh; admin nonaktif ditolak", [(await T.djTautan(req("uSis", { jobId: "j1", aksi: "buat", jenis: "driver" }))).token === b.token, await galat(() => T.djTautan(req("uSisNon", { jobId: "j1", aksi: "buat", jenis: "driver" })))], [true, "permission-denied"]);
   const pa = await T.djTautan(req("uAdmin", { jobId: "j1", aksi: "buat", jenis: "pantau" })); eq("tautan pantau terpisah, tanpa tarif", [pa.token !== b.token, JSON.stringify(toko.get(`dj_tautan/${pa.token}`).snapshot).includes("900000")], [true, false]);
 
   // djDriver
@@ -110,6 +112,11 @@ const req = (uid, data, extra = {}) => ({ auth: uid ? { uid, token: { email: `${
   eq("foto buruk ditolak, foto sah tersimpan di Storage", [await galat(() => D({ aksi: "foto", mime: "image/gif", data: jpg })), (await D({ aksi: "foto", mime: "image/jpeg", data: jpg, titik: 0 })).ok, /^dailyjob\/kt\/driver\/j1\/\d+_[0-9a-f]{8}\.jpg$/.test(simpanFile[0].p)], ["invalid-argument", true, true]);
   eq("POD: ekspedisi tanpa resi ditolak; antar sah", [await galat(() => D({ aksi: "pod", cara: "ekspedisi", ekspedisi: "JNE", mime: "image/png", data: png })), (await D({ aksi: "pod", cara: "antar", mime: "image/png", data: png })).ok, toko.get("dj_job/j1").rinci.podKirim.cara, toko.get("dj_job/j1").rinci.podFoto.length], ["invalid-argument", true, "antar", 1]);
   eq("kendala: teks wajib; tersimpan di subkoleksi", [await galat(() => D({ aksi: "kendala", teks: "a" })), (await D({ aksi: "kendala", teks: "Ban pecah" })).ok, [...toko.entries()].some(([k, v]) => k.startsWith("dj_job/j1/kendala/") && v.teks === "Ban pecah" && v.status === "buka")], ["invalid-argument", true, true]);
+  const rj = toko.get("dj_job/j1").rinci, podAsal = rj.podFoto; rj.podFoto = Array.from({ length: 20 }, () => ({ path: "x" }));
+  eq("POD: batas 20 foto", await galat(() => D({ aksi: "pod", cara: "antar", mime: "image/png", data: png })), "resource-exhausted"); rj.podFoto = podAsal;
+  Array.from({ length: 99 }, (_, n) => toko.set(`dj_job/j1/kendala/x${n}`, { teks: "x" }));
+  eq("kendala: batas 100 per job", await galat(() => D({ aksi: "kendala", teks: "Satu lagi" })), "resource-exhausted");
+  [...toko.keys()].filter((k) => k.startsWith("dj_job/j1/kendala/x")).forEach((k) => toko.delete(k));
   eq("aksi tak dikenal", await galat(() => D({ aksi: "hapus" })), "invalid-argument");
   eq("token pantau tidak bisa dipakai di djDriver", await galat(() => T.djDriver(req(null, { token: pa.token, aksi: "lihat" }))), "permission-denied");
   const pt = await T.djPantau(req(null, { token: pa.token }));

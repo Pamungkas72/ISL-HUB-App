@@ -123,7 +123,7 @@ export function pasangRute() {
   form.addEventListener("change", (ev) => { if (ev.target.id === "djt-cust" || ev.target.id === "djf-kat") form._segarSaran(); });
 }
 export function pilihRute(i) {
-  const form = $("#dj-form"), o = form && form._saran && form._saran[i], box = $("#djt-rute"); if (!o) return;
+  const form = $("#dj-form"), o = form && form._saran && form._saran[i]; if (!o) return;
   if (o.daftar) { setRute(o.teks); $("#djt-sug").hidden = true; form._ruteDipilih = o; if (form.dataset.sub !== "besar" && !form._titikManual) { isiTitik(bacaRuteUi().map((x) => ({ t: x.t, kota: awalKalimat(x.nama) }))); const d = $("#djt-titikd"); if (d) d.open = false; } const inf = $("#djt-ruteinfo"); if (inf) inf.textContent = "Rute dari daftar customer. Ubah lokasi bila beda."; return; }
   setRute(o.teks); $("#djt-sug").hidden = true; form._ruteDipilih = o; const c = o.contoh, r = TR.rinci(c), info = $("#djt-ruteinfo");
   if (form.dataset.sub !== "besar") { if (!form._titikManual) titikDariContoh(c); const d = $("#djt-titikd"); if (d) d.open = false; }
@@ -135,7 +135,7 @@ export function ruteBaru() {
   const form = $("#dj-form"); if (!form) return; $("#djt-sug").hidden = true; sinkronRute(); const d = $("#djt-titikd"); if (d && form.dataset.sub !== "besar") { d.open = true; d.scrollIntoView({ block: "nearest" }); }
 }
 export function jmlUi() {
-  const form = $("#dj-form"), n = +($("#djt-jumlah") || {}).value || 1, banyak = n > 1;
+  const n = +($("#djt-jumlah") || {}).value || 1, banyak = n > 1;
   const i = $("#djt-jmlinfo"); if (i) i.hidden = !banyak; ["djt-do", "djt-kont"].forEach((id) => { const x = $("#" + id); if (x) { x.disabled = banyak; if (banyak) x.value = ""; } }); document.querySelectorAll("#djt-dok .djt-dn").forEach((x) => { x.disabled = banyak; if (banyak) x.value = ""; });
 }
 export function ubahJumlah(d) { const i = $("#djt-jumlah"); if (!i) return; i.value = Math.min(20, Math.max(1, (+i.value || 1) + d)); jmlUi(); }

@@ -20,7 +20,8 @@ async function muatJob(db, jobId) {
 const ringkas = (t) => ({ token: t.token, berlakuSampai: t.berlakuSampai, aktif: t.aktif, jenis: t.jenis });
 
 // adminKel kosong = transisi: anggota aktif kelompok dianggap Admin Tracking
-const anggotaKel = async (db, uid, kel) => { const p = await db.doc(`pengguna/${uid}`).get(); return p.exists && p.get("status") === "aktif" && p.get("kelompokDJ") === kel; };
+// admin sistem (peran admin aktif) boleh kelola semua kelompok, seperti isKelola() di rules
+const profilKel = async (db, uid, kel) => { const p = await db.doc(`pengguna/${uid}`).get(), aktif = p.exists && p.get("status") === "aktif"; return { anggota: aktif && p.get("kelompokDJ") === kel, admin: aktif && p.get("peran") === "admin" }; };
 
 // ---- Admin Tracking / kepala kelompok: buat, perpanjang, cabut tautan ----
 exports.djTautan = jelas({}, async (req) => {
@@ -30,7 +31,8 @@ exports.djTautan = jelas({}, async (req) => {
   const db = admin.firestore(); await hitungBatas(db, `uid_${req.auth.uid}`, 120);
   const { ref, job } = await muatJob(db, jobId), kel = await db.doc(`dj_kelompok/${job.kelompokId || "-"}`).get();
   if (!kel.exists || kel.get("profil") !== "tracking") throw new HttpsError("failed-precondition", "Pengiriman ini bukan milik kelompok Tracking.");
-  if (String(req.auth.token.email || "").toLowerCase() !== EMAIL_MASTER && !I.bolehKelola(req.auth.uid, kel.data(), await anggotaKel(db, req.auth.uid, kel.id))) throw new HttpsError("permission-denied", "Hanya Admin Tracking atau kepala kelompok.");
+  const pk = String(req.auth.token.email || "").toLowerCase() === EMAIL_MASTER ? { admin: true } : await profilKel(db, req.auth.uid, kel.id);
+  if (!pk.admin && !I.bolehKelola(req.auth.uid, kel.data(), pk.anggota)) throw new HttpsError("permission-denied", "Hanya Admin Tracking atau kepala kelompok.");
   const now = Date.now(), kunci = jenis === "driver" ? "tautanDriver" : "pantau", lama = ((job.rinci || {})[kunci] || {}).token;
   const ls = lama ? await db.doc(`dj_tautan/${lama}`).get() : null, ld = ls && ls.exists ? ls.data() : null, snap = jenis === "driver" ? I.snapshotDriver(job) : I.snapshotPantau(job);
   const tulisJob = (o) => ref.update(Object.fromEntries(Object.entries(o).map(([k, v]) => [`rinci.${kunci}.${k}`, v]))); // titik-jalur: tidak menimpa isian lain di tautanDriver
@@ -102,12 +104,14 @@ exports.djDriver = jelas({ maxInstances: 20 }, async (req) => {
     const cara = d.cara === "ekspedisi" ? "ekspedisi" : d.cara === "antar" ? "antar" : "", ekspedisi = I.teks(d.ekspedisi, 60).trim(), resi = I.teks(d.resi, 60).trim();
     if (!cara) throw new HttpsError("invalid-argument", "Pilih cara kirim POD asli.");
     if (cara === "ekspedisi" && (!ekspedisi || !resi)) throw new HttpsError("invalid-argument", "Isi nama ekspedisi dan nomor resi.");
+    if ((r.podFoto || []).length >= 20) throw new HttpsError("resource-exhausted", "Jumlah foto POD sudah mencapai batas. Hubungi tim Tracking.");
     const path = await simpanFoto(job, jobId, now, d.mime, d.data);
     await ref.update({ "rinci.podFoto": FV().arrayUnion({ path, w: now }), "rinci.podKirim.cara": cara, "rinci.podKirim.ekspedisi": ekspedisi, "rinci.podKirim.resi": resi, "rinci.podKirim.penerima": I.teks(d.penerima, 80).trim(), "rinci.podKirim.tgl": I.stempelWib(now).slice(0, 10), "rinci.podDriver": { w: now } });
     return { ok: true, path };
   }
   const isi = I.teks(d.teks, 500).trim(); // kendala
   if (isi.length < 3) throw new HttpsError("invalid-argument", "Tulis kendalanya (minimal 3 huruf).");
+  if ((await ref.collection("kendala").count().get()).data().count >= 100) throw new HttpsError("resource-exhausted", "Jumlah laporan kendala sudah mencapai batas. Hubungi tim Tracking.");
   const foto = d.data ? await simpanFoto(job, jobId, now, d.mime, d.data) : null;
   await ref.collection("kendala").add({ teks: isi, foto, ...(pos || {}), w: now, status: "buka", dari: "driver", driver: I.teks(r.driver, 80) });
   return { ok: true };
