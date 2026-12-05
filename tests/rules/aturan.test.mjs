@@ -463,7 +463,9 @@ describe("Notifikasi email: pengaturan dan antrean", () => {
   const sedia = (st) => env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), "dj_email/n1"), { kelompokId: "k1", status: st, kirimPada: 1 }));
   it("pengaturan: master dan admin tulis dan baca; sales, lihat, dj ditolak", async () => {
     await assertSucceeds(setDoc(doc(master(), "notif_pengaturan/k1"), { kejadian: {} })); await assertSucceeds(setDoc(doc(admin(), "notif_pengaturan/k1"), { kejadian: {} })); await assertSucceeds(getDoc(doc(admin(), "notif_pengaturan/k1")));
-    for (const k of [sales(), lihat(), dj1()]) { await assertFails(getDoc(doc(k, "notif_pengaturan/k1"))); await assertFails(setDoc(doc(k, "notif_pengaturan/k1"), { kejadian: {} })); }
+    for (const k of [sales(), lihat()]) await assertFails(getDoc(doc(k, "notif_pengaturan/k1")));
+    for (const k of [sales(), lihat(), dj1()]) await assertFails(setDoc(doc(k, "notif_pengaturan/k1"), { kejadian: { x: 1 } }));
+    await assertSucceeds(getDoc(doc(dj1(), "notif_pengaturan/k1"))); // kepala k1 boleh membaca (mengubah sakelar non-kritis)
   });
   it("antre boleh dibatalkan master dan admin", async () => { await sedia("antre"); await assertSucceeds(updateDoc(doc(admin(), "dj_email/n1"), { status: "batal" })); });
   it("gagal boleh dikirim ulang (antre + kirimPada)", async () => { await sedia("gagal"); await assertSucceeds(updateDoc(doc(master(), "dj_email/n1"), { status: "antre", kirimPada: 5 })); });
@@ -701,5 +703,175 @@ describe("Tarif vendor aktual (mr_tarif_vendor, mr_tarif_vendor_ok, mr_peta_kota
   it("mr_peta_kota: master dan admin menulis kode sah; sales dan field asing ditolak", async () => {
     await assertSucceeds(setDoc(doc(admin(), "mr_peta_kota/bekasi-raya"), { kode: "32.75" })); await assertSucceeds(deleteDoc(doc(admin(), "mr_peta_kota/bekasi-raya")));
     await assertFails(setDoc(doc(sales(), "mr_peta_kota/x"), { kode: "1" })); await assertFails(setDoc(doc(admin(), "mr_peta_kota/x"), { kode: "12345678901" })); await assertFails(setDoc(doc(admin(), "mr_peta_kota/x"), { kode: 5 })); await assertFails(setDoc(doc(admin(), "mr_peta_kota/x"), { kode: "1", z: 1 }));
+  });
+});
+
+// ---- Tracking: Admin Tracking, rinci job, kendala/BA/posisi, dana, tautan, notifikasi (5 Des 2026) ----
+describe("Daily Job Tracking: aturan baru", () => {
+  const kep = () => ctx("uid-tkep", "tkep@isl.test"), adm = () => ctx("uid-tadm", "tadm@isl.test"), ops = () => ctx("uid-tops", "tops@isl.test"), lain = () => ctx("uid-tlain", "tlain@isl.test");
+  const fin = () => ctx("uid-fin", "fin@isl.test"), mas = () => master(), adminSis = () => admin();
+  const job = (extra = {}) => ({ kelompokId: "kt", judul: "Kirim", status: "baru", ...extra });
+  const dana = (oleh, extra = {}) => ({ kelompokId: "kt", oleh, status: "tunggu", putaran: 0, diskusi: [], nominal: 1000, ...extra });
+  before(async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore(), isi = (p, d) => setDoc(doc(db, p), d);
+      await isi("pengguna/uid-tkep", { email: "tkep@isl.test", nama: "Kep", peran: "dj", status: "aktif", kelompokDJ: "kt" });
+      await isi("pengguna/uid-tadm", { email: "tadm@isl.test", nama: "Adm", peran: "dj", status: "aktif", kelompokDJ: "kt" });
+      await isi("pengguna/uid-tops", { email: "tops@isl.test", nama: "Ops", peran: "dj", status: "aktif", kelompokDJ: "kt" });
+      await isi("pengguna/uid-tlain", { email: "tlain@isl.test", nama: "Lain", peran: "dj", status: "aktif", kelompokDJ: "k1" });
+      await isi("pengguna/uid-fin", { email: "fin@isl.test", nama: "Fin", peran: "finance", status: "aktif" });
+      await isi("dj_kelompok/kt", { nama: "Tracking", profil: "tracking", kepala: ["uid-tkep"], adminKel: ["uid-tadm"] });
+      await isi("dj_job/t1", job({ rinci: { rateStatus: "tunggu", noDoRiwayat: [], sla: { level: 1, batas: 5 }, posisi: { lat: 1 }, rateTarifMR: 100, tautanDriver: { dibuka: 5 } } }));
+      await isi("dj_job/t-arsip", job({ arsip: true }));
+      await isi("dj_job/t1/kendala/kd1", { uid: "uid-tops", oleh: "Ops", status: "terbuka", teks: "ban bocor", dibuat: 1 });
+      await isi("dj_job/t1/ba/b1", { jenis: "kendala" });
+      await isi("dj_job/t1/posisi/p1", { lat: 1, lng: 2 });
+      await isi("dj_dana/d-ops", dana("uid-tops"));
+      await isi("dj_dana/d-tanya", dana("uid-tops", { status: "ditanya", putaran: 1, diskusi: [{ u: "uid-tkep", t: "?" }] }));
+      await isi("dj_dana/d-putaran2", dana("uid-tops", { putaran: 2, diskusi: [{ u: "a" }, { u: "b" }] }));
+      await isi("dj_dana/d-final", dana("uid-tops", { status: "disetujui" }));
+      await isi("dj_tautan/tokAktif", { aktif: true, berlakuSampai: new Date(Date.now() + 864e5) });
+      await isi("dj_tautan/tokLewat", { aktif: true, berlakuSampai: new Date(Date.now() - 1000) });
+      await isi("dj_tautan/tokMati", { aktif: false, berlakuSampai: new Date(Date.now() + 864e5) });
+      await isi("notif_pengaturan/kt", { sakelar: { rekapHarian: true, emailStatus: true }, slaWilayah: [] });
+    });
+  });
+
+  it("dj_kelompok: hanya master menulis adminKel; admin sistem tidak", async () => {
+    await assertSucceeds(updateDoc(doc(mas(), "dj_kelompok/kt"), { adminKel: ["uid-tadm", "uid-tops"] }));
+    await assertFails(updateDoc(doc(adminSis(), "dj_kelompok/kt"), { adminKel: ["uid-tops"] }));
+    await assertFails(setDoc(doc(adminSis(), "dj_kelompok/kx"), { nama: "X", adminKel: ["uid-tops"] }));
+    await assertSucceeds(setDoc(doc(mas(), "dj_kelompok/kx"), { nama: "X", profil: "tracking", adminKel: ["uid-tops"], kategoriDana: ["Tol"] }));
+    await updateDoc(doc(mas(), "dj_kelompok/kt"), { adminKel: ["uid-tadm"] });
+  });
+  it("dj_kelompok: admin sistem mengubah kategoriDana dan sla; kepala hanya sla", async () => {
+    await assertSucceeds(updateDoc(doc(adminSis(), "dj_kelompok/kt"), { kategoriDana: ["Tol", "Solar"], sla: { wilayah: [{ n: "Bali", hari: 4 }] } }));
+    await assertFails(updateDoc(doc(kep(), "dj_kelompok/kt"), { kategoriDana: ["X"] }));
+    await assertSucceeds(updateDoc(doc(kep(), "dj_kelompok/kt"), { sla: { wilayah: [] } }));
+  });
+
+  it("job Tracking: create hanya Admin Tracking atau kepala; Ops ditolak; Marketing tetap bebas", async () => {
+    await assertSucceeds(setDoc(doc(adm(), "dj_job/c-adm"), job()));
+    await assertSucceeds(setDoc(doc(kep(), "dj_job/c-kep"), job()));
+    await assertFails(setDoc(doc(ops(), "dj_job/c-ops"), job()));
+    await assertSucceeds(setDoc(doc(ctx("uid-sales2", "sales2@isl.test"), "dj_job/c-mkt"), { kelompokId: "k1", judul: "Mkt", status: "baru" }));
+  });
+  it("job: Ops boleh update langkah; ubah No. DO dan batal hanya Admin Tracking atau kepala", async () => {
+    await assertSucceeds(updateDoc(doc(ops(), "dj_job/t1"), { status: "jalan", "rinci.langkah": 2 }));
+    await assertFails(updateDoc(doc(ops(), "dj_job/t1"), { "rinci.noDoRiwayat": ["A"] }));
+    await assertFails(updateDoc(doc(ops(), "dj_job/t1"), { "rinci.batal": { alasan: "x" } }));
+    await assertSucceeds(updateDoc(doc(adm(), "dj_job/t1"), { "rinci.noDoRiwayat": ["A"] }));
+    await assertSucceeds(updateDoc(doc(kep(), "dj_job/t1"), { "rinci.batal": { alasan: "x", oleh: "uid-tkep" } }));
+    await assertFails(updateDoc(doc(lain(), "dj_job/t1"), { "rinci.noDoRiwayat": ["B"] }));
+  });
+  it("job: rateStatus 'disetujui' hanya kepala", async () => {
+    await assertFails(updateDoc(doc(adm(), "dj_job/t1"), { "rinci.rateStatus": "disetujui" }));
+    await assertFails(updateDoc(doc(ops(), "dj_job/t1"), { "rinci.rateStatus": "disetujui" }));
+    await assertSucceeds(updateDoc(doc(adm(), "dj_job/t1"), { "rinci.rateStatus": "diajukan" }));
+    await assertSucceeds(updateDoc(doc(kep(), "dj_job/t1"), { "rinci.rateStatus": "disetujui" }));
+    await assertFails(updateDoc(doc(adm(), "dj_job/t1"), { "rinci.rateStatus": "tunggu" }));
+    await assertFails(setDoc(doc(adm(), "dj_job/c-rate"), job({ rinci: { rateStatus: "disetujui" } })));
+  });
+  it("job: field server (rateTarifMR, sla.level, posisi, tautanDriver.dibuka) tidak bisa diubah klien, master pun", async () => {
+    for (const f of ["rinci.rateTarifMR", "rinci.sla.level", "rinci.posisi", "rinci.tautanDriver.dibuka"]) {
+      await assertFails(updateDoc(doc(kep(), "dj_job/t1"), { [f]: 99 }));
+      await assertFails(updateDoc(doc(mas(), "dj_job/t1"), { [f]: 99 }));
+    }
+    await assertFails(setDoc(doc(adm(), "dj_job/c-srv"), job({ rinci: { posisi: { lat: 1 } } })));
+    await assertSucceeds(updateDoc(doc(kep(), "dj_job/t1"), { "rinci.sla.batas": 6 }));
+  });
+  it("job arsip: hanya baca bagi klien, master boleh", async () => {
+    await assertSucceeds(getDoc(doc(ops(), "dj_job/t-arsip")));
+    await assertFails(updateDoc(doc(kep(), "dj_job/t-arsip"), { status: "x" }));
+    await assertFails(deleteDoc(doc(adm(), "dj_job/t-arsip")));
+    await assertFails(setDoc(doc(kep(), "dj_job/c-arsip"), job({ arsip: true })));
+    await assertFails(updateDoc(doc(kep(), "dj_job/t1"), { arsip: true }));
+    await assertSucceeds(updateDoc(doc(mas(), "dj_job/t-arsip"), { status: "x" }));
+  });
+
+  it("kendala: anggota membuat; Admin Tracking dan kepala mengubah status; Ops dan kelompok lain ditolak", async () => {
+    await assertSucceeds(setDoc(doc(ops(), "dj_job/t1/kendala/kd2"), { uid: "uid-tops", oleh: "Ops", status: "terbuka", teks: "x", dibuat: 1 }));
+    await assertFails(setDoc(doc(lain(), "dj_job/t1/kendala/kd3"), { uid: "uid-tlain", status: "terbuka" }));
+    await assertFails(updateDoc(doc(ops(), "dj_job/t1/kendala/kd1"), { status: "selesai" }));
+    await assertSucceeds(updateDoc(doc(adm(), "dj_job/t1/kendala/kd1"), { status: "selesai" }));
+    await assertSucceeds(updateDoc(doc(kep(), "dj_job/t1/kendala/kd1"), { status: "terbuka" }));
+    await assertFails(updateDoc(doc(kep(), "dj_job/t1/kendala/kd1"), { oleh: "Palsu" }));
+    await assertSucceeds(getDoc(doc(ops(), "dj_job/t1/kendala/kd1")));
+    await assertFails(getDoc(doc(lain(), "dj_job/t1/kendala/kd1")));
+  });
+  it("BA: Admin Tracking dan kepala menulis, Ops hanya membaca", async () => {
+    await assertSucceeds(setDoc(doc(adm(), "dj_job/t1/ba/b2"), { jenis: "laka" }));
+    await assertSucceeds(updateDoc(doc(kep(), "dj_job/t1/ba/b1"), { jenis: "info" }));
+    await assertFails(setDoc(doc(ops(), "dj_job/t1/ba/b3"), { jenis: "x" }));
+    await assertSucceeds(getDoc(doc(ops(), "dj_job/t1/ba/b1")));
+    await assertFails(getDoc(doc(lain(), "dj_job/t1/ba/b1")));
+  });
+  it("posisi: anggota membaca, tidak ada yang menulis", async () => {
+    await assertSucceeds(getDoc(doc(ops(), "dj_job/t1/posisi/p1")));
+    await assertFails(getDoc(doc(lain(), "dj_job/t1/posisi/p1")));
+    await assertFails(setDoc(doc(mas(), "dj_job/t1/posisi/p2"), { lat: 1 }));
+    await assertFails(setDoc(doc(kep(), "dj_job/t1/posisi/p2"), { lat: 1 }));
+  });
+
+  it("dana create: status tunggu; disetujui hanya bila pembuat kepala; kelompok lain dan atas nama orang lain ditolak", async () => {
+    await assertSucceeds(setDoc(doc(ops(), "dj_dana/n1"), dana("uid-tops")));
+    await assertFails(setDoc(doc(ops(), "dj_dana/n2"), dana("uid-tops", { status: "disetujui" })));
+    await assertSucceeds(setDoc(doc(kep(), "dj_dana/n3"), dana("uid-tkep", { status: "disetujui" })));
+    await assertFails(setDoc(doc(lain(), "dj_dana/n4"), dana("uid-tlain")));
+    await assertFails(setDoc(doc(ops(), "dj_dana/n5"), dana("uid-tkep")));
+    await assertFails(setDoc(doc(ops(), "dj_dana/n6"), dana("uid-tops", { putaran: 1 })));
+  });
+  it("dana kepala: setujui, tanya (putaran < 2, diskusi +1), tolak wajib alasan", async () => {
+    await assertSucceeds(updateDoc(doc(kep(), "dj_dana/d-ops"), { status: "ditanya", putaran: 1, diskusi: [{ u: "uid-tkep", t: "nota?" }] }));
+    await assertFails(updateDoc(doc(kep(), "dj_dana/d-putaran2"), { status: "ditanya", putaran: 3, diskusi: [{ u: "a" }, { u: "b" }, { u: "c" }] }));
+    await assertSucceeds(updateDoc(doc(kep(), "dj_dana/d-putaran2"), { status: "ditolak", putus: { alasan: "tidak sesuai" } }));
+    await assertFails(updateDoc(doc(kep(), "dj_dana/n1"), { status: "ditolak" }));
+    await assertFails(updateDoc(doc(kep(), "dj_dana/n1"), { status: "ditolak", putus: { alasan: "" } }));
+    await assertFails(updateDoc(doc(kep(), "dj_dana/n1"), { status: "disetujui", nominal: 9 }));
+    await assertSucceeds(updateDoc(doc(kep(), "dj_dana/n1"), { status: "disetujui" }));
+  });
+  it("dana pengaju: hanya menambah diskusi dan 'ditanya' menjadi 'tunggu'; tidak menyetujui sendiri atau mengubah nominal", async () => {
+    await assertFails(updateDoc(doc(ops(), "dj_dana/d-tanya"), { status: "disetujui", diskusi: [{ u: "uid-tkep", t: "?" }, { u: "uid-tops", t: "ok" }] }));
+    await assertFails(updateDoc(doc(ops(), "dj_dana/d-tanya"), { nominal: 1 }));
+    await assertFails(updateDoc(doc(ops(), "dj_dana/d-final"), { status: "tunggu", diskusi: [{ u: "x" }] }));
+    await assertFails(updateDoc(doc(lain(), "dj_dana/d-tanya"), { diskusi: [{ u: "uid-tkep", t: "?" }, { u: "x" }] }));
+    await assertSucceeds(updateDoc(doc(ops(), "dj_dana/d-tanya"), { status: "tunggu", diskusi: [{ u: "uid-tkep", t: "?" }, { u: "uid-tops", t: "ini nota" }] }));
+  });
+  it("dana baca: pengaju, kepala, master, finance; anggota lain dan kelompok lain tidak; hapus ditolak semua", async () => {
+    const { query, where } = await import("firebase/firestore");
+    await assertSucceeds(getDoc(doc(ops(), "dj_dana/d-final")));
+    await assertSucceeds(getDoc(doc(kep(), "dj_dana/d-final")));
+    await assertSucceeds(getDoc(doc(mas(), "dj_dana/d-final")));
+    await assertSucceeds(getDoc(doc(fin(), "dj_dana/d-final")));
+    await assertFails(getDoc(doc(adm(), "dj_dana/d-final")));
+    await assertFails(getDoc(doc(lain(), "dj_dana/d-final")));
+    await assertSucceeds(getDocs(query(collection(kep(), "dj_dana"), where("kelompokId", "==", "kt"))));
+    await assertSucceeds(getDocs(query(collection(ops(), "dj_dana"), where("oleh", "==", "uid-tops"))));
+    await assertFails(deleteDoc(doc(mas(), "dj_dana/d-final")));
+    await assertFails(deleteDoc(doc(ops(), "dj_dana/d-final")));
+  });
+
+  it("dj_tautan: get hanya bila aktif dan belum kedaluwarsa; list dan tulis ditolak", async () => {
+    const anon = env.unauthenticatedContext().firestore();
+    await assertSucceeds(getDoc(doc(anon, "dj_tautan/tokAktif")));
+    await assertFails(getDoc(doc(anon, "dj_tautan/tokLewat")));
+    await assertFails(getDoc(doc(anon, "dj_tautan/tokMati")));
+    await assertFails(getDocs(collection(anon, "dj_tautan")));
+    await assertFails(setDoc(doc(mas(), "dj_tautan/baru"), { aktif: true }));
+  });
+  it("dj_nomor: klien tidak membaca atau menulis", async () => {
+    await assertFails(getDoc(doc(mas(), "dj_nomor/kt_DIS_2612")));
+    await assertFails(setDoc(doc(mas(), "dj_nomor/kt_DIS_2612"), { n: 1 }));
+  });
+
+  it("notif_pengaturan: master penuh; kepala hanya kunci non-kritis dan slaWilayah; Ops tidak", async () => {
+    await assertSucceeds(updateDoc(doc(mas(), "notif_pengaturan/kt"), { "sakelar.emailStatus": false }));
+    await assertSucceeds(updateDoc(doc(kep(), "notif_pengaturan/kt"), { "sakelar.rekapHarian": false, "sakelar.jamTenang": { dari: "20:00", sampai: "06:00" }, slaWilayah: [{ n: "Bali", hari: 4 }] }));
+    await assertFails(updateDoc(doc(kep(), "notif_pengaturan/kt"), { "sakelar.emailStatus": true }));
+    await assertFails(updateDoc(doc(kep(), "notif_pengaturan/kt"), { templat: "x" }));
+    await assertFails(updateDoc(doc(ops(), "notif_pengaturan/kt"), { "sakelar.rekapHarian": true }));
+    await assertFails(getDoc(doc(ops(), "notif_pengaturan/kt")));
+    await assertSucceeds(getDoc(doc(kep(), "notif_pengaturan/kt")));
+    await assertFails(setDoc(doc(kep(), "notif_pengaturan/baru"), { sakelar: {} }));
   });
 });
