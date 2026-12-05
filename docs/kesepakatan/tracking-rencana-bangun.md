@@ -27,3 +27,7 @@ Acuan: `tracking-lapangan-dana.md` keputusan (1)–(54) dan prototipe `prototipe
 | 4 | PR12 | Foto per tahap Trailer |
 
 Aturan bersama: kamus `i18n-en.js` per PR diberi blok bertanda; uji luas oleh QA di akhir gelombang; tiap PR CI hijau → merge.
+
+## Catatan dari tinjauan PR #156 (wajib di PR4/PR5 sebelum halaman driver terbit)
+- Form Tracking menulis ulang seluruh `rinci` dari salinan lama (`rinciDariForm`, batal langkah). Ganti jadi tulis per jalur (`"rinci.x"`) atau baca ulang/transaksi sebelum simpan, agar data driver (posisi, langkah, foto, POD) dan field server (`rateTarifMR`) tidak tertimpa/ditolak.
+- Jangan tulis `noDo: ""` bila job lama tidak punya `noDo` (rules menganggap berubah; Ops ditolak setelah `adminKel` diisi).
