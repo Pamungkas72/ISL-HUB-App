@@ -28,7 +28,7 @@ function tampil() {
 }
 
 (async () => {
-  const token = new URLSearchParams(location.search).get("t") || "";
+  const token = (location.pathname.startsWith("/j/") && location.pathname.split("/")[2]) || new URLSearchParams(location.search).get("t") || ""; // /j/TOKEN (lama: job.html?t=)
   if (!/^[a-z0-9]{20,40}$/i.test(token)) return pesan("Tautan tidak valid", "Periksa kembali tautan yang Anda terima.");
   try {
     const s = await getDoc(doc(db, "dj_bagikan", token));

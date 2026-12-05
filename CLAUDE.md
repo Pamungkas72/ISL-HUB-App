@@ -28,6 +28,10 @@ Berlaku untuk **fitur, konsep, menu, atau logika baru** (bukan perbaikan bug kec
 - Tanyakan **lewat pop-up pilihan** (`AskUserQuestion`), bukan di teks biasa, dan **taruh jawaban yang direkomendasikan di urutan pertama** dengan label "(Recommended)".
 - Hal yang sudah jelas dari permintaan, kode, atau aturan di berkas ini tidak perlu ditanyakan.
 
+## Tautan berbagi pendek dan tersamar (aturan pemilik, 5 Des 2026)
+- **Semua tautan berbagi** (driver, pantau customer, bagikan job, dan tautan publik baru apa pun) **wajib pendek dan tidak menampilkan sumber**: bentuk `<domain>/<huruf>/<token>` (`/d/` driver, `/p/` pantau, `/j/` job), tanpa nama berkas `.html`, `?t=`, nama project Firebase, Firestore, atau Storage. Buat lewat `tautanBagi()` di `public/js/tautan-pendek.js`; rewrite di `firebase.json`; halaman publik memakai `<base href="/">`. Jangan membangun URL berbagi sendiri.
+- Domain `*.web.app` masih memuat nama project; domain kustom pendek (tugas pemilik) membuat tautan tersamar penuh tanpa ubah kode.
+
 ## Bahasa dokumen (aturan pemilik, 4 Nov 2026)
 - **Bila bahasa quotation diganti ke English, SEMUA yang tampil di dokumen (PDF, pratinjau, Word) harus English, di semua lini dan semua quotation yang terbit**: S&K, judul blok, label kolom, satuan, catatan, info, kalimat pembuka/penutup, judul dokumen (tanpa subjudul Indonesia). Hanya isian bebas user (nama customer, rute, lokasi, nama layanan buatan sendiri) yang boleh tetap apa adanya.
 - Teks statis lini yang baru ditambahkan di `formulir-lini.js` atau `app-core.js` **wajib punya terjemahan** di `DOK_EN` / `DOK_EN_POLA` (app-core.js) atau `FL.TNC_LINI_EN` (S&K bawaan lini). Uji asap `tests/asap/uji-asap.js` merender dokumen English tiap lini dan gagal bila masih ada teks Indonesia; tambahkan kata Indonesia baru ke pola `ID` di tes itu bila perlu.

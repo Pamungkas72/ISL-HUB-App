@@ -69,6 +69,20 @@
           }
         ]
       }
+    ],
+    "rewrites": [
+      {
+        "source": "/j/**",
+        "destination": "/job.html"
+      },
+      {
+        "source": "/d/**",
+        "destination": "/driver.html"
+      },
+      {
+        "source": "/p/**",
+        "destination": "/pantau.html"
+      }
     ]
   },
   "firestore": {

@@ -4,7 +4,7 @@ import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/
 import { tahapKini, tahapDaftar } from "./daily-job-kirim-hitung.js";
 
 export const e = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-export const tokenDariUrl = () => { const t = new URLSearchParams(location.search).get("t") || ""; return /^[A-Za-z0-9_-]{32,64}$/.test(t) ? t : ""; };
+export const tokenDariUrl = () => { const t = location.pathname.split("/")[2] || new URLSearchParams(location.search).get("t") || ""; return /^[A-Za-z0-9_-]{22,64}$/.test(t) ? t : ""; }; // /d/TOKEN, /p/TOKEN (lama: ?t=)
 
 const fn = getFunctions(app, "asia-southeast2");
 /** Panggil callable tanpa login; galat dilempar apa adanya (err.details.alasan dari server). */

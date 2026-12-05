@@ -4,6 +4,7 @@
 // Akses: tiap akun punya kelompok (pengguna.kelompokDJ); anggota hanya melihat dan mengubah job kelompoknya; master dan admin semua.
 // Hitungan murni ada di daily-job-hitung.js.
 // ===========================================================
+import { tautanBagi } from "./tautan-pendek.js";
 import { renderNav } from "./nav.js";
 import { labelAkun } from "./config-akses.js";
 import { e, $, toast, konfirmasi, bukaLayer, tutupLayer } from "./ui.js";
@@ -343,7 +344,7 @@ async function simpanTarget(id) {
 const render_tanpaDetail = () => { if (!S.detail) render(); };
 
 /* ---------- tautan bagikan tanpa login (lihat saja) ---------- */
-const urlTautan = (t) => `${location.origin}/job.html?t=${t}`;
+const urlTautan = (t) => tautanBagi("j", t);
 const tokenAcak = () => { const a = new Uint8Array(24); crypto.getRandomValues(a); return [...a].map((b) => "abcdefghijkmnpqrstuvwxyz23456789"[b % 32]).join(""); };
 const snapshotJob = (j) => ({ judul: j.judul, kategori: j.kategori || "", customer: j.customer || "", pic: j.pic || "", status: j.status, tglMasuk: j.tglMasuk || null, tglMulai: j.tglMulai || null, tglTarget: j.tglTarget || null, tglSelesai: j.tglSelesai || null, deskripsi: j.deskripsi || "",
   file: (j.file || []).map((f) => ({ nama: f.nama, url: f.url, ukuran: f.ukuran || 0, tipe: f.tipe || "" })), tautan: (j.tautan || []).map((x) => ({ url: x.url, nama: x.nama || "" })) });
