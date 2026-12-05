@@ -65,6 +65,7 @@ jobs:
           node tests/unit/daily-job-pic.test.mjs
           node tests/unit/daily-job-distribusi.test.mjs
           node tests/unit/daily-job-kirim.test.mjs
+          node tests/unit/daily-job-catat.test.mjs
           node tests/unit/daily-job-performa.test.mjs
           node tests/unit/daily-job-notif.test.js
           node tests/unit/daily-job-notif-tracking.test.js
