@@ -47,7 +47,7 @@ function cekTautan(d, jenis, now) {
   return d.berlakuSampai > now ? "" : "kedaluwarsa";
 }
 /** Hanya Admin Tracking kelompok itu atau kepala kelompok job. */
-const bolehKelola = (uid, kel) => !!uid && !!kel && ((kel.adminKel || []).includes(uid) || (kel.kepala || []).includes(uid));
+const bolehKelola = (uid, kel, anggota) => !!uid && !!kel && ((anggota && (!(kel.adminKel || []).length || kel.adminKel.includes(uid))) || (kel.kepala || []).includes(uid));
 
 const yymmWib = (ms) => { const d = new Date(ms + WIB_MS).toISOString(); return d.slice(2, 4) + d.slice(5, 7); };
 const stempelWib = (ms) => new Date(ms + WIB_MS).toISOString().slice(0, 16); // "YYYY-MM-DDTHH:mm" seperti langkah lain

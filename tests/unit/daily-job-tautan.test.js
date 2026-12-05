@@ -47,7 +47,8 @@ const req = (uid, data, extra = {}) => ({ auth: uid ? { uid, token: { email: `${
   const doc = (o = {}) => ({ jenis: "driver", aktif: true, berlakuSampai: NOW + 1000, ...o });
   eq("tautan sah", I.cekTautan(doc(), "driver", NOW), "");
   eq("tautan tidak ada / jenis salah / dicabut / kedaluwarsa", [I.cekTautan(null, "driver", NOW), I.cekTautan(doc({ jenis: "pantau" }), "driver", NOW), I.cekTautan(doc({ aktif: false }), "driver", NOW), I.cekTautan(doc({ berlakuSampai: NOW }), "driver", NOW)], ["tidak-ada", "tidak-ada", "dicabut", "kedaluwarsa"]);
-  eq("yang boleh kelola: admin kel dan kepala saja", [I.bolehKelola("uAdmin", KEL), I.bolehKelola("uKepala", KEL), I.bolehKelola("uStaf", KEL), I.bolehKelola(null, KEL)], [true, true, false, false]);
+  eq("yang boleh kelola: admin kel dan kepala saja", [I.bolehKelola("uAdmin", KEL, true), I.bolehKelola("uKepala", KEL), I.bolehKelola("uStaf", KEL, true), I.bolehKelola(null, KEL)], [true, true, false, false]);
+  eq("adminKel kosong: anggota boleh, bukan anggota tidak", [I.bolehKelola("uStaf", { kepala: [] }, true), I.bolehKelola("uLuar", { kepala: [] }, false)], [true, false]);
   // nomor
   eq("yymm WIB melewati tengah malam UTC", [I.yymmWib(Date.UTC(2026, 11, 5)), I.yymmWib(Date.UTC(2026, 11, 31, 18)), I.yymmWib(Date.UTC(2026, 0, 31, 17, 30))], ["2612", "2701", "2602"]);
   eq("format nomor", [I.nomorDok("DIS", "2612", 1), I.nomorDok("TRL", "2612", 21), I.nomorDok("BA", "2701", 12345)], ["ISL-DIS-2612-0001", "ISL-TRL-2612-0021", "ISL-BA-2701-12345"]);
@@ -86,7 +87,7 @@ const req = (uid, data, extra = {}) => ({ auth: uid ? { uid, token: { email: `${
   eq("djNomor: bukan anggota, tanpa login, jenis salah", [await galat(() => T.djNomor(req("uLain", { kelompokId: "kt", jenis: "DIS" }))), await galat(() => T.djNomor(req(null, { kelompokId: "kt", jenis: "DIS" }))), await galat(() => T.djNomor(req("uStaf", { kelompokId: "kt", jenis: "XYZ" })))], ["permission-denied", "unauthenticated", "invalid-argument"]);
 
   // djTautan
-  toko.set("dj_job/j1", JOB());
+  toko.set("dj_job/j1", JOB()); toko.set("pengguna/uAdmin", { status: "aktif", kelompokDJ: "kt" });
   eq("djTautan: staf biasa ditolak", await galat(() => T.djTautan(req("uStaf", { jobId: "j1", aksi: "buat", jenis: "driver" }))), "permission-denied");
   const b = await T.djTautan(req("uAdmin", { jobId: "j1", aksi: "buat", jenis: "driver" })), tdoc = toko.get(`dj_tautan/${b.token}`);
   eq("buat: dokumen tautan + ringkas di job", [tdoc.jenis, tdoc.jobId, tdoc.kelompokId, tdoc.aktif, tdoc.berlakuSampai, toko.get("dj_job/j1").rinci.tautanDriver.token === b.token], ["driver", "j1", "kt", true, Date.parse("2026-12-07") + HARI, true]);

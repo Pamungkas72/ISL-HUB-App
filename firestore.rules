@@ -566,7 +566,8 @@ service cloud.firestore {
     function djKepalaDesig(k) { return k is string && djAnggota(k) && request.auth.uid in get(/databases/$(database)/documents/dj_kelompok/$(k)).data.get('kepala', []); }
     function djKepala(k) { return isKelola() || djKepalaDesig(k); }
     // Admin Tracking per kelompok: uid di dj_kelompok.adminKel (ditandai master; keputusan 53). Anggota lain = Ops.
-    function djAdminKel(k) { return k is string && djAnggota(k) && request.auth.uid in get(/databases/$(database)/documents/dj_kelompok/$(k)).data.get('adminKel', []); }
+    // adminKel kosong = masa transisi: semua anggota dianggap Admin Tracking sampai master menandai
+    function djAdminKel(k) { return k is string && djAnggota(k) && (get(/databases/$(database)/documents/dj_kelompok/$(k)).data.get('adminKel', []).size() == 0 || request.auth.uid in get(/databases/$(database)/documents/dj_kelompok/$(k)).data.get('adminKel', [])); }
     function djKelolaTrk(k) { return djKepala(k) || djAdminKel(k); }
     function djTracking(k) { return k is string && exists(/databases/$(database)/documents/dj_kelompok/$(k)) && get(/databases/$(database)/documents/dj_kelompok/$(k)).data.get('profil', 'marketing') == 'tracking'; }
     function isFinance() { return profilAda() && profil().status == 'aktif' && profil().get('peran', null) == 'finance'; }
