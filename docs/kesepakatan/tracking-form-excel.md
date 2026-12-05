@@ -33,3 +33,4 @@ Gambar: model C (langkah 1, 3), isi Repo, Customer dan dokumen, Biaya tambahan (
 
 ## Keputusan
 - 5 Des 2026: model C dipilih pemilik; **disetujui "Sepakat, bangun"**.
+- 5 Des 2026: **kategori Biaya tambahan bisa ditambah** kapan saja, terpisah Trailer dan Distribusi: bawaan per subdivisi + chip "+ Kategori lain" (Admin Tracking/Head; tersimpan di `dj_kelompok.kategoriBiaya.{trailer|distribusi}`, muncul di order berikutnya) + kelola di Pengaturan oleh Head.
