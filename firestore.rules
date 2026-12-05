@@ -704,7 +704,7 @@ service cloud.firestore {
       // a = rinci baru, b = rinci lama; kp = kepala, kt = kepala atau Admin Tracking (dihitung sekali di ubahOk, hemat ekspresi).
       function rinciUbahOk(a, b, kp, kt) {
         let rk = a.diff(b).affectedKeys();
-        return !rk.hasAny(['rateTarifMR', 'posisi'])
+        return !rk.hasAny(['rateTarifMR', 'posisi', 'liveMaps'])
           && (!rk.hasAny(['sla']) || a.get('sla', {}).get('level', null) == b.get('sla', {}).get('level', null))
           && (!rk.hasAny(['tautanDriver']) || a.get('tautanDriver', {}).get('dibuka', null) == b.get('tautanDriver', {}).get('dibuka', null))
           && (!rk.hasAny(['noDoRiwayat', 'batal', 'noDo', 'noDoOto', 'dokNomor']) || kt)
@@ -722,7 +722,7 @@ service cloud.firestore {
         return kelola('dj') && (isKelola() || djAnggota(kel)) && judulSah(d) && d.get('targetTingkat', 1) <= djTingkat(kel)
           // Tracking: catat order hanya Admin Tracking atau kepala (53); Marketing/BD tetap seperti semula. Arsip hanya dibuat master.
           && (isKelola() || !djTracking(kel) || djKepalaDesig(kel) || djAdminKel(kel))
-          && (d.get('arsip', false) != true || isMaster())
+          && (d.get('arsip', false) != true || isMaster()) && !d.keys().hasAny(['impor']) // penanda impor hanya dari Admin SDK (pemicu melewatinya)
           && rinciBuatOk(d.get('rinci', {}), kel);
       }
       function ubahOk() {
@@ -735,7 +735,7 @@ service cloud.firestore {
         let kp = sis || request.auth.uid in kk.get('kepala', []); // non-anggota sudah ditolak oleh syarat anggota di bawah
         let kt = kp || kk.get('adminKel', []).size() == 0 || request.auth.uid in kk.get('adminKel', []);
         return kelola('dj') && (sis || (djAnggota(kel) && d.get('kelompokId', null) == kel)) && judulSah(d)
-          && !ak.hasAny(['pengingatTerakhir']) // jeda pengingat PIC hanya ditulis server (ingatkanPicDJ)
+          && !ak.hasAny(['pengingatTerakhir', 'impor']) // jeda pengingat PIC (ingatkanPicDJ) dan penanda impor hanya ditulis server
           && (!ak.hasAny(['review']) || kp)
           // Membatalkan job hanya Admin Tracking atau kepala (kelompok tanpa adminKel: semua anggota, jadi Marketing tidak terdampak).
           && (r.get('status', null) == 'batal' || d.get('status', null) != 'batal' || kt)

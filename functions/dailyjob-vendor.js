@@ -5,7 +5,7 @@ const slug = (s) => String(s).toLowerCase().trim().replace(/[^a-z0-9]+/g, "_").r
 /** Vendor master dengan nama (atau nama lengkap) sama; null bila belum ada. */
 const cariVendor = (nama, daftar) => { const n = norm(nama); return n ? (daftar || []).find((v) => norm(v.nama) === n || norm(v.namaLengkap) === n) || null : null; };
 /** Nama vendor pada job Tracking yang perlu dicek ke master ("" untuk Internal atau job tanpa vendor). */
-const namaVendorJob = (job) => { const r = (job && job.rinci) || {}; return job && job.status !== "batal" && r.jenis && !internal(r.vendor) ? String(r.vendor).trim() : ""; };
+const namaVendorJob = (job) => { const r = (job && job.rinci) || {}; return job && job.status !== "batal" && !job.impor && r.jenis && !internal(r.vendor) ? String(r.vendor).trim() : ""; };
 /** ID dokumen vendor baru yang belum dipakai: slug nama, tambah _2, _3 bila bentrok. */
 function idBaru(nama, daftar) { const ada = new Set((daftar || []).map((v) => v.id)); const dasar = slug(nama); let id = dasar, n = 2; while (ada.has(id)) id = dasar + "_" + n++; return id; }
 /** Dokumen vendor draf dari Tracking; profil lengkap diisi master. */

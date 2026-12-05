@@ -32,7 +32,7 @@ import { statusPush, aktifkanPush, matikanPush, jagaPush } from "./daily-job-pus
 import { bukaFormKelompok, hapusKelompok } from "./akun-divisi.js";
 import { namaDari, padaNamaAkun } from "./nama-akun.js";
 import * as IG from "./daily-job-ingatkan.js";
-import { htmlDana, klikDana, segarkanDana } from "./daily-job-dana.js";
+import { htmlDana, klikDana, segarkanDana, ajukanDariJob } from "./daily-job-dana.js";
 import * as KU from "./daily-job-kirim-ui.js";
 import * as CT from "./daily-job-catat.js";
 import { UBAH_TR, pasangTr, ANTRE, alasanTr, cocokAntre, chipJenis, armadaTr, chipSt, tandaTr, rute, htmlTabelTracking, htmlPerformaTracking, bagStatusTr, bacaDok, ubahDok, langkahTracking, polaTitik, pasangRute, sinkronRute, rinciDariForm, catatRuteBaru, aturChipTracking, ubahTitik, ubahJumlah, ubahRute, pilihRute, ruteBaru } from "./daily-job-tr-ui.js";
@@ -504,6 +504,7 @@ function judulKelompok() {
 
 /** Potongan state yang dibutuhkan tab Dana (daily-job-dana.js). */
 const ctxDana = () => ({ u: S.u, kelola: S.kelola, lihatSaja: S.lihatSaja, kelId: S.kelAktif, kel: kelById(S.kelAktif), jobs: S.jobs.filter((j) => j.kelompokId === S.kelAktif && !j.arsip), armada: S.armada.filter((a) => a.kelompokId === S.kelAktif && a.aktif !== false), rekVendor: S.rekVendor, hp: layarHp(), render });
+KU.HOOK.ajukan = (job) => ajukanDariJob(ctxDana(), job); /* ubin Ajukan dana/biaya di Tracking membuka form Dana */
 function render() {
   const el = $("#dj-root"); if (!el) return;
   const now = H.hariIni(), perlu = S.kelola || S.kelompokSaya;
