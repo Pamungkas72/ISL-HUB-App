@@ -10,7 +10,7 @@ Diperbarui: 5 Des 2026, saat batas pemakaian 5 jam tercapai (reset 10.00 UTC).
 | PR | Status | Simpanan |
 |---|---|---|
 | PR5 beranda/daftar/detail/arsip | selesai, masuk PR #158 | - |
-| PR7 pengajuan dana | selesai di worktree agent PR7; sedang memperbaiki tinjauan (token push, baca nota, validasi create, kategori ke kelompok) | worktree `agent-a43f268d89585c997` (+ `wip/pr7.patch` lama) |
+| PR7 pengajuan dana | selesai + perbaikan tinjauan; PR baru ke main | - |
 
 Lanjutkan: `git apply docs/kesepakatan/wip/prN.patch` di worktree baru dari branch ini, lalu beri pembangun Sonnet prompt dari `tracking-pembangun.md` + baris "lanjutkan dari patch; sisa: …" (tabel di atas). Bila sub-agent lama masih bisa di-SendMessage, lanjutkan itu saja.
 
