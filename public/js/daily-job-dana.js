@@ -160,10 +160,14 @@ function segarkanRingkas() {
   document.querySelectorAll("#dn-sheet [data-sum]").forEach((el) => { const k = el.dataset.sum, v = ringkas(k, f), w = BARIS.find((b) => b[0] === k)[3](f); el.textContent = v || kosongTeks(k, f); el.className = v ? "" : w ? "dn-kosong" : "dn-opsi"; });
   const bar = $("#dn-bar-s"); if (bar) bar.innerHTML = barIsi(f);
 }
-function formBukaBaru(c) {
+function formBukaBaru(c, job) {
   if (c.lihatSaja || !c.kelId) return;
-  tutupSemua(); X.f = formBaru(c); X.sheet = "form"; isiForm(c);
+  tutupSemua(); X.c = c; X.f = formBaru(c);
+  if (job) Object.assign(X.f, { tipe: "job", jobId: job.id, jobLabel: [job.judul, job.customer].filter(Boolean).join(" · ") }); // dari detail pengiriman: job terisi
+  X.sheet = "form"; isiForm(c);
 }
+/** Dibuka dari detail/beranda Tracking (HOOK.ajukan). */
+export const ajukanDariJob = (c, job) => formBukaBaru(c, job);
 /** Isi bank dan no. rekening dari rekening vendor terdaftar bila nama cocok (dj_vendor_rek); hanya mengisi yang masih kosong. */
 function isiDariVendor(c, f) {
   const r = c.rekVendor.find((x) => x.kelompokId === c.kelId && x.kunciVendor === normVendor(f.nama)); if (!r) return;

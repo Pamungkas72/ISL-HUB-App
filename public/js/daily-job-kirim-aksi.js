@@ -63,6 +63,14 @@ export function jalurLangkah(job, i, langkah, waktu, oleh) {
 }
 /** Tahap Trailer selesai (per kunci tahap). */
 export const jalurTahap = (key, waktu) => ({ [`rinci.tahap.${key}`]: waktu });
+/** Tahap empty Trailer (keputusan 33): Impor = dikembalikan, Ekspor = diambil; tanggal dicatat di rinci.tahap. */
+export const kunciEmpty = (job) => ({ impor: "empty", ekspor: "ambilempty" })[K.jenisKirim(job)] || null;
+export function jalurEmpty(job, waktu) {
+  const k = kunciEmpty(job), t = rinci(job).tahap || {};
+  if (!k) return { galat: "Hanya untuk Trailer Impor atau Ekspor." };
+  return t[k] || (k === "empty" ? t.mtreturn : t.ambilmt) ? { sama: true } : jalurTahap(k, waktu);
+}
+export const bisaEmpty = (job) => { const h = jalurEmpty(job, ""); return !h.galat && !h.sama && job.status !== "batal" && !K.selesaiKirim(job); };
 /** POD fisik diterima; status ikut Selesai bila pembayaran vendor sudah beres. */
 export function jalurPodFisik(job, waktu, oleh) {
   const r = rinci(job), baru = { ...job, rinci: { ...r, pod: "kembali" } }, tgl = waktu.slice(0, 10);
