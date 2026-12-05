@@ -49,5 +49,5 @@ export function bukaRute({ r, peng, terapkan }) {
     ll = t.length > 1 ? { asal: { lat: t[0][0], lng: t[0][1] }, tujuan: { lat: t[t.length - 1][0], lng: t[t.length - 1][1] } } : {};
     pk = await petaPin(n, { pins: t.length > 1 ? [{ id: "asal", label: "A", lat: ll.asal.lat, lng: ll.asal.lng }, { id: "tujuan", label: "B", lat: ll.tujuan.lat, lng: ll.tujuan.lng }] : [], garis: t, onGeser: geser });
   };
-  $("#ujr-terapkan", el).onclick = () => { if (!hasil) return; const tol = tolDipakai(hasil.tolGol1, r.armada, peng); tutupLayer(); terapkan({ jarak: jarakPP(hasil.jarakKm), tol, tolGol1: hasil.tolGol1 }); };
+  $("#ujr-terapkan", el).onclick = () => { if (!hasil) return; const tol = tolDipakai(hasil.tolGol1, r.armada, peng); tutupLayer(); terapkan({ jarak: jarakPP(hasil.jarakKm), tol, tolGol1: hasil.tolGol1, polyline: hasil.polyline, jarakKm: hasil.jarakKm }); };
 }

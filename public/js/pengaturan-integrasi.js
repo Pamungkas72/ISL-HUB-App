@@ -48,7 +48,7 @@ async function aksi(ev) {
     sibuk = "uji"; hasilUji = null; segar();
     try {
       const r = (await fn("ujiKunciGoogle")()).data;
-      hasilUji = `<span class="st-badge st-badge--ok">Kunci berfungsi</span> Cikarang → Tanjung Priok: ${e(String(r.jarakKm).replace(".", ","))} km · ${e(durasiTeks(r.durasiMenit))} · ${r.tolGol1 === null || r.tolGol1 === undefined ? "tol: Google tidak memberi tarif" : "tol Gol I " + e(rp(r.tolGol1))}`;
+      hasilUji = `<span class="st-badge st-badge--ok">Kunci berfungsi</span> Cikarang → Tanjung Priok: ${e(String(r.jarakKm).replace(".", ","))} km · ${e(durasiTeks(r.durasiMenit))} · ${r.tolGol1 === null || r.tolGol1 === undefined ? "tol: Google tidak memberi tarif" : "tol Gol I " + e(rp(r.tolGol1))}<br>${r.petaAktif === true ? '<span class="st-badge st-badge--ok">Maps Static API: aktif</span>' : r.petaAktif === false ? '<span class="st-badge st-badge--warn">Maps Static API: belum aktif</span> Aktifkan di Google Cloud agar PDF Uang Jalan memuat peta.' : "Maps Static API: belum bisa dipastikan"}`;
     } catch (er) { toast(`<b>Uji kunci gagal.</b> ${e(er.message || er.code || er)}`, "bahaya"); }
     sibuk = ""; segar();
   }

@@ -90,7 +90,8 @@ const gagal = []; const cek = (k, m) => { if (!k) gagal.push(`[${LAYAR}] ${m}`);
   const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 15000 }).catch(() => null), klik('[data-aksi="uj-k-pdf"]')]);
   cek(dl && /^rincian-uang-jalan_\d{4}-\d{2}-\d{2}\.pdf$/.test(dl.suggestedFilename()), 'PDF tidak terunduh: ' + (dl && dl.suggestedFilename()));
   if (dl) { const fsm = require('fs'); const buf = fsm.readFileSync(await dl.path()); cek(buf.slice(0, 4).toString() === '%PDF' && buf.length > 2000, 'berkas PDF tidak valid'); }
-  await klik('[data-aksi="uj-k-wa"]'); await w(800); await klik('[data-aksi="uj-k-email"]'); await w(800);
+  const bagi = async () => { await w(800); await klik('.mr-toast__aksi'); await w(800); }; // sesudah menunggu peta, kirim lewat tombol Bagikan (gestur baru)
+  await klik('[data-aksi="uj-k-wa"]'); await bagi(); await klik('[data-aksi="uj-k-email"]'); await bagi();
   const terbuka = await p.evaluate(() => window.__terbuka);
   cek(terbuka.some(u => /^https:\/\/wa\.me\/\?text=/.test(u) && /Rincian%20Uang%20Jalan/.test(u)), 'WhatsApp tidak terbuka dengan teks ringkas: ' + JSON.stringify(terbuka).slice(0, 200));
   cek(terbuka.some(u => /^mailto:\?subject=/.test(u)), 'Email tidak terbuka');

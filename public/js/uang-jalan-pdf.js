@@ -5,7 +5,18 @@ const NAVY = [16, 35, 63], ABU = [91, 101, 115], ORANYE = [248, 144, 0], BIRU_MU
 const tglPanjang = () => new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
 export const namaFilePdf = () => `rincian-uang-jalan_${new Date().toISOString().slice(0, 10)}.pdf`;
 
-export function buatPdfRincian(rows, kolom, peng, tpls = {}, oleh = "") {
+const PETA_W = 70, PETA_H = 46, TBL_KANAN = PETA_W + 16; // peta di kanan tabel (Opsi A)
+const en = () => !!(window.ISLBahasa && window.ISLBahasa.baca() === "en");
+// peta: null = tanpa peta; larik sejajar rows: { gambar (data URL), jarakKm } atau null ("Peta tidak tersedia").
+function gambarPeta(doc, p, x, y) {
+  doc.setDrawColor(...GARIS); doc.setLineWidth(0.2);
+  if (!p) { doc.setFillColor(243, 244, 246); doc.rect(x, y, PETA_W, PETA_H, "FD"); doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor(...ABU); doc.text(en() ? "Map unavailable" : "Peta tidak tersedia", x + PETA_W / 2, y + PETA_H / 2, { align: "center" }); return PETA_H; }
+  doc.addImage(p.gambar, "JPEG", x, y, PETA_W, PETA_H); doc.rect(x, y, PETA_W, PETA_H, "S");
+  const km = p.jarakKm ? (en() ? String(p.jarakKm) : String(p.jarakKm).replace(".", ",")) : "", cap = en() ? `Route map${km ? ` · ${km} km one way` : ""} · © Google` : `Peta rute${km ? ` · ${km} km sekali jalan` : ""} · © Google`;
+  doc.setFont("helvetica", "normal"); doc.setFontSize(7); doc.setTextColor(...ABU); const b = doc.splitTextToSize(cap, PETA_W); doc.text(b, x, y + PETA_H + 3.5); return PETA_H + 2 + b.length * 3;
+}
+
+export function buatPdfRincian(rows, kolom, peng, tpls = {}, oleh = "", peta = null) {
   const J = window.jspdf && window.jspdf.jsPDF; if (!J) throw new Error("Pustaka PDF belum termuat. Periksa koneksi internet lalu muat ulang halaman.");
   const doc = new J({ orientation: "portrait", unit: "mm", format: "a4" }), L = doc.internal.pageSize.getWidth(), T = doc.internal.pageSize.getHeight();
   doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor(...ABU); doc.text("PT Indo Sukses Logistik · Marketing dan BD", 12, 13);
@@ -13,18 +24,21 @@ export function buatPdfRincian(rows, kolom, peng, tpls = {}, oleh = "") {
   doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(...ABU); doc.text(`Tanggal ${tglPanjang()}`, 12, 27);
   doc.setDrawColor(...ORANYE); doc.setLineWidth(0.8); doc.line(12, 30, L - 12, 30);
   let y = 38, jumlah = 0;
-  rows.forEach((r) => {
-    const h = hitungGrid(r, kolom, peng, tpls[normKode(r.kode)]), a = armadaDari(r.armada), tinggi = 34 + h.baris.length * 7;
+  rows.forEach((r, ri) => {
+    const h = hitungGrid(r, kolom, peng, tpls[normKode(r.kode)]), a = armadaDari(r.armada), tinggi = Math.max(34 + h.baris.length * 7, peta ? 8 + PETA_H + 12 : 0);
     if (y + tinggi > T - 18) { doc.addPage(); y = 16; }
+    const hal = doc.getNumberOfPages();
     doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.setTextColor(...NAVY); doc.text(`${kodeTampil(r.kode)} · ${r.rute || "-"}`, 12, y);
     doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor(...ABU);
     doc.text(`Kode project ${kodeTampil(r.kode)} · Armada ${a ? a.nama : r.armada}${r.kontainer ? " · Kontainer " + namaKontainer(r.kontainer) : ""} · Jenis ${jenisDari(r) === "murni" ? "Murni" : "Additional"}${r.jarak ? ` · Jarak PP ${r.jarak} km` : ""}`, 12, y + 5);
     const body = h.baris.map((b) => [b.n, b.k === "bbm" && h.liter ? `${r.jarak} km ÷ ${h.rasio} = ${Math.round(h.liter * 10) / 10} L × ${rp(h.solar)}` : "", rp(b.v)]);
     if (h.pembulatan) body.push(["Pembulatan", "", `${h.pembulatan > 0 ? "+" : "-"}${rp(Math.abs(h.pembulatan))}`]);
     body.push(["TOTAL", "", rp(h.total)]); jumlah += h.total;
-    doc.autoTable({ startY: y + 8, head: [["Komponen", "Keterangan", "Jumlah"]], body, theme: "grid", margin: { left: 12, right: 12 }, styles: { font: "helvetica", fontSize: 8.5, cellPadding: 1.8, lineColor: GARIS, lineWidth: 0.15, textColor: [26, 26, 26] },
-      headStyles: { fillColor: BIRU_MUDA, textColor: NAVY, fontStyle: "bold" }, columnStyles: { 2: { halign: "right", cellWidth: 38 } }, didParseCell: (d) => { if (d.row.index === body.length - 1) d.cell.styles.fontStyle = "bold"; } });
-    y = doc.lastAutoTable.finalY + 10;
+    doc.autoTable({ startY: y + 8, head: [["Komponen", "Keterangan", "Jumlah"]], body, theme: "grid", margin: { left: 12, right: peta ? TBL_KANAN : 12 }, styles: { font: "helvetica", fontSize: 8.5, cellPadding: 1.8, lineColor: GARIS, lineWidth: 0.15, textColor: [26, 26, 26] },
+      headStyles: { fillColor: BIRU_MUDA, textColor: NAVY, fontStyle: "bold" }, columnStyles: { 2: { halign: "right", cellWidth: peta ? 28 : 38 } }, didParseCell: (d) => { if (d.row.index === body.length - 1) d.cell.styles.fontStyle = "bold"; } });
+    const akhir = doc.getNumberOfPages(); let tp = 0; // peta digambar di halaman tempat blok mulai, lalu kembali ke halaman terakhir
+    if (peta) { doc.setPage(hal); tp = gambarPeta(doc, peta[ri], L - 12 - PETA_W, y + 8); doc.setPage(akhir); }
+    y = hal === akhir ? Math.max(doc.lastAutoTable.finalY, y + 8 + tp) + 10 : doc.lastAutoTable.finalY + 10;
   });
   if (rows.length > 1) { doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.setTextColor(...NAVY); doc.text(`Jumlah ${rows.length} baris: ${rp(jumlah)}`, L - 12, y, { align: "right" }); }
   const n = doc.internal.getNumberOfPages();
