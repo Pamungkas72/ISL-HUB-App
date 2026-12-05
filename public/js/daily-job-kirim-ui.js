@@ -1,0 +1,309 @@
+// Tampilan Tracking pengiriman (keputusan 35, 39-43, 48, 51): beranda HP, daftar + arsip, tugas hari ini, detail HP (A) dan desktop (C), serta aksinya.
+// Logika murni di daily-job-kirim-aksi.js; keadaan dan pembantu milik daily-job.js disuntik lewat pasangKirim. Semua tulis per jalur ("rinci.x") dari job yang baru dibaca ulang.
+import { e, $, toast, konfirmasi, bukaLayer, tutupLayer } from "./ui.js";
+import { db, app } from "./firebase-config.js";
+import { doc, getDoc, getDocs, updateDoc, setDoc, collection, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
+import * as H from "./daily-job-hitung.js";
+import * as TR from "./daily-job-tracking-hitung.js";
+import * as K from "./daily-job-kirim-hitung.js";
+import * as P from "./daily-job-pod.js";
+import * as A from "./daily-job-kirim-aksi.js";
+import { htmlPodBayar } from "./daily-job-tracking.js";
+import { tautanBagi } from "./tautan-pendek.js";
+
+let C; // { S, render, jobById, layarHp, formJob, bukaDetail }
+export const pasangKirim = (c) => { C = c; };
+/** Fitur PR lain mendaftar di sini: HOOK.ba / HOOK.sj / HOOK.ajukan / HOOK.laporan = (job) => void; ubin tampil hanya bila terdaftar. */
+export const HOOK = {};
+const KS = { f: "semua", arsip: false, bulan: "", ambil: 30, awal: "" };
+const rinci = TR.rinci, sekarang = () => new Date();
+
+/* ---------- pembantu tampilan ---------- */
+const bahasa = () => (window.ISLBahasa && window.ISLBahasa.baca() === "en" ? "en-GB" : "id-ID");
+const fmtW = (w) => { const d = typeof w === "number" ? new Date(w) : new Date(String(w).length === 16 ? w + ":00+07:00" : w); return isNaN(d) ? "" : d.toLocaleString(bahasa(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).replace(".", ":"); };
+const tglP = (s) => (s ? new Date(String(s).slice(0, 10) + "T00:00:00Z").toLocaleDateString(bahasa(), { day: "numeric", month: "short", timeZone: "UTC" }) : "–");
+const bulanTeks = (ym) => (ym ? new Date(ym + "-01T00:00:00Z").toLocaleDateString(bahasa(), { month: "long", year: "numeric", timeZone: "UTC" }) : "");
+const rp = (n) => "Rp " + Math.round(Number(n) || 0).toLocaleString("id-ID");
+const unitTeks = (j) => (P.internal(j) ? "Internal" : `${rinci(j).vendor} · ${P.cara(j) === "top" ? "TOP" : "Cash"}`);
+const IK_KT = '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="1.5" style="fill:var(--accent)"/><g style="stroke:#fff;stroke-opacity:.55" stroke-width="1.2">' + [6, 9, 12, 15, 18].map((x) => `<line x1="${x}" y1="8" x2="${x}" y2="16"/>`).join("") + '</g><rect x="2" y="6" width="20" height="12" rx="1.5" fill="none" style="stroke:var(--navy)" stroke-width="1.2"/></svg>';
+const ikJdl = (j) => (K.jenisKirim(j) === "distribusi" ? "🚚" : IK_KT);
+const ST = { Berjalan: "i", Bermasalah: "no", Selesai: "ok", Dibatalkan: "mu" };
+const stJob = (j) => K.statusTurunan(j, sekarang());
+const kontRingkas = (j) => { const g = {}; K.kontainerList(rinci(j)).forEach((k) => { const x = `${k.size || "?"}${k.tipe ? " " + k.tipe : ""}`; g[x] = (g[x] || 0) + 1; }); return Object.entries(g).map(([x, n]) => `${n}×${x}`).join(", "); };
+const adaDg = (j) => K.kontainerList(rinci(j)).some((k) => k.dg);
+const peranSaya = () => { const S = C.S, kel = (S.kelompokSemua || S.kelompok).find((k) => k.id === S.kelAktif); return A.peranKirim(kel, S.u.uid, S.kelola); };
+const bisaUbah = () => !C.S.lihatSaja;
+export const adalahPeranKirim = () => peranSaya();
+
+/** Ikon tahap satu baris (selesai hijau, berjalan oranye, berikut abu); desktop memakai tanda centang pada yang selesai. */
+const tkIk = (j, cek) => { const T = K.tahapDaftar(j), { st } = K.tahapKini(j); return `<div class="dk-ik" role="img" aria-label="${e(T.map((x, k) => `${x.n}: ${st[k] === "d" ? "selesai" : st[k] === "c" ? "berjalan" : "belum"}`).join(", "))}">${T.map((x, k) => `<i class="${st[k] === "d" ? "d" : st[k] === "c" ? "c" : ""}" title="${e(x.n)}">${cek && st[k] === "d" ? "✓" : x.ik}</i>`).join("")}</div>`; };
+const slaChip = (j) => { const s = A.slaJob(j, sekarang()); if (!s) return ""; const n = Math.abs(Math.round(s.sisa)); return `<span class="dk-chip dk-chip--${s.level >= 2 ? "no" : s.level === 1 ? "w" : "ok"}">${s.sisa > 0 ? `SLA sisa ${n} jam` : `Lewat SLA ${n} jam`}</span>`; };
+const chipPerhatian = (j) => A.perhatian(j, sekarang()).map(([t, k]) => `<span class="dk-chip dk-chip--${k}">${e(t)}</span>`).join("");
+
+/* ---------- daftar (keputusan 35, 40, 41, 51) ---------- */
+function itemHtml(j, arsip) {
+  const r = rinci(j), st = arsip ? "Selesai" : stJob(j), c = arsip ? "" : st === "Bermasalah" ? "bad" : st === "Selesai" ? "done" : A.perhatian(j, sekarang()).length ? "warn" : "", kt = K.kontainerList(r).length;
+  const meta = kt ? `<b>${e(kontRingkas(j))}</b>${r.consignee ? " · " + e(r.consignee) : ""}${r.bl ? " · B/L " + e(r.bl) : ""}${r.tps ? " · " + e(r.tps) : ""}${adaDg(j) ? ' <span class="dk-chip dk-chip--no">⚠ DG</span>' : ""}` : e([K.armadaLabel(r) || j.kategori, unitTeks(j)].filter(Boolean).join(" · "));
+  return `<div class="dk-it${c ? " dk-it--" + c : ""}${arsip ? " dk-it--arsip" : ""}" role="button" tabindex="0" data-dk="buka" data-id="${e(j.id)}">
+    <div class="dk-c1"><div class="dk-h"><span class="dk-trk dk-trk--${arsip ? "mu" : ST[st]}" role="img" aria-label="${e(arsip ? "Arsip" : st)}" title="${e(arsip ? "Arsip" : st)}">${ikJdl(j)}</span><div class="dk-nm"><b>${e(j.customer || j.judul)}</b><span class="mu">${e([r.noDo, TR.ruteTeks(j)].filter(Boolean).join(" · "))}</span></div></div>${arsip ? "" : tkIk(j)}</div>
+    <div class="dk-c2">${arsip ? '<span class="dk-chip">Arsip</span>' : `<span class="dk-chip dk-chip--${ST[st]} dk-st">${st}</span>`}<div class="mu">${e(tglP(j.tglSelesai || r.tglKirim || j.tglMasuk))}</div></div>
+    <div class="dk-c3"><span class="mu"><span class="dk-chip">${e(K.jenisKirim(j) === "distribusi" ? "Distribusi" : "Trailer")}</span> ${meta}</span></div>
+    <div class="dk-c4">${arsip ? "" : chipPerhatian(j)}</div></div>`;
+}
+export function htmlDaftarKirim() {
+  const S = C.S, q = S.cari.trim(), base = S.jobs.filter((j) => (!S.kelAktif || j.kelompokId === S.kelAktif) && (!S.sub || TR.subdivisiDari(j.kategori) === S.sub));
+  const D = A.dataKirim(base, { f: KS.f, arsip: KS.arsip, bulan: KS.bulan, q, ambil: KS.ambil }, sekarang()), adm = A.bolehAdmin(peranSaya());
+  const chips = [...A.FILTER, ...(KS.f === "setuju" || D.n.setuju ? [["setuju", "Tunggu setuju"]] : [])].map(([k, t]) => `<button type="button" class="dk-fc${!KS.arsip && KS.f === k ? " on" : ""}" data-dk="f" data-v="${k}" aria-pressed="${!KS.arsip && KS.f === k}">${t} <em>${D.n[k] ?? 0}</em></button>`).join("");
+  const arsipChip = `<button type="button" class="dk-fc dk-fc--arsip${KS.arsip ? " on" : ""}" data-dk="arsip" aria-pressed="${KS.arsip}">🗄 Arsip <em>${D.nArsip}</em></button>`;
+  const bln = KS.arsip ? `<div class="dk-bln"><label>Bulan <select data-dk="bulan" aria-label="Filter bulan arsip"><option value="">Semua bulan</option>${D.bulanList.map((b) => `<option value="${e(b)}"${KS.bulan === b ? " selected" : ""}>${e(bulanTeks(b))}</option>`).join("")}</select></label><span class="mu">Arsip hanya dibaca. Data lama dari impor dan pengiriman selesai lebih dari 30 hari.</span></div>` : "";
+  const tot = KS.arsip ? D.total : D.n.semua;
+  const kosong = `<div class="dk-kosong">${KS.arsip ? "Arsip kosong untuk filter ini." : q ? "Tidak ada pengiriman yang cocok." : KS.f === "Dibatalkan" ? "Belum ada pengiriman yang dibatalkan." : "Tidak ada pengiriman di sini." + (adm && bisaUbah() ? " Ketuk Catat order untuk mencatat pengiriman baru." : "")}</div>`;
+  const ar = D.dariArsip.length ? `<div class="dk-sec"><b>Dari arsip</b><span class="mu">${D.dariArsip.length}</span></div><div class="dk-list">${D.dariArsip.map((j) => itemHtml(j, true)).join("")}</div>` : "";
+  return `<div class="dk-daftar"><div class="dk-fs" role="group" aria-label="Filter status">${chips}${arsipChip}</div>${bln}
+    <div class="dk-sum"><b>${q || KS.arsip ? `${D.total} dari ${tot}` : `${D.total} pengiriman`}</b><span class="mu">${KS.arsip ? "Arsip · terbaru dulu" : "Distribusi dan Trailer · perlu perhatian dulu"}</span></div>
+    <div class="dk-list">${D.l.map((j) => itemHtml(j, KS.arsip)).join("") || kosong}</div>${D.total > D.l.length ? `<button type="button" class="dk-lagi" data-dk="lagi">Tampilkan lebih banyak (${D.total - D.l.length})</button>` : ""}${ar}</div>`;
+}
+
+/* ---------- beranda HP (desain C) dan Tugas hari ini ---------- */
+const lbLanjut = (nx) => nx.label;
+function kartuBeranda(j) {
+  const nx = A.langkahBerikut(j), st = stJob(j), ph = A.perhatian(j, sekarang()), lewat = A.lewatSla(j, sekarang());
+  return `<div class="dk-cd ${st === "Bermasalah" || lewat ? "bad" : ""}"><div class="dk-cd__t" data-dk="buka" data-id="${e(j.id)}" role="button" tabindex="0"><div style="min-width:0"><div class="dk-h"><span class="dk-trk dk-trk--${ST[st]}" role="img" aria-label="${st}">${ikJdl(j)}</span><div class="dk-nm"><b>${e(j.customer || j.judul)}</b><span class="mu">${e([rinci(j).noDo, TR.ruteTeks(j)].filter(Boolean).join(" · "))}</span></div></div>${tkIk(j)}</div><div class="dk-cd__r"><span class="dk-chip dk-chip--${ST[st]}">${st}</span>${ph.length ? `<span class="dk-chip dk-chip--${ph[0][1]}">${e(ph[0][0])}</span>` : ""}${ph.length > 1 ? `<span class="mu dk-kecil">+${ph.length - 1} lagi</span>` : ""}</div></div>
+    ${bisaUbah() ? `<button type="button" class="dk-cd__f" data-dk="lanjut" data-id="${e(j.id)}"><span>Langkah berikut</span><b>${e(lbLanjut(nx))} →</b></button>` : ""}</div>`;
+}
+const salam = (n) => { const h = +new Date(Date.now() + 7 * 36e5).toISOString().slice(11, 13); return `Selamat ${h < 11 ? "pagi" : h < 15 ? "siang" : h < 19 ? "sore" : "malam"}, ${n}`; };
+export function htmlBerandaHp() {
+  const S = C.S, jobs = S.jobs.filter((j) => !S.kelAktif || j.kelompokId === S.kelAktif), now = sekarang(), kp = A.hitungKpi(jobs, now), tg = A.tugasHariIni(jobs, now), peran = peranSaya(), ubah = bisaUbah() && A.bolehAdmin(peran);
+  const mini = [["Berjalan", "Berjalan", kp.berjalan, "--c:var(--accent)"], ["Bermasalah", "Bermasalah", kp.masalah, "--c:var(--danger)"], ["Selesai", "Selesai", kp.selesai, "--c:var(--success)"], ["setuju", "Tunggu setuju", kp.tunggu, "--c:var(--navy)"]];
+  const qa = [...(ubah ? [["catat", "➕", "Catat order"]] : []), ["daftar", "🚚", "Pengiriman"], ["arsip", "🗄", "Arsip"], ...(HOOK.ba ? [["hook", "📝", "Berita acara", "ba"]] : []), ...(HOOK.laporan ? [["hook", "📊", "Laporan", "laporan"]] : []), ...(HOOK.ajukan ? [["hook", "💳", "Ajukan dana", "ajukan"]] : [])];
+  return `<div class="dk-hp"><div class="dk-band"><span>${new Date().toLocaleDateString(bahasa(), { weekday: "long", day: "numeric", month: "long" })}</span><b>${e(salam((S.u.nama || "").split(" ")[0] || ""))}</b><span>${tg.length} pengiriman perlu langkah</span></div>
+    <div class="dk-hero"><div class="dk-ring" style="--p:${kp.pct}%" data-animasi-persen><div><b>${kp.pct}%</b>tepat SLA</div></div><div class="dk-mini">${mini.map(([v, l, n, c]) => `<button type="button" data-dk="kpi" data-v="${v}" style="${c}"><b>${n}</b><span>${l}</span></button>`).join("")}</div></div>
+    ${kp.lewat.length ? `<div class="dk-al" role="alert" data-penting>⚠ ${kp.lewat.length} lewat SLA: ${kp.lewat.map((j) => `<b>${e(rinci(j).noDo || j.customer)}</b>`).join(", ")}</div>` : ""}
+    <div class="dk-qa" style="--n:${qa.length}">${qa.map(([a, ik, l, h]) => `<button type="button" data-dk="${a === "hook" ? "hook" : "qa-" + a}"${h ? ` data-v="${h}"` : ""}><i>${ik}</i>${l}</button>`).join("")}</div>
+    <div class="dk-sec"><b>Perlu langkah</b><span class="mu">${tg.length} pengiriman</span></div>${tg.map(kartuBeranda).join("") || '<div class="dk-kosong">Semua beres untuk hari ini.</div>'}</div>`;
+}
+/** Tugas hari ini (Ops utama; Admin/Head cadangan): satu tombol Langkah berikut per pengiriman. */
+export function htmlTugasHari() {
+  const S = C.S, jobs = S.jobs.filter((j) => !S.kelAktif || j.kelompokId === S.kelAktif), now = sekarang(), tg = A.tugasHariIni(jobs, now), peran = peranSaya(), lew = tg.filter((j) => A.lewatSla(j, now));
+  const kartu = (j) => {
+    const r = rinci(j), nx = A.langkahBerikut(j), ubah = bisaUbah(), st = stJob(j);
+    return `<div class="dk-tg"><div class="dk-tg__h"><div class="dk-h"><span class="dk-trk dk-trk--${ST[st]}" role="img" aria-label="${st}">${ikJdl(j)}</span><div class="dk-nm"><b>${e(j.customer || j.judul)}</b><span class="mu">${e([K.jenisKirim(j) === "distribusi" ? "Distribusi" : "Trailer", r.noDo, r.plat, r.driver].filter(Boolean).join(" · "))}</span></div></div><button type="button" class="dk-btn dk-btn--s" data-dk="buka" data-id="${e(j.id)}">Detail</button></div>
+      <div class="dk-tg__s">${slaChip(j)}${chipPerhatian(j)}</div>${tkIk(j, !C.layarHp())}
+      ${ubah ? `<button type="button" class="dk-btn dk-btn--a dk-btn--big" data-dk="lanjut" data-id="${e(j.id)}">${e(lbLanjut(nx))}</button>` : ""}
+      ${ubah ? `<div class="dk-tg__a"><button type="button" class="dk-btn dk-btn--s" data-dk="tautan" data-id="${e(j.id)}" data-v="driver">💬 Tautan driver</button><button type="button" class="dk-btn dk-btn--s" data-dk="tautan" data-id="${e(j.id)}" data-v="pantau">📍 Pantau customer</button><button type="button" class="dk-btn dk-btn--s" data-dk="kendala" data-id="${e(j.id)}">⚠️ Lapor kendala</button>${HOOK.ajukan ? `<button type="button" class="dk-btn dk-btn--s" data-dk="hook" data-v="ajukan" data-id="${e(j.id)}">💳 Ajukan biaya</button>` : ""}</div>` : ""}</div>`;
+  };
+  return `<div class="dk-tugas">${lew.length ? `<div class="dk-al" role="alert" data-penting>⚠ ${lew.length} pengiriman lewat SLA: ${lew.map((j) => `<b>${e(rinci(j).noDo || j.customer)}</b>`).join(", ")}</div>` : ""}${peran !== "ops" ? '<div class="dk-info">Mode cadangan: langkah yang Anda catat tercatat atas nama Anda, mewakili Operasional.</div>' : ""}
+    <div class="dk-sec"><b>Hari ini</b><span class="mu">${tg.length} pengiriman perlu langkah</span></div>${tg.map(kartu).join("") || '<div class="dk-kosong">Semua beres untuk hari ini.</div>'}</div>`;
+}
+/** Isi tab "tugas": HP admin/Head = beranda C; selain itu daftar tugas. */
+export const htmlTabTugas = () => (C.layarHp() && A.bolehAdmin(peranSaya()) ? htmlBerandaHp() : htmlTugasHari());
+/** Nama tab Tracking: Tugas hari ini (atau Beranda di HP admin/Head), lalu Pengiriman. */
+export function tabKirim(lain) {
+  const hp = C.layarHp() && A.bolehAdmin(peranSaya());
+  return [["tugas", hp ? "Beranda" : "Tugas hari ini"], ["job", "Pengiriman"], ...lain.filter(([k]) => k !== "job")];
+}
+/** Tab awal sekali per muat: HP admin/Head = Beranda, Ops = Tugas hari ini, desktop admin/Head = Pengiriman. */
+export function tabAwal() { if (KS.awal === C.S.kelAktif) return; KS.awal = C.S.kelAktif; const p = peranSaya(); C.S.tab = p === "ops" || (C.layarHp() && A.bolehAdmin(p)) ? "tugas" : "job"; }
+
+/* ---------- detail (HP desain A, desktop desain C) ---------- */
+const R = (ic, l, v, r = "") => `<div class="dk-r"><i>${ic}</i><div><small>${l}</small><b>${v}</b></div>${r}</div>`;
+function titikHtml(j, t, i, nx, ubah) {
+  const l = t.langkah || {}, sel = !!(l.selesai || t.selesai), cur = nx && nx.tipe === "titik" && nx.i === i, nama = A.LABEL_LK[t.t];
+  return `<li class="dk-tp${cur ? " cur" : ""}"><div class="dk-tp__h"><div><span class="dk-chip dk-chip--${t.t === "P" ? "i" : "ok"}">${t.t === "P" ? "Pick up" : "Drop"}</span> <b>${e(t.nama || "–")}</b><div class="mu">${e([t.kota, t.qty].filter(Boolean).join(" · "))}</div></div>${sel ? '<span class="dk-chip dk-chip--ok">✓ Selesai</span>' : ""}</div>
+    <div class="dk-lk">${A.LANGKAH.map((x, k) => `<div class="${l[x] || (x === "selesai" && t.selesai) ? "d" : ""}">${e(nama[k].replace(/ di (pick up|drop)/, ""))}<br><b>${e(fmtW(l[x] || (x === "selesai" ? t.selesai : "")) || "–")}</b>${t.oleh && t.oleh[x] ? `<small>${e(t.oleh[x])}</small>` : ""}</div>`).join("")}</div>
+    ${ubah && cur ? `<div class="dk-row"><button type="button" class="dk-btn dk-btn--p" data-dk="lanjut" data-id="${e(j.id)}">${e(nx.label)}</button></div>` : ""}</li>`;
+}
+function linimasa(j, ubah) {
+  const r = rinci(j), nx = A.langkahBerikut(j), distribusi = K.jenisKirim(j) === "distribusi", t = (r.titik || []).filter((x) => x && (x.t === "P" || x.t === "D"));
+  let isi = "";
+  if (distribusi) isi = t.map((x, i) => titikHtml(j, x, (r.titik || []).indexOf(x), nx, ubah)).join("");
+  else {
+    const L = K.tahapDaftar(j), { st } = K.tahapKini(j), tg = r.tahap || {};
+    isi = L.slice(0, -2).map((x, k) => `<li class="dk-tp${st[k] === "c" ? " cur" : ""}"><div class="dk-tp__h"><div><span class="dk-chip dk-chip--${st[k] === "d" ? "ok" : "mu"}">${x.ik} ${e(x.n)}</span><div class="mu">${st[k] === "d" ? e(fmtW(tg[x.k] || (x.k === "ambilkt" && tg.pickup) || (x.k === "empty" && tg.mtreturn) || (x.k === "ambilempty" && tg.ambilmt) || "")) : st[k] === "c" ? "Berikutnya" : "–"}</div></div>${st[k] === "d" ? '<span class="dk-chip dk-chip--ok">✓</span>' : ""}</div>${ubah && nx && nx.tipe === "tahap" && nx.key === x.k ? `<div class="dk-row"><button type="button" class="dk-btn dk-btn--p" data-dk="lanjut" data-id="${e(j.id)}">${e(nx.label)}</button></div>` : ""}</li>`).join("")
+      + t.map((x) => `<li class="dk-tp dk-tp--info"><div class="dk-tp__h"><div><span class="dk-chip dk-chip--${x.t === "P" ? "i" : "ok"}">${x.t === "P" ? "Pick up" : "Drop"}</span> <b>${e(x.nama || x.kota || "–")}</b></div></div></li>`).join("");
+  }
+  const pf = r.podFisik, pod = `<li class="dk-tp${nx && nx.tipe === "pod" ? " cur" : ""}"><div class="dk-tp__h"><div><span class="dk-chip">POD</span> <b>Surat jalan tertanda kembali</b></div>${P.podKembali(j) ? `<span class="dk-chip dk-chip--ok">✓ diterima ${e(tglP(r.tglPod))}</span>` : ""}</div>${pf ? `<div class="mu">POD fisik diterima ${e(fmtW(pf.w))}${pf.oleh ? " · " + e(pf.oleh) : ""}</div>` : ""}${ubah && nx && nx.tipe === "pod" ? `<div class="dk-row"><button type="button" class="dk-btn dk-btn--p" data-dk="lanjut" data-id="${e(j.id)}">POD fisik diterima</button></div>` : ""}</li>`;
+  return `<div class="dk-card"><h3>${C.layarHp() ? "Perjalanan" : "Linimasa perjalanan"}${t.length ? ` · ${t.length} titik` : ""}</h3><ol class="dk-tl">${isi}${pod}</ol></div>`;
+}
+function kartuRate(j, adm, ubah) {
+  if (!adm) return "";
+  const r = rinci(j), c = P.cara(j), tm = K.terminHitung(r.rate || r.cost, r.skema), rs = r.rateStatus, head = peranSaya() === "head";
+  const baris = c === "internal" ? `<div><span>Unit</span><b>Internal</b></div><div><span>Uang jalan</span><b>${e(rp(r.cost))}</b></div>`
+    : c === "top" ? `<div><span>Vendor</span><b>${e(r.vendor)}</b></div><div><span>Cara bayar</span><b>TOP (invoice)</b></div>`
+    : `<div><span>Vendor</span><b>${e(r.vendor)}</b></div><div><span>Rate pengiriman</span><b>${e(rp(r.rate || r.cost))}</b>${rs === "tunggu" ? ' <span class="dk-chip dk-chip--w">Tunggu setuju Head</span>' : rs === "disetujui" ? ' <span class="dk-chip dk-chip--ok">Disetujui</span>' : ""}</div>`;
+  const termin = c === "cash" && Number(r.rate || r.cost) ? tm.map((t) => `<div class="dk-tm"><span>${t.persen}%</span><b>${e(rp(t.nominal))}</b><span class="mu">${t.saat === "awal" ? "Di awal" : "Setelah POD"}</span></div>`).join("") : "";
+  const setuju = rs === "tunggu" && head && ubah && j.status !== "batal" ? `<div class="dk-row"><button type="button" class="dk-btn dk-btn--ok" data-dk="setuju" data-id="${e(j.id)}">Setujui rate</button></div>` : "";
+  const bayar = !P.internal(j) ? htmlPodBayar(j, ubah, K.terkirim(j) || P.podKembali(j), 0) : "";
+  return `<div class="dk-card"><h3>${c === "cash" ? "Rate vendor cash" : "Biaya"}</h3><div class="dk-kv">${baris}</div>${termin}${setuju}${bayar}</div>`;
+}
+function detailJalan(j, ubah) {
+  const S = C.S, d = S.detail || {}, k = d.kendala || (rinci(j).kendala || []).map((x) => ({ id: x.id, teks: x.teks, w: x.w, status: x.selesai ? "selesai" : "buka" })), adm = A.bolehAdmin(peranSaya());
+  return k.filter((x) => x.status !== "selesai").map((x) => `<div class="dk-al"><b>Kendala ${e(fmtW(x.waktu || x.w || x.dibuat))}${x.kategori ? ": " + e(x.kategori) : ""}</b><br>${e(x.teks || "")}${adm && ubah ? `<div class="dk-row"><button type="button" class="dk-btn dk-btn--s" data-dk="kendala-selesai" data-id="${e(j.id)}" data-v="${e(x.id)}">Tandai selesai</button></div>` : ""}</div>`).join("");
+}
+export function htmlDetailKirim(j) {
+  const hp = C.layarHp(), r = rinci(j), peran = peranSaya(), adm = A.bolehAdmin(peran), arsip = K.diArsip(j, H.hariIni()), ubah = bisaUbah() && !arsip, nx = ubah ? A.langkahBerikut(j) : null, st = stJob(j), T = K.tahapDaftar(j), { i: ti } = K.tahapKini(j), k_ = Math.min(ti, T.length - 1);
+  const td = r.tautanDriver, it = A.infoTautan(td), pos = r.posisi, kont = K.kontainerList(r), jn = K.jenisKirim(j), tr = jn !== "distribusi";
+  const info = [
+    R("👤", "Driver", e([r.driver, r.plat].filter(Boolean).join(" · ") || "–"), r.waDriver ? `<a class="dk-ic" href="tel:${e(A.nomorWa(r.waDriver))}" aria-label="Telepon driver">📞</a>` : ""),
+    R("🤝", "Unit", e([unitTeks(j), K.armadaLabel(r)].filter(Boolean).join(" · "))),
+    ...(ubah ? [R("💬", "Tautan driver", td && td.token ? `Terkirim ${e(fmtW(td.terkirim || td.dibuat) || "")}${td.dibuka ? " · dibuka" : ""}${r.pengurus && r.pengurus.nama ? " · + " + e(r.pengurus.nama) : ""}` : "Belum dikirim", `<span class="dk-chip dk-chip--${it.aktif ? "ok" : "mu"}">${e(it.teks)}</span>`)] : []),
+    R("📍", pos && pos.w ? `Terakhir terlihat ${e(fmtW(pos.w))}` : "Lokasi", pos && pos.lat != null ? `<a href="https://www.google.com/maps?q=${encodeURIComponent(pos.lat + "," + pos.lng)}" target="_blank" rel="noopener">Buka di Google Maps</a>` : "Belum dikirim driver"),
+    ...(tr ? [r.consignee ? R("🏭", "Consignee", e(r.consignee)) : "", r.bl || r.tps ? R("📄", "B/L · TPS asal", e([r.bl, r.tps].filter(Boolean).join(" · "))) : "", r.doPelayaran ? R("📑", "DO pelayaran · Exp", e(`${r.doPelayaran} · ${r.expDo || "–"}`)) : "", r.depo ? R("🔲", jn === "ekspor" ? "Depo ambil empty" : "Depo pemulangan", e(r.depo)) : "", kont.length ? R("📦", `Kontainer · party ${kont.length}`, e(kont.map((k) => `${k.no || "?"} ${k.size}′ ${k.tipe}${k.dg ? " ⚠DG" : ""}`).join(", "))) : ""] : [])].join("");
+  const hook = (a, ik, l, h) => (HOOK[h] ? [[ik, l, "hook", "", h]] : []);
+  const AK = ubah ? [["💬", td && td.token ? "Kirim ulang tautan" : "Tautan driver", "tautan", "driver"], ["📍", "Pantau customer", "tautan", "pantau"], ["⚠️", "Kendala", "kendala"], ...(adm ? [["✏️", "Ubah No. DO", "ubah-do"], ["🛠", "Ubah pengiriman", "ubah"]] : []), ...hook("sj", "🖨", "Surat jalan", "sj"), ...(adm ? hook("ba", "📝", "Berita acara", "ba") : []), ...hook("aj", "➕", "Ajukan biaya", "ajukan")] : [];
+  const tile = ([ik, l, a, v, h]) => `<button type="button" data-dk="${a}" data-id="${e(j.id)}"${v ? ` data-v="${v}"` : ""}${h ? ` data-v="${h}"` : ""}><i>${ik}</i>${l}</button>`;
+  const batalOk = adm && ubah && !K.terkirim(j) && j.status !== "batal", batal = batalOk ? `<button type="button" class="dk-batal" data-dk="batal" data-id="${e(j.id)}">⛔ Batalkan pengiriman</button>` : "";
+  const bi = r.batal ? `<div class="dk-al"><b>Dibatalkan</b>${r.batal.oleh ? " oleh " + e(r.batal.oleh) : ""} · ${e(fmtW(r.batal.w))}<br>${e(r.batal.alasan || "")}</div>` : "";
+  const ndo = (r.noDoRiwayat || []).length ? `<div class="dk-card"><h3>Riwayat No. DO</h3>${r.noDoRiwayat.map((x) => `<div class="dk-tm"><span class="mu">${e(fmtW(x.w))}</span><b>${e(x.dari || "–")} → ${e(x.ke)}</b><span class="mu">${e(x.oleh || "")}</span></div>`).join("")}</div>` : "";
+  const kepala = `<small>${e([jn === "distribusi" ? "Distribusi" : "Trailer", r.noDo, K.armadaLabel(r) || j.kategori, tglP(r.tglKirim || j.tglMasuk)].filter(Boolean).join(" · "))}</small><h3>${e(j.customer || j.judul)}</h3><div class="dk-chips"><span class="dk-chip dk-chip--${ST[st]}">${arsip ? "Arsip · " : ""}${st}</span>${slaChip(j)}</div>${tkIk(j, !hp)}<div class="dk-tk"><b>${e(T[k_].n)}</b> · tahap ${k_ + 1}/${T.length}${T[k_ + 1] ? " · lalu " + e(T[k_ + 1].n) : ""}</div>`;
+  const maju = nx ? `<button type="button" class="dk-btn dk-btn--a dk-maju" data-dk="lanjut" data-id="${e(j.id)}">${nx.tipe === "pod" ? "📄" : "📍"} ${e(nx.label)}</button>` : "";
+  const baca = arsip ? '<div class="dk-info">Arsip: hanya baca.</div>' : "";
+  const kiri = `<div class="dk-hero2">${kepala}</div><div class="dk-card dk-info-k">${info}</div>`;
+  if (hp) return `<div class="dk-dt dk-dt--hp"><div class="dk-band dk-band--dt"><button type="button" class="dk-back" data-dk="tutup">‹ Kembali</button>${kepala}</div><div class="dk-card dk-info-k dk-info-k--atas">${info}</div>${baca}${bi}${detailJalan(j, ubah)}${AK.length ? `<div class="dk-qat">${AK.map(tile).join("")}</div>` : ""}${linimasa(j, ubah)}${kartuRate(j, adm, ubah)}${ndo}${batal}${maju ? `<div class="dk-ft">${maju}</div>` : ""}</div>`;
+  return `<div class="dk-dt dk-dt--dk"><div class="dk-bar"><button type="button" class="dk-btn dk-btn--s" data-dk="tutup">‹ Kembali</button><span class="dk-ruang"></span>${AK.length || batal ? `<details class="dk-menu"><summary class="dk-btn dk-btn--s">⚡ Aksi ▾</summary><div>${AK.map(([ik, l, a, v, h]) => `<button type="button" data-dk="${a}" data-id="${e(j.id)}"${v ? ` data-v="${v}"` : ""}${h ? ` data-v="${h}"` : ""}>${ik} ${l}</button>`).join("")}${batal}</div></details>` : ""}${maju}</div>
+    ${baca}<div class="dk-kol"><div class="dk-k1">${kiri}${bi}${detailJalan(j, ubah)}${ndo}</div><div class="dk-k2">${linimasa(j, ubah)}</div><div class="dk-k3">${kartuRate(j, adm, ubah)}</div></div></div>`;
+}
+/** Dipanggil sesudah detail Tracking dibuka: muat laporan kendala (subkoleksi). */
+export async function sesudahBuka(id) {
+  try { const r = await getDocs(collection(db, "dj_job", id, "kendala")); if (C.S.detail && C.S.detail.id === id) { C.S.detail.kendala = r.docs.map((d) => ({ id: d.id, ...d.data() })); C.render(); } } catch (err) { console.warn(err); }
+}
+
+/* ---------- aksi: tulis per jalur dari job yang baru dibaca ulang ---------- */
+const jobById = (id) => C.jobById(id);
+/** Baca ulang job, hitung jalur dengan bangun(job), tulis dengan updateDoc, terapkan ke salinan lokal. bangun mengembalikan jalur, { jalur }, { galat }, { sama }, atau null. */
+async function tulis(id, bangun, pesan) {
+  const j = jobById(id); if (!j) return false;
+  try {
+    const s = await getDoc(doc(db, "dj_job", id)); if (!s.exists()) { toast("Pengiriman tidak ditemukan.", "bahaya"); return false; }
+    Object.assign(j, H.dariDok(id, s.data()));
+    const h = bangun(j); if (!h) return false;
+    if (h.galat) { toast(h.galat, "bahaya"); return false; }
+    if (h.sama) { toast("Langkah ini sudah tercatat."); C.render(); return false; }
+    const jalur = h.jalur || h; await updateDoc(doc(db, "dj_job", id), { ...jalur, diubah: serverTimestamp() }); A.terapkanLokal(j, jalur);
+    C.render(); if (pesan) toast(pesan); return true;
+  } catch (err) { console.error(err); toast("Belum tersimpan: " + e((err && err.message) || err), "bahaya"); return false; }
+}
+const nama = () => C.S.u.nama || "";
+async function lanjut(id) {
+  const j = jobById(id); if (!j) return; const nx = A.langkahBerikut(j); if (!nx) return;
+  const w = A.stempel();
+  if (nx.tipe === "titik") return tulis(id, (x) => { const n = A.langkahBerikut(x); return !n || n.tipe !== "titik" ? { galat: "Langkah sudah berubah, muat ulang." } : A.jalurLangkah(x, n.i, A.LANGKAH[n.k], w, nama()); }, `${nx.label} · ${w.slice(11)}`);
+  if (nx.tipe === "tahap") return tulis(id, (x) => { const n = A.langkahBerikut(x); return !n || n.tipe !== "tahap" ? { galat: "Tahap sudah berubah, muat ulang." } : A.jalurTahap(n.key, w); }, `${nx.label} · ${w.slice(11)}`);
+  if (!(await konfirmasi("POD fisik diterima?", "Surat jalan asli tertanda sudah kembali ke kantor.", "Ya, diterima"))) return;
+  return tulis(id, (x) => (P.podKembali(x) ? { sama: true } : A.jalurPodFisik(x, w, nama())), "POD fisik tercatat.");
+}
+const panelKepala = (judul, sub) => `<header class="mr-panel__kepala"><div><h2>${judul}</h2><p class="mr-sub">${e(sub)}</p></div><button class="mr-ikonbtn" data-aksi="tutup-layer" aria-label="Tutup">✕</button></header>`;
+const kaki = (aksi, id, label, bahaya) => `<footer class="mr-panel__kaki dj-kaki"><span class="mr-ruang"></span><button class="mr-btn" data-aksi="tutup-layer">Batal</button><button class="mr-btn ${bahaya ? "dk-bhy" : "mr-btn--utama"}" data-dk="${aksi}" data-id="${e(id)}">${label}</button></footer>`;
+const judulJob = (j) => [j.customer, rinci(j).noDo].filter(Boolean).join(" · ");
+function panelKendala(id) {
+  const j = jobById(id); if (!j) return;
+  bukaLayer(`${panelKepala("Lapor kendala", judulJob(j))}<div class="mr-panel__isi"><div class="mr-form dj-form" style="grid-template-columns:1fr"><label class="mr-f"><span>Jenis</span><select id="dk-kk">${["Ban atau mesin", "Macet atau jalan tutup", "Cuaca", "Dokumen atau antrean pelabuhan", "Customer belum siap", "Lainnya"].map((x) => `<option>${x}</option>`).join("")}</select></label><label class="mr-f"><span>Apa yang terjadi</span><textarea id="dk-kt" rows="4" maxlength="400" placeholder="Tulis singkat dan jelas"></textarea></label></div></div>${kaki("kendala-simpan", id, "Kirim laporan")}`);
+}
+async function simpanKendala(id) {
+  const j = jobById(id), teks = (($("#dk-kt") || {}).value || "").trim(), kat = ($("#dk-kk") || {}).value || ""; if (!j) return;
+  if (teks.length < 3) return toast("Tulis kendalanya (minimal 3 huruf).", "bahaya");
+  const w = A.stempel(), ref = doc(collection(db, "dj_job", id, "kendala"));
+  try { await setDoc(ref, { uid: C.S.u.uid, oleh: nama(), teks, kategori: kat, dibuat: Date.now(), waktu: w, status: "buka", dari: "ops" }); }
+  catch (err) { console.error(err); return toast("Belum terkirim: " + e((err && err.message) || err), "bahaya"); }
+  if (C.S.detail && C.S.detail.id === id) (C.S.detail.kendala = C.S.detail.kendala || []).push({ id: ref.id, teks, kategori: kat, waktu: w, status: "buka" });
+  tutupLayer(); await tulis(id, (x) => A.jalurKendala(x, ref.id, teks, w), "Kendala dilaporkan ke Head.");
+}
+async function selesaiKendala(id, kid) {
+  if (!(await konfirmasi("Tandai kendala selesai?", "Laporan ini tidak lagi dihitung sebagai masalah.", "Tandai selesai"))) return;
+  try { await updateDoc(doc(db, "dj_job", id, "kendala", kid), { status: "selesai", selesaiOleh: nama(), selesaiW: A.stempel() }); } catch (err) { console.error(err); return toast("Belum tersimpan: " + e((err && err.message) || err), "bahaya"); }
+  const d = C.S.detail; if (d && d.id === id && d.kendala) d.kendala.forEach((x) => { if (x.id === kid) x.status = "selesai"; });
+  await tulis(id, (x) => A.jalurKendalaSelesai(x, kid), "Kendala ditandai selesai.");
+}
+function panelDo(id) {
+  const j = jobById(id); if (!j) return; const r = rinci(j);
+  bukaLayer(`${panelKepala("Ubah No. DO", judulJob(j))}<div class="mr-panel__isi"><div class="mr-form dj-form" style="grid-template-columns:1fr"><label class="mr-f"><span>No. DO baru</span><input id="dk-do" value="${e(r.noDo || "")}" maxlength="60" autocomplete="off"></label><p class="mr-sub">Perubahan tercatat di riwayat (nomor lama, baru, siapa, kapan).</p></div></div>${kaki("ubah-do-simpan", id, "Simpan No. DO")}`);
+}
+async function simpanDo(id) {
+  const baru = (($("#dk-do") || {}).value || "").trim(), w = A.stempel(); let ada = false;
+  if (!baru) return toast("Isi No. DO.", "bahaya");
+  const ok = await tulis(id, (x) => { const h = A.jalurNoDo(x, baru, nama(), w); ada = !!h; return h; }, "No. DO diperbarui.");
+  if (ok || !ada) tutupLayer();
+}
+function panelBatal(id) {
+  const j = jobById(id); if (!j) return;
+  bukaLayer(`${panelKepala("Batalkan pengiriman", judulJob(j))}<div class="mr-panel__isi"><div class="mr-form dj-form" style="grid-template-columns:1fr"><label class="mr-f"><span>Alasan pembatalan</span><textarea id="dk-ba" rows="3" maxlength="300"></textarea></label><p class="mr-sub">Pengiriman tetap tercatat dan ikut laporan sebagai Dibatalkan.</p></div></div>${kaki("batal-simpan", id, "Batalkan pengiriman", true)}`);
+}
+async function simpanBatal(id) {
+  const alasan = (($("#dk-ba") || {}).value || "").trim(), w = A.stempel();
+  if (alasan.length < 3) return toast("Isi alasan pembatalan (minimal 3 huruf).", "bahaya");
+  if (await tulis(id, (x) => A.jalurBatal(x, alasan, nama(), w) || { galat: "Pengiriman sudah dibatalkan." }, "Pengiriman dibatalkan.")) tutupLayer();
+}
+async function panggil(nama2, data) {
+  const { getFunctions, httpsCallable } = await import("https://www.gstatic.com/firebasejs/10.13.0/firebase-functions.js");
+  try { return (await httpsCallable(getFunctions(app, "asia-southeast2"), nama2)(data)).data; } catch (err) { throw new Error((err && err.message) || "Gagal menghubungi server."); }
+}
+/** Lembar bagikan tautan driver/pantau: tautan dibuat di server (djTautan), pesan WA siap kirim, salin, bagikan lainnya. */
+async function panelTautan(id, jenis) {
+  const j = jobById(id); if (!j) return; const drv = jenis === "driver", r = rinci(j), ada = !!(drv ? r.tautanDriver : r.pantau) && !!((drv ? r.tautanDriver : r.pantau).token);
+  bukaLayer(`${panelKepala(drv ? "Bagikan tautan driver" : "Pantau untuk customer", judulJob(j))}<div class="mr-panel__isi" id="dk-tl"><p class="mr-sub">Menyiapkan tautan…</p></div>`);
+  let t; try { t = await panggil("djTautan", { jobId: id, aksi: "buat", jenis }); } catch (err) { const el = $("#dk-tl"); if (el) el.innerHTML = `<div class="mr-galat">${e(err.message)}</div>`; return; }
+  const el = $("#dk-tl"); if (!el) return;
+  const url = tautanBagi(drv ? "d" : "p", t.token), pesan = drv ? A.pesanDriver(j, url, t.berlakuSampai, "") : A.pesanPantau(j, url), peng = r.pengurus || {};
+  el.innerHTML = `<div class="mr-form dj-form" style="grid-template-columns:1fr">
+    <label class="mr-f"><span>${drv ? "No. WA driver" : "No. WA PIC customer (opsional)"}</span><input id="dk-wa" inputmode="tel" value="${e(drv ? r.waDriver || "" : "")}" placeholder="08…"></label>
+    ${drv ? `<label class="mr-f"><span>Pengurus driver${peng.nama ? " · " + e(peng.nama) : ""} (opsional)</span><input id="dk-wa2" inputmode="tel" value="${e(peng.wa || "")}" placeholder="08…"></label>` : ""}
+    <details class="dk-pesan"><summary>Lihat pesan</summary><pre id="dk-pesan" data-no-i18n>${e(pesan)}</pre></details>
+    <p class="mr-sub">${e(A.infoTautan(t).teks)}${drv ? ". Kirim ulang memperpanjang 1 hari." : ". Aktif sampai pengiriman Terkirim."}</p></div>
+    <div class="dk-lembar"><button class="mr-btn mr-btn--utama" data-dk="wa-kirim" data-id="${e(id)}" data-v="${jenis}" data-u="${e(url)}" data-w="${t.berlakuSampai}" data-a="${ada ? 1 : 0}">💬 Kirim via WhatsApp</button><button class="mr-btn" data-dk="salin" data-u="${e(url)}">Salin tautan</button>${navigator.share ? `<button class="mr-btn" data-dk="bagi" data-u="${e(url)}" data-id="${e(id)}">Bagikan lainnya</button>` : ""}<button class="mr-btn dk-bhy" data-dk="cabut" data-id="${e(id)}" data-v="${jenis}">Cabut tautan</button></div>`;
+}
+async function kirimWa(t) {
+  const id = t.dataset.id, jenis = t.dataset.v, drv = jenis === "driver", j = jobById(id), no = (($("#dk-wa") || {}).value || "").trim(); if (!j) return;
+  if (no && !A.nomorWa(no)) return toast("Nomor WA tidak valid.", "bahaya");
+  let berlaku = +t.dataset.w;
+  if (t.dataset.a === "1" && drv) { try { const p = await panggil("djTautan", { jobId: id, aksi: "perpanjang", jenis }); berlaku = p.berlakuSampai; } catch (_) { /* tautan masih aktif: kirim tetap jalan */ } }
+  const pesan = drv ? A.pesanDriver(j, t.dataset.u, berlaku, "") : A.pesanPantau(j, t.dataset.u), w = A.stempel();
+  window.open(no ? A.urlWa(no, pesan) : `https://wa.me/?text=${encodeURIComponent(pesan)}`, "_blank", "noopener");
+  const no2 = (($("#dk-wa2") || {}).value || "").trim(); if (drv && no2 && A.nomorWa(no2)) window.open(A.urlWa(no2, pesan), "_blank", "noopener");
+  await tulis(id, (x) => (drv ? { "rinci.tautanDriver.terkirim": w, ...(no && no !== rinci(x).waDriver ? { "rinci.waDriver": no } : {}) } : { "rinci.pantau.terkirim": w }), "Tautan dibuka di WhatsApp. Tinggal tekan Kirim.");
+}
+async function cabut(id, jenis) {
+  if (!(await konfirmasi("Cabut tautan?", "Tautan lama tidak bisa dibuka lagi.", "Cabut tautan"))) return;
+  try { await panggil("djTautan", { jobId: id, aksi: "cabut", jenis }); tutupLayer(); toast("Tautan dicabut."); const j = jobById(id); if (j) { const k = jenis === "driver" ? "tautanDriver" : "pantau"; A.terapkanLokal(j, { [`rinci.${k}.aktif`]: false }); } C.render(); } catch (err) { toast(e(err.message), "bahaya"); }
+}
+async function setujuiRate(id) {
+  if (!(await konfirmasi("Setujui rate vendor cash?", "Rate di atas Master Rate dinyatakan disetujui.", "Setujui"))) return;
+  await tulis(id, (x) => (rinci(x).rateStatus === "tunggu" ? { "rinci.rateStatus": "disetujui" } : { galat: "Rate sudah diputuskan." }), "Rate disetujui.");
+}
+
+/* ---------- pendengar ---------- */
+const aktifDj = (ev) => window.__rute === "dailyjob" || (ev.target.closest && ev.target.closest("#mr-layer"));
+const TULIS = new Set(["lanjut", "tautan", "kendala", "kendala-simpan", "kendala-selesai", "ubah-do", "ubah-do-simpan", "batal", "batal-simpan", "wa-kirim", "cabut", "setuju", "ubah", "qa-catat"]);
+document.addEventListener("click", async (ev) => {
+  if (!C || !aktifDj(ev)) return;
+  const t = ev.target.closest("[data-dk]"); if (!t) { document.querySelectorAll(".dk-menu[open]").forEach((m) => { if (!m.contains(ev.target)) m.removeAttribute("open"); }); return; }
+  const a = t.dataset.dk, id = t.dataset.id, v = t.dataset.v, S = C.S;
+  if (t.tagName === "SELECT" || t.tagName === "INPUT") return;
+  const menu = t.closest(".dk-menu"); if (menu && t.tagName === "BUTTON") menu.removeAttribute("open");
+  if (S.lihatSaja && TULIS.has(a)) return toast("Akses Daily Job akun ini lihat saja.", "bahaya");
+  if (a === "buka") { if (S.pilih && S.pilih.size) return; return C.bukaDetail(id); }
+  if (a === "tutup") { if (S.detail && S.detail.dari) S.tab = S.detail.dari; S.detail = null; return C.render(); }
+  if (a === "f") { KS.f = v; KS.arsip = false; KS.ambil = 30; return C.render(); }
+  if (a === "arsip" || a === "qa-arsip") { KS.arsip = a === "qa-arsip" ? true : !KS.arsip; KS.bulan = ""; KS.ambil = 30; S.tab = "job"; S.detail = null; return C.render(); }
+  if (a === "lagi") { KS.ambil += 30; return C.render(); }
+  if (a === "kpi") { KS.f = v; KS.arsip = false; S.tab = "job"; S.detail = null; return C.render(); }
+  if (a === "qa-daftar") { KS.f = "semua"; KS.arsip = false; S.tab = "job"; S.detail = null; return C.render(); }
+  if (a === "qa-catat") return C.formJob(null);
+  if (a === "hook") { const j = id ? jobById(id) : S.detail && jobById(S.detail.id); const f = HOOK[v]; return f ? f(j) : toast("Fitur ini belum tersedia.", "bahaya"); }
+  if (a === "lanjut") return lanjut(id);
+  if (a === "tautan") return panelTautan(id, v);
+  if (a === "wa-kirim") return kirimWa(t);
+  if (a === "salin") { try { await navigator.clipboard.writeText(t.dataset.u); } catch (_) { /* tanpa izin papan klip */ } return toast("Tautan disalin."); }
+  if (a === "bagi") { try { await navigator.share({ text: ($("#dk-pesan") || {}).textContent || t.dataset.u }); } catch (_) { /* dibatalkan */ } return; }
+  if (a === "cabut") return cabut(id, v);
+  if (a === "kendala") return panelKendala(id);
+  if (a === "kendala-simpan") return simpanKendala(id);
+  if (a === "kendala-selesai") return selesaiKendala(id, v);
+  if (a === "ubah-do") return panelDo(id);
+  if (a === "ubah-do-simpan") return simpanDo(id);
+  if (a === "batal") return panelBatal(id);
+  if (a === "batal-simpan") return simpanBatal(id);
+  if (a === "setuju") return setujuiRate(id);
+  if (a === "ubah") { const j = jobById(id); return j && C.formJob(j); }
+});
+document.addEventListener("change", (ev) => { if (C && window.__rute === "dailyjob" && ev.target.dataset && ev.target.dataset.dk === "bulan") { KS.bulan = ev.target.value; KS.ambil = 30; C.render(); } });
+document.addEventListener("keydown", (ev) => { if (C && window.__rute === "dailyjob" && (ev.key === "Enter" || ev.key === " ") && ev.target.matches && ev.target.matches('.dk-it[data-dk="buka"], .dk-cd__t[data-dk="buka"]')) { ev.preventDefault(); ev.target.click(); } });

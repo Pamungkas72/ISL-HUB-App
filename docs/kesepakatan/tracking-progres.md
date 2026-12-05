@@ -9,7 +9,7 @@ Diperbarui: 5 Des 2026, saat batas pemakaian 5 jam tercapai (reset 10.00 UTC).
 ## Belum selesai (terhenti karena batas)
 | PR | Status | Simpanan |
 |---|---|---|
-| PR5 beranda/daftar/detail/arsip | kode sebagian, uji unit belum ditulis | `docs/kesepakatan/wip/pr5.patch` (tanpa png) |
+| PR5 beranda/daftar/detail/arsip | selesai, masuk PR #158 | - |
 | PR7 pengajuan dana | kode + uji unit lulus; tinggal cek tampilan HP/desktop + English | `docs/kesepakatan/wip/pr7.patch` |
 
 Lanjutkan: `git apply docs/kesepakatan/wip/prN.patch` di worktree baru dari branch ini, lalu beri pembangun Sonnet prompt dari `tracking-pembangun.md` + baris "lanjutkan dari patch; sisa: …" (tabel di atas). Bila sub-agent lama masih bisa di-SendMessage, lanjutkan itu saja.
