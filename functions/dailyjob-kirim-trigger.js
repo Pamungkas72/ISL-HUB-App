@@ -40,7 +40,7 @@ async function prosesRate(db, id, sebelum, sesudah) {
 
 exports.kirimDariJobTracking = onDocumentWritten({ document: "dj_job/{id}", region: REGION }, async (ev) => {
   const sesudah = ev.data.after.exists ? ev.data.after.data() : null, sebelum = ev.data.before.exists ? ev.data.before.data() : null;
-  if (!sesudah || !sesudah.rinci) return; // dihapus atau tanpa rinci
+  if (!sesudah || !sesudah.rinci || sesudah.impor) return; // dihapus, tanpa rinci, atau hasil impor Excel (tanpa tautan/rate)
   const db = admin.firestore(), kel = await kelompok(db, sesudah.kelompokId);
   if (!kel || kel.profil !== "tracking") return;
   await segarkanTautan(db, ev.params.id, sebelum, sesudah);

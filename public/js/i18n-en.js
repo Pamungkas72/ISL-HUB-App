@@ -2328,6 +2328,10 @@
     "Hanya pengajuan yang menunggu yang bisa ditolak.": "Only pending requests can be rejected.",
     "Pengajuan ini sudah diputuskan.": "This request has already been decided.",
 /* /K-PR7 */
+    /* K-PR11 */
+    "Nopol masuk · keluar": "Plate in · out",
+    "Forwarder": "Forwarder",
+    "Sumber data": "Data source",
     /* K-PR5 */
     "Aktivitas": "Activity",
     "Ambil empty": "Pick up empty",

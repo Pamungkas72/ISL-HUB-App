@@ -105,7 +105,7 @@ const norm = (t) => String(t ?? "").toLowerCase().replace(/(\d)\.(?=\d{3}\b)/g, 
 export function cocokCari(job, q) {
   const kata = norm(q).split(" ").filter(Boolean); if (!kata.length) return true;
   const j = job || {}, r = rinci(j), t = (r.titik || []).flatMap((x) => [x.nama, x.kota]);
-  const h = norm([j.customer, j.judul, j.kategori, r.noDo, r.noDoOto, ...(r.dokNomor || []).map((x) => x && x.no), r.bl, r.consignee, r.tps, r.plat, r.driver, r.vendor, r.waDriver, r.asal, r.tujuan, ...(r.tujuanLain || []), ...t, r.rate, ...kontainerList(r).flatMap((k) => [k.no, k.size, k.tipe, k.dg ? "dg" : ""]), armadaLabel(r)].join(" "));
+  const h = norm([j.customer, j.judul, j.kategori, r.noDo, r.noDoOto, ...(r.dokNomor || []).map((x) => x && x.no), r.bl, r.consignee, r.tps, r.plat, r.platKeluar, r.forwarder, r.driver, r.vendor, r.waDriver, r.asal, r.tujuan, ...(r.tujuanLain || []), ...t, r.rate, ...kontainerList(r).flatMap((k) => [k.no, k.size, k.tipe, k.dg ? "dg" : ""]), armadaLabel(r)].join(" "));
   return kata.every((w) => h.includes(w));
 }
 

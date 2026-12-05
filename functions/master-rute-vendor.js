@@ -63,7 +63,7 @@ function ruteTeks(divisi, j) {
 }
 /** Data pengiriman yang layak dicatat (tanpa kode kota) atau null: selesai, Distribusi/Trailer, bukan impor Excel, vendor non-internal, cost > 0, unit dikenali. */
 function kualifikasi(j) {
-  if (!j || j.status !== "selesai" || j.diimpor) return null;
+  if (!j || j.status !== "selesai" || j.diimpor || j.impor) return null;
   const r = j.rinci || {}, divisi = divisiJob(j); if (!divisi || internal(r.vendor)) return null;
   const cost = angka(r.cost), unit = unitDari(divisi, j), rute = ruteTeks(divisi, j); if (!(cost > 0) || !unit) return null;
   const dok = Array.isArray(r.dokNomor) && r.dokNomor.find((x) => x && x.no);

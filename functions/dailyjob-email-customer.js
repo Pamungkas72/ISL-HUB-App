@@ -21,7 +21,7 @@ function penerimaDaftar(c, dok) {
 const terkirim = (r) => !!r && !!r.jenis && selesaiOperasional(r) !== "";
 /** Tahap email yang baru terjadi pada perubahan sebelum → sesudah (dokumen job; sebelum null bila baru dibuat). Kosong bila dimatikan atau job batal. */
 function tahapBaru(sebelum, sesudah) {
-  if (!sesudah || !sesudah.rinci || !sesudah.rinci.jenis || sesudah.rinci.emailCust === false || sesudah.status === "batal") return [];
+  if (!sesudah || !sesudah.rinci || !sesudah.rinci.jenis || sesudah.rinci.emailCust === false || sesudah.impor || sesudah.status === "batal") return []; // impor Excel tidak mengirim email
   const t = []; if (!sebelum) t.push("diterima");
   if (terkirim(sesudah.rinci) && !(sebelum && terkirim(sebelum.rinci))) t.push("terkirim");
   return t;

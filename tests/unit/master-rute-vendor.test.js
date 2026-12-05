@@ -59,7 +59,7 @@ const rec = () => toko.get(`mr_tarif_vendor/${JOB}`), emailTarif = () => toko.ge
   eq("tidak lagi selesai: catatan dihapus", !!toko.get("mr_tarif_vendor/j3"), false);
 
   bersih();
-  for (const [n, j] of [["internal", trailer({ rinci: { vendor: "Internal" } })], ["tanpa vendor", trailer({ rinci: { vendor: "" } })], ["belum selesai", trailer({ status: "proses" })], ["cost 0", trailer({ rinci: { cost: 0 } })], ["impor Excel", trailer({ diimpor: true })], ["divisi lain", { kategori: "Marketing", status: "selesai", rinci: { vendor: "X", cost: 5 } }]]) { await M.proses(db, JOB, j, opsi); eq("tidak dicatat: " + n, [!!rec(), push.length], [false, 0]); }
+  for (const [n, j] of [["internal", trailer({ rinci: { vendor: "Internal" } })], ["tanpa vendor", trailer({ rinci: { vendor: "" } })], ["belum selesai", trailer({ status: "proses" })], ["cost 0", trailer({ rinci: { cost: 0 } })], ["impor Excel", trailer({ diimpor: true })], ["impor arsip Tracking", trailer({ impor: { sumber: "x" } })], ["divisi lain", { kategori: "Marketing", status: "selesai", rinci: { vendor: "X", cost: 5 } }]]) { await M.proses(db, JOB, j, opsi); eq("tidak dicatat: " + n, [!!rec(), push.length], [false, 0]); }
 
   bersih(); await M.proses(db, JOB, trailer({ rinci: { tujuan: "Kota Antah Berantah" } }), opsi);
   eq("kota tak dikenali: kode null, tanpa ok dan notifikasi", [rec().tujuanKode, rec().asalKode, rec().status, [...toko.keys()].some((k) => k.startsWith("mr_tarif_vendor_ok/")), push.length], [null, "31.74", "ok", false, 0]);
