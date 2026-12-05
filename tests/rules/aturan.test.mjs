@@ -723,6 +723,7 @@ describe("Daily Job Tracking: aturan baru", () => {
       await isi("dj_kelompok/kt", { nama: "Tracking", profil: "tracking", kepala: ["uid-tkep"], adminKel: ["uid-tadm"] });
       await isi("dj_job/t1", job({ rinci: { rateStatus: "tunggu", noDoRiwayat: [], sla: { level: 1, batas: 5 }, posisi: { lat: 1 }, rateTarifMR: 100, tautanDriver: { dibuka: 5 } } }));
       await isi("dj_job/t-arsip", job({ arsip: true }));
+      await isi("dj_arsip/ar1", job({ arsip: true, bulan: "2026-01" }));
       await isi("dj_job/t1/kendala/kd1", { uid: "uid-tops", oleh: "Ops", status: "buka", teks: "ban bocor", dibuat: 1 });
       await isi("dj_job/t1/ba/b1", { jenis: "kendala" });
       await isi("dj_job/t1/posisi/p1", { lat: 1, lng: 2 });
@@ -845,6 +846,28 @@ describe("Daily Job Tracking: aturan baru", () => {
     await assertFails(updateDoc(doc(adm(), "dj_kelompok/kt"), { kategoriBiaya: { lain: ["x"] } }));
     await assertFails(updateDoc(doc(adm(), "dj_kelompok/kt"), { kategoriBiaya: "x" }));
     await assertFails(updateDoc(doc(adm(), "dj_kelompok/kt"), { nama: "Baru", kategoriBiaya: kb }));
+  });
+  it("dj_arsip: anggota membaca arsip kelompoknya (kueri kelompok + bulan), kelompok lain tidak, tulis ditolak semua klien termasuk master", async () => {
+    const { query, where } = await import("firebase/firestore");
+    await assertSucceeds(getDoc(doc(ops(), "dj_arsip/ar1")));
+    await assertSucceeds(getDocs(query(collection(ops(), "dj_arsip"), where("kelompokId", "==", "kt"), where("bulan", "==", "2026-01"))));
+    await assertSucceeds(getDocs(query(collection(kep(), "dj_arsip"), where("kelompokId", "==", "kt"))));
+    await assertSucceeds(getDoc(doc(mas(), "dj_arsip/ar1")));
+    await assertFails(getDoc(doc(lain(), "dj_arsip/ar1")));
+    await assertFails(getDocs(collection(ops(), "dj_arsip")));
+    for (const c of [kep(), adm(), mas(), adminSis()]) {
+      await assertFails(setDoc(doc(c, "dj_arsip/baru"), job({ arsip: true })));
+      await assertFails(updateDoc(doc(c, "dj_arsip/ar1"), { status: "x" }));
+      await assertFails(deleteDoc(doc(c, "dj_arsip/ar1")));
+    }
+  });
+  it("job: biayaTambahan bukan list ditolak saat buat; kategoriBiaya hanya kelompok Tracking dan item teks <= 40", async () => {
+    await assertFails(setDoc(doc(adm(), "dj_job/c-bt-str"), job({ rinci: { biayaTambahan: "xx" } })));
+    await assertFails(updateDoc(doc(adm(), "dj_kelompok/kt"), { kategoriBiaya: { trailer: [5], distribusi: [] } }));
+    await assertFails(updateDoc(doc(adm(), "dj_kelompok/kt"), { kategoriBiaya: { trailer: ["ok", "x".repeat(41)], distribusi: [] } }));
+    await assertSucceeds(updateDoc(doc(adm(), "dj_kelompok/kt"), { kategoriBiaya: { trailer: ["ok", "Tol"], distribusi: ["Parkir"] } }));
+    await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), "dj_kelompok/km"), { nama: "Marketing", profil: "marketing", kepala: ["uid-tkep"], adminKel: [] }));
+    await assertFails(updateDoc(doc(kep(), "dj_kelompok/km"), { kategoriBiaya: { trailer: ["ok"], distribusi: [] } }));
   });
   it("job arsip: hanya baca bagi klien, master boleh", async () => {
     await assertSucceeds(getDoc(doc(ops(), "dj_job/t-arsip")));

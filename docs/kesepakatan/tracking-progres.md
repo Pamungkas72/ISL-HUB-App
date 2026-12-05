@@ -1,6 +1,6 @@
 # Titik lanjut Daily Job Tracking (dibaca sesi berikut LEBIH DULU, tanpa membuka riwayat chat)
 
-Diperbarui: 5 Des 2026 sore (15.10 UTC).
+Diperbarui: 5 Des 2026 malam.
 
 ## Selesai (merged + deploy)
 - **#156**: G0+G1 (modul, helper, rules/storage, functions tautan/nomor + pemicu).
@@ -15,6 +15,7 @@ Diperbarui: 5 Des 2026 sore (15.10 UTC).
 - Langkah: analisa selisih form Catat order + model data vs struktur ini → sepakati dengan pemilik (alur "Sepakati dulu") → revisi form/backend → impor arsip (terenkripsi, workflow manual, secret `IMPOR_KUNCI`).
 
 ## PR11: impor SEKALI Excel DATABASE TRUCKING 2024-2026 (5 Des 2026)
+**Koreksi (5 Des 2026 malam): data impor ditulis ke koleksi terpisah `dj_arsip`, BUKAN `dj_job`** (agar Daily Job tidak membaca ±7,6 ribu dokumen tiap dibuka). Bentuk dokumen sama dengan dj_job + field `bulan` "YYYY-MM". Rules: baca seperti dj_job kelompoknya, tulis ditolak klien (Admin SDK saja). UI memuat sesuai kebutuhan: chip Arsip = kueri `kelompokId` + `bulan` (dua kesamaan, tanpa indeks komposit; bulan bawaan dicari mundur dari bulan ini), pencarian teks lewat tombol "Cari di semua arsip" (muat seluruh dj_arsip kelompok sekali per sesi). Daftar aktif, dashboard, dan notifikasi tidak membaca dj_arsip. Di bawah, "dj_job" untuk hasil impor dibaca sebagai dj_arsip.
 Keputusan (57)-(60): semua sheet data (2024, 2025, bulanan, 2026), HARGA JUAL diabaikan, **semua masuk Arsip**. Data terenkripsi `scripts/impor-arsip/database-trucking.json.enc`; JSON mentah di-.gitignore (jangan commit).
 - **Hasil konversi**: 11.396 baris data dari 34 sheet, 3.783 duplikat antar sheet dibuang, 9 baris tanpa tanggal dilewati = **7.613 job** (Distribusi 1.843, Trailer Repo 5.095, Impor 393, Ekspor 194, Domestik 88), **35 batal** (Dibatalkan), sisanya Selesai; semua `arsip:true`.
 - Pemetaan: TYPE JOB ON CALL/DAILY RENT/LTL = Distribusi (armada dari TYPE/SIZE), REPOAN/REPO = Trailer Repo, IMPORT/EXPORT/DOMESTIK = Trailer; customer/consignee/entitas (LPCL dan LIANI = LIANI, selain itu ISL)/B/L/AJU/F/E/depo/titik pick up + tujuan 1-4/vendor (ISL = Internal, lainnya TOP)/nopol/driver/rate = HARGA BELI/biaya tambahan (termasuk Tol, Asuransi)/`noInvoice`/`catatan`/`statusAsli`/`sjEir`; ID `imp-trk-<hash 10 hex kunci duplikat>`; penanda `impor:{sumber,sheet,baris}` + `diimpor:true` + `emailCust:false`.

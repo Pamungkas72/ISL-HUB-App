@@ -7,7 +7,7 @@ Dasar: keputusan (57)–(60) di `tracking-lapangan-dana.md`. Excel PSA BDP = lin
 2. **Pengguna**: Admin Tracking + Head mencatat (53); Ops/driver tidak melihat harga.
 3. **Model form = C, langkah bertahap (4 langkah)**: 1 Jenis dan rute · 2 Muatan dan dokumen · 3 Vendor, driver, biaya · 4 Ringkasan + Simpan. Tombol **Kembali kiri, Lanjut kanan**; langkah selesai = centang; lompat ke langkah mana pun lewat indikator (koreksi cepat). Subjudul sesuai langkah (bukan "Ketuk baris").
 4. **Jenis**: Distribusi (ON CALL) / Trailer: Impor · Ekspor · **Repo** · Domestik.
-5. **Customer dan dokumen**: Customer (pemesan, kode mis. UNIAIR), Pemilik barang (Shipment → `consignee`), Entitas penagih ISL / LIANI, No. B/L, AJU (Impor/Ekspor), F/E (FCL/LCL/MTY), TPS asal, Empty depo; DO pelayaran/Exp D.O di Info tambahan.
+5. **Customer dan dokumen**: Customer (pemesan, kode mis. CUSTA), Pemilik barang (Shipment → `consignee`), Entitas penagih ISL / LIANI, No. B/L, AJU (Impor/Ekspor), F/E (FCL/LCL/MTY), TPS asal, Empty depo; DO pelayaran/Exp D.O di Info tambahan.
 6. **Biaya**: Harga beli (rate vendor) + **Biaya tambahan kartu lipat** (LOLO, Repair, B. Bongkar, Gate pass, B. Inap, Tuslah & Kawalan, B. Dokumen, Parkir). **Tanpa harga jual/tagihan** (milik profil customer, Finance ditunda).
 7. **Repo**: tahap Order diterima → Ambil kontainer → Jalan → Tiba di tujuan → Selesai + EIR; F/E bawaan MTY; B/L, AJU, TPS tidak tampil.
 8. **Impor arsip**: semua sheet 2024–2026, duplikat dibuang, semua masuk Arsip (batal/cancel = Dibatalkan); data terenkripsi di repo (publik), workflow manual `Impor arsip Tracking`, secret `IMPOR_KUNCI`.

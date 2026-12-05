@@ -21,6 +21,48 @@ export const HOOK = {};
 const KS = { f: "semua", arsip: false, bulan: "", ambil: 30, awal: "" };
 const rinci = TR.rinci, sekarang = () => new Date();
 
+/* ---------- arsip impor (dj_arsip): dimuat sesuai kebutuhan, bukan bersama daftar aktif ---------- */
+const BULAN_MULAI = "2024-01"; // data impor mulai 2024; daftar bulan dibuat dari sini karena isi dj_arsip tidak dibaca sebelum dipilih
+const AR = {}; // per kelompok: { bulan: { "YYYY-MM": [job] }, semua: [job] | null, muat: "" | "bulan" | "semua", cek: bool, pilih: bulan bawaan }
+const arK = () => { const k = C.S.kelAktif || ""; return (AR[k] = AR[k] || { bulan: {}, semua: null, muat: "", cek: false }); };
+const dokArsip = (d) => ({ ...H.dariDok(d.id, d.data()), dariArsip: true });
+/** Semua job dj_arsip yang sudah termuat untuk kelompok aktif (tanpa duplikat). */
+const arTermuat = () => { const a = arK(), m = new Map(); [...Object.values(a.bulan).flat(), ...(a.semua || [])].forEach((j) => m.set(j.id, j)); return [...m.values()]; };
+export const arsipById = (id) => arTermuat().find((j) => j.id === id) || null;
+const bulanRentang = () => { const n = new Date(), l = []; for (let y = n.getFullYear(), m = n.getMonth() + 1; ; ) { const b = `${y}-${String(m).padStart(2, "0")}`; if (b < BULAN_MULAI) break; l.push(b); if (--m < 1) { m = 12; y--; } } return l; };
+async function muatBulan(b) {
+  const a = arK(), kel = C.S.kelAktif; if (!kel || a.bulan[b] || a.semua) return;
+  a.muat = "bulan"; C.render();
+  try { a.bulan[b] = (await getDocs(query(collection(db, "dj_arsip"), where("kelompokId", "==", kel), where("bulan", "==", b)))).docs.map(dokArsip); } // dua kesamaan: tanpa indeks komposit
+  catch (err) { console.warn(err); toast("Arsip bulan ini belum bisa dimuat.", "bahaya"); }
+  a.muat = ""; C.render();
+}
+/** Buka Arsip: bulan bawaan = bulan terbaru yang berisi data (job lama di dj_job atau dj_arsip), dicari mundur dari bulan ini. */
+async function bukaArsip() {
+  const a = arK(), kel = C.S.kelAktif; if (!kel) return;
+  if (a.cek) { if (!KS.bulan && !a.semua) { KS.bulan = a.pilih || ""; C.render(); } return; }
+  a.cek = true;
+  const ada = new Set(C.S.jobs.filter((j) => j.kelompokId === kel && K.diArsip(j, H.hariIni())).map(A.bulanArsip)); let pilih = "";
+  a.muat = "bulan"; C.render();
+  try {
+    for (const b of bulanRentang()) {
+      if (ada.has(b)) { pilih = b; break; }
+      if (!a.bulan[b]) a.bulan[b] = (await getDocs(query(collection(db, "dj_arsip"), where("kelompokId", "==", kel), where("bulan", "==", b)))).docs.map(dokArsip);
+      if (a.bulan[b].length) { pilih = b; break; }
+    }
+  } catch (err) { console.warn(err); toast("Arsip belum bisa dimuat.", "bahaya"); a.cek = false; }
+  a.muat = ""; a.pilih = pilih; if (KS.arsip && !KS.bulan) KS.bulan = pilih; C.render();
+  if (pilih) muatBulan(pilih); // bulan yang terdeteksi dari dj_job belum tentu sudah memuat dj_arsip-nya
+}
+/** Muat seluruh dj_arsip kelompok sekali per sesi (untuk pencarian teks lintas bulan). */
+async function muatSemua() {
+  const a = arK(), kel = C.S.kelAktif; if (!kel || a.semua || a.muat === "semua") return;
+  a.muat = "semua"; C.render();
+  try { a.semua = (await getDocs(query(collection(db, "dj_arsip"), where("kelompokId", "==", kel)))).docs.map(dokArsip); if (KS.arsip) KS.bulan = ""; }
+  catch (err) { console.warn(err); toast("Arsip belum bisa dimuat. Coba lagi.", "bahaya"); }
+  a.muat = ""; C.render();
+}
+
 /* ---------- pembantu tampilan ---------- */
 const bahasa = () => (window.ISLBahasa && window.ISLBahasa.baca() === "en" ? "en-GB" : "id-ID");
 const fmtW = (w) => { const d = typeof w === "number" ? new Date(w) : new Date(String(w).length === 16 ? w + ":00+07:00" : w); return isNaN(d) ? "" : d.toLocaleString(bahasa(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).replace(".", ":"); };
@@ -54,17 +96,19 @@ function itemHtml(j, arsip) {
     <div class="dk-c4">${arsip ? "" : chipPerhatian(j)}</div></div>`;
 }
 export function htmlDaftarKirim() {
-  const S = C.S, q = S.cari.trim(), base = S.jobs.filter((j) => (!S.kelAktif || j.kelompokId === S.kelAktif) && (!S.sub || TR.subdivisiDari(j.kategori) === S.sub));
+  const S = C.S, q = S.cari.trim(), a = arK(), sub = (j) => !S.sub || TR.subdivisiDari(j.kategori) === S.sub;
+  const base = [...S.jobs.filter((j) => (!S.kelAktif || j.kelompokId === S.kelAktif) && sub(j)), ...arTermuat().filter(sub)];
   const D = A.dataKirim(base, { f: KS.f, arsip: KS.arsip, bulan: KS.bulan, q, ambil: KS.ambil }, sekarang()), adm = A.bolehAdmin(peranSaya());
   const chips = [...A.FILTER, ...(KS.f === "setuju" || D.n.setuju ? [["setuju", "Tunggu setuju"]] : [])].map(([k, t]) => `<button type="button" class="dk-fc${!KS.arsip && KS.f === k ? " on" : ""}" data-dk="f" data-v="${k}" aria-pressed="${!KS.arsip && KS.f === k}">${t} <em>${D.n[k] ?? 0}</em></button>`).join("");
-  const arsipChip = `<button type="button" class="dk-fc dk-fc--arsip${KS.arsip ? " on" : ""}" data-dk="arsip" aria-pressed="${KS.arsip}">🗄 Arsip <em>${D.nArsip}</em></button>`;
-  const bln = KS.arsip ? `<div class="dk-bln"><label>Bulan <select data-dk="bulan" aria-label="Filter bulan arsip"><option value="">Semua bulan</option>${D.bulanList.map((b) => `<option value="${e(b)}"${KS.bulan === b ? " selected" : ""}>${e(bulanTeks(b))}</option>`).join("")}</select></label><span class="mu">Arsip hanya dibaca. Data lama dari impor dan pengiriman selesai lebih dari 30 hari.</span></div>` : "";
+  const arsipChip = `<button type="button" class="dk-fc dk-fc--arsip${KS.arsip ? " on" : ""}" data-dk="arsip" aria-pressed="${KS.arsip}">🗄 Arsip${a.semua ? ` <em>${D.nArsip}</em>` : ""}</button>`;
+  const bln = KS.arsip ? `<div class="dk-bln"><label>Bulan <select data-dk="bulan" aria-label="Filter bulan arsip">${a.semua ? '<option value="">Semua bulan</option>' : ""}${[...new Set([...D.bulanList, ...bulanRentang()])].sort().reverse().map((b) => `<option value="${e(b)}"${KS.bulan === b ? " selected" : ""}>${e(bulanTeks(b))}</option>`).join("")}</select></label><span class="mu">Arsip hanya dibaca. Data lama dari impor dan pengiriman selesai lebih dari 30 hari.</span></div>` : "";
   const tot = KS.arsip ? D.total : D.n.semua;
-  const kosong = `<div class="dk-kosong">${KS.arsip ? "Arsip kosong untuk filter ini." : q ? "Tidak ada pengiriman yang cocok." : KS.f === "Dibatalkan" ? "Belum ada pengiriman yang dibatalkan." : "Tidak ada pengiriman di sini." + (adm && bisaUbah() ? " Ketuk Catat order untuk mencatat pengiriman baru." : "")}</div>`;
+  const kosong = a.muat ? `<div class="dk-kosong" role="status">Memuat arsip…</div>` : `<div class="dk-kosong">${KS.arsip ? "Arsip kosong untuk filter ini." : q ? "Tidak ada pengiriman yang cocok." : KS.f === "Dibatalkan" ? "Belum ada pengiriman yang dibatalkan." : "Tidak ada pengiriman di sini." + (adm && bisaUbah() ? " Ketuk Catat order untuk mencatat pengiriman baru." : "")}</div>`;
+  const cariAr = q && !a.semua ? `<div class="dk-cariar"><button type="button" class="dk-btn dk-btn--s" data-dk="ar-semua"${a.muat ? " disabled" : ""}>${a.muat === "semua" ? "Memuat seluruh arsip…" : "Cari di semua arsip"}</button><span class="mu">Arsip impor dimuat per bulan. Tombol ini memuat seluruhnya sekali, lalu pencarian mencakup semua bulan.</span></div>` : "";
   const ar = D.dariArsip.length ? `<div class="dk-sec"><b>Dari arsip</b><span class="mu">${D.dariArsip.length}</span></div><div class="dk-list">${D.dariArsip.map((j) => itemHtml(j, true)).join("")}</div>` : "";
   return `<div class="dk-daftar"><div class="dk-fs" role="group" aria-label="Filter status">${chips}${arsipChip}</div>${bln}
     <div class="dk-sum"><b>${q || KS.arsip ? `${D.total} dari ${tot}` : `${D.total} pengiriman`}</b><span class="mu">${KS.arsip ? "Arsip · terbaru dulu" : "Distribusi dan Trailer · perlu perhatian dulu"}</span></div>
-    <div class="dk-list">${D.l.map((j) => itemHtml(j, KS.arsip)).join("") || kosong}</div>${D.total > D.l.length ? `<button type="button" class="dk-lagi" data-dk="lagi">Tampilkan lebih banyak (${D.total - D.l.length})</button>` : ""}${ar}</div>`;
+    ${cariAr}<div class="dk-list">${D.l.map((j) => itemHtml(j, KS.arsip)).join("") || kosong}</div>${D.total > D.l.length ? `<button type="button" class="dk-lagi" data-dk="lagi">Tampilkan lebih banyak (${D.total - D.l.length})</button>` : ""}${ar}</div>`;
 }
 
 /* ---------- beranda HP (desain C) dan Tugas hari ini ---------- */
@@ -139,8 +183,8 @@ function kartuRate(j, adm, ubah) {
   const bayar = !P.internal(j) ? htmlPodBayar(j, ubah, K.terkirim(j) || P.podKembali(j), 0) : "";
   const bt = biayaBersih(r.biayaTambahan);
   // Biaya tambahan (rate beli, bukan harga jual): hanya admin/Head yang melihat dan mengubah; Ops tidak sampai ke kartu ini.
-  const biaya = (bt.length || ubah) ? `<div class="dk-bt"><div class="dk-dana__h"><div><b>Biaya tambahan</b><div class="mu">${e(judulBiaya(bt) || "Belum ada")}</div></div>${ubah && j.status !== "batal" ? `<button type="button" class="dk-btn dk-btn--s" data-dk="biaya" data-id="${e(j.id)}">${bt.length ? "Ubah" : "+ Tambah"}</button>` : ""}</div>${bt.length ? `<div class="dk-kv">${bt.map((b) => `<div><span>${e(b.kat)}</span><b>${e(rp(b.nom))}</b></div>`).join("")}</div>` : ""}</div>` : "";
-  return `<div class="dk-card"><h3>${c === "cash" ? "Rate vendor cash" : "Biaya"}</h3><div class="dk-kv">${baris}</div>${termin}${biaya}${setuju}${bayar}</div>`;
+  const biaya = (bt.length || ubah) ? `<div class="dk-bt"><div class="dk-dana__h"><div><b>Biaya tambahan</b><div class="mu">${e(judulBiaya(bt) || "Belum ada")}</div></div>${ubah && j.status !== "batal" ? `<button type="button" class="dk-btn dk-btn--s" data-dk="biaya" data-id="${e(j.id)}">${bt.length ? "Ubah" : "+ Tambah"}</button>` : ""}</div>${bt.length ? `<div class="dk-kv">${bt.map((b) => `<div><span data-no-i18n>${e(b.kat)}</span><b>${e(rp(b.nom))}</b></div>`).join("")}</div>` : ""}</div>` : "";
+  return `<div class="dk-card"><h3>Biaya (cost)</h3><div class="dk-kv">${baris}</div>${termin}${biaya}${setuju}${bayar}</div>`;
 }
 const STD = { tunggu: ["Menunggu persetujuan", "w"], disetujui: ["Disetujui", "ok"], ditanya: ["Ditanya", "i"], ditolak: ["Ditolak", "no"] };
 /** Biaya tambahan pengiriman: pengajuan dana (dj_dana) yang tertaut job ini. */
@@ -148,7 +192,7 @@ function kartuDana(j, ubah) {
   if (!ubah) return "";
   const l = (C.S.detail && C.S.detail.id === j.id && C.S.detail.dana) || [];
   const baris = l.map((p) => { const [t, k] = STD[p.status] || [p.status || "–", "mu"]; return `<div class="dk-dn"><span class="dk-chip dk-chip--${k}">${e(t)}</span><div><b>${e(p.kategori || "–")}</b> · <span class="dk-num">${e(rp(p.nominal))}</span><div class="mu">${e([D.JENIS[p.jenis], p.keterangan, (p.dibayarKe || {}).nama].filter(Boolean).join(" · "))}</div></div></div>`; }).join("");
-  return `<div class="dk-card"><div class="dk-dana__h"><h3>Biaya tambahan pengiriman</h3>${HOOK.ajukan ? `<button type="button" class="dk-btn dk-btn--s" data-dk="hook" data-v="ajukan" data-id="${e(j.id)}">+ Ajukan</button>` : ""}</div>${baris || '<p class="mu">Belum ada. TKBM, tol, parkir, atau inap diajukan di sini dengan foto nota.</p>'}</div>`;
+  return `<div class="dk-card"><div class="dk-dana__h"><h3>Pengajuan dana</h3>${HOOK.ajukan ? `<button type="button" class="dk-btn dk-btn--s" data-dk="hook" data-v="ajukan" data-id="${e(j.id)}">+ Ajukan</button>` : ""}</div>${baris || '<p class="mu">Belum ada. TKBM, tol, parkir, atau inap diajukan di sini dengan foto nota.</p>'}</div>`;
 }
 /** Status termin dari data job: Ditahan (rate belum disetujui), Tunggu POD fisik, Jatuh tempo, Belum jatuh tempo. */
 const statusTermin = (j, t) => { const r = rinci(j); if (r.rateStatus === "tunggu") return ["Ditahan", "w"]; if (((r.termin || []).find((x) => x && x.ke === t.ke) || {}).status === "diminta") return ["Diminta, tunggu POD fisik", "w"]; if (t.saat === "awal") return ["Jatuh tempo", "i"]; return P.podKembali(j) ? ["Jatuh tempo", "i"] : K.terkirim(j) ? ["Tunggu POD fisik", "w"] : ["Belum jatuh tempo", "mu"]; };
@@ -159,13 +203,16 @@ function detailJalan(j, ubah) {
 export function htmlDetailKirim(j) {
   const hp = C.layarHp(), r = rinci(j), peran = peranSaya(), adm = A.bolehAdmin(peran), arsip = K.diArsip(j, H.hariIni()), ubah = bisaUbah() && !arsip, nx = ubah ? A.langkahBerikut(j) : null, st = stJob(j), T = K.tahapDaftar(j), { i: ti } = K.tahapKini(j), k_ = Math.min(ti, T.length - 1);
   const td = r.tautanDriver, it = A.infoTautan(td), pos = r.posisi, kont = K.kontainerList(r), jn = K.jenisKirim(j), tr = jn !== "distribusi";
-  const info = [
+  const info0 = [
     R("👤", "Driver", e([r.driver, r.plat].filter(Boolean).join(" · ") || "–"), r.waDriver ? `<a class="dk-ic" href="tel:${e(A.nomorWa(r.waDriver))}" aria-label="Telepon driver">📞</a>` : ""),
     R("🤝", "Unit", e([unitTeks(j), K.armadaLabel(r)].filter(Boolean).join(" · "))),
     ...(ubah ? [R("💬", "Tautan driver", td && td.token ? `Terkirim ${e(fmtW(td.terkirim || td.dibuat) || "")}${td.terkirimUrus ? " · + " + e((r.pengurus && r.pengurus.nama) || "pengurus") : ""}${td.dibuka ? " · dibuka" : ""}` : "Belum dikirim", td && td.token ? `<span class="dk-chip dk-chip--${it.aktif ? "ok" : "mu"}">${e(it.teks)}</span>` : "")] : []),
     R("📍", pos && pos.w ? `Terakhir terlihat ${e(fmtW(pos.w))}` : "Lokasi", pos && pos.lat != null ? `<a href="https://www.google.com/maps?q=${encodeURIComponent(pos.lat + "," + pos.lng)}" target="_blank" rel="noopener">Buka di Google Maps</a>` : "Belum dikirim driver"),
     R("🔴", "Lokasi live", r.liveMaps && /^https:\/\//.test(r.liveMaps.url || "") ? `<a href="${e(r.liveMaps.url)}" target="_blank" rel="noopener noreferrer">Buka</a>` : "Belum dikirim driver"),
     ...(tr ? [r.consignee ? R("🏭", "Pemilik barang (Shipment)", e(r.consignee)) : "", r.entitas || r.fe ? R("🧾", "Entitas · F/E", e([r.entitas, r.fe].filter(Boolean).join(" · "))) : "", r.platKeluar ? R("🚛", "Nopol masuk · keluar", e(`${r.plat || "–"} · ${r.platKeluar}`)) : "", r.forwarder ? R("🏢", "Forwarder", e(r.forwarder)) : "", j.impor ? R("🗂️", "Sumber data", e(`${j.impor.sumber} #${j.impor.baris}`)) : "", r.bl || r.tps ? R("📄", "B/L · TPS asal", e([r.bl, r.tps].filter(Boolean).join(" · "))) : "",  r.doPelayaran ? R("📑", "DO pelayaran · Exp", e(`${r.doPelayaran} · ${r.expDo || "–"}`)) : "", r.depo ? R("🔲", jn === "ekspor" ? "Depo ambil empty" : "Depo pemulangan", e(r.depo)) : "", kont.length ? R("📦", `Kontainer · party ${kont.length}`, kont.map((k) => `${e(`${k.no || "?"} ${k.size}′ ${k.tipe}`)}${k.dg ? ' <span class="dk-dg">⚠ DG</span>' : ""}`).join("<br>")) : ""] : [])].join("");
+  // Arsip impor: keterangan asli Excel; No. Invoice menyangkut tagihan, jadi hanya admin/Head.
+  const asal = [r.statusAsli && R("📋", "Status asli", e(r.statusAsli)), r.sjEir && R("🧾", "SJ / EIR", e(r.sjEir)), r.noInvoice && adm && R("💰", "No. Invoice", e(r.noInvoice)), r.catatan && R("📝", "Catatan", e(r.catatan))].filter(Boolean).join("");
+  const info = info0 + asal;
   const hook = (a, ik, l, h) => (HOOK[h] ? [[ik, l, "hook", "", h]] : []);
   const empty = ubah && A.bisaEmpty(j) ? [["🔲", jn === "impor" ? "Empty dikembalikan" : "Empty diambil", "empty"]] : [];
   const AK = ubah ? [["💬", td && td.token ? "Kirim ulang tautan" : "Tautan driver", "tautan", "driver"], ["📍", "Pantau customer", "tautan", "pantau"], ["⚠️", "Kendala", "kendala"], ...hook("aj", "💳", "Ajukan biaya", "ajukan"), ...empty, ...(adm ? [["✏️", "Ubah No. DO", "ubah-do"], ["🛠", "Ubah pengiriman", "ubah"]] : []), ...hook("sj", "🖨", "Surat jalan", "sj"), ...(adm ? hook("ba", "📝", "Berita acara", "ba") : [])] : [];
@@ -183,6 +230,7 @@ export function htmlDetailKirim(j) {
 }
 /** Dipanggil sesudah detail Tracking dibuka: muat laporan kendala (subkoleksi). */
 export async function sesudahBuka(id) {
+  if (arsipById(id)) return; // arsip impor: tanpa kendala/dana (subkoleksi dj_job tidak ada)
   try { const r = await getDocs(collection(db, "dj_job", id, "kendala")); if (C.S.detail && C.S.detail.id === id) { C.S.detail.kendala = r.docs.map((d) => ({ id: d.id, ...d.data() })); C.render(); } } catch (err) { console.warn(err); }
   const j = jobById(id); if (!j) return;
   // Aturan dj_dana: kepala/master membaca per kelompok, selain itu hanya pengajuan sendiri.
@@ -323,7 +371,8 @@ document.addEventListener("click", async (ev) => {
   if (a === "buka") { if (S.pilih && S.pilih.size) return; return C.bukaDetail(id); }
   if (a === "tutup") { if (S.detail && S.detail.dari) S.tab = S.detail.dari; S.detail = null; return C.render(); }
   if (a === "f") { KS.f = v; KS.arsip = false; KS.ambil = 30; return C.render(); }
-  if (a === "arsip" || a === "qa-arsip") { KS.arsip = a === "qa-arsip" ? true : !KS.arsip; KS.bulan = ""; KS.ambil = 30; S.tab = "job"; S.detail = null; return C.render(); }
+  if (a === "arsip" || a === "qa-arsip") { KS.arsip = a === "qa-arsip" ? true : !KS.arsip; KS.bulan = ""; KS.ambil = 30; S.tab = "job"; S.detail = null; C.render(); if (KS.arsip) bukaArsip(); return; }
+  if (a === "ar-semua") return muatSemua();
   if (a === "lagi") { KS.ambil += 30; return C.render(); }
   if (a === "kpi") { KS.f = v; KS.arsip = false; S.tab = "job"; S.detail = null; return C.render(); }
   if (a === "qa-daftar") { KS.f = "semua"; KS.arsip = false; S.tab = "job"; S.detail = null; return C.render(); }
@@ -349,5 +398,5 @@ document.addEventListener("click", async (ev) => {
   if (a === "setuju") return setujuiRate(id);
   if (a === "ubah") { const j = jobById(id); return j && C.formJob(j); }
 });
-document.addEventListener("change", (ev) => { if (C && window.__rute === "dailyjob" && ev.target.dataset && ev.target.dataset.dk === "bulan") { KS.bulan = ev.target.value; KS.ambil = 30; C.render(); } });
+document.addEventListener("change", (ev) => { if (C && window.__rute === "dailyjob" && ev.target.dataset && ev.target.dataset.dk === "bulan") { KS.bulan = ev.target.value; KS.ambil = 30; C.render(); if (KS.bulan) muatBulan(KS.bulan); } });
 document.addEventListener("keydown", (ev) => { if (C && window.__rute === "dailyjob" && (ev.key === "Enter" || ev.key === " ") && ev.target.matches && ev.target.matches('.dk-it[data-dk="buka"], .dk-cd__t[data-dk="buka"]')) { ev.preventDefault(); ev.target.click(); } });

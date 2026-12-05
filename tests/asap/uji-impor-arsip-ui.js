@@ -1,5 +1,5 @@
 // Uji fokus PR11: dokumen hasil impor Excel DATABASE TRUCKING (scripts/impor-arsip) tampil di Arsip, pencarian, dan detail (HP 390 + desktop, terang + gelap).
-// Dokumen disusun dari JSON konversi lewat susunDok (sama dengan yang ditulis impor.js), ~8 contoh turunan; tanpa data asli tertulis di sini (repo publik). Dilewati bila JSON tidak ada.
+// Dokumen disusun dari JSON konversi lewat susunDok (sama dengan yang ditulis impor.js) ke koleksi dj_arsip, ~8 contoh turunan; tanpa data asli tertulis di sini (repo publik). Dilewati bila JSON tidak ada.
 // Jalankan: NODE_PATH=<node_modules berisi playwright> node tests/asap/uji-impor-arsip-ui.js [folder-tangkapan-di-luar-repo]
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
@@ -16,7 +16,8 @@ const per = (j) => job.find((x) => x.jenis === j && !x.batal && x.kontainer && x
 const pilih = [...new Set([per('impor'), per('ekspor'), per('repo'), per('domestik'), job.find((x) => x.jenis === 'distribusi' && x.armada && x.customer), job.find((x) => x.batal && x.customer), job.find((x) => x.biaya.length && x.jenis === 'repo' && x.customer), job.find((x) => x.tujuan.length > 2 && x.customer)].filter(Boolean))];
 const DJ = Object.fromEntries(pilih.map((x) => [idJob(x), susunDok(x, 'k1', sumber)])), N = pilih.length;
 const X = pilih.find((x) => x.jenis === 'repo' && x.kontainer), ID_X = idJob(X), ID_BATAL = idJob(pilih.find((x) => x.batal));
-const DATA = () => ({ ...JSON.parse(JSON.stringify(awal)), dj_kelompok: { k1: { nama: 'Tracking', profil: 'tracking', kepala: [], adminKel: [] } }, dj_job: JSON.parse(JSON.stringify(DJ)) });
+const DATA = () => ({ ...JSON.parse(JSON.stringify(awal)), dj_kelompok: { k1: { nama: 'Tracking', profil: 'tracking', kepala: [], adminKel: [] } }, dj_job: {}, dj_arsip: JSON.parse(JSON.stringify(DJ)) });
+const BULAN_TERBARU = Object.values(DJ).map((d) => d.bulan).sort().pop(), N_BLN = Object.values(DJ).filter((d) => d.bulan === BULAN_TERBARU).length;
 const tunggu = (p, ms = 400) => p.waitForTimeout(ms), klik = (p, s) => p.evaluate((x) => { const e = document.querySelector(x); if (e) { e.click(); return true; } return false; }, s);
 const teks = (p, s) => p.evaluate((x) => (document.querySelector(x) || {}).innerText || '', s);
 const foto = async (p, nama) => { if (OUT) await p.screenshot({ path: `${OUT}impor-trk-${nama}.png` }); };
@@ -38,28 +39,33 @@ async function buka(b, { tema, layar }) {
     const { c, p, galat } = await buka(b, { tema, layar });
     if (hp) { await klik(p, '.dj-tabs [data-v="job"]'); await tunggu(p, 500); }
     const chips = await p.evaluate(() => [...document.querySelectorAll('.dk-fc')].map((x) => x.textContent.replace(/\s+/g, ' ').trim()).join('|'));
-    cek(`${id}: daftar aktif kosong, semua ${N} job di chip Arsip`, new RegExp(`^Semua 0\\|.*Arsip ${N}$`).test(chips), chips);
+    cek(`${id}: daftar aktif kosong, chip Arsip tanpa angka (dj_arsip belum dibaca)`, /^Semua 0\|.*Arsip$/.test(chips), chips);
     await foto(p, `daftar-${id}`);
-    await klik(p, '.dk-fc--arsip'); await tunggu(p, 500);
-    const ar = await p.evaluate(() => ({ n: document.querySelectorAll('#dj-root .dk-it--arsip').length, bln: document.querySelectorAll('.dk-bln option').length }));
-    cek(`${id}: Arsip ${N} baris (semua bulan), filter bulan ada`, ar.n === N && ar.bln >= 1, JSON.stringify(ar));
+    await klik(p, '.dk-fc--arsip'); await tunggu(p, 900);
+    const ar = await p.evaluate(() => ({ n: document.querySelectorAll('#dj-root .dk-it--arsip').length, bln: document.querySelectorAll('.dk-bln option').length, pilih: (document.querySelector('.dk-bln select') || {}).value }));
+    cek(`${id}: buka Arsip memuat bulan terbaru yang ada (${BULAN_TERBARU}): ${N_BLN} baris, filter bulan ada`, ar.n === N_BLN && ar.pilih === BULAN_TERBARU && ar.bln >= 1, JSON.stringify(ar));
     await foto(p, `arsip-${id}`);
-    if (terang) {
-      await klik(p, '.dk-fc--arsip'); await tunggu(p, 200);
-      for (const [kata, lbl] of [[X.kontainer, 'No. kontainer'], [X.customer.split(' ')[0], 'customer'], [X.plat, 'nopol']]) {
-        if (!kata) continue;
-        await p.fill('#dj-cari', kata); await tunggu(p, 500);
-        const r = await p.evaluate(() => ({ dari: /Dari arsip/.test(document.querySelector('#dj-root').innerText), n: document.querySelectorAll('#dj-root .dk-it--arsip').length }));
-        cek(`${id}: cari ${lbl} menemukan di "Dari arsip"`, r.dari && r.n >= 1, JSON.stringify(r));
-      }
-      await p.fill('#dj-cari', ''); await tunggu(p, 300);
-    } else { await klik(p, '.dk-fc--arsip'); await tunggu(p, 300); }
+    // pencarian teks: tombol "Cari di semua arsip" memuat seluruh dj_arsip sekali, lalu menyaring di klien
+    await klik(p, '.dk-fc--arsip'); await tunggu(p, 200);
+    await p.fill('#dj-cari', X.kontainer); await tunggu(p, 400);
+    cek(`${id}: tombol Cari di semua arsip muncul saat mencari`, !!(await p.$('[data-dk="ar-semua"]')), '');
+    await klik(p, '[data-dk="ar-semua"]'); await tunggu(p, 900);
+    for (const [kata, lbl] of [[X.kontainer, 'No. kontainer'], [X.customer.split(' ')[0], 'customer'], [X.plat, 'nopol']]) {
+      if (!kata) continue;
+      await p.fill('#dj-cari', kata); await tunggu(p, 500);
+      const r = await p.evaluate(() => ({ dari: /Dari arsip/.test(document.querySelector('#dj-root').innerText), n: document.querySelectorAll('#dj-root .dk-it--arsip').length }));
+      cek(`${id}: cari ${lbl} menemukan di "Dari arsip"`, r.dari && r.n >= 1, JSON.stringify(r));
+    }
+    await p.fill('#dj-cari', ''); await tunggu(p, 300);
+    await klik(p, '.dk-fc--arsip'); await tunggu(p, 500);
+    cek(`${id}: setelah dimuat semua, Arsip menampilkan ${N} baris (semua bulan) dan chip berangka`, (await p.evaluate(() => document.querySelectorAll('#dj-root .dk-it--arsip').length)) === N && /Arsip \d+$/.test(await p.evaluate(() => document.querySelector('.dk-fc--arsip').textContent.replace(/\s+/g, ' ').trim())), '');
     // detail arsip selesai lalu detail arsip batal
     for (const [jid, ket] of [[ID_X, 'selesai'], [ID_BATAL, 'batal']]) {
       if (!(await p.$(`#dj-root .dk-it[data-id="${jid}"]`))) { await klik(p, '.dk-fc--arsip'); await tunggu(p, 400); }
       await p.evaluate((i) => document.querySelector(`#dj-root .dk-it[data-id="${i}"]`).click(), jid); await tunggu(p, 700);
       const t = await teks(p, '#dj-root');
       cek(`${id}: detail ${ket}: ${ket === 'batal' ? 'status Dibatalkan' : 'sumber data'} tampil, masuk Arsip`, (ket === 'batal' ? /Arsip · Dibatalkan/ : /DATABASE TRUCKING/).test(t) && /Arsip/.test(t), t.length + ' karakter');
+      if (ket === 'selesai') cek(`${id}: detail selesai: keterangan asli Excel (status asli, SJ/EIR, catatan, No. Invoice untuk admin)`, [[X.statusAsli, /Status asli/], [X.sjEir, /SJ \/ EIR/], [X.catatan, /Catatan/], [X.noInvoice, /No\. Invoice/]].every(([v, re]) => !v || re.test(t)), '');
       cek(`${id}: detail ${ket}: hanya baca (tanpa tombol langkah berikut)`, !(await p.$('.dk-maju')), '');
       if (terang || ket === 'selesai') await foto(p, `detail-${ket}-${id}`);
       await klik(p, '[data-dk="tutup"]'); await tunggu(p, 400);

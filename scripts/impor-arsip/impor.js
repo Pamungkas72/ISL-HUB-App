@@ -1,4 +1,4 @@
-// Impor SEKALI Excel DATABASE TRUCKING (2024-2026, hasil konversi.py) ke dj_job kelompok Tracking: SEMUA masuk Arsip (batal = Dibatalkan).
+// Impor SEKALI Excel DATABASE TRUCKING (2024-2026, hasil konversi.py) ke koleksi dj_arsip kelompok Tracking (bukan dj_job, agar Daily Job tidak membaca ribuan dokumen): SEMUA masuk Arsip (batal = Dibatalkan).
 // Bawaan --uji (hanya menghitung); tulis hanya dengan --tulis. Aman diulang: ID tetap, dokumen yang sudah ada dilewati (create saja).
 // Repo publik: log hanya mencetak jumlah, tanpa nama customer, nomor kontainer, atau plat.
 const fs = require("fs"), path = require("path");
@@ -16,7 +16,7 @@ const idJob = (x) => x.id;
 /** Kategori Distribusi dari armada (CDE/CDD/Fuso/Tronton/Grand Max Blind Van); tak dikenali = CDD. */
 const kategoriDistribusi = (a) => (a ? (a.jenis === "Blind Van" ? "Grand Max Blind Van" : a.jenis.replace(/ Long$/, "")) : "CDD");
 
-/** Dokumen dj_job dari satu rekaman konversi (murni). Semua arsip: selesai, atau batal bila STATUS Excel batal/cancel. */
+/** Dokumen dj_arsip (bentuk sama dengan dj_job + bulan "YYYY-MM") dari satu rekaman konversi (murni). Semua arsip: selesai, atau batal bila STATUS Excel batal/cancel. */
 function susunDok(x, kelompokId, sumber) {
   const dis = x.jenis === "distribusi", batal = !!x.batal, internal = x.vendor === "Internal", kategori = dis ? kategoriDistribusi(x.armada) : KATEGORI[x.jenis];
   const noDo = x.kontainer || x.bl || x.plat || "", mulai = wkt(x.tgl), akhir = wkt(x.tglOut || x.tgl, x.tglOut ? x.jamOut : ""), bongkar = wkt(x.tglBongkar || x.tglIn || x.tgl, x.tglBongkar ? "" : x.tglIn ? x.jamIn : "");
@@ -42,7 +42,7 @@ function susunDok(x, kelompokId, sumber) {
     judul: [noDo, cust].filter(Boolean).join(" · "), kategori, kategoriAjuan: null, customer: cust, rinci, pic: NAMA, kelompokId, deskripsi: "",
     tglMasuk: x.tgl, tglMulai: x.tgl, tglTarget: null, status: batal ? "batal" : "selesai", alasanTunda: null, targetTingkat: 1, tglSelesai: batal ? null : x.tglOut || x.tgl,
     prioritas: "sedang", bobot: 2, file: [], tautan: [], catatan: [], dibuatOleh: "impor", dibuatNama: NAMA, dibuatPada: x.tgl,
-    arsip: true, diimpor: true, impor: { sumber, sheet: x.sheet, baris: x.baris },
+    bulan: x.tgl.slice(0, 7), arsip: true, diimpor: true, impor: { sumber, sheet: x.sheet, baris: x.baris },
   };
 }
 
@@ -67,7 +67,7 @@ const muatAdmin = () => { const admin = require("firebase-admin"); require("../.
 async function jalankan(db, { tulis }) {
   const { sumber, job } = JSON.parse(fs.readFileSync(BERKAS, "utf8")), masalah = periksa(job);
   if (masalah.length) throw new Error("data tidak lolos pemeriksaan: " + masalah.slice(0, 5).join("; "));
-  const kelompokId = await cariKelompok(db), refs = job.map((x) => db.collection("dj_job").doc(idJob(x))), ada = new Set();
+  const kelompokId = await cariKelompok(db), refs = job.map((x) => db.collection("dj_arsip").doc(idJob(x))), ada = new Set();
   for (let i = 0; i < refs.length; i += 300) (await db.getAll(...refs.slice(i, i + 300), { fieldMask: [] })).forEach((d) => d.exists && ada.add(d.id));
   const baru = job.filter((x) => !ada.has(idJob(x))), per = (l) => ["distribusi", "impor", "ekspor", "repo", "domestik"].map((j) => `${j} ${l.filter((x) => x.jenis === j).length}`).join(", ");
   console.log(`Mode: ${tulis ? "TULIS" : "UJI (tanpa menulis)"} · kelompok Tracking ditemukan (1)`);
@@ -77,7 +77,7 @@ async function jalankan(db, { tulis }) {
   const stamp = muatAdmin().firestore.FieldValue.serverTimestamp();
   for (let i = 0; i < baru.length; i += 400) {
     const b = db.batch();
-    baru.slice(i, i + 400).forEach((x) => { const d = susunDok(x, kelompokId, sumber); b.create(db.collection("dj_job").doc(idJob(x)), { ...d, impor: { ...d.impor, pada: stamp }, diubah: stamp }); });
+    baru.slice(i, i + 400).forEach((x) => { const d = susunDok(x, kelompokId, sumber); b.create(db.collection("dj_arsip").doc(idJob(x)), { ...d, impor: { ...d.impor, pada: stamp }, diubah: stamp }); });
     await b.commit();
   }
   console.log(`Selesai: dibuat ${baru.length}, dilewati ${ada.size}.`);

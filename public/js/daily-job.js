@@ -916,7 +916,7 @@ async function jalankanImpor() {
 
 /* ---------- aksi ---------- */
 /* ---------- aksi daftar: pilih banyak, selesai, ubah PIC, bagikan, hapus ---------- */
-const jobId = (id) => S.jobs.find((x) => x.id === id);
+const jobId = (id) => S.jobs.find((x) => x.id === id) || KU.arsipById(id); // arsip impor (dj_arsip) dimuat sesuai kebutuhan, tidak di S.jobs
 const idsAksi = (id) => (id ? [id] : [...S.pilih]);
 function selesaiPilih() { S.pilih.clear(); S.modePilih = false; S.menu = ""; render(); }
 function mulaiPilih(id) { S.modePilih = true; S.menu = ""; if (id) S.pilih.add(id); render(); }

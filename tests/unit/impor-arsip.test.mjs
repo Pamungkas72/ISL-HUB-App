@@ -1,7 +1,7 @@
 // Jalankan: node tests/unit/impor-arsip.test.mjs (dokumen impor Excel DATABASE TRUCKING harus terbaca benar oleh model Tracking di aplikasi)
 import { createRequire } from "node:module";
 import * as K from "../../public/js/daily-job-kirim-hitung.js";
-import { dataKirim } from "../../public/js/daily-job-kirim-aksi.js";
+import { dataKirim, bulanArsip } from "../../public/js/daily-job-kirim-aksi.js";
 import { subdivisiDari, jenisDariKategori } from "../../public/js/daily-job-tracking-hitung.js";
 import { existsSync } from "node:fs";
 // Data asli terenkripsi (repo publik): uji hanya jalan bila JSON hasil dekripsi ada di lokal; tanpa data asli tertulis di sini.
@@ -23,5 +23,6 @@ const a = tr.find((d) => d.rinci.kontainer && d.customer !== "-") || dok[0];
 eq("cari: kontainer, customer, nopol", [K.cocokCari(a, a.rinci.kontainer || a.judul), K.cocokCari(a, a.customer.split(" ")[0]), !a.rinci.plat || K.cocokCari(a, a.rinci.plat)], [true, true, true]);
 const A = dataKirim(dok, { arsip: true, ambil: 100000 }), D = dataKirim(dok, { f: "semua", ambil: 100000 });
 eq("daftar aktif kosong, Arsip memuat semua, ada filter bulan", [D.total, A.total, A.bulanList.length > 0], [0, dok.length, true]);
+eq("bentuk dj_arsip: field bulan YYYY-MM dari tglKirim, sama dengan bulan arsip aplikasi", dok.every((d) => /^\d{4}-\d{2}$/.test(d.bulan) && d.bulan === d.rinci.tglKirim.slice(0, 7) && d.bulan === bulanArsip(d)), true);
 eq("ID tetap dan deterministik", /^imp-trk-[0-9a-f]{10}$/.test(idJob(job[0])) && dok.every((d) => d.id === idJob(job[dok.indexOf(d)])), true);
 process.exit(gagal ? 1 : 0);

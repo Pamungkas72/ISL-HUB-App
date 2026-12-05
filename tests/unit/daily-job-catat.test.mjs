@@ -75,13 +75,13 @@ const dom = C.susunJob(base({ sub: "Trailer", jenisTr: "Domestik", customer: "A"
 eq("Domestik multi tujuan", [dom.rinci.tujuan, dom.rinci.tujuanLain], ["B", ["C", "D"]]);
 
 // Repo: F/E MTY, tanpa B/L, AJU, TPS, dan data barang; entitas + biaya tambahan
-const repo = C.susunJob(base({ sub: "Trailer", jenisTr: "Repo", fe: "MTY", customer: "UNIAIR", pick: ["Depo A"], drop: ["Depo B"], consignee: "PT Pemilik", bl: "BL1", aju: "AJU1", tps: "KOJA", entitas: "LIANI", kont: [{ no: "TCNU1234567", seal: "", size: "40 OQ", tipe: "FLT", dg: false }], unit: "internal", info: { po: "PO9", inv: "", desk: "Barang", qty: "3", kemasan: "", gw: "100" }, biaya: [{ kat: "LOLO", nom: "150.000" }, { kat: "Parkir", nom: "50.000" }, { kat: "Parkir", nom: "9" }, { kat: "Asing", nom: "1" }, { kat: "Repair", nom: "" }] }), ctx());
+const repo = C.susunJob(base({ sub: "Trailer", jenisTr: "Repo", fe: "MTY", customer: "CUSTA", pick: ["Depo A"], drop: ["Depo B"], consignee: "PT Pemilik", bl: "BL1", aju: "AJU1", tps: "KOJA", entitas: "LIANI", kont: [{ no: "TCNU1234567", seal: "", size: "40 OQ", tipe: "FLT", dg: false }], unit: "internal", info: { po: "PO9", inv: "", desk: "Barang", qty: "3", kemasan: "", gw: "100" }, biaya: [{ kat: "LOLO", nom: "150.000" }, { kat: "Parkir", nom: "50.000" }, { kat: "Parkir", nom: "9" }, { kat: "Asing", nom: "1" }, { kat: "Repair", nom: "" }] }), ctx());
 eq("Repo rinci", [repo.kategori, repo.rinci.jenis, repo.rinci.fe, repo.rinci.entitas, repo.rinci.bl, repo.rinci.tps, repo.rinci.aju, repo.rinci.info, repo.rinci.kontainerList[0].size, repo.rinci.biayaTambahan], ["Trailer Repo", "repo", "MTY", "LIANI", undefined, undefined, undefined, { po: "PO9" }, "40 OQ", [{ kat: "LOLO", nom: 150000 }, { kat: "Parkir", nom: 50000 }, { kat: "Asing", nom: 1 }]]);
 eq("judul biaya", [C.judulBiaya(repo.rinci.biayaTambahan.map((b) => ({ ...b }))), C.judulBiaya([]), C.judulBiaya([{ kat: "LOLO", nom: "" }])], ["3 biaya · Rp 200.001", "", ""]);
 const ekp = C.susunJob(base({ sub: "Trailer", jenisTr: "Ekspor", customer: "A", pick: ["X"], drop: ["Y"], consignee: "C", aju: " 123 ", kont: t, unit: "internal", doPel: "DO1", expDo: "2026-12-20" }), ctx());
 eq("Ekspor: AJU, entitas bawaan ISL, DO pelayaran", [ekp.rinci.aju, ekp.rinci.entitas, ekp.rinci.fe, ekp.rinci.doPelayaran, ekp.rinci.expDo, "biayaTambahan" in ekp.rinci], ["123", "ISL", "FCL", "DO1", "2026-12-20", false]);
 eq("tempel 40 OQ", C.tempelKontainer("TCNU1234567\t40 OQ\tflt\tN")[0].size, "40 OQ");
-eq("ringkas dokumen", [C.ringkas(base({ sub: "Trailer", customer: "UNIAIR", consignee: "PT X", bl: "B1" })).dokumen, C.ringkas(base({ sub: "Trailer" })).dokumen], ["UNIAIR · PT X · ISL · B/L B1 · FCL", ""]);
+eq("ringkas dokumen", [C.ringkas(base({ sub: "Trailer", customer: "CUSTA", consignee: "PT X", bl: "B1" })).dokumen, C.ringkas(base({ sub: "Trailer" })).dokumen], ["CUSTA · PT X · ISL · B/L B1 · FCL", ""]);
 
 // kategori biaya per lini, nama bebas, usulan nama baru
 eq("kategori bawaan", [C.kategoriBiaya(null, "trailer").length, C.kategoriBiaya({}, "distribusi")[0], C.kategoriBiaya({ kategoriBiaya: { trailer: ["X"] } }, "trailer"), C.kategoriBiaya({ kategoriBiaya: { trailer: ["X"] } }, "distribusi").length, C.jenisBiaya(base()), C.jenisBiaya(base({ sub: "Trailer" }))], [10, "TKBM / B. Bongkar", ["X"], 7, "distribusi", "trailer"]);
@@ -95,6 +95,8 @@ eq("target tanpa zona", ds.tglTarget >= H, true);
 
 // jalur ubah: hanya kunci yang berbeda, per jalur "rinci.x"
 const j2 = { ...ds, rinci: { ...ds.rinci, plat: "D 1 A", rate: 5000000 } };
+eq("biayaBersih tahan bentuk rusak (bukan list, baris null/teks)", [C.biayaBersih("x"), C.biayaBersih({}), C.biayaBersih([null, "a", 5, { kat: "A", nom: "2" }])], [[], [], [{ kat: "A", nom: 2 }]]);
+eq("jalurUbah: biaya dikosongkan tetap tertulis []", [C.jalurUbah({ rinci: { biayaTambahan: [{ kat: "A", nom: 1 }] } }, { rinci: {} })["rinci.biayaTambahan"], C.jalurUbah({ rinci: {} }, { rinci: {} })["rinci.biayaTambahan"]], [[], undefined]);
 eq("jalurUbah", Object.entries(C.jalurUbah(ds, j2)).sort(), [["rinci.plat", "D 1 A"], ["rinci.rate", 5000000]]);
 
 console.log(gagal ? `\n${gagal} GAGAL` : "\nSemua lulus"); process.exit(gagal ? 1 : 0);

@@ -624,6 +624,10 @@ service cloud.firestore {
     match /dj_kelompok/{id} {
       // kategoriBiaya (5 Des 2026): { trailer: [teks], distribusi: [teks] }, tiap daftar maks 40 item (panjang nama dijaga klien).
       function kategoriBiayaOk(m) { return m is map && m.keys().hasOnly(['trailer', 'distribusi']) && m.get('trailer', []) is list && m.get('trailer', []).size() <= 40 && m.get('distribusi', []) is list && m.get('distribusi', []).size() <= 40; }
+      // Jalur Head/Admin Tracking (anggaran 1000 ekspresi ketat): map trailer/distribusi, tiap daftar <= 40 item, 2 item pertama teks <= 40 huruf.
+      function itemKbOk(x) { return x is string && x.size() <= 40; }
+      function daftarKbOk(l) { return l is list && l.size() <= 40 && (l.size() < 1 || itemKbOk(l[0])) && (l.size() < 2 || itemKbOk(l[1])); }
+      function kbHeadOk(m) { return m is map && m.keys().hasOnly(['trailer', 'distribusi']) && daftarKbOk(m.get('trailer', [])) && daftarKbOk(m.get('distribusi', [])); }
       function kelompokSah() {
         let d = request.resource.data;
         return d.keys().hasOnly(['nama', 'dibuat', 'kepala', 'bawaan', 'targetKategori', 'profil', 'kategori', 'awalan', 'arsip', 'sla', 'adminKel', 'kategoriDana', 'kategoriBiaya'])
@@ -641,7 +645,7 @@ service cloud.firestore {
       allow update: if kelola('dj') && djKepalaDesig(id) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sla', 'kategoriDana']) && request.resource.data.get('sla', {}) is map
         && request.resource.data.get('kategoriDana', []) is list && request.resource.data.get('kategoriDana', []).size() <= 60;
       // Head dan Admin Tracking menambah/mengatur kategori biaya tambahan (kategoriBiaya) kelompoknya; Ops tidak.
-      allow update: if kelola('dj') && djKelolaTrk(id) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['kategoriBiaya']) && kategoriBiayaOk(request.resource.data.get('kategoriBiaya', {}));
+      allow update: if kelola('dj') && resource.data.get('profil', 'marketing') == 'tracking' && djKelolaTrk(id) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['kategoriBiaya']) && kbHeadOk(request.resource.data.get('kategoriBiaya', {}));
       allow delete: if kelola('dj') && (isKelola());
     }
     // Ajuan kategori baru dari anggota; master/admin yang menyetujui (menambah ke dj_kelompok.kategori) atau menolak.
@@ -701,6 +705,11 @@ service cloud.firestore {
         && request.resource.data.judul is string && request.resource.data.judul.size() > 0 && request.resource.data.judul.size() <= 200);
       allow delete: if kelola('dj') && (isKelola() || djAnggota(resource.data.get('kelompokId', null)));
     }
+    // Arsip impor lama (5 Des 2026): dibaca seperti dj_job kelompoknya, dimuat sesuai kebutuhan; tulis hanya Admin SDK (skrip impor).
+    match /dj_arsip/{id} {
+      allow read: if baca('dj') && (isKelola() || djAnggota(resource.data.get('kelompokId', null)));
+      allow write: if false;
+    }
     match /dj_job/{id} {
       // Dipecah ke fungsi ber-let agar di bawah batas 1000 ekspresi; rinci hanya diperiksa bila field rinci berubah.
       function judulSah(d) { return d.judul is string && d.judul.size() > 0 && d.judul.size() <= 200; }
@@ -728,7 +737,7 @@ service cloud.firestore {
               || (rk.hasAny(['rate', 'cost']) ? (a.get('rateStatus', null) == null || a.get('rateStatus', null) == 'tunggu') : (a.get('rateStatus', null) != 'disetujui' && b.get('rateStatus', null) != 'disetujui')));
       }
       function rinciBuatOk(a, kel) {
-        return a.get('biayaTambahan', []).size() <= 12 && !a.keys().hasAny(['rateTarifMR', 'posisi']) && a.get('sla', {}).get('level', null) == null && a.get('tautanDriver', {}).get('dibuka', null) == null
+        return a.get('biayaTambahan', []) is list && a.get('biayaTambahan', []).size() <= 12 && !a.keys().hasAny(['rateTarifMR', 'posisi']) && a.get('sla', {}).get('level', null) == null && a.get('tautanDriver', {}).get('dibuka', null) == null
           && (a.get('rateStatus', null) != 'disetujui' || djKepala(kel));
       }
       function buatOk() {

@@ -14,7 +14,7 @@ export const FE = ["FCL", "LCL", "MTY"];
 export const ENTITAS = ["ISL", "LIANI"];
 // Kategori biaya tambahan bawaan per lini; dapat ditambah per kelompok lewat dj_kelompok.kategoriBiaya.{trailer|distribusi}.
 export const KAT_BIAYA = { trailer: ["LOLO", "Repair", "B. Bongkar", "Gate pass", "B. Inap", "Tuslah & Kawalan", "B. Dokumen", "Parkir", "Tol", "Asuransi"], distribusi: ["TKBM / B. Bongkar", "B. Inap", "Parkir", "Tol", "Asuransi", "Kawalan", "B. Dokumen"] };
-export const MAKS_BIAYA = 12, MAKS_KATEGORI = 40;
+export const MAKS_BIAYA = 12, MAKS_NAMA_KAT = 40, MAKS_JML_KAT = 40; // panjang nama dan jumlah kategori per lini (sama dengan aturan Firestore)
 const nk = (x) => String(x || "").trim().toLowerCase();
 export const LANGKAH = ["Jenis dan rute", "Muatan dan dokumen", "Vendor dan biaya", "Ringkasan"];
 export const SKEMA = { awal: "Cash di awal", pod: "Cash setelah POD", hybrid: "Hybrid DP" };
@@ -92,10 +92,10 @@ export const kategoriBiaya = (kel, jenis) => { const d = kel && kel.kategoriBiay
 export function kategoriBaru(daftar, list) {
   const ada = new Set(daftar.map(nk)), baru = [];
   for (const b of biayaBersih(list)) if (!ada.has(nk(b.kat)) && !baru.some((x) => nk(x) === nk(b.kat))) baru.push(b.kat);
-  return baru.length ? [...daftar, ...baru].slice(0, MAKS_KATEGORI) : null;
+  return baru.length ? [...daftar, ...baru].slice(0, MAKS_JML_KAT) : null;
 }
 /** Biaya tambahan yang disimpan: nama bebas (maks 40 huruf), tanpa duplikat, nominal > 0, paling banyak 12 baris. */
-export const biayaBersih = (l) => { const lihat = new Set(); return (l || []).map((b) => ({ kat: String(b.kat || "").trim().slice(0, MAKS_KATEGORI), nom: angka(b.nom) })).filter((b) => b.kat && b.nom > 0 && !lihat.has(nk(b.kat)) && lihat.add(nk(b.kat))).slice(0, MAKS_BIAYA); };
+export const biayaBersih = (l) => { const lihat = new Set(); return (Array.isArray(l) ? l : []).filter((b) => b && typeof b === "object").map((b) => ({ kat: String(b.kat || "").trim().slice(0, MAKS_NAMA_KAT), nom: angka(b.nom) })).filter((b) => b.kat && b.nom > 0 && !lihat.has(nk(b.kat)) && lihat.add(nk(b.kat))).slice(0, MAKS_BIAYA); };
 export const totalBiaya = (l) => biayaBersih(l).reduce((a, b) => a + b.nom, 0);
 /** Judul kartu lipat: "2 biaya · Rp 400.000". Kosong bila tidak ada. */
 export const judulBiaya = (l) => { const n = biayaBersih(l).length; return n ? `${n} biaya · Rp ${ribuan(totalBiaya(l))}` : ""; };
@@ -165,5 +165,6 @@ export function jalurUbah(lama, baru) {
   const o = {}, s = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   for (const [kunci, v] of Object.entries(baru)) { if (kunci === "rinci") continue; if (!s(v, (lama || {})[kunci])) o[kunci] = v; }
   for (const [kunci, v] of Object.entries(baru.rinci || {})) if (!s(v, ((lama || {}).rinci || {})[kunci])) o["rinci." + kunci] = v;
+  if (!((baru.rinci || {}).biayaTambahan || []).length && (((lama || {}).rinci || {}).biayaTambahan || []).length) o["rinci.biayaTambahan"] = []; // isi() membuang [], tetapi hapus semua biaya harus tertulis
   return o;
 }
