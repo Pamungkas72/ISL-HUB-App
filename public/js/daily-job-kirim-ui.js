@@ -55,7 +55,7 @@ export function htmlDaftarKirim() {
   const D = A.dataKirim(base, { f: KS.f, arsip: KS.arsip, bulan: KS.bulan, q, ambil: KS.ambil }, sekarang()), adm = A.bolehAdmin(peranSaya());
   const chips = [...A.FILTER, ...(KS.f === "setuju" || D.n.setuju ? [["setuju", "Tunggu setuju"]] : [])].map(([k, t]) => `<button type="button" class="dk-fc${!KS.arsip && KS.f === k ? " on" : ""}" data-dk="f" data-v="${k}" aria-pressed="${!KS.arsip && KS.f === k}">${t} <em>${D.n[k] ?? 0}</em></button>`).join("");
   const arsipChip = `<button type="button" class="dk-fc dk-fc--arsip${KS.arsip ? " on" : ""}" data-dk="arsip" aria-pressed="${KS.arsip}">🗄 Arsip <em>${D.nArsip}</em></button>`;
-  const bln = KS.arsip ? `<div class="dk-bln"><label>Bulan <select data-dk="bulan" aria-label="Filter bulan arsip"><option value="">Semua bulan</option>${D.bulanList.map((b) => `<option value="${b}"${KS.bulan === b ? " selected" : ""}>${e(bulanTeks(b))}</option>`).join("")}</select></label><span class="mu">Arsip hanya dibaca. Data lama dari impor dan pengiriman selesai lebih dari 30 hari.</span></div>` : "";
+  const bln = KS.arsip ? `<div class="dk-bln"><label>Bulan <select data-dk="bulan" aria-label="Filter bulan arsip"><option value="">Semua bulan</option>${D.bulanList.map((b) => `<option value="${e(b)}"${KS.bulan === b ? " selected" : ""}>${e(bulanTeks(b))}</option>`).join("")}</select></label><span class="mu">Arsip hanya dibaca. Data lama dari impor dan pengiriman selesai lebih dari 30 hari.</span></div>` : "";
   const tot = KS.arsip ? D.total : D.n.semua;
   const kosong = `<div class="dk-kosong">${KS.arsip ? "Arsip kosong untuk filter ini." : q ? "Tidak ada pengiriman yang cocok." : KS.f === "Dibatalkan" ? "Belum ada pengiriman yang dibatalkan." : "Tidak ada pengiriman di sini." + (adm && bisaUbah() ? " Ketuk Catat order untuk mencatat pengiriman baru." : "")}</div>`;
   const ar = D.dariArsip.length ? `<div class="dk-sec"><b>Dari arsip</b><span class="mu">${D.dariArsip.length}</span></div><div class="dk-list">${D.dariArsip.map((j) => itemHtml(j, true)).join("")}</div>` : "";
@@ -125,20 +125,20 @@ function linimasa(j, ubah) {
   const pf = r.podFisik, pod = `<li class="dk-tp${nx && nx.tipe === "pod" ? " cur" : ""}"><div class="dk-tp__h"><div><span class="dk-chip">POD</span> <b>Surat jalan tertanda kembali</b></div>${P.podKembali(j) ? `<span class="dk-chip dk-chip--ok">✓ diterima ${e(tglP(r.tglPod))}</span>` : ""}</div>${pf ? `<div class="mu">POD fisik diterima ${e(fmtW(pf.w))}${pf.oleh ? " · " + e(pf.oleh) : ""}</div>` : ""}${ubah && nx && nx.tipe === "pod" ? `<div class="dk-row"><button type="button" class="dk-btn dk-btn--p" data-dk="lanjut" data-id="${e(j.id)}">POD fisik diterima</button></div>` : ""}</li>`;
   return `<div class="dk-card"><h3>${C.layarHp() ? "Perjalanan" : "Linimasa perjalanan"}${t.length ? ` · ${t.length} titik` : ""}</h3><ol class="dk-tl">${isi}${pod}</ol></div>`;
 }
-function kartuRate(j, adm) {
+function kartuRate(j, adm, ubah) {
   if (!adm) return "";
   const r = rinci(j), c = P.cara(j), tm = K.terminHitung(r.rate || r.cost, r.skema), rs = r.rateStatus, head = peranSaya() === "head";
   const baris = c === "internal" ? `<div><span>Unit</span><b>Internal</b></div><div><span>Uang jalan</span><b>${e(rp(r.cost))}</b></div>`
     : c === "top" ? `<div><span>Vendor</span><b>${e(r.vendor)}</b></div><div><span>Cara bayar</span><b>TOP (invoice)</b></div>`
     : `<div><span>Vendor</span><b>${e(r.vendor)}</b></div><div><span>Rate pengiriman</span><b>${e(rp(r.rate || r.cost))}</b>${rs === "tunggu" ? ' <span class="dk-chip dk-chip--w">Tunggu setuju Head</span>' : rs === "disetujui" ? ' <span class="dk-chip dk-chip--ok">Disetujui</span>' : ""}</div>`;
   const termin = c === "cash" && Number(r.rate || r.cost) ? tm.map((t) => `<div class="dk-tm"><span>${t.persen}%</span><b>${e(rp(t.nominal))}</b><span class="mu">${t.saat === "awal" ? "Di awal" : "Setelah POD"}</span></div>`).join("") : "";
-  const setuju = rs === "tunggu" && head && bisaUbah() && j.status !== "batal" ? `<div class="dk-row"><button type="button" class="dk-btn dk-btn--ok" data-dk="setuju" data-id="${e(j.id)}">Setujui rate</button></div>` : "";
-  const bayar = !P.internal(j) ? htmlPodBayar(j, bisaUbah(), K.terkirim(j) || P.podKembali(j), 0) : "";
+  const setuju = rs === "tunggu" && head && ubah && j.status !== "batal" ? `<div class="dk-row"><button type="button" class="dk-btn dk-btn--ok" data-dk="setuju" data-id="${e(j.id)}">Setujui rate</button></div>` : "";
+  const bayar = !P.internal(j) ? htmlPodBayar(j, ubah, K.terkirim(j) || P.podKembali(j), 0) : "";
   return `<div class="dk-card"><h3>${c === "cash" ? "Rate vendor cash" : "Biaya"}</h3><div class="dk-kv">${baris}</div>${termin}${setuju}${bayar}</div>`;
 }
-function detailJalan(j) {
+function detailJalan(j, ubah) {
   const S = C.S, d = S.detail || {}, k = d.kendala || (rinci(j).kendala || []).map((x) => ({ id: x.id, teks: x.teks, w: x.w, status: x.selesai ? "selesai" : "buka" })), adm = A.bolehAdmin(peranSaya());
-  return k.filter((x) => x.status !== "selesai").map((x) => `<div class="dk-al"><b>Kendala ${e(fmtW(x.waktu || x.w || x.dibuat))}${x.kategori ? ": " + e(x.kategori) : ""}</b><br>${e(x.teks || "")}${adm && bisaUbah() ? `<div class="dk-row"><button type="button" class="dk-btn dk-btn--s" data-dk="kendala-selesai" data-id="${e(j.id)}" data-v="${e(x.id)}">Tandai selesai</button></div>` : ""}</div>`).join("");
+  return k.filter((x) => x.status !== "selesai").map((x) => `<div class="dk-al"><b>Kendala ${e(fmtW(x.waktu || x.w || x.dibuat))}${x.kategori ? ": " + e(x.kategori) : ""}</b><br>${e(x.teks || "")}${adm && ubah ? `<div class="dk-row"><button type="button" class="dk-btn dk-btn--s" data-dk="kendala-selesai" data-id="${e(j.id)}" data-v="${e(x.id)}">Tandai selesai</button></div>` : ""}</div>`).join("");
 }
 export function htmlDetailKirim(j) {
   const hp = C.layarHp(), r = rinci(j), peran = peranSaya(), adm = A.bolehAdmin(peran), arsip = K.diArsip(j, H.hariIni()), ubah = bisaUbah() && !arsip, nx = ubah ? A.langkahBerikut(j) : null, st = stJob(j), T = K.tahapDaftar(j), { i: ti } = K.tahapKini(j), k_ = Math.min(ti, T.length - 1);
@@ -159,9 +159,9 @@ export function htmlDetailKirim(j) {
   const maju = nx ? `<button type="button" class="dk-btn dk-btn--a dk-maju" data-dk="lanjut" data-id="${e(j.id)}">${nx.tipe === "pod" ? "📄" : "📍"} ${e(nx.label)}</button>` : "";
   const baca = arsip ? '<div class="dk-info">Arsip: hanya baca.</div>' : "";
   const kiri = `<div class="dk-hero2">${kepala}</div><div class="dk-card dk-info-k">${info}</div>`;
-  if (hp) return `<div class="dk-dt dk-dt--hp"><div class="dk-band dk-band--dt"><button type="button" class="dk-back" data-dk="tutup">‹ Kembali</button>${kepala}</div><div class="dk-card dk-info-k dk-info-k--atas">${info}</div>${baca}${bi}${detailJalan(j)}${AK.length ? `<div class="dk-qat">${AK.map(tile).join("")}</div>` : ""}${linimasa(j, ubah)}${kartuRate(j, adm)}${ndo}${batal}${maju ? `<div class="dk-ft">${maju}</div>` : ""}</div>`;
+  if (hp) return `<div class="dk-dt dk-dt--hp"><div class="dk-band dk-band--dt"><button type="button" class="dk-back" data-dk="tutup">‹ Kembali</button>${kepala}</div><div class="dk-card dk-info-k dk-info-k--atas">${info}</div>${baca}${bi}${detailJalan(j, ubah)}${AK.length ? `<div class="dk-qat">${AK.map(tile).join("")}</div>` : ""}${linimasa(j, ubah)}${kartuRate(j, adm, ubah)}${ndo}${batal}${maju ? `<div class="dk-ft">${maju}</div>` : ""}</div>`;
   return `<div class="dk-dt dk-dt--dk"><div class="dk-bar"><button type="button" class="dk-btn dk-btn--s" data-dk="tutup">‹ Kembali</button><span class="dk-ruang"></span>${AK.length || batal ? `<details class="dk-menu"><summary class="dk-btn dk-btn--s">⚡ Aksi ▾</summary><div>${AK.map(([ik, l, a, v, h]) => `<button type="button" data-dk="${a}" data-id="${e(j.id)}"${v ? ` data-v="${v}"` : ""}${h ? ` data-v="${h}"` : ""}>${ik} ${l}</button>`).join("")}${batal}</div></details>` : ""}${maju}</div>
-    ${baca}<div class="dk-kol"><div class="dk-k1">${kiri}${bi}${detailJalan(j)}${ndo}</div><div class="dk-k2">${linimasa(j, ubah)}</div><div class="dk-k3">${kartuRate(j, adm)}</div></div></div>`;
+    ${baca}<div class="dk-kol"><div class="dk-k1">${kiri}${bi}${detailJalan(j, ubah)}${ndo}</div><div class="dk-k2">${linimasa(j, ubah)}</div><div class="dk-k3">${kartuRate(j, adm, ubah)}</div></div></div>`;
 }
 /** Dipanggil sesudah detail Tracking dibuka: muat laporan kendala (subkoleksi). */
 export async function sesudahBuka(id) {

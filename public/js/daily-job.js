@@ -1142,7 +1142,7 @@ document.addEventListener("change", async (ev) => {
   if (a === "f-pic") { S.fPic = t.value; return seg(); }
   if (t.id === "dj-dari" || t.id === "dj-sampai") { S[t.id === "dj-dari" ? "dari" : "sampai"] = t.value; return seg(); }
   if (t.id === "dj-pdari" || t.id === "dj-psampai") { S[t.id === "dj-pdari" ? "pDari" : "pSampai"] = t.value; return seg(); }
-  if (a === "kel-aktif") { S.kelAktif = t.value; S.sub = ""; S.fPic = ""; S.fKat = ""; S.hal = 0; S.pilih.clear(); S.modePilih = false; try { localStorage.setItem("dj-kel", t.value); } catch (_) {} return render(); }
+  if (a === "kel-aktif") { S.kelAktif = t.value; if (S.tab === "tugas") S.tab = "job"; /* tab Tracking tidak terbawa ke kelompok lain */ S.sub = ""; S.fPic = ""; S.fKat = ""; S.hal = 0; S.pilih.clear(); S.modePilih = false; try { localStorage.setItem("dj-kel", t.value); } catch (_) {} return render(); }
   if (a === "kel-profil") { try { await updateDoc(doc(db, "dj_kelompok", t.dataset.id), { profil: t.value }); const k = S.kelompok.find((x) => x.id === t.dataset.id); if (k) k.profil = t.value; toast("Profil kelompok diperbarui."); render(); } catch (err) { toast("Belum tersimpan: " + e(err.message || err), "bahaya"); } return; }
   if (a === "cb") return togglePilih(t.dataset.id);
   if (a === "cb-semua") return pilihHalaman();
