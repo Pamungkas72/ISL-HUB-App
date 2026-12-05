@@ -10,6 +10,7 @@ import * as P from "./daily-job-pod.js";
 import * as A from "./daily-job-kirim-aksi.js";
 import { htmlPodBayar } from "./daily-job-tracking.js";
 import { tautanBagi } from "./tautan-pendek.js";
+import * as D from "./daily-job-dana-hitung.js";
 
 let C; // { S, render, jobById, layarHp, formJob, bukaDetail }
 export const pasangKirim = (c) => { C = c; };
@@ -141,7 +142,7 @@ const STD = { tunggu: ["Menunggu persetujuan", "w"], disetujui: ["Disetujui", "o
 function kartuDana(j, ubah) {
   if (!ubah) return "";
   const l = (C.S.detail && C.S.detail.id === j.id && C.S.detail.dana) || [];
-  const baris = l.map((p) => { const [t, k] = STD[p.status] || [p.status || "–", "mu"]; return `<div class="dk-dn"><span class="dk-chip dk-chip--${k}">${e(t)}</span><div><b>${e(p.kategori || p.kat || "–")}</b> · <span class="dk-num">${e(rp(p.nominal ?? p.nom))}</span><div class="mu">${e([p.jenis, p.ket, p.dibayarKe || p.ke].filter(Boolean).join(" · "))}</div></div></div>`; }).join("");
+  const baris = l.map((p) => { const [t, k] = STD[p.status] || [p.status || "–", "mu"]; return `<div class="dk-dn"><span class="dk-chip dk-chip--${k}">${e(t)}</span><div><b>${e(p.kategori || "–")}</b> · <span class="dk-num">${e(rp(p.nominal))}</span><div class="mu">${e([D.JENIS[p.jenis], p.keterangan, (p.dibayarKe || {}).nama].filter(Boolean).join(" · "))}</div></div></div>`; }).join("");
   return `<div class="dk-card"><div class="dk-dana__h"><h3>Biaya tambahan pengiriman</h3>${HOOK.ajukan ? `<button type="button" class="dk-btn dk-btn--s" data-dk="hook" data-v="ajukan" data-id="${e(j.id)}">+ Ajukan</button>` : ""}</div>${baris || '<p class="mu">Belum ada. TKBM, tol, parkir, atau inap diajukan di sini dengan foto nota.</p>'}</div>`;
 }
 /** Status termin dari data job: Ditahan (rate belum disetujui), Tunggu POD fisik, Jatuh tempo, Belum jatuh tempo. */
@@ -159,7 +160,7 @@ export function htmlDetailKirim(j) {
     ...(ubah ? [R("💬", "Tautan driver", td && td.token ? `Terkirim ${e(fmtW(td.terkirim || td.dibuat) || "")}${td.terkirimUrus ? " · + " + e((r.pengurus && r.pengurus.nama) || "pengurus") : ""}${td.dibuka ? " · dibuka" : ""}` : "Belum dikirim", td && td.token ? `<span class="dk-chip dk-chip--${it.aktif ? "ok" : "mu"}">${e(it.teks)}</span>` : "")] : []),
     R("📍", pos && pos.w ? `Terakhir terlihat ${e(fmtW(pos.w))}` : "Lokasi", pos && pos.lat != null ? `<a href="https://www.google.com/maps?q=${encodeURIComponent(pos.lat + "," + pos.lng)}" target="_blank" rel="noopener">Buka di Google Maps</a>` : "Belum dikirim driver"),
     R("🔴", "Lokasi live", r.liveMaps && /^https:\/\//.test(r.liveMaps.url || "") ? `<a href="${e(r.liveMaps.url)}" target="_blank" rel="noopener noreferrer">Buka</a>` : "Belum dikirim driver"),
-    ...(tr ? [r.consignee ? R("🏭", "Consignee", e(r.consignee)) : "", r.platKeluar ? R("🚛", "Nopol masuk · keluar", e(`${r.plat || "–"} · ${r.platKeluar}`)) : "", r.forwarder ? R("🏢", "Forwarder", e(r.forwarder)) : "", j.impor ? R("🗂️", "Sumber data", e(`${j.impor.sumber} #${j.impor.baris}`)) : "",r.bl || r.tps ? R("📄", "B/L · TPS asal", e([r.bl, r.tps].filter(Boolean).join(" · "))) : "", r.bl || r.tps ? R("📄", "B/L · TPS asal", e([r.bl, r.tps].filter(Boolean).join(" · "))) : "", r.doPelayaran ? R("📑", "DO pelayaran · Exp", e(`${r.doPelayaran} · ${r.expDo || "–"}`)) : "", r.depo ? R("🔲", jn === "ekspor" ? "Depo ambil empty" : "Depo pemulangan", e(r.depo)) : "", kont.length ? R("📦", `Kontainer · party ${kont.length}`, kont.map((k) => `${e(`${k.no || "?"} ${k.size}′ ${k.tipe}`)}${k.dg ? ' <span class="dk-dg">⚠ DG</span>' : ""}`).join("<br>")) : ""] : [])].join("");
+    ...(tr ? [r.consignee ? R("🏭", "Consignee", e(r.consignee)) : "", r.platKeluar ? R("🚛", "Nopol masuk · keluar", e(`${r.plat || "–"} · ${r.platKeluar}`)) : "", r.forwarder ? R("🏢", "Forwarder", e(r.forwarder)) : "", j.impor ? R("🗂️", "Sumber data", e(`${j.impor.sumber} #${j.impor.baris}`)) : "", r.bl || r.tps ? R("📄", "B/L · TPS asal", e([r.bl, r.tps].filter(Boolean).join(" · "))) : "",  r.doPelayaran ? R("📑", "DO pelayaran · Exp", e(`${r.doPelayaran} · ${r.expDo || "–"}`)) : "", r.depo ? R("🔲", jn === "ekspor" ? "Depo ambil empty" : "Depo pemulangan", e(r.depo)) : "", kont.length ? R("📦", `Kontainer · party ${kont.length}`, kont.map((k) => `${e(`${k.no || "?"} ${k.size}′ ${k.tipe}`)}${k.dg ? ' <span class="dk-dg">⚠ DG</span>' : ""}`).join("<br>")) : ""] : [])].join("");
   const hook = (a, ik, l, h) => (HOOK[h] ? [[ik, l, "hook", "", h]] : []);
   const empty = ubah && A.bisaEmpty(j) ? [["🔲", jn === "impor" ? "Empty dikembalikan" : "Empty diambil", "empty"]] : [];
   const AK = ubah ? [["💬", td && td.token ? "Kirim ulang tautan" : "Tautan driver", "tautan", "driver"], ["📍", "Pantau customer", "tautan", "pantau"], ["⚠️", "Kendala", "kendala"], ...hook("aj", "💳", "Ajukan biaya", "ajukan"), ...empty, ...(adm ? [["✏️", "Ubah No. DO", "ubah-do"], ["🛠", "Ubah pengiriman", "ubah"]] : []), ...hook("sj", "🖨", "Surat jalan", "sj"), ...(adm ? hook("ba", "📝", "Berita acara", "ba") : [])] : [];

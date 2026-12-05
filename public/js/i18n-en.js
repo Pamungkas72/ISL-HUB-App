@@ -2731,6 +2731,7 @@
     /* K-AUDIT */
     "Ajukan dana": "Request funds",
     "Belum jatuh tempo": "Not yet due",
+    "Jatuh tempo": "Due",
     "Tunggu POD fisik": "Awaiting physical POD",
     "Ditahan": "On hold",
     "Tiba di lokasi": "Arrived at site",
