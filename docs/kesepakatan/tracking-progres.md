@@ -25,7 +25,7 @@ Lanjutkan: `git apply docs/kesepakatan/wip/prN.patch` di worktree baru dari bran
 
 ## PR11: impor SEKALI Excel Trailer lama (PSA BDP, 5 Des 2026)
 Sumber: sheet BDPI, 644 baris kontainer. **644 job = 608 arsip (ada TGL OUT) + 36 aktif** (tanpa TGL OUT; tahap "Kembali empty" berikutnya).
-- Berkas: `scripts/impor-arsip/psa-bdp-2026-12-04.json` (hasil `konversi-psa-bdp.py`), `impor.js`, workflow `.github/workflows/impor-arsip-tracking.yml`; uji `tests/unit/impor-arsip.test.mjs`, `tests/asap/uji-impor-arsip-ui.js`.
+- Berkas: `scripts/impor-arsip/psa-bdp-2026-12-04.json.enc` (terenkripsi AES-256, kunci = secret `IMPOR_KUNCI`; repo publik), `impor.js`, workflow `.github/workflows/impor-arsip-tracking.yml`; uji `tests/unit/impor-arsip.test.mjs`, `tests/asap/uji-impor-arsip-ui.js`.
 - Pemetaan: satu job per kontainer, kategori `Trailer Impor`, ID `imp-psa-<kontainer>-<yyyymmdd masuk>`, `noDo` = `bl` = No. B/L, customer dirapikan, kontainer `{no,size,tipe,dg}` (BB=Y), `tps`, `forwarder`, `plat` = nopol masuk, `platKeluar` = nopol keluar, ISL = `Internal`, VENDOR/VENODR/VEDNOR = `Vendor` (TOP, tanpa rate), `tahap` dari TGL/JAM IN dan OUT, penanda `impor:{sumber,baris,party,pada}` + `diimpor:true`, `emailCust:false`.
 - Pemicu functions melewati dokumen `impor` (email customer, tautan/rate, vendor draf, tarif vendor). **Deploy functions harus selesai sebelum menjalankan impor.**
 - **Langkah jalan** (hanya setelah merge + deploy): GitHub › Actions › "Impor arsip Tracking" › Run workflow (branch main) › mode `uji` (hitung saja; harus: 644 = 608 arsip + 36 aktif, dilewati 0) › ulangi dengan mode `tulis`. Aman diulang (dokumen yang sudah ada dilewati). Kelompok Tracking dicari otomatis; gagal bila tidak ada atau lebih dari satu.
