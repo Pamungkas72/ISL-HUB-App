@@ -103,7 +103,7 @@ const tutup = () => { const d = dlg(); if (d.open) d.close(); };
 function lembarDok(i) {
   const t = titikAktif(S.snap)[i], muat = t.t === "P", dk = t.dok || {}, d = lembar(`<h2 class="dr-h2">${muat ? "Dokumentasi selesai muat" : "Dokumentasi selesai bongkar"}</h2><p class="dr__mu" data-no-i18n>${e(t.nama)}</p>
     <div class="dr-slot"><span id="dk-st" class="dr__mu">${muat ? "Foto surat jalan (wajib)" : "Foto surat jalan tertanda penerima (wajib)"}</span><button type="button" class="dr-btn dr-btn--garis" id="dk-f">📷 Foto</button></div>
-    <div class="dr-g2"><label class="dr-lb">${muat ? "Jumlah muat" : "Jumlah diterima"}<input id="dk-q" type="number" inputmode="decimal" min="0" step="any" value="${dk.qty || ""}"></label><label class="dr-lb">Kemasan<select id="dk-k">${KEMASAN.map((k) => `<option${k === (dk.kemasan || "Karton") ? " selected" : ""}>${k}</option>`).join("")}</select></label></div>
+    <div class="dr-g2"><label class="dr-lb">${muat ? "Jumlah muat" : "Jumlah diterima"}<input id="dk-q" type="number" inputmode="decimal" min="0" step="any" value="${dk.qty || ""}"></label><label class="dr-lb">Kemasan<select id="dk-k">${KEMASAN.map((k) => `<option value="${k}"${k === (dk.kemasan || "Karton") ? " selected" : ""}>${k}</option>`).join("")}</select></label></div>
     ${muat ? `<label class="dr-lb">No. segel (opsional)<input id="dk-s" maxlength="30" autocomplete="off" value="${e(dk.seal || "")}" data-no-i18n></label>` : ""}
     <details class="dr-lipat"><summary>Foto tambahan (opsional)</summary><div class="dr-slot"><span id="dk-tt" class="dr__mu">Barang, kondisi, dokumen lain</span><button type="button" class="dr-btn dr-btn--garis" id="dk-t">📷 Tambah</button></div></details>
     <p class="mr-galat" id="dk-g" role="alert" hidden></p>
@@ -121,7 +121,7 @@ function lembarDok(i) {
       await posisiSegar();
       const meta = { aksi: "dok", titik: i, qty, kemasan: $("#dk-k").value, seal: muat ? $("#dk-s").value.trim() : "" };
       let r = file ? await kirimFoto(file, meta) : await panggil("djDriver", { token, ...meta, ...posKirim() }); // tanpa foto baru: hanya ubah isian (foto surat jalan sudah ada)
-      for (const f of extra) r = await kirimFoto(f, { aksi: "dok", titik: i, jenis: "tambahan" });
+      while (extra.length) { r = await kirimFoto(extra[0], { aksi: "dok", titik: i, jenis: "tambahan" }); extra.shift(); } // foto tambahan terkirim dibuang dari antrean agar tidak terunggah ulang saat coba lagi
       if (r) S.snap = r.snapshot;
       const l = await panggil("djDriver", { token, aksi: "langkah", titik: i, langkah: "selesai", ...posKirim() }); S.snap = l.snapshot; if (l.berlakuSampai) S.sampai = l.berlakuSampai; tutup(); gambar();
     }).then(() => { if (galat.textContent) g(galat.textContent); });

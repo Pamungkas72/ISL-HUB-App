@@ -53,7 +53,7 @@ exports.djTautan = jelas({}, async (req) => {
     return ringkas({ ...ld, berlakuSampai: baru });
   }
   if (ld && I.cekTautan(ld, jenis, now) === "") { await ls.ref.update({ snapshot: snap }); return ringkas(ld); } // masih aktif: pakai yang sama
-  const t = { token: I.tokenBaru(), jenis, jobId, kelompokId: job.kelompokId, aktif: true, berlakuSampai: jenis === "driver" ? I.berlakuAwal(job, now, kel.get("sla")) : I.berlakuPantau(now), dibuat: now, dibuatOleh: req.auth.uid, snapshot: snap };
+  const t = { token: I.tokenBaru(), jenis, jobId, kelompokId: job.kelompokId, aktif: true, berlakuSampai: jenis === "driver" ? I.berlakuAwal(job, now, kel.get("sla")) : I.terkirim(job) ? now + I.HARI : I.berlakuPantau(now), dibuat: now, dibuatOleh: req.auth.uid, snapshot: snap };
   await db.doc(`dj_tautan/${t.token}`).create(t);
   if (ld && ld.aktif) await ls.ref.update({ aktif: false }); // token lama diganti
   await tulisJob({ token: t.token, berlakuSampai: t.berlakuSampai, aktif: true, dibuat: now, dibuka: FV().delete() });
@@ -117,6 +117,7 @@ exports.djDriver = jelas({ maxInstances: 20 }, async (req) => {
   }
   if (aksi === "dok") { // dokumentasi selesai muat/bongkar: foto surat jalan + jumlah/kemasan/segel (kesepakatan 17, 19)
     const i = Number(d.titik), p = I.periksaDok(d); if (p.galat) throw new HttpsError("invalid-argument", p.galat);
+    const cek = I.terapkanDok(rinciOf(job).titik, i, p.meta, d.data ? { path: "", w: now } : null); if (cek.galat) throw new HttpsError("failed-precondition", cek.galat); // periksa dulu agar tidak ada foto yatim
     const path = d.data ? await simpanFoto(job, jobId, now, d.mime, d.data) : null; // tanpa foto: hanya ubah isian
     const baru = await db.runTransaction(async (tx) => {
       const s = await tx.get(ref), rr = rinciOf(s.data()), h = I.terapkanDok(rr.titik, i, p.meta, path ? { path, w: now } : null);

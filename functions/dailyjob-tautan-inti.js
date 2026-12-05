@@ -6,7 +6,7 @@ const MAKS_FOTO_DOK = 10, HARI = 864e5, MIN_POSISI_MS = 5 * 60 * 1000, MAKS_FOTO
 const BATAS = { ip: 300, token: 120, unggah: 20 }; // permintaan per 10 menit; unggah foto lebih ketat
 const EXT = { "image/jpeg": "jpg", "image/png": "png" }, MAGIC = { "image/jpeg": [0xff, 0xd8, 0xff], "image/png": [0x89, 0x50, 0x4e, 0x47] };
 const JENIS_NOMOR = ["DIS", "TRL", "BA"], LANGKAH = ["tiba", "mulai", "selesai"], KEMASAN = ["Karton", "Dus", "Koli", "Palet", "Sak", "Drum", "Lainnya"], PANTAU_HARI = 30;
-const HOST_LIVE = ["maps.app.goo.gl", "goo.gl", "maps.google.com"], HOST_GOOGLE = ["www.google.com", "google.com"]; // google.com hanya jalur /maps
+const HOST_LIVE = ["maps.app.goo.gl", "maps.google.com"], HOST_GOOGLE = ["www.google.com", "google.com"]; // google.com hanya jalur /maps
 
 const angka = (v) => { const n = typeof v === "number" ? v : Number(String(v == null ? "" : v).replace(/[^\d.-]/g, "")); return Number.isFinite(n) ? n : 0; };
 const teks = (v, maks = 200) => String(v == null ? "" : v).slice(0, maks);
@@ -142,7 +142,7 @@ function urlLive(v) {
   let u; try { u = new URL(s); } catch (_) { return ""; }
   if (u.protocol !== "https:" || u.username || u.password || u.port) return "";
   const maps = u.pathname === "/maps" || u.pathname.startsWith("/maps/");
-  return HOST_LIVE.includes(u.hostname) || (HOST_GOOGLE.includes(u.hostname) && maps) ? u.href : "";
+  return HOST_LIVE.includes(u.hostname) || (u.hostname === "goo.gl" && u.pathname.startsWith("/maps/")) || (HOST_GOOGLE.includes(u.hostname) && maps) ? u.href : "";
 }
 /** Termin pelunasan (setelah POD) ditandai "diminta" bila belum dibayar; null bila tidak ada yang berubah. */
 function terminDiminta(termin) {

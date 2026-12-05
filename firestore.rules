@@ -704,7 +704,7 @@ service cloud.firestore {
       // a = rinci baru, b = rinci lama; kp = kepala, kt = kepala atau Admin Tracking (dihitung sekali di ubahOk, hemat ekspresi).
       function rinciUbahOk(a, b, kp, kt) {
         let rk = a.diff(b).affectedKeys();
-        return !rk.hasAny(['rateTarifMR', 'posisi'])
+        return !rk.hasAny(['rateTarifMR', 'posisi', 'liveMaps'])
           && (!rk.hasAny(['sla']) || a.get('sla', {}).get('level', null) == b.get('sla', {}).get('level', null))
           && (!rk.hasAny(['tautanDriver']) || a.get('tautanDriver', {}).get('dibuka', null) == b.get('tautanDriver', {}).get('dibuka', null))
           && (!rk.hasAny(['noDoRiwayat', 'batal', 'noDo', 'noDoOto', 'dokNomor']) || kt)
