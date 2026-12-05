@@ -3,18 +3,19 @@ import { hariIni, selisihHari } from "./daily-job-hitung.js";
 import { rinci, jenisDariKategori, subdivisiDari } from "./daily-job-tracking-hitung.js";
 import * as P from "./daily-job-pod.js";
 
-export const JENIS_DS = ["CDE", "CDE Long", "CDD", "CDD Long", "Fuso", "Tronton", "Blind Van"];
-export const BOX_DS = ["Box dry", "Reefer", "Wing box", "Bak", "Losbak"];
+// Armada form Catat order (5 Des 2026); data lama (CDE Long, Tronton, Blind Van) tetap terbaca lewat armadaLabel.
+export const JENIS_DS = ["CDE", "CDE S", "CDE L", "CDD S", "CDD L", "CDD Long", "Fuso", "Grandmax"];
+export const BOX_DS = ["Box dry", "Chiller", "Frozen", "Reefer", "Wing box", "Bak", "Losbak"];
 
 const T = (k, ik, n) => ({ k, ik, n });
 const ORDER = T("siap", "📋", "Order diterima"), POD = T("pod", "📄", "POD kembali"), SEL = T("selesai", "🏁", "Selesai");
 const PICK = T("pickup", "📦", "Pick up"), JLN = T("jalan", "🚚", "Perjalanan"), BGK = T("bongkar", "📥", "Bongkar");
-// Tahap per jenis (keputusan 33); Repo memakai "grounded" untuk bongkar seperti data lama.
+// Tahap per jenis (keputusan 33); Repo: Ambil kontainer → Jalan → Tiba di tujuan ("grounded", kunci lama) → Selesai + EIR.
 const DAFTAR = {
   distribusi: [ORDER, PICK, JLN, BGK, POD, SEL],
   impor: [ORDER, T("ambilkt", "🏗️", "Ambil kontainer"), JLN, BGK, T("empty", "🔲", "Kembali empty"), POD, SEL],
   ekspor: [ORDER, T("ambilempty", "🔲", "Ambil empty"), T("stuffing", "📦", "Stuffing"), JLN, T("gatein", "⚓", "Gate-in pelabuhan"), POD, SEL],
-  repo: [ORDER, PICK, JLN, { ...BGK, k: "grounded" }, POD, SEL],
+  repo: [ORDER, T("ambilkt", "🏗️", "Ambil kontainer"), T("jalan", "🚚", "Jalan"), T("grounded", "📍", "Tiba di tujuan"), { ...POD, n: "Selesai + EIR" }, SEL],
   domestik: [ORDER, PICK, JLN, BGK, POD, SEL],
 };
 // Kunci tahap Trailer lama yang dipetakan ke yang baru.
@@ -44,7 +45,7 @@ export const selesaiKirim = (job) => !!job && job.status !== "batal" && (job.sta
 function tglTahap(r, k, jenis) {
   const m = r.tahap || {}; if (m[k]) return m[k];
   for (const [lama, baru] of Object.entries(LAMA)) if (baru === k && m[lama]) return m[lama];
-  return jenis === "impor" && k === "ambilkt" ? m.pickup || "" : "";
+  return (jenis === "impor" || jenis === "repo") && k === "ambilkt" ? m.pickup || "" : "";
 }
 
 /** Tahap berjalan: { i, st }. st per tahap: "d" selesai, "c" berjalan, "" belum; i = jumlah tahap bila semua selesai. */

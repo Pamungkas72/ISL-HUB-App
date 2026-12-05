@@ -40,7 +40,7 @@ export function langkahBerikut(job) {
   }
   const { i } = K.tahapKini(job), L = K.tahapDaftar(job), n = L.length;
   if (i >= n - 1) return null;
-  return i === n - 2 ? (P.podKembali(job) ? null : { tipe: "pod", label: "POD fisik diterima" }) : { tipe: "tahap", key: L[i].k, label: L[i].n + " selesai" };
+  return i === n - 2 ? (P.podKembali(job) ? null : { tipe: "pod", label: jenis === "repo" ? "Selesai + EIR" : "POD fisik diterima" }) : { tipe: "tahap", key: L[i].k, label: L[i].n + " selesai" };
 }
 
 /** Terapkan satu langkah titik pada salinan titik (aturan sama dengan fungsi server djDriver). oleh = nama pengguna yang mewakili. */

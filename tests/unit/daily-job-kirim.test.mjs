@@ -36,6 +36,8 @@ eq("Impor mtreturn lama = empty", st(trl("impor", { siap: "t", pickup: "t", jala
 eq("Impor empty baru sama dengan mtreturn", K.tahapKini(trl("impor", { siap: "t", ambilkt: "t", jalan: "t", bongkar: "t", empty: "t" })).i, 5);
 eq("Ekspor ambilmt lama = ambil empty", K.tahapKini(trl("ekspor", { siap: "t", ambilmt: "t" })).i, 2);
 eq("Ekspor sampai gate-in: POD berjalan", K.tahapKini(trl("ekspor", { siap: "t", ambilempty: "t", stuffing: "t", jalan: "t", gatein: "t" })).i, 5);
+eq("tahap Repo", K.tahapDaftar(trl("repo")).map((x) => x.k + ":" + x.n), ["siap:Order diterima", "ambilkt:Ambil kontainer", "jalan:Jalan", "grounded:Tiba di tujuan", "pod:Selesai + EIR", "selesai:Selesai"]);
+eq("Repo ambilkt baru", K.tahapKini(trl("repo", { siap: "t", ambilkt: "t" })).i, 2);
 eq("Repo grounded", K.tahapKini(trl("repo", { siap: "t", pickup: "t", jalan: "t", grounded: "t" })).i, 4);
 eq("Trailer POD kembali + lunas: selesai", K.tahapKini(trl("domestik", {}, { pod: "kembali", tglBayar: "2026-12-03" })).i, 6);
 
@@ -57,7 +59,7 @@ eq("kontainerList baru", K.kontainerList({ kontainerList: [{ no: "TEMU4707229", 
 eq("kontainerList dari string lama", K.kontainerList({ kontainer: " TEMU4707229 ", ukuran: "40" }), [{ no: "TEMU4707229", size: "40", tipe: "", dg: false, seal: "" }]);
 eq("kontainerList kosong", [K.kontainerList({}), K.kontainerList(null)], [[], []]);
 eq("armadaLabel", [K.armadaLabel({ armada: { jenis: "CDD Long", box: "Wing box" } }), K.armadaLabel({ armada: { jenis: "Blind Van", box: "Box dry" } }), K.armadaLabel({ armada: { jenis: "Fuso" } }), K.armadaLabel({ jenisArmada: "CDD" }), K.armadaLabel({})], ["CDD Long Wing box", "Blind Van", "Fuso", "CDD", ""]);
-eq("konstanta armada", [K.JENIS_DS.length, K.BOX_DS.length, K.JENIS_DS[6]], [7, 5, "Blind Van"]);
+eq("konstanta armada", [K.JENIS_DS.length, K.BOX_DS.length, K.JENIS_DS[7]], [8, 7, "Grandmax"]);
 
 // terminHitung
 eq("termin awal", K.terminHitung(4500000, "awal"), [{ ke: 1, persen: 100, nominal: 4500000, saat: "awal" }]);

@@ -101,3 +101,4 @@
   .dj-tabs { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); padding-right: 28px; }
   .dk-daftar { padding-right: 0; } .dk-it .dk-nm .mu { font-size: 12.5px; }
 }
+.dk-bt { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--mr-border); }
