@@ -86,3 +86,6 @@
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .dk-band, :root:not([data-theme="light"]) .dk-hero2 { background: var(--surface); border: 1px solid var(--border); color: var(--text); } :root:not([data-theme="light"]) .dk-band::after { opacity: .5; } :root:not([data-theme="light"]) .dk-band--dt h3, :root:not([data-theme="light"]) .dk-hero2 h3 { color: var(--text); } :root:not([data-theme="light"]) .dk-hero::after { opacity: .6; } }
 :root[data-theme="dark"] .dk-band, :root[data-theme="dark"] .dk-hero2 { background: var(--surface); border: 1px solid var(--border); color: var(--text); } :root[data-theme="dark"] .dk-band::after { opacity: .5; } :root[data-theme="dark"] .dk-band--dt h3, :root[data-theme="dark"] .dk-hero2 h3 { color: var(--text); } :root[data-theme="dark"] .dk-hero::after { opacity: .6; }
 @media (prefers-reduced-motion: reduce) { .dk-ring { transition: none; } }
+
+/* K-PR6B: lembar Bagikan: baris nomor + tombol kirim per penerima */
+.dk-wab { display: flex; gap: 8px; align-items: center; } .dk-wab input { flex: 1; min-width: 0; } .dk-wab .mr-btn { white-space: nowrap; } .dk-urus { display: grid; gap: 8px; } .dk-urus[hidden] { display: none; }

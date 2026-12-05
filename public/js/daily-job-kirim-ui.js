@@ -131,7 +131,7 @@ function kartuRate(j, adm, ubah) {
   const baris = c === "internal" ? `<div><span>Unit</span><b>Internal</b></div><div><span>Uang jalan</span><b>${e(rp(r.cost))}</b></div>`
     : c === "top" ? `<div><span>Vendor</span><b>${e(r.vendor)}</b></div><div><span>Cara bayar</span><b>TOP (invoice)</b></div>`
     : `<div><span>Vendor</span><b>${e(r.vendor)}</b></div><div><span>Rate pengiriman</span><b>${e(rp(r.rate || r.cost))}</b>${rs === "tunggu" ? ' <span class="dk-chip dk-chip--w">Tunggu setuju Head</span>' : rs === "disetujui" ? ' <span class="dk-chip dk-chip--ok">Disetujui</span>' : ""}</div>`;
-  const termin = c === "cash" && Number(r.rate || r.cost) ? tm.map((t) => `<div class="dk-tm"><span>${t.persen}%</span><b>${e(rp(t.nominal))}</b><span class="mu">${t.saat === "awal" ? "Di awal" : "Setelah POD"}</span></div>`).join("") : "";
+  const termin = c === "cash" && Number(r.rate || r.cost) ? tm.map((t) => `<div class="dk-tm"><span>${t.persen}%</span><b>${e(rp(t.nominal))}</b><span class="mu">${t.saat === "awal" ? "Di awal" : "Setelah POD"}${((r.termin || []).find((x) => x && x.ke === t.ke) || {}).status === "diminta" ? " · Diminta, tunggu POD fisik" : ""}</span></div>`).join("") : "";
   const setuju = rs === "tunggu" && head && ubah && j.status !== "batal" ? `<div class="dk-row"><button type="button" class="dk-btn dk-btn--ok" data-dk="setuju" data-id="${e(j.id)}">Setujui rate</button></div>` : "";
   const bayar = !P.internal(j) ? htmlPodBayar(j, ubah, K.terkirim(j) || P.podKembali(j), 0) : "";
   return `<div class="dk-card"><h3>${c === "cash" ? "Rate vendor cash" : "Biaya"}</h3><div class="dk-kv">${baris}</div>${termin}${setuju}${bayar}</div>`;
@@ -146,8 +146,9 @@ export function htmlDetailKirim(j) {
   const info = [
     R("👤", "Driver", e([r.driver, r.plat].filter(Boolean).join(" · ") || "–"), r.waDriver ? `<a class="dk-ic" href="tel:${e(A.nomorWa(r.waDriver))}" aria-label="Telepon driver">📞</a>` : ""),
     R("🤝", "Unit", e([unitTeks(j), K.armadaLabel(r)].filter(Boolean).join(" · "))),
-    ...(ubah ? [R("💬", "Tautan driver", td && td.token ? `Terkirim ${e(fmtW(td.terkirim || td.dibuat) || "")}${td.dibuka ? " · dibuka" : ""}${r.pengurus && r.pengurus.nama ? " · + " + e(r.pengurus.nama) : ""}` : "Belum dikirim", `<span class="dk-chip dk-chip--${it.aktif ? "ok" : "mu"}">${e(it.teks)}</span>`)] : []),
+    ...(ubah ? [R("💬", "Tautan driver", td && td.token ? `Terkirim ${e(fmtW(td.terkirim || td.dibuat) || "")}${td.terkirimUrus ? " · + " + e((r.pengurus && r.pengurus.nama) || "pengurus") : ""}${td.dibuka ? " · dibuka" : ""}` : "Belum dikirim", `<span class="dk-chip dk-chip--${it.aktif ? "ok" : "mu"}">${e(it.teks)}</span>`)] : []),
     R("📍", pos && pos.w ? `Terakhir terlihat ${e(fmtW(pos.w))}` : "Lokasi", pos && pos.lat != null ? `<a href="https://www.google.com/maps?q=${encodeURIComponent(pos.lat + "," + pos.lng)}" target="_blank" rel="noopener">Buka di Google Maps</a>` : "Belum dikirim driver"),
+    R("🔴", "Lokasi live", r.liveMaps && /^https:\/\//.test(r.liveMaps.url || "") ? `<a href="${e(r.liveMaps.url)}" target="_blank" rel="noopener noreferrer">Buka</a>` : "Belum dikirim driver"),
     ...(tr ? [r.consignee ? R("🏭", "Consignee", e(r.consignee)) : "", r.bl || r.tps ? R("📄", "B/L · TPS asal", e([r.bl, r.tps].filter(Boolean).join(" · "))) : "", r.doPelayaran ? R("📑", "DO pelayaran · Exp", e(`${r.doPelayaran} · ${r.expDo || "–"}`)) : "", r.depo ? R("🔲", jn === "ekspor" ? "Depo ambil empty" : "Depo pemulangan", e(r.depo)) : "", kont.length ? R("📦", `Kontainer · party ${kont.length}`, e(kont.map((k) => `${k.no || "?"} ${k.size}′ ${k.tipe}${k.dg ? " ⚠DG" : ""}`).join(", "))) : ""] : [])].join("");
   const hook = (a, ik, l, h) => (HOOK[h] ? [[ik, l, "hook", "", h]] : []);
   const AK = ubah ? [["💬", td && td.token ? "Kirim ulang tautan" : "Tautan driver", "tautan", "driver"], ["📍", "Pantau customer", "tautan", "pantau"], ["⚠️", "Kendala", "kendala"], ...(adm ? [["✏️", "Ubah No. DO", "ubah-do"], ["🛠", "Ubah pengiriman", "ubah"]] : []), ...hook("sj", "🖨", "Surat jalan", "sj"), ...(adm ? hook("ba", "📝", "Berita acara", "ba") : []), ...hook("aj", "➕", "Ajukan biaya", "ajukan")] : [];
@@ -243,23 +244,30 @@ async function panelTautan(id, jenis) {
   bukaLayer(`${panelKepala(drv ? "Bagikan tautan driver" : "Pantau untuk customer", judulJob(j))}<div class="mr-panel__isi" id="dk-tl"><p class="mr-sub">Menyiapkan tautan…</p></div>`);
   let t; try { t = await panggil("djTautan", { jobId: id, aksi: "buat", jenis }); } catch (err) { const el = $("#dk-tl"); if (el) el.innerHTML = `<div class="mr-galat">${e(err.message)}</div>`; return; }
   const el = $("#dk-tl"); if (!el) return;
-  const url = tautanBagi(drv ? "d" : "p", t.token), pesan = drv ? A.pesanDriver(j, url, t.berlakuSampai, "") : A.pesanPantau(j, url), peng = r.pengurus || {};
+  const url = tautanBagi(drv ? "d" : "p", t.token), pesan = drv ? A.pesanDriver(j, url, t.berlakuSampai, "") : A.pesanPantau(j, url), peng = r.pengurus || {}, td = (drv ? r.tautanDriver : r.pantau) || {}, kirim = ada ? "Kirim ulang tautan" : "Kirim via WhatsApp";
+  const baris = (p, lb, v) => `<div class="mr-f"><span>${lb}</span><div class="dk-wab"><input id="dk-wa-${p}" inputmode="tel" value="${e(v)}" placeholder="08…" aria-label="${drv ? "No. WA" : "No. WA PIC"}"><button type="button" class="mr-btn mr-btn--utama" data-dk="wa-kirim" data-p="${p}" data-id="${e(id)}" data-v="${jenis}" data-u="${e(url)}" data-w="${t.berlakuSampai}" data-a="${ada ? 1 : 0}">💬 ${kirim}</button></div></div>`;
+  const status = td.terkirim ? `Terkirim ${e(fmtW(td.terkirim))}${td.terkirimUrus ? " · + " + e(peng.nama || "pengurus") : ""}${td.dibuka ? " · dibuka" : ""}` : "Belum dikirim";
   el.innerHTML = `<div class="mr-form dj-form" style="grid-template-columns:1fr">
-    <label class="mr-f"><span>${drv ? "No. WA driver" : "No. WA PIC customer (opsional)"}</span><input id="dk-wa" inputmode="tel" value="${e(drv ? r.waDriver || "" : "")}" placeholder="08…"></label>
-    ${drv ? `<label class="mr-f"><span>Pengurus driver${peng.nama ? " · " + e(peng.nama) : ""} (opsional)</span><input id="dk-wa2" inputmode="tel" value="${e(peng.wa || "")}" placeholder="08…"></label>` : ""}
+    ${baris("d", drv ? "Driver" + (r.driver ? " · " + e(r.driver) : "") : "No. WA PIC customer (opsional)", drv ? r.waDriver || "" : "")}
+    ${drv ? `${peng.wa ? "" : `<button type="button" class="mr-btn dk-btn--s" data-dk="urus-buka" style="justify-self:start">+ Kirim juga ke pengurus</button>`}<div id="dk-urus" class="dk-urus"${peng.wa ? "" : " hidden"}><label class="mr-f"><span>Nama pengurus</span><input id="dk-un" value="${e(peng.nama || "")}" maxlength="80"></label>${baris("u", "Pengurus driver (opsional)", peng.wa || "")}</div>` : ""}
     <details class="dk-pesan"><summary>Lihat pesan</summary><pre id="dk-pesan" data-no-i18n>${e(pesan)}</pre></details>
-    <p class="mr-sub">${e(A.infoTautan(t).teks)}${drv ? ". Kirim ulang memperpanjang 1 hari." : ". Aktif sampai pengiriman Terkirim."}</p></div>
-    <div class="dk-lembar"><button class="mr-btn mr-btn--utama" data-dk="wa-kirim" data-id="${e(id)}" data-v="${jenis}" data-u="${e(url)}" data-w="${t.berlakuSampai}" data-a="${ada ? 1 : 0}">💬 Kirim via WhatsApp</button><button class="mr-btn" data-dk="salin" data-u="${e(url)}">Salin tautan</button>${navigator.share ? `<button class="mr-btn" data-dk="bagi" data-u="${e(url)}" data-id="${e(id)}">Bagikan lainnya</button>` : ""}<button class="mr-btn dk-bhy" data-dk="cabut" data-id="${e(id)}" data-v="${jenis}">Cabut tautan</button></div>`;
+    <p class="mr-sub">${status}<br>${e(A.infoTautan(t).teks)}${drv ? ". Kirim ulang memperpanjang 1 hari." : ". Aktif sampai pengiriman Terkirim."}</p></div>
+    <div class="dk-lembar"><button class="mr-btn" data-dk="salin" data-u="${e(url)}">Salin tautan</button>${navigator.share ? `<button class="mr-btn" data-dk="bagi" data-u="${e(url)}" data-id="${e(id)}">Bagikan lainnya</button>` : ""}<button class="mr-btn dk-bhy" data-dk="cabut" data-id="${e(id)}" data-v="${jenis}">Cabut tautan</button></div>`;
 }
 async function kirimWa(t) {
-  const id = t.dataset.id, jenis = t.dataset.v, drv = jenis === "driver", j = jobById(id), no = (($("#dk-wa") || {}).value || "").trim(); if (!j) return;
+  const id = t.dataset.id, jenis = t.dataset.v, drv = jenis === "driver", p = t.dataset.p || "d", j = jobById(id), no = (($(`#dk-wa-${p}`) || {}).value || "").trim(), box = $("#dk-tl"); if (!j || !box) return;
   if (no && !A.nomorWa(no)) return toast("Nomor WA tidak valid.", "bahaya");
-  let berlaku = +t.dataset.w;
-  if (t.dataset.a === "1" && drv) { try { const p = await panggil("djTautan", { jobId: id, aksi: "perpanjang", jenis }); berlaku = p.berlakuSampai; } catch (_) { /* tautan masih aktif: kirim tetap jalan */ } }
-  const pesan = drv ? A.pesanDriver(j, t.dataset.u, berlaku, "") : A.pesanPantau(j, t.dataset.u), w = A.stempel();
+  if (p === "u" && !no) return toast("Isi nomor WA pengurus dulu.", "bahaya");
+  let berlaku = +box.dataset.perp || +t.dataset.w;
+  // kirim ulang = perpanjang 1 hari, sekali per lembar (tautan masih aktif: kirim tetap jalan bila tidak berhak)
+  if (t.dataset.a === "1" && drv && !box.dataset.perp) { try { const r = await panggil("djTautan", { jobId: id, aksi: "perpanjang", jenis }); berlaku = r.berlakuSampai; box.dataset.perp = berlaku; } catch (_) { /* tanpa hak perpanjang */ } }
+  const urus = p === "u", nm = urus ? (($("#dk-un") || {}).value || "").trim() : "", pesan = drv ? A.pesanDriver(j, t.dataset.u, berlaku, nm) : A.pesanPantau(j, t.dataset.u), w = A.stempel();
   window.open(no ? A.urlWa(no, pesan) : `https://wa.me/?text=${encodeURIComponent(pesan)}`, "_blank", "noopener");
-  const no2 = (($("#dk-wa2") || {}).value || "").trim(); if (drv && no2 && A.nomorWa(no2)) window.open(A.urlWa(no2, pesan), "_blank", "noopener");
-  await tulis(id, (x) => (drv ? { "rinci.tautanDriver.terkirim": w, ...(no && no !== rinci(x).waDriver ? { "rinci.waDriver": no } : {}) } : { "rinci.pantau.terkirim": w }), "Tautan dibuka di WhatsApp. Tinggal tekan Kirim.");
+  await tulis(id, (x) => {
+    if (!drv) return { "rinci.pantau.terkirim": w };
+    const rx = rinci(x), td = rx.tautanDriver || {};
+    return urus ? { "rinci.tautanDriver.terkirimUrus": w, ...(td.terkirim ? {} : { "rinci.tautanDriver.terkirim": w }), "rinci.pengurus.wa": no, ...(nm ? { "rinci.pengurus.nama": nm } : {}) } : { "rinci.tautanDriver.terkirim": w, ...(no && no !== rx.waDriver ? { "rinci.waDriver": no } : {}) };
+  }, "Tautan dibuka di WhatsApp. Tinggal tekan Kirim.");
 }
 async function cabut(id, jenis) {
   if (!(await konfirmasi("Cabut tautan?", "Tautan lama tidak bisa dibuka lagi.", "Cabut tautan"))) return;
@@ -292,6 +300,7 @@ document.addEventListener("click", async (ev) => {
   if (a === "lanjut") return lanjut(id);
   if (a === "tautan") return panelTautan(id, v);
   if (a === "wa-kirim") return kirimWa(t);
+  if (a === "urus-buka") { const u = $("#dk-urus"); if (u) { u.hidden = false; t.remove(); } return; }
   if (a === "salin") { try { await navigator.clipboard.writeText(t.dataset.u); } catch (_) { /* tanpa izin papan klip */ } return toast("Tautan disalin."); }
   if (a === "bagi") { try { await navigator.share({ text: ($("#dk-pesan") || {}).textContent || t.dataset.u }); } catch (_) { /* dibatalkan */ } return; }
   if (a === "cabut") return cabut(id, v);
