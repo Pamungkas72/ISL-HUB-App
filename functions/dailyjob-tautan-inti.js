@@ -56,11 +56,11 @@ const berlakuAwal = (job, now, sla) => Math.max(batasSla(job) ?? perkiraanBatas(
 const berlakuPantau = (now) => now + PANTAU_HARI * HARI;
 /** Terkirim = flag atau semua titik P/D selesai (sama dengan K.terkirim di aplikasi). */
 const terkirim = (job) => { const r = (job && job.rinci) || {}, t = titikPD(r.titik); return !!r.terkirim || (t.length > 0 && t.every((x) => !!((x.langkah || {}).selesai || x.selesai))); };
-/** Batas SLA setelah titik muat terakhir selesai: { mulai, batas, zona, hari } (ISO WIB) atau null. Jam selesai muat dipertahankan di hari batas. */
+/** Batas SLA setelah titik muat terakhir selesai: { mulai, batas, zona, hari } (ISO WIB) atau null. Batas = akhir hari 23.59 WIB (keputusan pemilik 5 Des 2026). */
 function hitungSla(titik, sla, selesaiMs) {
   const z = SLA.zonaKota(tujuanAkhir({ rinci: { titik } }), sla), h = z ? SLA.hariSla(sla, z) : null; if (!h) return null;
   const w = stempelWib(selesaiMs);
-  return { mulai: `${w}+07:00`, batas: `${SLA.tambahHariKerja(w.slice(0, 10), h)}T${w.slice(11)}+07:00`, zona: z, hari: h };
+  return { mulai: `${w}+07:00`, batas: `${SLA.tambahHariKerja(w.slice(0, 10), h)}T23:59:00+07:00`, zona: z, hari: h };
 }
 /** Perpanjang +1 hari dari masa berlaku terakhir atau sekarang, mana yang lebih lambat. */
 const berlakuPerpanjang = (lama, now) => Math.max(Number(lama) || 0, now) + HARI;
