@@ -21,7 +21,7 @@ const DATA = () => ({
   dj_dana: {
     d1: dana({ kategori: 'Solar tambahan', nominal: 350000, dibuat: Date.now() - 36e5 }),
     d2: dana({ kategori: 'TKBM / buruh', nominal: 600000, status: 'ditanya', putaran: 1, jobId: 'j1', jobLabel: 'ISL-DIS-2612-0021 · PT Sinar Jaya', diskusi: [{ oleh: 'u-kepala', nama: 'Dewi Kepala', jenis: 'tanya', teks: 'Berapa orang buruhnya? Mohon lampirkan nota.', w: Date.now() - 18e5 }], dibuat: Date.now() - 72e5 }),
-    d3: dana({ kategori: 'Tol tambahan', nominal: 185000, status: 'disetujui', jenis: 'reimburse', plat: 'B 9123 KJT', nota: [{ nama: 'nota-tol.png', path: 'dailyjob/kt/dana/d3/n.png', url: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=' }], notaMenyusul: false, dibuat: Date.now() - 864e5 }),
+    d3: dana({ kategori: 'Tol tambahan', nominal: 185000, status: 'disetujui', jenis: 'reimburse', plat: 'B 9123 KJT', nota: [{ nama: 'nota-tol.png', path: 'dailyjob/kt/dana/u-ops/d3/n.png', url: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=' }], notaMenyusul: false, dibuat: Date.now() - 864e5 }),
     d4: dana({ kategori: 'Ban', nominal: 1250000, status: 'ditolak', oleh: 'u-ops2', olehNama: 'Ops Dua', olehUsername: 'ops2', putus: { alasan: 'Ban belum perlu diganti, servis dulu.', oleh: 'u-kepala', nama: 'Dewi Kepala', w: Date.now() - 6e5 }, dibuat: Date.now() - 2 * 864e5 }),
     d5: dana({ kategori: 'Parkir / retribusi', nominal: 50000, oleh: 'u-ops2', olehNama: 'Ops Dua', olehUsername: 'ops2', untuk: 'Kantor Cikarang', dibuat: Date.now() - 12e5 }),
     d6: dana({ kategori: 'Inap / menginap', nominal: 450000, putaran: 2, untuk: 'Driver Pak Joko', diskusi: [{ oleh: 'u-kepala', nama: 'Dewi Kepala', jenis: 'tanya', teks: 'Inap di mana?', w: 1 }, { oleh: 'u-ops', nama: 'Ops Satu', jenis: 'jawab', teks: 'Di Brebes, hujan deras.', w: 2 }, { oleh: 'u-kepala', nama: 'Dewi Kepala', jenis: 'tanya', teks: 'Ada nota hotel?', w: 3 }, { oleh: 'u-ops', nama: 'Ops Satu', jenis: 'jawab', teks: 'Ada, terlampir.', w: 4 }], dibuat: Date.now() - 5 * 36e5 }),
@@ -145,7 +145,7 @@ async function jalan(browser, layar, tema) {
   await p.setInputFiles('[data-dn-f="nota"]', { name: 'nota.png', mimeType: 'image/png', buffer: PNG }); await tunggu(p, 300); await selesaiEd(p);
   await klik(p, '[data-dj="dn-kirim"]'); await tunggu(p, 1200);
   d = await fs0(p); const r1 = Object.values(d).find(x => x.nominal === 275000);
-  cek(r1 && r1.status === 'tunggu' && r1.jenis === 'reimburse' && r1.jobId === 'j1' && r1.nota.length === 1 && /^dailyjob\/kt\/dana\/dn/.test(r1.nota[0].path) && r1.oleh === 'u-ops' && !r1.notaMenyusul, `[${tag}] form: Reimburse + nota terkirim, status tunggu: ${JSON.stringify(r1)}`);
+  cek(r1 && r1.status === 'tunggu' && r1.jenis === 'reimburse' && r1.jobId === 'j1' && r1.nota.length === 1 && /^dailyjob\/kt\/dana\/u-ops\/dn/.test(r1.nota[0].path) && r1.oleh === 'u-ops' && !r1.notaMenyusul, `[${tag}] form: Reimburse + nota terkirim, status tunggu: ${JSON.stringify(r1)}`);
   await foto(p, 'daftar-pengaju-setelah');
   await p.context().close();
   return galatHal;

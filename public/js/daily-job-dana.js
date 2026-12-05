@@ -1,5 +1,5 @@
 // Pengajuan dana Daily Job untuk semua kelompok (keputusan 6-12, 14, 49): tab Dana desain B (kelompok tindakan, panel lengket di desktop, lembar bawah di HP)
-// dan formulir baris ketuk. Hitungan murni: daily-job-dana-hitung.js. Aturan data: firestore.rules (dj_dana) dan storage.rules (dailyjob/{kel}/dana/).
+// dan formulir baris ketuk. Hitungan murni: daily-job-dana-hitung.js. Aturan data: firestore.rules (dj_dana) dan storage.rules (dailyjob/{kel}/dana/{uid}/{id}/).
 import { e, $, toast } from "./ui.js";
 import { ikon } from "./ikon.js";
 import { db } from "./firebase-config.js";
@@ -30,9 +30,9 @@ async function muat(c) {
 }
 /** Dipanggil saat tab Dana dibuka: muat ulang dari server. */
 export const segarkanDana = () => { X.kel = ""; };
-async function unggah(kid, id, files) {
+async function unggah(kid, uid, id, files) {
   const out = [];
-  for (const [i, f] of [...files].entries()) { const path = `dailyjob/${kid}/dana/${id}/${Date.now()}-${i}-${f.name.replace(/[^\w.\-]+/g, "_")}`; out.push({ nama: f.name, path, url: await unggahBlob(path, f, f.type || "application/octet-stream") }); }
+  for (const [i, f] of [...files].entries()) { const path = `dailyjob/${kid}/dana/${uid}/${id}/${Date.now()}-${i}-${f.name.replace(/[^\w.\-]+/g, "_")}`; out.push({ nama: f.name, path, url: await unggahBlob(path, f, f.type || "application/octet-stream") }); }
   return out;
 }
 const lampiranHtml = (l) => (l || []).map((x) => `<a class="dn-lamp" href="${aman(x.url)}" target="_blank" rel="noopener">${e(x.nama || "Nota")}</a>`).join("");
@@ -188,7 +188,7 @@ async function kirimForm(c) {
   X.kirim = true; const ok = $("#dn-ok"); if (ok) ok.disabled = true;
   const id = "dn" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), kepala = pr(c) === "kepala";
   try {
-    const nota = await unggah(c.kelId, id, f.nota), prof = window.__ISL_PROFIL || {};
+    const nota = await unggah(c.kelId, c.u.uid, id, f.nota), prof = window.__ISL_PROFIL || {};
     const dok = D.dokumenBaru(f, { kelompokId: c.kelId, uid: c.u.uid, nama: c.u.nama, username: prof.username, kepala }, nota);
     await setDoc(doc(db, "dj_dana", id), { ...dok, dibuat: serverTimestamp(), diubah: serverTimestamp() });
     X.daftar.unshift({ id, ...dok, dibuat: Date.now() }); X.sel = id; X.kirim = false; tutupSemua(); c.render();
@@ -201,6 +201,12 @@ async function tulis(c, p, ubah, pesan) {
   catch (err) { console.error(err); toast("Belum tersimpan: " + e(err.message || err), "bahaya"); }
   X.kirim = false; segarkan(c);
 }
+/** Kategori usulan yang disetujui dimasukkan ke dj_kelompok.kategoriDana (daftar lengkap, supaya bawaan tidak hilang). Gagal tidak membatalkan persetujuan. */
+async function simpanKategori(c) {
+  const daftar = D.kategoriDana(c.kel, X.daftar).slice(0, 60);
+  try { await updateDoc(doc(db, "dj_kelompok", c.kelId), { kategoriDana: daftar }); if (c.kel) c.kel.kategoriDana = daftar; }
+  catch (err) { console.error(err); }
+}
 async function kirimAksi(c) {
   const p = X.daftar.find((x) => x.id === X.sel), jenis = X.aksi && X.aksi.jenis; if (!p || !jenis || X.kirim) return;
   const teks = ($("#dn-teks") || {}).value || "", files = ($("#dn-lamp") || {}).files || [], pelaku = { uid: c.u.uid, nama: c.u.nama };
@@ -209,7 +215,7 @@ async function kirimAksi(c) {
     if (jenis === "tanya") return tulis(c, p, D.ubahTanya(p, teks, pelaku), "Pertanyaan terkirim. Pengaju diberi tahu.");
     if (jenis === "tolak") return tulis(c, p, D.ubahTolak(p, teks, pelaku), "Pengajuan ditolak. Pengaju diberi tahu.");
     if (!teks.trim() && !files.length) throw new Error("Tulis jawaban atau lampirkan nota.");
-    X.aksi.teks = teks; X.kirim = true; segarkan(c); let lamp; try { lamp = await unggah(c.kelId, p.id, files); } finally { X.kirim = false; }
+    X.aksi.teks = teks; X.kirim = true; segarkan(c); let lamp; try { lamp = await unggah(c.kelId, c.u.uid, p.id, files); } finally { X.kirim = false; }
     return tulis(c, p, D.ubahJawab(p, teks, lamp, pelaku), jenis === "jawab" ? "Jawaban terkirim. Kepala kelompok diberi tahu." : "Terkirim. Kepala kelompok diberi tahu.");
   } catch (err) { X.kirim = false; segarkan(c); toast(e(err.message || err), "bahaya"); }
 }
@@ -230,7 +236,7 @@ export async function klikDana(a, t, c) {
   }
   else if (a === "dn-tipe") { const f = X.f; f.tipe = v; f.jobId = f.jobLabel = f.plat = f.untuk = ""; const ed = t.closest(".dn-ed"); if (ed) ed.innerHTML = editor(c, f, "untuk"); segarkanRingkas(); }
   else if (a === "dn-kirim") await kirimForm(c);
-  else if (a === "dn-setuju") { const p = X.daftar.find((x) => x.id === X.sel); if (p && !c.lihatSaja) await tulis(c, p, D.ubahSetuju(), "Disetujui. Pengaju diberi tahu."); }
+  else if (a === "dn-setuju") { const p = X.daftar.find((x) => x.id === X.sel); if (p && !c.lihatSaja) { await tulis(c, p, D.ubahSetuju(), "Disetujui. Pengaju diberi tahu."); if (p.status === "disetujui" && p.katBaru) await simpanKategori(c); } }
   else if (a === "dn-aksi") { const p = X.daftar.find((x) => x.id === X.sel); X.aksi = { id: p.id, jenis: v }; segarkan(c); const i = $("#dn-teks"); if (i) i.focus(); }
   else if (a === "dn-aksi-batal") { X.aksi = null; segarkan(c); }
   else if (a === "dn-aksi-ok") await kirimAksi(c);

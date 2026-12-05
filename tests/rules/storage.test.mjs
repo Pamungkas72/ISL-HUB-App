@@ -21,10 +21,13 @@ before(async () => {
   await env.withSecurityRulesDisabled(async (c) => {
     const db = c.firestore();
     await setDoc(doc(db, "pengguna/uid-a"), { email: "a@isl.test", peran: "dj", status: "aktif", kelompokDJ: "kt" });
+    await setDoc(doc(db, "pengguna/uid-k"), { email: "k@isl.test", peran: "dj", status: "aktif", kelompokDJ: "kt" });
+    await setDoc(doc(db, "pengguna/uid-c"), { email: "c@isl.test", peran: "dj", status: "aktif", kelompokDJ: "kt" });
+    await setDoc(doc(db, "dj_kelompok/kt"), { nama: "KT", kepala: ["uid-k"] });
     await setDoc(doc(db, "pengguna/uid-b"), { email: "b@isl.test", peran: "dj", status: "aktif", kelompokDJ: "lain" });
     const s = c.storage();
     await uploadBytes(ref(s, "dailyjob/kt/driver/j1/foto.jpg"), kecil, gbr);
-    await uploadBytes(ref(s, "dailyjob/kt/dana/d1/nota.jpg"), kecil, gbr);
+    await uploadBytes(ref(s, "dailyjob/kt/dana/uid-a/d1/nota.jpg"), kecil, gbr);
   });
 });
 after(async () => { await env.cleanup(); });
@@ -40,22 +43,32 @@ describe("Storage Daily Job: driver/ dan dana/", () => {
     await assertFails(uploadBytes(ref(a(), "dailyjob/kt/driver/j1/baru.jpg"), kecil, gbr));
     await assertFails(uploadBytes(ref(m(), "dailyjob/kt/driver/j1/baru.jpg"), kecil, gbr));
   });
-  it("dana: anggota mengunggah gambar/PDF dan membaca; kelompok lain ditolak", async () => {
-    await assertSucceeds(uploadBytes(ref(a(), "dailyjob/kt/dana/d2/nota.jpg"), kecil, gbr));
-    await assertSucceeds(uploadBytes(ref(a(), "dailyjob/kt/dana/d2/nota.pdf"), kecil, { contentType: "application/pdf" }));
-    await assertSucceeds(getBytes(ref(a(), "dailyjob/kt/dana/d1/nota.jpg")));
-    await assertSucceeds(getBytes(ref(m(), "dailyjob/kt/dana/d1/nota.jpg")));
-    await assertFails(getBytes(ref(b(), "dailyjob/kt/dana/d1/nota.jpg")));
-    await assertFails(uploadBytes(ref(b(), "dailyjob/kt/dana/d2/x.jpg"), kecil, gbr));
+  const k = () => st("uid-k", "k@isl.test"), c = () => st("uid-c", "c@isl.test");
+  const N = "dailyjob/kt/dana/uid-a/d1/nota.jpg";
+  it("dana: pemilik unggah ke foldernya sendiri dan membaca; rekan sekelompok dan kelompok lain ditolak", async () => {
+    await assertSucceeds(uploadBytes(ref(a(), "dailyjob/kt/dana/uid-a/d2/nota.jpg"), kecil, gbr));
+    await assertSucceeds(uploadBytes(ref(a(), "dailyjob/kt/dana/uid-a/d2/nota.pdf"), kecil, { contentType: "application/pdf" }));
+    await assertSucceeds(getBytes(ref(a(), N)));
+    await assertFails(getBytes(ref(c(), N)));
+    await assertFails(getBytes(ref(b(), N)));
+    await assertFails(uploadBytes(ref(b(), "dailyjob/kt/dana/uid-b/d2/x.jpg"), kecil, gbr));
   });
-  it("dana: hanya membuat path baru, tidak menimpa (anggota maupun master)", async () => {
-    await assertFails(uploadBytes(ref(a(), "dailyjob/kt/dana/d1/nota.jpg"), kecil, gbr));
-    await assertFails(uploadBytes(ref(m(), "dailyjob/kt/dana/d1/nota.jpg"), kecil, gbr));
+  it("dana: tidak bisa unggah ke folder akun lain", async () => {
+    await assertFails(uploadBytes(ref(c(), "dailyjob/kt/dana/uid-a/d3/x.jpg"), kecil, gbr));
+    await assertFails(uploadBytes(ref(k(), "dailyjob/kt/dana/uid-a/d3/x.jpg"), kecil, gbr));
+    await assertFails(uploadBytes(ref(m(), "dailyjob/kt/dana/uid-a/d3/x.jpg"), kecil, gbr));
+  });
+  it("dana: kepala kelompok dan master membaca", async () => {
+    await assertSucceeds(getBytes(ref(k(), N)));
+    await assertSucceeds(getBytes(ref(m(), N)));
+  });
+  it("dana: hanya membuat path baru, tidak menimpa", async () => {
+    await assertFails(uploadBytes(ref(a(), N), kecil, gbr));
   });
   it("dana: jenis selain gambar/PDF dan di atas 5 MB ditolak", async () => {
-    await assertFails(uploadBytes(ref(a(), "dailyjob/kt/dana/d2/x.zip"), kecil, { contentType: "application/zip" }));
-    await assertFails(uploadBytes(ref(a(), "dailyjob/kt/dana/d2/besar.jpg"), new Uint8Array(5 * 1024 * 1024 + 1), gbr));
-    await assertSucceeds(uploadBytes(ref(a(), "dailyjob/kt/dana/d2/lima.jpg"), new Uint8Array(4.5 * 1024 * 1024), gbr));
+    await assertFails(uploadBytes(ref(a(), "dailyjob/kt/dana/uid-a/d2/x.zip"), kecil, { contentType: "application/zip" }));
+    await assertFails(uploadBytes(ref(a(), "dailyjob/kt/dana/uid-a/d2/besar.jpg"), new Uint8Array(5 * 1024 * 1024 + 1), gbr));
+    await assertSucceeds(uploadBytes(ref(a(), "dailyjob/kt/dana/uid-a/d2/lima.jpg"), new Uint8Array(4.5 * 1024 * 1024), gbr));
   });
   it("lampiran biasa dailyjob tetap: anggota menulis 4 MB, kelompok lain ditolak", async () => {
     await assertSucceeds(uploadBytes(ref(a(), "dailyjob/kt/job1/lampiran.pdf"), kecil, { contentType: "application/pdf" }));
