@@ -12,6 +12,8 @@
 .dk-fc.on { background: var(--accent-soft); border-color: var(--accent); font-weight: 700; } .dk-fc em { font-style: normal; color: var(--muted); margin-left: 2px; } .dk-fc--arsip { margin-left: auto; }
 .dk-bln { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; background: var(--surface); border: 1px dashed var(--border); border-radius: 12px; padding: 8px 12px; font-size: 13px; }
 .dk-bln select { margin-left: 6px; min-height: 34px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); padding: 0 8px; font: inherit; }
+.dk-cariar { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; font-size: 13px; }
+.dk-cariar .mu { color: var(--muted); }
 .dk-sum, .dk-sec { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; } .dk-sec { margin-top: 4px; } .dk-sum .mu { font-size: 12px; }
 .dk-list { display: grid; gap: 10px; } .dk-kosong, .dk-info { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px; text-align: center; color: var(--muted); } .dk-info { text-align: left; padding: 10px 14px; font-size: 13px; background: var(--navy-soft); border-color: transparent; color: var(--text); }
 .dk-lagi { justify-self: center; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 999px; padding: 8px 18px; font: 600 13px var(--font-body); cursor: pointer; }
@@ -101,3 +103,4 @@
   .dj-tabs { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); padding-right: 28px; }
   .dk-daftar { padding-right: 0; } .dk-it .dk-nm .mu { font-size: 12.5px; }
 }
+.dk-bt { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--mr-border); }

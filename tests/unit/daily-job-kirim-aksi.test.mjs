@@ -32,6 +32,8 @@ eq("jalur langkah: ulang = sama", !!A.jalurLangkah(A.terapkanLokal({ ...j0 }, h1
 eq("jalur langkah selesai mengisi selesai lama", A.terapkanLangkah([{ ...P1, langkah: { tiba: "a", mulai: "b" } }], 0, "selesai", "z").titik[0].selesai, "z");
 eq("jalur tahap", A.jalurTahap("ambilkt", "w"), { "rinci.tahap.ambilkt": "w" });
 
+// Repo: langkah terakhir berlabel Selesai + EIR
+eq("langkah Repo", [A.langkahBerikut(trl({ siap: "t", ambilkt: "t", jalan: "t", grounded: "t" }, { jenis: "repo" }, { kategori: "Trailer Repo" })), A.langkahBerikut(trl({ siap: "t" }, { jenis: "repo" }, { kategori: "Trailer Repo" })).label], [{ tipe: "pod", label: "Selesai + EIR" }, "Ambil kontainer selesai"]);
 // POD fisik, No. DO, batal, kendala
 eq("POD fisik internal -> selesai", A.jalurPodFisik(dis({ vendor: "Internal" }), "2026-12-05T10:00", "Rina").status, "selesai");
 eq("POD fisik vendor cash belum lunas: tidak selesai", A.jalurPodFisik(dis(), "2026-12-05T10:00", "Rina").status, undefined);

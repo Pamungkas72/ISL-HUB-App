@@ -1,25 +1,25 @@
-/* Form Catat order Tracking (desain C "baris ketuk", keputusan 47): HP = lembar bawah + "Pakai", desktop = grid 2 kolom. Warna lewat variabel tema. */
+/* Form Catat order Tracking (model C, 4 langkah): kartu isian per langkah, kartu lipat untuk isian opsional. Warna lewat variabel tema. */
 .ct { display: grid; gap: 10px; }
 .ct-top { display: grid; gap: 8px; }
 .ct-seg { display: flex; flex-wrap: wrap; gap: 6px; }
 .ct-seg .mr-chip { flex: 0 1 auto; }
 .ct-baris { border: 1px solid var(--mr-border); border-radius: 14px; background: var(--mr-surface); min-width: 0; }
 .ct-baris[hidden] { display: none; }
-.ct-baris.on { border-color: var(--mr-accent); }
-.ct-h { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 10px 12px; width: 100%; cursor: pointer; }
+.ct-baris.lipat.on { border-color: var(--mr-accent); }
+.ct-h { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 12px 14px 4px; width: 100%; }
+.ct-baris.lipat .ct-h { padding: 12px 14px; cursor: pointer; }
 .ct-h:focus-visible { outline: 2px solid var(--mr-navy); outline-offset: 2px; border-radius: 14px; }
-.ct-ik { font-style: normal; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--mr-bg); flex: none; font-size: 16px; }
+.ct-ik { font-style: normal; width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; background: var(--mr-bg); flex: none; font-size: 14px; }
 .ct-t { flex: 1; min-width: 0; display: grid; text-align: left; }
-.ct-t small { font-size: 10.5px; color: var(--mr-muted); }
-.ct-t b { font-size: 13.5px; font-weight: 600; color: var(--mr-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ct-baris.req .ct-t b { color: var(--mr-warn); }
-.ct-baris.req .ct-ik { background: var(--mr-warn-bg); }
-.ct-baris.opt:not(.on) .ct-t b { color: var(--mr-muted); font-weight: 500; }
+.ct .ct-t small { font-size: 14px; font-weight: 700; color: var(--mr-ink); }
+.ct .ct-baris.lipat .ct-t small { font-size: 13.5px; }
+.ct-t b { font-size: 12.5px; font-weight: 500; color: var(--mr-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ct-chev { color: var(--mr-muted); font-size: 18px; transition: transform 0.15s; }
 .ct-baris.on .ct-chev { transform: rotate(90deg); }
-.ct-b { display: none; padding: 0 12px 12px; gap: 10px; }
-.ct-baris.on .ct-b { display: grid; }
-.ct-jd, .ct-pakai { display: none; }
+.ct-b { display: grid; padding: 6px 14px 14px; gap: 10px; }
+.ct-baris.lipat:not(.on) .ct-b { display: none; }
+.ct-baris.lipat .ct-h { padding-bottom: 12px; }
+.ct-baris.lipat.on .ct-h { padding-bottom: 4px; }
 .ct-g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .ct-g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
 .ct input, .ct select, .ct textarea { font: inherit; font-size: 14px; color: var(--mr-ink); background: var(--mr-surface); border: 1px solid var(--mr-border); border-radius: var(--mr-r); padding: 9px 10px; min-width: 0; width: 100%; box-sizing: border-box; }
@@ -27,7 +27,8 @@
 .ct input[type="checkbox"] { width: auto; }
 .ct .ct-lab { display: grid; gap: 4px; font-size: 12.5px; font-weight: 600; min-width: 0; }
 .ct .ct-lab small, .ct small { color: var(--mr-muted); font-size: 12px; font-weight: 400; }
-.ct-baris:not(.on) .ct-b { display: none; }
+.ct input.ct-salah, .ct select.ct-salah { border-color: var(--mr-bahaya); box-shadow: 0 0 0 3px var(--mr-bahaya-bg); }
+.ct-top[hidden], .ct-ring[hidden], .ct-bilah [hidden] { display: none !important; }
 .ct-lok { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .ct-lok > div { display: grid; gap: 6px; align-content: start; min-width: 0; }
 .ct-brs { display: flex; gap: 6px; align-items: center; }
@@ -42,13 +43,13 @@
 .ct-nb--info { background: var(--mr-navy-soft); }
 .ct-bawaan { color: var(--mr-muted); font-size: 12px; }
 .ct-bilah { align-items: center; }
-.ct-sum { flex: 1; min-width: 0; font-size: 12.5px; color: var(--mr-muted); }
-.ct-sum.siap { color: var(--mr-ok); font-weight: 600; }
-.ct-sum.kurang { color: var(--mr-warn); }
-.ct-bilah .mr-btn { flex: none; }
+/* Kembali kiri, Lanjut/Simpan kanan di HP dan desktop (menimpa aturan global "tombol utama di atas/di depan") */
+.mr-panel__kaki.ct-bilah { justify-content: space-between; }
+.mr-panel__kaki.ct-bilah > .mr-btn, .mr-panel__kaki.ct-bilah > .mr-btn--utama { flex: 0 0 auto; order: 0; }
 @media (min-width: 761px) {
-  .ct { grid-template-columns: 1fr 1fr; }
-  .ct-top, .ct-baris.on, .ct-lintas { grid-column: 1 / -1; }
+  .ct-b { grid-template-columns: 1fr 1fr; }
+  .ct-b > * { grid-column: 1 / -1; }
+  .ct-b > label.ct-lab { grid-column: auto; }
 }
 @media (max-width: 760px) {
   .ct-lok, .ct-g3 { grid-template-columns: 1fr; }
@@ -56,8 +57,37 @@
   .ct-kt { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .ct-kt .ct-kt-no, .ct-kt .ct-kt-seal { grid-column: span 2; }
   .ct-kt .mr-btn { padding: 8px 0; }
-  .ct-baris.on::before { content: ""; position: fixed; inset: 0; background: rgba(12, 22, 38, 0.5); z-index: 70; }
-  .ct-baris.on .ct-b { position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); width: min(430px, 100%); box-sizing: border-box; max-height: 78vh; overflow: auto; background: var(--mr-surface); color: var(--mr-ink); border-radius: 20px 20px 0 0; padding: 14px 16px max(16px, env(safe-area-inset-bottom)); z-index: 71; box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.25); }
-  .ct-jd { display: block; font-size: 15px; }
-  .ct-pakai { display: inline-flex; justify-self: end; }
 }
+@media (min-width: 761px) { .ct-kt { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 76px 72px auto auto; } }
+/* Biaya tambahan */
+.ct-bi { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto; gap: 8px; align-items: center; }
+.ct-bi b { font-size: 13px; }
+.ct-bi .mr-btn { padding: 7px 10px; }
+.ct-bw { display: grid; gap: 10px; }
+.ct-bt { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border-radius: var(--mr-r); background: var(--mr-bg); border: 1px solid var(--mr-border); font-size: 13px; }
+.ct-bt b { color: var(--mr-ink); font-size: 14px; }
+/* Indikator langkah (bisa diketuk) */
+.ct-lg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.ct-lg__i { all: unset; box-sizing: border-box; cursor: pointer; display: grid; justify-items: center; align-content: start; gap: 4px; text-align: center; font-size: 11.5px; color: var(--mr-muted); position: relative; }
+.ct-lg__i:focus-visible { outline: 2px solid var(--mr-navy); outline-offset: 2px; border-radius: 8px; }
+.ct-lg__i:not(:first-child)::before { content: ""; position: absolute; top: 13px; right: 50%; width: 100%; height: 2px; background: var(--mr-border); }
+.ct-lg__i.ok:not(:first-child)::before, .ct-lg__i.on:not(:first-child)::before { background: var(--mr-navy); }
+.ct-lg__i i { font-style: normal; position: relative; z-index: 1; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--mr-border); background: var(--mr-surface); font-weight: 700; font-size: 12.5px; color: var(--mr-muted); }
+.ct-lg__i.on { color: var(--mr-ink); font-weight: 700; }
+.ct-lg__i.on i { background: var(--mr-navy); border-color: var(--mr-navy); color: #fff; }
+.ct-lg__i.ok i { background: var(--mr-ok-bg); border-color: var(--mr-ok); color: var(--mr-ok); }
+/* Langkah 4: ringkasan */
+.ct-ring { display: grid; border: 1px solid var(--mr-border); border-radius: 14px; background: var(--mr-surface); overflow: hidden; }
+.ct-rg { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: 38% minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 11px 14px; border-bottom: 1px solid var(--mr-border); font-size: 13px; }
+.ct-rg:focus-visible { outline: 2px solid var(--mr-navy); outline-offset: -2px; }
+.ct-rg span { color: var(--mr-muted); }
+.ct-rg b { font-weight: 600; color: var(--mr-ink); overflow-wrap: anywhere; }
+.ct-rg i { font-style: normal; font-size: 12px; color: var(--mr-navy); }
+.ct-ring .ct-nb { margin: 10px 14px; }
+.ct-bi--lain { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto; }
+/* Pengaturan: kategori biaya tambahan */
+.kb-lini { display: grid; gap: 6px; margin-top: 10px; }
+.kb-baris { display: flex; gap: 6px; align-items: center; }
+.kb-baris input { flex: 1; min-width: 0; font: inherit; font-size: 14px; color: var(--mr-ink); background: var(--mr-surface); border: 1px solid var(--mr-border); border-radius: var(--mr-r); padding: 8px 10px; }
+.kb-baris .mr-btn { flex: none; padding: 7px 10px; }
+.kb-baris .mr-ruang { flex: 1; }

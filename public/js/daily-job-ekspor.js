@@ -9,7 +9,7 @@ import * as P from "./daily-job-pod.js";
 const STATUS = { baru: "Aktif", proses: "Aktif", tunggu: "Tertunda", selesai: "Selesai", batal: "Batal" };
 const tgl = (s) => (s ? String(s).slice(0, 10) : "");
 const waktu = (s) => (s ? String(s).slice(0, 16).replace("T", " ") : "");
-const posisi = { siap: ["siap"], t2: ["pickup", "ambilmt"], t3: ["bongkar", "stuffing"], t4: ["mtreturn", "gatein", "grounded"] };
+const posisi = { siap: ["siap"], t2: ["pickup", "ambilmt", "ambilkt", "ambilempty"], t3: ["bongkar", "stuffing"], t4: ["mtreturn", "gatein", "grounded", "empty"] };
 const tahap = (r, ks) => { const k = ks.find((x) => r.tahap && r.tahap[x]); return k ? waktu(r.tahap[k]) : ""; };
 const dok = (j) => { const r = rinci(j), jn = TL.jenisTrailer(j); return jn ? TL.JENIS[jn].dok.filter((_, i) => r.dok && r.dok[i]).join("; ") : ""; };
 

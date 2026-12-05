@@ -622,11 +622,17 @@ service cloud.firestore {
       allow read, write: if false;
     }
     match /dj_kelompok/{id} {
+      // kategoriBiaya (5 Des 2026): { trailer: [teks], distribusi: [teks] }, tiap daftar maks 40 item (panjang nama dijaga klien).
+      function kategoriBiayaOk(m) { return m is map && m.keys().hasOnly(['trailer', 'distribusi']) && m.get('trailer', []) is list && m.get('trailer', []).size() <= 40 && m.get('distribusi', []) is list && m.get('distribusi', []).size() <= 40; }
+      // Jalur Head/Admin Tracking (anggaran 1000 ekspresi ketat): map trailer/distribusi, tiap daftar <= 40 item, 2 item pertama teks <= 40 huruf.
+      function itemKbOk(x) { return x is string && x.size() <= 40; }
+      function daftarKbOk(l) { return l is list && l.size() <= 40 && (l.size() < 1 || itemKbOk(l[0])) && (l.size() < 2 || itemKbOk(l[1])); }
+      function kbHeadOk(m) { return m is map && m.keys().hasOnly(['trailer', 'distribusi']) && daftarKbOk(m.get('trailer', [])) && daftarKbOk(m.get('distribusi', [])); }
       function kelompokSah() {
         let d = request.resource.data;
-        return d.keys().hasOnly(['nama', 'dibuat', 'kepala', 'bawaan', 'targetKategori', 'profil', 'kategori', 'awalan', 'arsip', 'sla', 'adminKel', 'kategoriDana'])
+        return d.keys().hasOnly(['nama', 'dibuat', 'kepala', 'bawaan', 'targetKategori', 'profil', 'kategori', 'awalan', 'arsip', 'sla', 'adminKel', 'kategoriDana', 'kategoriBiaya'])
           && d.get('sla', {}) is map && (!('awalan' in d) || (d.awalan is string && d.awalan.matches('[A-Z]{2,4}'))) && d.get('arsip', false) is bool
-          && d.get('kategori', []) is list && d.get('kategori', []).size() <= 60 && d.get('kategoriDana', []) is list && d.get('kategoriDana', []).size() <= 60
+          && d.get('kategori', []) is list && d.get('kategori', []).size() <= 60 && d.get('kategoriDana', []) is list && d.get('kategoriDana', []).size() <= 60 && kategoriBiayaOk(d.get('kategoriBiaya', {}))
           && d.get('adminKel', []) is list && d.get('adminKel', []).size() <= 20
           && d.get('kepala', []) is list && d.get('kepala', []).size() <= 1 && d.get('bawaan', false) is bool && d.get('targetKategori', {}) is map
           && d.get('profil', 'marketing') in ['marketing', 'tracking'];
@@ -638,6 +644,8 @@ service cloud.firestore {
       // Kepala kelompok hanya boleh mengubah target SLA (sla) dan menambah kategori dana (kategoriDana, saat menyetujui usulan) kelompoknya.
       allow update: if kelola('dj') && djKepalaDesig(id) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sla', 'kategoriDana']) && request.resource.data.get('sla', {}) is map
         && request.resource.data.get('kategoriDana', []) is list && request.resource.data.get('kategoriDana', []).size() <= 60;
+      // Head dan Admin Tracking menambah/mengatur kategori biaya tambahan (kategoriBiaya) kelompoknya; Ops tidak.
+      allow update: if kelola('dj') && resource.data.get('profil', 'marketing') == 'tracking' && djKelolaTrk(id) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['kategoriBiaya']) && kbHeadOk(request.resource.data.get('kategoriBiaya', {}));
       allow delete: if kelola('dj') && (isKelola());
     }
     // Ajuan kategori baru dari anggota; master/admin yang menyetujui (menambah ke dj_kelompok.kategori) atau menolak.
@@ -697,23 +705,39 @@ service cloud.firestore {
         && request.resource.data.judul is string && request.resource.data.judul.size() > 0 && request.resource.data.judul.size() <= 200);
       allow delete: if kelola('dj') && (isKelola() || djAnggota(resource.data.get('kelompokId', null)));
     }
+    // Arsip impor lama (5 Des 2026): dibaca seperti dj_job kelompoknya, dimuat sesuai kebutuhan; tulis hanya Admin SDK (skrip impor).
+    match /dj_arsip/{id} {
+      allow read: if baca('dj') && (isKelola() || djAnggota(resource.data.get('kelompokId', null)));
+      allow write: if false;
+    }
     match /dj_job/{id} {
       // Dipecah ke fungsi ber-let agar di bawah batas 1000 ekspresi; rinci hanya diperiksa bila field rinci berubah.
       function judulSah(d) { return d.judul is string && d.judul.size() > 0 && d.judul.size() <= 200; }
       // Field server (Admin SDK) tidak boleh diubah klien, master pun; rateStatus 'disetujui' hanya kepala; No. DO dan batal hanya Admin Tracking atau kepala (53).
       // a = rinci baru, b = rinci lama; kp = kepala, kt = kepala atau Admin Tracking (dihitung sekali di ubahOk, hemat ekspresi).
+      // Biaya tambahan Trailer (5 Des 2026): paling banyak 12 baris { kat: teks <= 40 huruf, nom: angka >= 0 }; hanya bentuknya yang dijaga (rate beli, tanpa persetujuan rate).
+      function barisBiayaOk(x) { return x.nom is number && x.nom >= 0 && x.kat.size() <= 40; } // kat bukan teks / nom hilang = galat = ditolak
+      // Saat ubah: bentuk, jumlah (maks 12), dan isi 8 baris pertama (anggaran 1000 ekspresi). Saat buat (rinciBuatOk, anggaran 1000 ekspresi hampir habis): hanya jumlah baris; entitas/fe tidak diperiksa.
+      function biayaElemOk(l) {
+        return (l.size() < 1 || barisBiayaOk(l[0])) && (l.size() < 2 || barisBiayaOk(l[1])) && (l.size() < 3 || barisBiayaOk(l[2])) && (l.size() < 4 || barisBiayaOk(l[3]))
+          && (l.size() < 5 || barisBiayaOk(l[4])) && (l.size() < 6 || barisBiayaOk(l[5])) && (l.size() < 7 || barisBiayaOk(l[6])) && (l.size() < 8 || barisBiayaOk(l[7]));
+      }
+      function biayaOk(l) { return l is list && l.size() <= 12; }
+      function formBaruOk(a) { return !a.keys().hasAny(['biayaTambahan', 'entitas', 'fe']) || (biayaOk(a.get('biayaTambahan', [])) && a.get('entitas', 'ISL') in ['ISL', 'LIANI'] && a.get('fe', 'FCL') in ['FCL', 'LCL', 'MTY']); }
       function rinciUbahOk(a, b, kp, kt) {
         let rk = a.diff(b).affectedKeys();
         return !rk.hasAny(['rateTarifMR', 'posisi', 'liveMaps'])
           && (!rk.hasAny(['sla']) || a.get('sla', {}).get('level', null) == b.get('sla', {}).get('level', null))
           && (!rk.hasAny(['tautanDriver']) || a.get('tautanDriver', {}).get('dibuka', null) == b.get('tautanDriver', {}).get('dibuka', null))
-          && (!rk.hasAny(['noDoRiwayat', 'batal', 'noDo', 'noDoOto', 'dokNomor']) || kt)
+          && (!rk.hasAny(['noDoRiwayat', 'batal', 'noDo', 'noDoOto', 'dokNomor', 'biayaTambahan']) || kt)
+          && (!rk.hasAny(['biayaTambahan', 'entitas', 'fe']) || formBaruOk(a))
+          && (!rk.hasAny(['biayaTambahan']) || biayaElemOk(a.biayaTambahan))
           // Rate/cost berubah oleh non-kepala: persetujuan wajib diulang (rateStatus kosong/'tunggu'; Ops boleh mencabut 'disetujui').
           && (!rk.hasAny(['rate', 'cost', 'rateStatus']) || kp
               || (rk.hasAny(['rate', 'cost']) ? (a.get('rateStatus', null) == null || a.get('rateStatus', null) == 'tunggu') : (a.get('rateStatus', null) != 'disetujui' && b.get('rateStatus', null) != 'disetujui')));
       }
       function rinciBuatOk(a, kel) {
-        return !a.keys().hasAny(['rateTarifMR', 'posisi']) && a.get('sla', {}).get('level', null) == null && a.get('tautanDriver', {}).get('dibuka', null) == null
+        return a.get('biayaTambahan', []) is list && a.get('biayaTambahan', []).size() <= 12 && !a.keys().hasAny(['rateTarifMR', 'posisi']) && a.get('sla', {}).get('level', null) == null && a.get('tautanDriver', {}).get('dibuka', null) == null
           && (a.get('rateStatus', null) != 'disetujui' || djKepala(kel));
       }
       function buatOk() {
