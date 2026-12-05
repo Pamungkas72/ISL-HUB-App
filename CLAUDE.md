@@ -33,6 +33,10 @@ Berlaku untuk **fitur, konsep, menu, atau logika baru** (bukan perbaikan bug kec
 - Teks statis lini yang baru ditambahkan di `formulir-lini.js` atau `app-core.js` **wajib punya terjemahan** di `DOK_EN` / `DOK_EN_POLA` (app-core.js) atau `FL.TNC_LINI_EN` (S&K bawaan lini). Uji asap `tests/asap/uji-asap.js` merender dokumen English tiap lini dan gagal bila masih ada teks Indonesia; tambahkan kata Indonesia baru ke pola `ID` di tes itu bila perlu.
 
 
+## Desain PDF seragam (aturan pemilik, 5 Des 2026)
+- **Semua PDF/dokumen cetak yang dihasilkan sistem** (quotation, surat jalan/DO, berita acara, laporan tarik data, dan dokumen baru apa pun) **wajib memakai kop dan bingkai yang sama dengan quotation** sebagai ciri khas: bingkai tema-b (strip gradien kiri, pita diagonal kanan atas, aksen bawah), kop logo + garis pemisah + "PT INDO SUKSES LOGISTIK", tagline, alamat, garis gradien biru→oranye, kaki "PT Indo Sukses Logistik · <judul> No. <nomor> · Hal x/n", A4.
+- Sumber acuan: `DOC_CSS`, `kopSuratHtml`, `renderDok` di `public/js/app-core.js` (tema-b) dan logo `public/js/logo.js`. Dokumen baru **memakai ulang** fungsi/CSS itu, jangan membuat kop atau bingkai sendiri.
+
 ## Bahasa tampilan ID/EN (aturan pemilik, 2 Des 2026)
 - **Seluruh UI wajib bisa dipakai dalam Indonesia dan English**, dipilih per akun (Pengaturan › Tampilan dan akun; desktop juga tombol 🌐 ID/EN di topbar, HP hanya lewat Pengaturan). Mekanisme: `js/i18n.js` + kamus `js/i18n-en.js`.
 - **Setiap halaman, fitur, desain, dialog, toast, dan teks UI baru wajib langsung punya terjemahan English** di kamus (frasa atau pola). Halaman HTML baru wajib memuat `js/i18n.js` setelah `tema.js`. Isian pengguna dan dokumen quotation/PDF tidak diterjemahkan oleh UI (dokumen punya bahasa sendiri, lihat bagian Bahasa dokumen); wadahnya ditandai `data-no-i18n`.
