@@ -27,7 +27,7 @@ exports.djTautan = jelas({}, async (req) => {
   const db = admin.firestore(); await hitungBatas(db, `uid_${req.auth.uid}`, 120);
   const { ref, job } = await muatJob(db, jobId), kel = await db.doc(`dj_kelompok/${job.kelompokId || "-"}`).get();
   if (!kel.exists || kel.get("profil") !== "tracking") throw new HttpsError("failed-precondition", "Pengiriman ini bukan milik kelompok Tracking.");
-  if (!I.bolehKelola(req.auth.uid, kel.data())) throw new HttpsError("permission-denied", "Hanya Admin Tracking atau kepala kelompok.");
+  if (String(req.auth.token.email || "").toLowerCase() !== EMAIL_MASTER && !I.bolehKelola(req.auth.uid, kel.data())) throw new HttpsError("permission-denied", "Hanya Admin Tracking atau kepala kelompok.");
   const now = Date.now(), kunci = jenis === "driver" ? "tautanDriver" : "pantau", lama = ((job.rinci || {})[kunci] || {}).token;
   const ls = lama ? await db.doc(`dj_tautan/${lama}`).get() : null, ld = ls && ls.exists ? ls.data() : null, snap = jenis === "driver" ? I.snapshotDriver(job) : I.snapshotPantau(job);
   const tulisJob = (o) => ref.update(Object.fromEntries(Object.entries(o).map(([k, v]) => [`rinci.${kunci}.${k}`, v]))); // titik-jalur: tidak menimpa isian lain di tautanDriver
