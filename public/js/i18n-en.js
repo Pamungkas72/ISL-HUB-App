@@ -2560,6 +2560,21 @@
     "# barang": "# goods",
     "Trailer engkel": "Engkel trailer",
     "Trailer tronton": "Tronton trailer",
+    /* K-AUDIT */
+    "Ajukan dana": "Request funds",
+    "Belum jatuh tempo": "Not yet due",
+    "Tunggu POD fisik": "Awaiting physical POD",
+    "Ditahan": "On hold",
+    "Tiba di lokasi": "Arrived at site",
+    "Empty dikembalikan": "Empty returned",
+    "Empty diambil": "Empty picked up",
+    "Biaya tambahan pengiriman": "Additional delivery costs",
+    "Menunggu persetujuan": "Awaiting approval",
+    "Ditanya": "Questioned",
+    "+ Ajukan": "+ Request",
+    "Belum ada. TKBM, tol, parkir, atau inap diajukan di sini dengan foto nota.": "None yet. Loading labour, toll, parking, or lodging is requested here with a receipt photo.",
+    "Badan usaha": "Company",
+    /* /K-AUDIT */
 /*K-AKHIR*/
   });
   var H = { Senin: "Monday", Selasa: "Tuesday", Rabu: "Wednesday", Kamis: "Thursday", Jumat: "Friday", Sabtu: "Saturday", Minggu: "Sunday" };

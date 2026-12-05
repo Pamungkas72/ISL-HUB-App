@@ -2479,6 +2479,7 @@ body.di-dasar .ke-atas.is-tampil { opacity: 0; pointer-events: none; } /* di das
   .app-nav .app-nav__list .nav-item.is-active svg { color: #0FB5AE; }
   .app-main { padding-bottom: 88px; }
   .ke-atas { bottom: calc(98px + env(safe-area-inset-bottom, 0px)); }
+  body:has(.dk-ft) .ke-atas { bottom: calc(142px + env(safe-area-inset-bottom, 0px)); } /* di atas bilah sticky Langkah berikut (detail Tracking) */
 }
 
 /* ---------- Beranda (js/dashboard.js): revenue, tugas, pintasan. Warna lewat variabel tema. ---------- */
