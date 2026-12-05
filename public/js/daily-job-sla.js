@@ -37,3 +37,24 @@ export function targetTiba(tujuan, tglKirim, sla) {
   if (!tglKirim) return null; const zona = zonaKota(tujuan, sla), hari = zona ? hariSla(sla, zona) : null;
   return hari ? { tgl: tambahHariKerja(tglKirim, hari), zona, hari } : null;
 }
+
+// Batas SLA dalam jam dan eskalasi L1/L2/L3 (keputusan 15 dan 29 Des 2026). Waktu WIB (UTC+7), Minggu dilewati.
+const WIB = 7 * 36e5, JAM = 36e5;
+const ms = (t) => (typeof t === "number" ? t : t instanceof Date ? +t : /(Z|[+-]\d\d:?\d\d)$/.test(String(t)) ? Date.parse(t) : Date.parse(String(t) + (String(t).length <= 10 ? "T00:00" : "") + "+07:00"));
+/** Batas SLA (ms epoch): jamSla jam dihitung dari mulai (Date, ms, atau ISO; tanpa zona = WIB). jamKerja = {dari, sampai} jam hitung per hari kerja; kosong = 24 jam sehari. Null bila masukan tidak valid. */
+export function batasJam(mulai, jamSla, jamKerja) {
+  let t = ms(mulai), sisa = +jamSla * JAM; if (!Number.isFinite(t) || !Number.isFinite(sisa) || sisa < 0) return null;
+  const a = jamKerja && jamKerja.dari != null ? +jamKerja.dari : 0, b = jamKerja && jamKerja.sampai != null ? +jamKerja.sampai : 24; if (!(b > a)) return null;
+  for (let n = 0; n < 800 && sisa > 0; n++) {
+    const w = t + WIB, awal = Math.floor(w / 864e5) * 864e5 - WIB, lo = awal + a * JAM, hi = awal + b * JAM;
+    if (new Date(w).getUTCDay() === 0 || t >= hi) { t = awal + 864e5; continue; }
+    if (t < lo) t = lo;
+    const pakai = Math.min(sisa, hi - t); t += pakai; sisa -= pakai;
+    if (sisa > 0) t = awal + 864e5;
+  }
+  return t;
+}
+/** Sisa jam menuju batas (negatif = lewat). */
+export const sisaJam = (batas, sekarang = Date.now()) => (batas == null ? null : (ms(batas) - ms(sekarang)) / JAM);
+/** Level eskalasi: 0 aman, 1 sisa <= 4 jam (pop-up + notif), 2 lewat SLA (email Head), 3 lewat SLA + 1 hari kerja (email Master + Admin). jamHari = panjang 1 hari kerja. */
+export const levelSla = (sisa, jamHari = 24) => (sisa == null || !Number.isFinite(+sisa) ? 0 : sisa <= -jamHari ? 3 : sisa <= 0 ? 2 : sisa <= 4 ? 1 : 0);
