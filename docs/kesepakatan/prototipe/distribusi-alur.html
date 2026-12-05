@@ -104,6 +104,7 @@ body.l-hp .seg.dua small{display:none}/* HP: tanpa keterangan, hemat ruang */
 .tgk .kc{display:flex;gap:6px;margin-top:6px}.tgk .kc i{font-style:normal;font-size:14px;filter:grayscale(1);opacity:.5}.tgk .kc i.d{filter:none;opacity:1}
 .sla{font-size:12px}.dsk{border-left:3px solid var(--bd);margin:6px 0 0;padding:2px 0 2px 10px;display:grid;gap:4px;font-size:13px}
 .dsk p{margin:0}.dsk .q b{color:var(--ac)}.dsk .a b{color:var(--ok)}
+.ck{display:flex!important;gap:8px;align-items:center}
 .slot{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;border:1px dashed var(--bd);border-radius:10px;padding:8px 10px}
 .slot.ok{border-style:solid;border-color:var(--ok)}.slot small{color:var(--mu)}
 .lok{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -223,8 +224,8 @@ const awal=()=>({J:[
   titik:[T('P','Tj Priok (ambil kontainer)','Jakarta Utara'),T('D','Gudang Cikarang (bongkar)','Bekasi'),T('D','Depo MT Cakung (MT return)','Jakarta Timur')],kendala:[],email:[]},
  {id:'j3',sub:'Distribusi',cust:'PT Abadi Pangan',do:'DO-2415',arm:'Fuso Box Reefer',vendor:'PT Trans Logistik',bayar:'top',driver:'Dodi',hpDrv:'0857-1100-2299',plat:'B 1182 KLT',tarif:6500000,cost:6500000,skema:'pod',setuju:'ok',oleh:'admin',lunas:{},pod:null,tgl:'04 Des',
   titik:[T('P','Cold Storage Marunda','Jakarta Utara'),T('D','DC Semarang','Semarang')],kendala:[],email:[]},
- {id:'j4',sub:'Distribusi',cust:'PT Sinar Jaya',do:'DO-2409',arm:'CDE Box',vendor:'',bayar:'internal',driver:'Udin',hpDrv:'0821-4545-7070',plat:'B 9123 KJT',tarif:0,cost:1500000,skema:'',setuju:'ok',oleh:'admin',lunas:{},pod:'02 Des 15.20',tgl:'02 Des',
-  titik:[T('P','Gudang Cikarang','Bekasi',['06.30','06.40','07.30'],[['Selesai muat',2]]),T('D','Toko Karawang','Karawang',['09.10','09.20','10.05'],[['Selesai bongkar',3]])],kendala:[],email:[['berangkat','07.31'],['tiba','10.06'],['pod','15.21']]}],
+ {id:'j4',sub:'Distribusi',cust:'PT Sinar Jaya',do:'DO-2409',arm:'CDE Box',vendor:'',bayar:'internal',driver:'Udin',hpDrv:'0821-4545-7070',plat:'B 9123 KJT',tarif:0,cost:1500000,skema:'',setuju:'ok',oleh:'admin',lunas:{},pod:null,terkirim:{oleh:'auto',w:'02 Des 10.05',hari:3},tgl:'02 Des',
+  titik:[T('P','Gudang Cikarang','Bekasi',['06.30','06.40','07.30'],[['Selesai muat',2]]),T('D','Toko Karawang','Karawang',['09.10'])],kendala:[],email:[['berangkat','07.31']]}],
  P:[{id:'p1',kat:'TKBM / buruh',jobId:'j1',plat:'B 9021 KLA',nom:350000,ke:'Mandor Gudang Cikarang',ket:'8 buruh muat',oleh:'ops',status:'tunggu',w:'08.50',dsk:[['q','Kenapa 8 buruh? Biasanya 6.','Bayu (Head)','09.02'],['a','200 karton, target selesai sebelum 09.00. Nota terlampir.','Andi (Ops)','09.10']]},
     {id:'p2',kat:'Ban',jobId:'',plat:'B 9123 KJT',nom:1850000,ke:'Toko Ban Jaya Cikarang',ket:'Ban belakang kanan pecah',oleh:'ops',status:'setuju',w:'Kemarin'},
     {id:'m1',kel:'mk',kat:'Entertain customer',jobId:'q1',cust:'PT Abadi Pangan',jenis:DEPAN(),tglK:'06 Des',peserta:'3 orang (2 customer)',nom:1250000,ke:'Rina (Marketing)',ket:'Makan siang bahas kontrak cold storage',oleh:'anggota',status:'tunggu',w:'09.15'},
@@ -246,16 +247,17 @@ const $=s=>document.querySelector(s);
 const J=id=>S.J.find(j=>j.id===id);
 const total=j=>j.titik.length*3,selesai=j=>j.titik.reduce((a,t)=>a+t.ev.length,0);
 const pickupBeres=j=>j.titik.filter(t=>t.t==='P').every(t=>t.ev.length===3),opsBeres=j=>selesai(j)===total(j);
-const berikut=j=>{const i=j.titik.findIndex(t=>t.ev.length<3);return i<0?(j.pod?null:{pod:1}):{i,k:j.titik[i].ev.length,lbl:LANGKAH[j.titik[i].t][j.titik[i].ev.length]+' · '+j.titik[i].nama}};
-const capai=(j,s)=>s==='awal'?true:s==='pickup'?pickupBeres(j):!!j.pod;
+const terkirim=j=>opsBeres(j)||!!j.terkirim;
+const berikut=j=>{const i=j.titik.findIndex(t=>t.ev.length<3);return i<0||j.terkirim?(j.pod?null:{pod:1}):{i,k:j.titik[i].ev.length,lbl:LANGKAH[j.titik[i].t][j.titik[i].ev.length]+' · '+j.titik[i].nama}};
+const capai=(j,s)=>s==='awal'?true:s==='pickup'?pickupBeres(j):!!(j.pod||j.bayarAwal);
 const cash=j=>j.bayar==='cash';
 const termin=j=>!cash(j)?[]:skT(j).map(([p,s],i)=>({i,p,s,n:j.cost*p/100,st:j.lunas[i]?'dibayar':j.setuju!=='ok'?'tahan':capai(j,s)?'diajukan':'nanti'}));
-const fase=j=>j.pod&&termin(j).every(t=>t.st==='dibayar')?'selesai':j.pod?'bayar':opsBeres(j)?'pod':selesai(j)?'jalan':'baru';
-const FASE={baru:['Belum jalan','i'],jalan:['Di lapangan','w'],pod:['Tunggu POD','w'],bayar:['Tunggu bayar vendor','w'],selesai:['Selesai','ok']};
+const fase=j=>j.pod&&termin(j).every(t=>t.st==='dibayar')?'selesai':j.pod?'bayar':terkirim(j)?'pod':selesai(j)?'jalan':'baru';
+const FASE={baru:['Belum jalan','i'],jalan:['Di lapangan','w'],pod:['Terkirim · POD belum kembali','w'],bayar:['Tunggu bayar vendor','w'],selesai:['Selesai','ok']};
 const pjJob=j=>S.P.filter(p=>p.jobId===j.id);
 const PK=()=>S.P.filter(p=>(p.kel||'tr')===S.kel);
 const M=id=>S.M.find(m=>m.id===id);
-const perhatian=j=>{const a=[];if(j.setuju==='tunggu')a.push(['Rate menunggu Head','no']);if(j.kendala.length)a.push(['Kendala','no']);const d=termin(j).filter(t=>t.st==='diajukan').length+pjJob(j).filter(p=>p.status==='setuju').length;if(d)a.push([d+' termin jatuh tempo','w']);const t=pjJob(j).filter(p=>p.status==='tunggu').length;if(t)a.push([t+' pengajuan tunggu Head','w']);return a};
+const perhatian=j=>{const a=[];if(j.terkirim?.oleh==='auto'&&!j.pod)a.push(['Terkirim otomatis','i']);if(terkirim(j)&&!j.pod&&(j.terkirim?.hari||0)>=3)a.push([`POD belum kembali ${j.terkirim.hari} hari`,'no']);if(j.minta&&!j.pod&&!j.bayarAwal)a.push(['Minta pelunasan','w']);if(j.setuju==='tunggu')a.push(['Rate menunggu Head','no']);if(j.kendala.length)a.push(['Kendala','no']);const d=termin(j).filter(t=>t.st==='diajukan').length+pjJob(j).filter(p=>p.status==='setuju').length;if(d)a.push([d+' termin jatuh tempo','w']);const t=pjJob(j).filter(p=>p.status==='tunggu').length;if(t)a.push([t+' pengajuan tunggu Head','w']);return a};
 const toast=m=>{document.querySelectorAll('.toast').forEach(x=>x.remove());const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.append(t);setTimeout(()=>t.remove(),3400)};
 const kabar=(peran,teks)=>S.notif.unshift({peran,teks,w:jam()});
 const kirimEmail=(j,k)=>{if(CUST[j.cust].kirim[k]){j.email.push([k,jam()]);return true}return false};
@@ -303,7 +305,7 @@ const STP={tunggu:['Tunggu persetujuan','w'],tanya:['Ditanya Head','w'],setuju:[
 /* tahap pengiriman untuk tampilan berikon */
 const TAHAP=[['📋','Order diterima'],['📦','Pick up'],['🚚','Perjalanan'],['📥','Bongkar'],['📄','POD kembali'],['🏁','Selesai']];
 const tahap=j=>{const D=j.titik.filter(t=>t.t==='D'),db=D.filter(t=>t.ev.length===3).length,ad=D.some(t=>t.ev.length);
- const i=fase(j)==='selesai'?6:j.pod?5:opsBeres(j)?4:ad?3:pickupBeres(j)?2:1;return{i,ket:[ '', `${j.titik.filter(t=>t.t==='P').length} titik`, '', D.length>1?`${db}/${D.length} titik`:'', '', ''] }};
+ const i=fase(j)==='selesai'?6:j.pod?5:terkirim(j)?4:ad?3:pickupBeres(j)?2:1;return{i,ket:[ '', `${j.titik.filter(t=>t.t==='P').length} titik`, '', D.length>1?`${db}/${D.length} titik`:'', '', ''] }};
 const tahapHtml=j=>{const {i,ket}=tahap(j),v=window.TG||'ikon',st=k=>k<i?'d':k===i?'c':'';
  if(v==='garis')return `<ol class="tgv">${TAHAP.map(([ic,l],k)=>`<li class="${st(k)}"><i>${k<i?'✅':ic}</i><span>${l}${ket[k]?' · '+ket[k]:''}</span><span class="mu">${k<i?'✓':k===i?'sekarang':''}</span></li>`).join('')}</ol>`;
  if(v==='kartu'){const c=TAHAP[Math.min(i,5)];return `<div class="tgk"><div class="bsr">${c[0]}</div><div><b>${c[1]}${ket[i]?' · '+ket[i]:''}</b><div class="mu">Tahap ${Math.min(i,5)+1} dari 6</div><div class="kc">${TAHAP.map(([ic],k)=>`<i class="${k<=i?'d':''}">${ic}</i>`).join('')}</div></div></div>`}
@@ -311,12 +313,13 @@ const tahapHtml=j=>{const {i,ket}=tahap(j),v=window.TG||'ikon',st=k=>k<i?'d':k==
 /* SLA per wilayah tujuan, hari kerja Senin–Sabtu, mulai dari selesai muat */
 const SLA=[['Jabodetabek',1],['Jawa Barat',1],['Jawa Tengah',2],['Jawa Timur',3],['Bali',4],['Sumatera',5]];
 const WIL={Bekasi:'Jabodetabek','Jakarta Utara':'Jabodetabek','Jakarta Timur':'Jabodetabek',Karawang:'Jawa Barat',Bandung:'Jawa Barat',Cimahi:'Jawa Barat',Semarang:'Jawa Tengah'};
-const slaInfo=j=>{if(!pickupBeres(j)||j.pod)return null;const w=WIL[j.titik.at(-1).kota]||'Jabodetabek',h=(SLA.find(x=>x[0]===w)||[0,1])[1],jam_=j.slaJam??3,sisa=h*24-jam_;
+const slaInfo=j=>{if(!pickupBeres(j)||terkirim(j))return null;const w=WIL[j.titik.at(-1).kota]||'Jabodetabek',h=(SLA.find(x=>x[0]===w)||[0,1])[1],jam_=j.slaJam??3,sisa=h*24-jam_;
  return{w,h,sisa,lv:sisa>4?0:sisa>0?1:sisa>-24?2:3}};
 const slaChip=j=>{const x=slaInfo(j);if(!x)return'';return `<span class="chip ${['ok','w','no','no'][x.lv]} sla">SLA ${x.w} ${x.h} hari kerja · ${x.sisa>0?'sisa '+x.sisa+' jam':'lewat '+(-x.sisa)+' jam'}</span>`};
 const LV=['','Level 1: pop-up + notifikasi app ke semua akun Tracking','Level 2: email ke Head Tracking','Level 3: email ke Master dan Admin ISL Hub'];
 const pjBaris=(p,aksi)=>`<div class="tm"><span class="chip ${STP[p.status][1]}">${STP[p.status][0]}</span><div><b>${p.kat}</b>${p.katBaru&&p.katSt==='tunggu'?' <span class="chip w">kategori baru</span>':''}${p.katUsul?` <span class="mu">(usulan "${p.katUsul}" ditolak)</span>`:''} · <span class="num">${rp(p.nom)}</span><div class="mu">${(p.kel==='mk'?[p.jenis,p.jobId?M(p.jobId).judul:'',p.cust,p.tglK&&'kegiatan '+p.tglK,p.peserta,p.ket,NAMA[p.oleh]+' @'+(p.akun||AKUN[p.oleh])+' · '+p.w]:[p.jenis,p.untuk||(p.jobId?J(p.jobId).do:'Armada '+p.plat),p.ke,p.ket,NAMA[p.oleh]+' @'+(p.akun||AKUN[p.oleh])+' · '+p.w]).filter(Boolean).join(' · ')}</div>${(p.dsk||[]).length?`<div class="dsk">${p.dsk.map(d=>`<p class="${d[0]}"><b>${d[0]==='q'?'Tanya':'Jawab'}</b> ${d[1]} <span class="mu">· ${d[2]} · ${d[3]}</span></p>`).join('')}</div>`:''}</div>${aksi&&p.status==='tunggu'&&KEPALA.includes(S.peran)?`<div class="row"><button class="btn ok s" data-a="pj-ok" data-id="${p.id}">Setujui</button>${nTanya(p)<2?`<button class="btn s" data-a="pj-tanya" data-id="${p.id}">Tanya / kembalikan (${2-nTanya(p)}x lagi)</button>`:`<button class="btn s" data-a="pj-no" data-id="${p.id}">Tolak</button>`}</div>`:aksi&&p.status==='tanya'&&p.oleh===S.peran?`<div class="row"><button class="btn a s" data-a="pj-jawab" data-id="${p.id}">Jawab</button></div>`:'<span></span>'}</div>`;
 const nTanya=p=>(p.dsk||[]).filter(d=>d[0]==='q').length;
+const podInfo=j=>{const r=[];if(j.terkirim)r.push(`Terkirim ${j.terkirim.w} · ${{auto:'otomatis (SLA + 1 hari, tanpa update)',driver:'oleh driver',admin:'oleh admin'}[j.terkirim.oleh]}`);if(j.podFoto)r.push(`Foto POD bertanda tangan · ${j.podFoto}`);if(j.podKirim)r.push(j.podKirim.cara==='eksp'?`Dikirim via ${j.podKirim.eksp} · resi <b>${j.podKirim.resi}</b>`:'Diantar sendiri ke garasi ISL');if(j.minta)r.push(`Vendor minta pelunasan · ${j.minta}`);return r.length?`<div class="mu" style="margin-top:6px">${r.join('<br>')}</div>`:''};
 function detailHtml(j,kembali){
  if(!j)return '<div class="card empty">Pilih pengiriman</div>';
  const ubah=S.peran!=='finance',biaya=['admin','head'].includes(S.peran),nx=berikut(j),tm=termin(j),f=FASE[fase(j)];
@@ -327,7 +330,7 @@ function detailHtml(j,kembali){
   `<div class="card"><h3>Rate vendor cash</h3><div class="kv"><div><span>Vendor</span><b>${j.vendor} · ${v.badan}</b></div><div><span>Rekening</span><b>${v.rek}</b></div><div><span>Tarif Master Rate</span><b class="num">${rp(j.tarif)}</b></div><div><span>Rate pengiriman</span><b class="num">${rp(j.cost)}</b>${j.cost>j.tarif?` <span class="chip no">+${rp(j.cost-j.tarif)}</span>`:''}</div></div>
   ${j.setuju==='tunggu'?`<div class="al w" style="margin-top:10px">Menunggu persetujuan Head Tracking; termin belum bisa dibayar.${S.peran==='head'?`<div class="row" style="margin-top:8px"><button class="btn ok s" data-a="setujui" data-j="${j.id}">Setujui</button><button class="btn s" data-a="tolak" data-j="${j.id}">Kembalikan</button></div>`:''}</div>`:''}
   <p class="mu" style="margin:12px 0 4px">Skema: <b>${skN(j)}</b></p>
-  ${tm.map(t=>`<div class="tm"><span class="num">${t.p}%</span><div><b class="num">${rp(t.n)}</b><div class="mu">${SAAT[t.s]}</div></div><span class="chip ${{dibayar:'ok',diajukan:'i',tahan:'no',nanti:''}[t.st]}">${{dibayar:'Dibayar',diajukan:'Jatuh tempo',tahan:'Ditahan',nanti:'Belum jatuh tempo'}[t.st]}</span></div>`).join('')}</div>`;}
+  ${tm.map(t=>`<div class="tm"><span class="num">${t.p}%</span><div><b class="num">${rp(t.n)}</b><div class="mu">${SAAT[t.s]}</div></div><span class="chip ${{dibayar:'ok',diajukan:'i',tahan:'no',nanti:''}[t.st]}">${{dibayar:'Dibayar',diajukan:'Jatuh tempo',tahan:'Ditahan',nanti:t.s==='pod'&&j.minta?'Diminta · tunggu POD fisik':'Belum jatuh tempo'}[t.st]}</span></div>${t.s==='pod'&&j.bayarAwal?`<p class="mu" style="margin:4px 0">Dibayar lebih awal atas izin Head: ${j.bayarAwal.alasan}</p>`:''}${t.s==='pod'&&t.st==='nanti'&&j.minta&&j.podFoto&&S.peran==='head'?`<button class="btn s" data-a="bayarawal" data-j="${j.id}" style="margin:4px 0 8px">Izinkan bayar lebih awal</button>`:''}`).join('')}</div>`;}
  const pjs=pjJob(j),pjh=ubah&&S.peran!=='driver'?`<div class="card"><div class="row sp"><h3 style="margin:0">Biaya tambahan pengiriman</h3><button class="btn s" data-a="ajukan" data-j="${j.id}">+ Ajukan</button></div>${pjs.length?pjs.map(p=>pjBaris(p,1)).join(''):'<p class="mu">Belum ada. TKBM, tol, parkir, atau inap diajukan di sini dengan foto nota.</p>'}</div>`:'';
  const eh=biaya?`<div class="card"><h3>Kabar ke customer · ${CUST[j.cust].email}</h3>${j.email.length?j.email.map(([k,w])=>`<div class="tm"><span class="chip ok">✓</span><div>${{berangkat:'Berangkat dari pick up',tiba:'Tiba dan bongkar selesai',pod:'POD kembali'}[k]}</div><span class="mu">${w}</span></div>`).join(''):'<p class="mu">Belum ada email. Terkirim otomatis saat tahap tercapai.</p>'}<button class="btn s" data-a="pratinjau" data-j="${j.id}" style="margin-top:8px">Pratinjau email</button></div>`:'';
  return `<div class="list">${kembali?`<button class="btn s" data-a="kembali" style="justify-self:start">‹ Kembali</button>`:''}
@@ -336,7 +339,7 @@ function detailHtml(j,kembali){
  ${['admin','head','ops'].includes(S.peran)?`<div class="row" style="margin-top:10px">${btnDrv(j)}<button class="btn s" data-a="kendala" data-j="${j.id}">Lapor kendala</button></div>`:''}</div>
  ${j.kendala.map(k=>`<div class="al no"><b>Kendala ${k.w}: ${k.jenis}</b><br>${k.cat||''}</div>`).join('')}
  <div class="card"><h3>Perjalanan · ${j.titik.length} titik</h3><ol class="tl">${j.titik.map((t,i)=>titikHtml(j,t,i,ubah)).join('')}
- <li class="tp ${nx&&nx.pod?'cur':''}"><div class="hd"><div><span class="chip">POD</span> <b>Surat jalan tertanda kembali</b></div>${j.pod?`<span class="chip ok">✓ ${j.pod}</span>`:''}</div>${ubah&&nx&&nx.pod?`<div class="row" style="margin-top:10px"><button class="btn p" data-a="pod" data-j="${j.id}">Unggah foto POD</button></div>`:''}</li></ol></div>
+ <li class="tp ${nx&&nx.pod?'cur':''}"><div class="hd"><div><span class="chip">POD</span> <b>Surat jalan tertanda kembali</b></div>${j.pod?`<span class="chip ok">✓ diterima ${j.pod}</span>`:''}</div>${podInfo(j)}${ubah&&nx&&nx.pod?`<div class="row" style="margin-top:10px">${j.podFoto?'':`<button class="btn s" data-a="pod" data-j="${j.id}">Foto POD (mewakili driver)</button>`}<button class="btn p" data-a="podterima" data-j="${j.id}">POD fisik diterima</button></div>`:''}</li></ol></div>
  ${bh}${pjh}${eh}</div>`;
 }
 function tugas(){
@@ -345,12 +348,12 @@ function tugas(){
  const lew=act.filter(j=>(slaInfo(j)||{}).lv>=2);
  b.innerHTML=`${lew.length?`<div class="al no" role="alert" data-penting>⚠ ${lew.length} pengiriman lewat SLA: ${lew.map(j=>`<b>${j.do}</b> (${slaInfo(j).w})`).join(', ')}. ${LV[slaInfo(lew[0]).lv]}.</div>`:''}${S.peran!=='ops'?'<div class="al i">Mode cadangan: langkah yang Anda catat tercatat atas nama Anda, mewakili Operasional.</div>':''}<div class="mu">Hari ini · ${act.length} pengiriman perlu langkah</div>`+act.map(j=>{const nx=berikut(j);return `<div class="card"><div class="row sp"><div><b>${j.cust}</b><div class="mu">${j.sub} · ${j.do} · ${j.plat} · ${j.driver}</div>${slaChip(j)}</div><button class="btn s" data-a="buka" data-j="${j.id}">Detail</button></div>
  ${tahapHtml(j)}
- <button class="btn a big" data-a="${nx.pod?'pod':'langkah'}" data-j="${j.id}">${nx.pod?'Unggah foto POD':nx.lbl}</button>
+ <button class="btn a big" data-a="${nx.pod?(j.podFoto?'podterima':'pod'):'langkah'}" data-j="${j.id}">${nx.pod?(j.podFoto?'POD fisik diterima':'Foto POD (mewakili driver)'):nx.lbl}</button>${nx.pod?podInfo(j):''}
  <div class="row" style="margin-top:8px">${btnDrv(j)}<button class="btn s" data-a="ajukan" data-j="${j.id}">Ajukan biaya</button><button class="btn s" data-a="kendala" data-j="${j.id}">Lapor kendala</button></div></div>`}).join('')||'<div class="card empty">Semua beres untuk hari ini.</div>';
 }
 /* varian tombol lokasi live: a = langkah 2 menonjol + pengingat, b = wajib sebelum langkah, c = tombol kedua terlihat */
 function liveHtml(j,nx,t){
- const V=window.LIVE||'a',sh=j.share,lbl=nx.pod?'📄 Foto surat jalan kembali (POD)':{0:'📍 Saya sudah tiba',1:t.t==='P'?'📦 Mulai muat':'📥 Mulai bongkar',2:t.t==='P'?'✅ Selesai muat':'✅ Selesai bongkar'}[nx.k];
+ const V=window.LIVE||'a',sh=j.share,lbl=nx.pod?'📄 Barang diterima: foto POD':{0:'📍 Saya sudah tiba',1:t.t==='P'?'📦 Mulai muat':'📥 Mulai bongkar',2:t.t==='P'?'✅ Selesai muat':'✅ Selesai bongkar'}[nx.k];
  const kunci=V==='b'&&!sh,gps=`<p class="mu" style="margin:8px 0 0">📍 Lokasi aktif · terkirim otomatis tiap tombol ditekan${V!=='c'?' dan tiap 5 menit selama halaman terbuka':''}</p>`;
  const kartuLive=`<div class="card" style="border:2px solid var(--ac)"><b>${V==='b'?'Langkah 2 (wajib): bagikan lokasi live':'Langkah 2: bagikan lokasi live'}</b><p class="mu">Supaya tim bisa memantau truk tanpa menelepon Anda. Cukup sekali, sampai pengiriman selesai.</p><button class="btn a big" data-a="share-tempel" data-j="${j.id}">🗺️ Bagikan lokasi live</button></div>`;
  const step=`<div class="card"><p class="mu" style="margin:0 0 8px">${nx.pod?'Terakhir':'Sekarang'}${t?' · '+t.nama:''}</p><button class="btn a big" data-a="${nx.pod?'pod':'langkah'}" data-j="${j.id}" ${kunci?'disabled style="opacity:.4"':''}>${lbl}</button>${kunci?'<p class="mu" style="margin:8px 0 0">🔒 Bagikan lokasi live dulu untuk lanjut.</p>':gps}</div>`;
@@ -361,7 +364,7 @@ function liveHtml(j,nx,t){
 function drv(){
  const j=J('j1'),nx=berikut(j),t=nx&&!nx.pod?j.titik[nx.i]:null;S.lokOk=S.lokOk??0;
  $('#body').innerHTML=`<div class="card"><b style="font-size:18px">Halo ${j.driver} 👋</b><div class="mu">${j.do} · ${j.plat}<br>${j.titik.map(x=>x.kota).join(' → ')}</div>${tahapHtml(j)}</div>
- ${!nx?'<div class="al i">Pengiriman selesai. Terima kasih 🙏</div>':!S.lokOk?`<div class="card"><b>Langkah 1: nyalakan lokasi</b><p class="mu">Wajib agar foto dan laporan bisa terkirim.</p><button class="btn a big" data-a="lok-izin">📍 Nyalakan lokasi</button></div>`:liveHtml(j,nx,t)}
+ ${!nx||j.podFoto?`<div class="al i">Pengiriman terkirim. Terima kasih 🙏${j.podKirim?`<br>POD asli: ${j.podKirim.cara==='eksp'?'via '+j.podKirim.eksp+' · resi '+j.podKirim.resi:'antar ke garasi ISL'}`:''}${j.minta?'<br>Pelunasan diminta; dibayar setelah POD asli diterima.':''}</div>`:!S.lokOk?`<div class="card"><b>Langkah 1: nyalakan lokasi</b><p class="mu">Wajib agar foto dan laporan bisa terkirim.</p><button class="btn a big" data-a="lok-izin">📍 Nyalakan lokasi</button></div>`:liveHtml(j,nx,t)}
  <div class="card"><h3>Perjalanan</h3>${j.titik.map(x=>`<div class="tm"><span class="chip ${x.ev.length===3?'ok':x.ev.length?'w':''}">${x.ev.length===3?'✓':x.t==='P'?'Muat':'Bongkar'}</span><div><b>${x.nama}</b><div class="mu">${x.kota}${x.qty?' · '+x.qty:''}</div></div><span class="mu">${x.ev.at(-1)||''}</span></div>`).join('')}</div>
  <p class="mu">Tanpa aplikasi dan tanpa login. Butuh bantuan? Hubungi tim Tracking.</p>`;
 }
@@ -387,8 +390,8 @@ function atur(){
  $('#body').innerHTML=`<div class="card"><h3>SLA pengiriman per wilayah tujuan</h3><p class="mu">Hari kerja Senin–Sabtu (Minggu dan libur nasional tidak dihitung). Mulai dihitung saat pick up terakhir selesai muat; wilayah dari titik drop terakhir.</p>
  <div class="fl">${SLA.map(([w,h],i)=>`<div class="g2" style="grid-template-columns:1fr 120px;align-items:center"><span>${w}</span><label style="grid-template-columns:1fr auto;align-items:center">${''}<input data-sla="${i}" inputmode="numeric" value="${h}"><span class="mu">hari</span></label></div>`).join('')}
  <button type="button" class="btn s" style="justify-self:start" onclick="toast('Di aplikasi: tambah wilayah + daftar kota/provinsinya.')">+ Tambah wilayah</button></div></div>
- <div class="card"><h3>Peringatan bertahap</h3>${[[1,'Sisa ≤ 4 jam sebelum batas SLA'],[2,'Lewat batas SLA'],[3,'Lewat SLA + 1 hari kerja']].map(([l,k])=>`<div class="tm"><span class="chip ${l>1?'no':'w'}">Level ${l}</span><div><b>${k}</b><div class="mu">${LV[l].replace(/Level \d: /,'')}</div></div><span></span></div>`).join('')}
- <p class="mu">Pengingat berhenti saat POD kembali. Semua level juga tercatat di lonceng notifikasi.</p><div class="row" style="justify-content:flex-end"><button class="btn a" onclick="document.querySelectorAll('[data-sla]').forEach(x=>SLA[x.dataset.sla][1]=+x.value||1);toast('SLA disimpan.')">Simpan</button></div></div>`;
+ <div class="card"><h3>Peringatan bertahap</h3>${[[1,'Sisa ≤ 4 jam sebelum batas SLA'],[2,'Lewat batas SLA'],[3,'Lewat SLA + 1 hari kerja: status otomatis Terkirim (bila tanpa kendala)']].map(([l,k])=>`<div class="tm"><span class="chip ${l>1?'no':'w'}">Level ${l}</span><div><b>${k}</b><div class="mu">${LV[l].replace(/Level \d: /,'')}</div></div><span></span></div>`).join('')}
+ <p class="mu">Pengingat SLA berhenti saat status Terkirim (oleh driver, admin, atau otomatis). Setelah itu pengingat POD fisik: 3 hari setelah terkirim, diulang tiap 3 hari sampai POD diterima. Semua level juga tercatat di lonceng notifikasi.</p><div class="row" style="justify-content:flex-end"><button class="btn a" onclick="document.querySelectorAll('[data-sla]').forEach(x=>SLA[x.dataset.sla][1]=+x.value||1);toast('SLA disimpan.')">Simpan</button></div></div>`;
 }
 function pj(){
  const l=[...PK()].reverse(),semua=['ops','anggota'].includes(S.peran)?l.filter(p=>p.oleh===S.peran):l,mine=S.q?semua.filter(p=>cocok(teksP(p),S.q)):semua;
@@ -588,6 +591,21 @@ function mjob(){
   <div class="card"><div class="row sp"><h3 style="margin:0">Pengajuan dana job ini</h3><button class="btn s" data-a="ajukan" data-m="${m.id}">+ Ajukan</button></div>${l.map(p=>pjBaris(p,1)).join('')||'<p class="mu">Belum ada. Entertain, transport, atau kebutuhan lain untuk job ini diajukan di sini.</p>'}<p class="mu" style="margin:8px 0 0">Total disetujui: <b class="num">${rp(l.filter(p=>p.status!=='tunggu'&&p.status!=='tolak').reduce((t,p)=>t+p.nom,0))}</b></p></div></div>`;return}
  b.innerHTML=`<div class="mu">Contoh daftar job Marketing dan BD (yang sudah ada di aplikasi); pengajuan dana tertaut ke job.</div><div class="list">${S.M.map(m=>{const n=S.P.filter(p=>p.jobId===m.id);return `<button class="it" data-a="mbuka" data-id="${m.id}"><div class="c1"><b>${m.judul}</b><span class="mu">${m.cust} · ${m.kat}</span></div><div class="c2"><span class="chip w">${m.st}</span><div class="mu">${m.tgt}</div></div><div class="c3"><span class="mu">PIC ${m.pic}</span></div><div class="c4 row">${n.length?`<span class="chip i">${n.length} pengajuan · ${rp(n.reduce((t,p)=>t+p.nom,0))}</span>`:''}</div></button>`}).join('')}</div>`;
 }
+/* driver: foto POD bertanda tangan + cara kembali POD fisik + minta pelunasan (Hybrid) */
+function sheetPod(j){
+ const hib=j.skema==='hib'&&j.bayar==='cash',sisa=hib?j.cost*(100-(j.dp||70))/100:0,eks=j.sub!=='Trailer';
+ ov(`<h2>Barang sudah diterima</h2><p class="mu">Foto surat jalan yang sudah ditandatangani penerima.</p><div class="fl">
+ <div class="slot"><div><b>Foto POD bertanda tangan *</b><div class="mu" id="sp-st">belum ada foto</div></div><button type="button" class="btn a" id="sp-f">📷 Foto</button></div>
+ <label>Kirim POD asli ke ISL<div class="seg dua" id="sp-c"><button type="button" data-v="antar" class="${eks?'':'on'}">Antar ke garasi ISL</button><button type="button" data-v="eksp" class="${eks?'on':''}">Lewat ekspedisi</button></div></label>
+ <div class="g2" id="sp-e" ${eks?'':'hidden'}><label>Ekspedisi<input id="sp-en" list="sp-el" placeholder="JNE, J&T, …"><datalist id="sp-el"><option>JNE</option><option>J&T Express</option><option>SiCepat</option><option>Pos Indonesia</option></datalist></label><label>No. resi<input id="sp-r" placeholder="mis. JNE0123456789"></label></div>
+ ${hib?`<label class="ck"><input type="checkbox" id="sp-m" checked> Minta pelunasan ${rp(sisa)}</label><p class="mu" style="margin:0">Dibayar setelah POD asli diterima ISL.</p>`:''}
+ <div class="row" style="justify-content:flex-end"><button class="btn" data-a="tutup">Batal</button><button class="btn a" id="sp-ok">Kirim</button></div></div>`);
+ let ada=0;$('#sp-f').onclick=()=>{ada=1;$('#sp-st').textContent='✓ 1 foto (contoh)';$('#sp-f').textContent='Ganti'};
+ $('#sp-c').onclick=e=>{const v=e.target.closest('[data-v]')?.dataset.v;if(!v)return;$('#sp-c').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$('#sp-e').hidden=v!=='eksp'};
+ $('#sp-ok').onclick=()=>{if(!ada)return toast('Foto POD bertanda tangan wajib.');const c=$('#sp-c .on').dataset.v;if(c==='eksp'&&!$('#sp-r').value.trim())return toast('Isi no. resi ekspedisi.');
+  const w=new Date().getDate()+' Des '+jam();j.podFoto=w;j.terkirim=j.terkirim||{oleh:'driver',w};j.podKirim=c==='eksp'?{cara:c,eksp:$('#sp-en').value||'Ekspedisi',resi:$('#sp-r').value}:{cara:c};
+  if(hib&&$('#sp-m').checked){j.minta=w;kabar('head',`${j.vendor} minta pelunasan ${j.do} (foto POD terlampir)`)}kabar('ops',`${j.do} terkirim (foto POD dari driver)`);tutup();toast('Terkirim. Terima kasih 🙏');shell()};
+}
 function sheetFoto(judul,lanjut){
  ov(`<h2>${judul}</h2><p class="mu">Wajib minimal 1 foto. Waktu dan lokasi dibubuhkan otomatis.</p><div class="fl"><label>Foto atau dokumen<input type="file" id="ff" accept="image/*,application/pdf" multiple></label><label><span><input type="checkbox" id="fx" checked> Pakai foto contoh (prototipe)</span></label><label>Catatan (opsional)<input id="fc2" placeholder="mis. 120 koli, segel 88213"></label>
  <div class="row" style="justify-content:flex-end"><button class="btn" data-a="tutup">Batal</button><button class="btn a" id="fok">Simpan</button></div></div>`);
@@ -627,7 +645,10 @@ document.addEventListener('click',e=>{
  if(k==='bln'){S.bln=a.dataset.v;return shell()}
  if(k==='ekspor')return toast('Di aplikasi: unduh Excel rekap periode ini.');
  if(k==='langkah')return langkah(j);
- if(k==='pod')return sheetFoto('Foto POD',arr=>{j.pod=new Date().getDate()+' Des '+jam();j.titik.at(-1).foto.push(...arr.map(x=>['POD '+jam(),x[1],x[2]]));let m='POD kembali.';if(kirimEmail(j,'pod'))m+=' Email "POD" ke customer.';const tm=termin(j).find(x=>x.s==='pod'&&x.st==='diajukan');if(tm){kabar('finance',`Termin ${tm.p}% ${j.vendor} · ${j.do} siap dibayar`);m+=' Termin jatuh tempo.'}toast(m);shell()});
+  if(k==='podterima'){j.pod=new Date().getDate()+' Des '+jam();let m='POD fisik diterima. Status Selesai setelah vendor lunas.';if(kirimEmail(j,'pod'))m+=' Email "POD" ke customer.';const tm=termin(j).find(x=>x.s==='pod'&&x.st==='diajukan'&&!j.bayarAwal);if(tm){kabar('finance',`Pelunasan ${tm.p}% ${j.vendor} · ${j.do} siap dibayar`);m+=' Pelunasan diteruskan ke Finance.'}toast(m);return shell()}
+ if(k==='bayarawal'){ov(`<h2>Izinkan bayar lebih awal</h2><p class="mu">Pelunasan diteruskan ke Finance sebelum POD fisik diterima. POD tetap wajib kembali.</p><div class="fl"><label>Alasan<input id="ba-x" placeholder="mis. vendor butuh dana, POD tiba besok via JNE"></label><div class="row" style="justify-content:flex-end"><button class="btn" data-a="tutup">Batal</button><button class="btn a" id="ba-ok">Izinkan</button></div></div>`);$('#ba-ok').onclick=()=>{const x=$('#ba-x').value.trim();if(!x)return toast('Isi alasan dulu.');j.bayarAwal={alasan:x,w:jam()};kabar('finance',`Pelunasan ${j.vendor} · ${j.do} siap dibayar (izin Head)`);tutup();toast('Pelunasan diteruskan ke Finance.');shell()};return}
+ if(k==='pod'&&S.peran==='driver')return sheetPod(j);
+ if(k==='pod')return sheetFoto('Foto POD',arr=>{j.podFoto=new Date().getDate()+' Des '+jam();j.terkirim=j.terkirim||{oleh:'admin',w:j.podFoto};j.titik.at(-1).foto.push(...arr.map(x=>['POD '+jam(),x[1],x[2]]));toast('Foto POD tersimpan. Status Terkirim; tunggu POD fisik.');shell()});
  if(k==='setujui'){j.setuju='ok';const d=termin(j).filter(x=>x.st==='diajukan');if(d.length)kabar('finance',`Permintaan bayar ${j.vendor} · ${j.do}`);kabar(j.oleh,`Rate ${j.do} disetujui Head`);toast('Disetujui. Pengaju diberi tahu.');return shell()}
  if(k==='tolak'){kabar(j.oleh,`Rate ${j.do} dikembalikan Head: cek ulang dengan vendor`);toast('Dikembalikan ke pengaju.');return}
  const pp=S.P.find(x=>x.id===a.dataset.id);
