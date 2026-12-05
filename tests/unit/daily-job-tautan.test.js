@@ -37,7 +37,7 @@ const req = (uid, data, extra = {}) => ({ auth: uid ? { uid, token: { email: `${
   eq("pantau memuat nama driver dan plat, tanpa alamat", [sp.includes("Budi"), sp.includes("B 1234 CD"), sp.includes("Jl. A 1")], [true, true, false]);
   eq("tahap hanya teks", I.snapshotPantau(JOB()).tahap, { siap: "2026-12-05" });
   // token dan masa berlaku
-  const tk = I.tokenBaru(); eq("token 32 karakter acak, valid", [tk.length >= 32, I.tokenValid(tk), I.tokenBaru() !== tk], [true, true, true]);
+  const tk = I.tokenBaru(); eq("token 22 karakter acak, valid", [tk.length === 22, I.tokenValid(tk), I.tokenBaru() !== tk], [true, true, true]);
   eq("token pendek atau aneh ditolak", [I.tokenValid("abc"), I.tokenValid("a/b".padEnd(40, "x")), I.tokenValid(null)], [false, false, false]);
   eq("berlaku awal = batas SLA + 1 hari", I.berlakuAwal(JOB(), NOW), Date.parse("2026-12-07") + HARI);
   eq("tanpa SLA: 3 hari + 1", I.berlakuAwal({ rinci: {} }, NOW), NOW + 4 * HARI);

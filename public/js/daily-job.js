@@ -4,6 +4,7 @@
 // Akses: tiap akun punya kelompok (pengguna.kelompokDJ); anggota hanya melihat dan mengubah job kelompoknya; master dan admin semua.
 // Hitungan murni ada di daily-job-hitung.js.
 // ===========================================================
+import { tautanBagi } from "./tautan-pendek.js";
 import { renderNav } from "./nav.js";
 import { labelAkun } from "./config-akses.js";
 import { e, $, toast, konfirmasi, bukaLayer, tutupLayer } from "./ui.js";
@@ -32,6 +33,7 @@ import { bukaFormKelompok, hapusKelompok } from "./akun-divisi.js";
 import { namaDari, padaNamaAkun } from "./nama-akun.js";
 import * as IG from "./daily-job-ingatkan.js";
 import { htmlDana, klikDana, segarkanDana } from "./daily-job-dana.js";
+import * as CT from "./daily-job-catat.js";
 import { UBAH_TR, pasangTr, ANTRE, alasanTr, cocokAntre, chipJenis, armadaTr, chipSt, tandaTr, rute, htmlTabelTracking, htmlPerformaTracking, bagStatusTr, bacaDok, ubahDok, langkahTracking, polaTitik, pasangRute, sinkronRute, rinciDariForm, catatRuteBaru, aturChipTracking, ubahTitik, ubahJumlah, ubahRute, pilihRute, ruteBaru } from "./daily-job-tr-ui.js";
 const nmx = (x) => namaDari({ uid: x.uid, nama: x.oleh }); // nama terbaru akun penulis catatan (uid dari aktivitas)
 
@@ -344,7 +346,7 @@ async function simpanTarget(id) {
 const render_tanpaDetail = () => { if (!S.detail) render(); };
 
 /* ---------- tautan bagikan tanpa login (lihat saja) ---------- */
-const urlTautan = (t) => `${location.origin}/job.html?t=${t}`;
+const urlTautan = (t) => tautanBagi("j", t);
 const tokenAcak = () => { const a = new Uint8Array(24); crypto.getRandomValues(a); return [...a].map((b) => "abcdefghijkmnpqrstuvwxyz23456789"[b % 32]).join(""); };
 const snapshotJob = (j) => ({ judul: j.judul, kategori: j.kategori || "", customer: j.customer || "", pic: j.pic || "", status: j.status, tglMasuk: j.tglMasuk || null, tglMulai: j.tglMulai || null, tglTarget: j.tglTarget || null, tglSelesai: j.tglSelesai || null, deskripsi: j.deskripsi || "",
   file: (j.file || []).map((f) => ({ nama: f.nama, url: f.url, ukuran: f.ukuran || 0, tipe: f.tipe || "" })), tautan: (j.tautan || []).map((x) => ({ url: x.url, nama: x.nama || "" })) });
@@ -527,7 +529,7 @@ function render() {
   else isi = S.tab === "performa" ? kepalaP + (profilAktif() === "tracking" ? htmlPerformaTracking(now) : htmlPengingat(now) + htmlPerforma(now)) : S.tab === "giat" ? htmlAktivitas() : S.tab === "armada" ? htmlArmada(armadaKel(), S.subArm, now, !S.lihatSaja) : S.tab === "dana" ? htmlDana(ctxDana()) : S.tab === "job" ? kepalaD + htmlDaftar(now) : htmlKelompok();
   judulKelompok();
   el.innerHTML = `${tabs.length > 1 ? `<div class="dj-tabs" role="tablist">${tabs.map(([k, t]) => `<button type="button" role="tab" class="${S.tab === k ? "is-aktif" : ""}" data-dj="tab" data-v="${k}">${t}</button>`).join("")}</div>`: ""}${isi}
-    ${perlu && !S.muat && !S.detail && !S.lihatSaja && S.tab !== "armada" && S.tab !== "dana" ? (() => { const g = S.tab === "giat", t = profilAktif() === "tracking" ? "pengiriman" : "job"; return `<button type="button" class="mr-fab fab-d fab--job" data-dj="${g ? "g-baru" : "baru"}" aria-label="Catat ${g ? "aktivitas" : t} baru">${ikon("papan-plus", 24)}<span class="fab-teks">Catat ${g ? "aktivitas" : t}</span></button>`; })() : ""}`;
+    ${perlu && !S.muat && !S.detail && !S.lihatSaja && S.tab !== "armada" && S.tab !== "dana" && (profilAktif() !== "tracking" || S.tab === "giat" || CT.bolehCatat(S, S.kelAktif)) ? (() => { const g = S.tab === "giat", t = profilAktif() === "tracking" ? "pengiriman" : "job"; return `<button type="button" class="mr-fab fab-d fab--job" data-dj="${g ? "g-baru" : "baru"}" aria-label="Catat ${g ? "aktivitas" : t} baru">${ikon("papan-plus", 24)}<span class="fab-teks">Catat ${g ? "aktivitas" : t}</span></button>`; })() : ""}`;
   if (S.detail && S.tab === "job" && !S.muat) muatPratinjau();
   if (layarHp() && S.tab === "job" && !S.muat && !S.detail && !pilihAktif()) intipGeser();
   const kid = S.kelAktif; if (S.tab === "job" && !S.muat && kid && !S.lihatSaja && tingkatSaya(kid) >= 2 && !(S.timCoba = S.timCoba || new Set()).has(kid) && S.timCoba.add(kid)) anggotaDari(kid); // telepon PIC siap sebelum WA diketuk
@@ -619,8 +621,16 @@ const bagTunda = (d, f) => f("Tertunda karena apa? *", `<input id="djf-tunda" ma
 const daftarCustomer = () => [...new Set(S.jobs.map((j) => j.customer).filter(Boolean))].sort((a, b) => a.localeCompare(b, "id"));
 const daftarVendor = () => [...new Set(S.jobs.map((j) => TR.rinci(j).vendor).filter(Boolean))].sort();
 
+/** Catat order Tracking baru (desain C, daily-job-catat.js): hanya Admin Tracking, Head, master, dan admin. Ubah pengiriman tetap memakai formJob. */
+function catatTracking(kid) {
+  if (!CT.bolehCatat(S, kid)) return toast("Catat order hanya untuk Admin Tracking dan Head.", "bahaya");
+  CT.bukaCatat({ S, kelompokId: kid, jobs: S.jobs.filter((x) => x.kelompokId === kid), hari: H.hariIni(), targetTingkat: tingkatSaya(kid), panggil,
+    sudah: (b) => { S.jobs.push(b); S.hal = 0; S.status = "aktif"; S.antre = "aktif"; catatRuteBaru(b.customer, b.kategori, TR.ruteTeks(b)); render(); } });
+}
 function formJob(j) {
-  const baru = !j, d = j || { kelompokId: S.kelAktif || S.kelompokSaya || (S.kelompok[0] || {}).id || "", status: "baru", prioritas: "sedang", bobot: 2, tglMasuk: H.hariIni(), pic: S.u.nama || "", file: [], tautan: [], catatan: [] };
+  const kid0 = (j && j.kelompokId) || S.kelAktif || S.kelompokSaya || (S.kelompok[0] || {}).id || "";
+  if (!j && profilKel(kid0) === "tracking") return catatTracking(kid0);
+  const baru = !j, d =j || { kelompokId: S.kelAktif || S.kelompokSaya || (S.kelompok[0] || {}).id || "", status: "baru", prioritas: "sedang", bobot: 2, tglMasuk: H.hariIni(), pic: S.u.nama || "", file: [], tautan: [], catatan: [] };
   muatRoster(d.kelompokId).then((r) => { const dl = $("#djf-piclist"); if (dl && Array.isArray(r)) dl.innerHTML = opsiPic(picForm(d.kelompokId)); });
   berkasBaru = []; d.file = d.file || []; d.tautan = d.tautan || []; d.catatan = d.catatan || [];
   const tr = profilKel(d.kelompokId) === "tracking", st = dataFormTracking(d);

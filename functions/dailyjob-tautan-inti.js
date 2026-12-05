@@ -11,8 +11,8 @@ const teks = (v, maks = 200) => String(v == null ? "" : v).slice(0, maks);
 const urut = (o) => (o && typeof o === "object" && !Array.isArray(o) ? Object.fromEntries(Object.keys(o).sort().map((k) => [k, urut(o[k])])) : Array.isArray(o) ? o.map(urut) : o);
 const sama = (a, b) => JSON.stringify(urut(a)) === JSON.stringify(urut(b));
 
-const tokenBaru = () => crypto.randomBytes(24).toString("base64url"); // 24 byte acak = 32 karakter
-const tokenValid = (t) => typeof t === "string" && /^[A-Za-z0-9_-]{32,64}$/.test(t);
+const tokenBaru = () => crypto.randomBytes(16).toString("base64url"); // 16 byte acak = 22 karakter (tautan pendek /d/, /p/)
+const tokenValid = (t) => typeof t === "string" && /^[A-Za-z0-9_-]{22,64}$/.test(t);
 
 /** Tahap hanya berisi tanggal teks; nilai lain dibuang. */
 const tahapAman = (t) => Object.fromEntries(Object.entries(t && typeof t === "object" ? t : {}).filter(([, v]) => typeof v === "string").map(([k, v]) => [k, v.slice(0, 40)]));
