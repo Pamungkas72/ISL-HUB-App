@@ -312,8 +312,9 @@ const TAHAP_JTR={Impor:[['📋','Order diterima'],['🏗️','Ambil kontainer'],
 const tahapL=j=>TAHAP_JTR[j.jtr]||TAHAP;
 const tahap=j=>{const D=j.titik.filter(t=>t.t==='D'),db=D.filter(t=>t.ev.length===3).length,ad=D.some(t=>t.ev.length);
  const sl=fase(j)==='selesai',pk=`${j.titik.filter(t=>t.t==='P').length} titik`,dk=D.length>1?`${db}/${D.length} titik`:'';
- if(j.jtr==='Impor')return{i:sl?7:j.pod?6:j.mty?5:terkirim(j)?4:ad?3:pickupBeres(j)?2:1,ket:['',pk,'',dk,j.depo||'','','']};
- if(j.jtr==='Ekspor')return{i:sl?7:j.pod?6:terkirim(j)?5:ad?4:pickupBeres(j)?3:j.mty?2:1,ket:['',j.depo||'',pk,'',dk,'','']};
+ /* Impor/Ekspor selalu 1 titik muat dan 1 titik bongkar: jumlah titik tidak ditampilkan */
+ if(j.jtr==='Impor')return{i:sl?7:j.pod?6:j.mty?5:terkirim(j)?4:ad?3:pickupBeres(j)?2:1,ket:['','','','',j.depo||'','','']};
+ if(j.jtr==='Ekspor')return{i:sl?7:j.pod?6:terkirim(j)?5:ad?4:pickupBeres(j)?3:j.mty?2:1,ket:['',j.depo||'','','','','','']};
  const i=sl?6:j.pod?5:terkirim(j)?4:ad?3:pickupBeres(j)?2:1;return{i,ket:[ '', pk, '', dk, '', ''] }};
 const tahapHtml=j=>{const {i,ket}=tahap(j),TAHAP=tahapL(j),v=window.TG||'ikon',st=k=>k<i?'d':k===i?'c':'';
  if(v==='garis')return `<ol class="tgv">${TAHAP.map(([ic,l],k)=>`<li class="${st(k)}"><i>${k<i?'✅':ic}</i><span>${l}${ket[k]?' · '+ket[k]:''}</span><span class="mu">${k<i?'✓':k===i?'sekarang':''}</span></li>`).join('')}</ol>`;
