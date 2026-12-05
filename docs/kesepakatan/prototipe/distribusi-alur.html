@@ -205,7 +205,7 @@ const jam=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+'.
 const foto=h=>{const c=['#2E6E9E','#8a6d3b','#3b7a57','#6b4c8a'][h%4];return 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 76 60"><rect width="76" height="60" fill="${c}"/><rect x="14" y="16" width="48" height="30" rx="2" fill="#ffffff33"/><path d="M14 46 L30 30 L42 40 L50 34 L62 46Z" fill="#ffffff55"/></svg>`)};
 const T=(t,nama,kota,ev,f)=>({t,nama,kota,ev:ev||[],foto:f||[]});
 const awal=()=>({J:[
- {id:'j1',sub:'Distribusi',cust:'PT Sinar Jaya',do:'DO-2412',arm:'CDD Box',vendor:'Pak Darto',bayar:'cash',driver:'Asep',hpDrv:'0813-2222-1148',hpUrus:'0812-9000-5151',plat:'B 9021 KLA',tarif:4000000,cost:4000000,skema:'hib',dp:70,slaJam:30,tautanW:'07.05',lok:['08.45','Tol Cipularang KM 92'],share:'maps.app.goo.gl/x7Qe2',setuju:'ok',oleh:'admin',lunas:{},pod:null,tgl:'04 Des',
+ {id:'j1',sub:'Distribusi',cust:'PT Sinar Jaya',do:'DO-2412',arm:'CDD Box',vendor:'Pak Darto',bayar:'cash',driver:'Asep',hpDrv:'0813-2222-1148',hpUrus:'0812-9000-5151',plat:'B 9021 KLA',tarif:4000000,cost:4000000,skema:'hib',dp:70,slaJam:30,tautanW:'07.05',lok:['08.45','Tol Cipularang KM 92'],share:'',setuju:'ok',oleh:'admin',lunas:{},pod:null,tgl:'04 Des',
   titik:[T('P','Gudang Cikarang','Bekasi',['07.10','07.25','08.40'],[['Selesai muat 08.40',0],['Segel 08.41',1]]),T('D','Toko Bandung Raya','Bandung'),T('D','Toko Cimahi Baru','Cimahi')],kendala:[],email:[['berangkat','08.42']]},
  {id:'j2',sub:'Trailer',cust:'PT Kontainer Nusantara',do:'DO-501',arm:'Trailer 40′ · Impor',vendor:'CV Cepat Jaya',bayar:'cash',driver:'Rudi',hpDrv:'0812-7788-3021',plat:'B 9555 TRX',tarif:3500000,cost:3800000,skema:'pod',setuju:'tunggu',oleh:'admin',lunas:{},pod:null,tgl:'05 Des',
   titik:[T('P','Tj Priok (ambil kontainer)','Jakarta Utara'),T('D','Gudang Cikarang (bongkar)','Bekasi'),T('D','Depo MT Cakung (MT return)','Jakarta Timur')],kendala:[],email:[]},
@@ -328,11 +328,20 @@ function tugas(){
  <button class="btn a big" data-a="${nx.pod?'pod':'langkah'}" data-j="${j.id}">${nx.pod?'Unggah foto POD':nx.lbl}</button>
  <div class="row" style="margin-top:8px">${btnDrv(j)}<button class="btn s" data-a="ajukan" data-j="${j.id}">Ajukan biaya</button><button class="btn s" data-a="kendala" data-j="${j.id}">Lapor kendala</button></div></div>`}).join('')||'<div class="card empty">Semua beres untuk hari ini.</div>';
 }
+/* varian tombol lokasi live: a = langkah 2 menonjol + pengingat, b = wajib sebelum langkah, c = tombol kedua terlihat */
+function liveHtml(j,nx,t){
+ const V=window.LIVE||'a',sh=j.share,lbl=nx.pod?'📄 Foto surat jalan kembali (POD)':{0:'📍 Saya sudah tiba',1:t.t==='P'?'📦 Mulai muat':'📥 Mulai bongkar',2:t.t==='P'?'✅ Selesai muat':'✅ Selesai bongkar'}[nx.k];
+ const kunci=V==='b'&&!sh,gps=`<p class="mu" style="margin:8px 0 0">📍 Lokasi aktif · terkirim otomatis tiap tombol ditekan${V!=='c'?' dan tiap 5 menit selama halaman terbuka':''}</p>`;
+ const kartuLive=`<div class="card" style="border:2px solid var(--ac)"><b>${V==='b'?'Langkah 2 (wajib): bagikan lokasi live':'Langkah 2: bagikan lokasi live'}</b><p class="mu">Supaya tim bisa memantau truk tanpa menelepon Anda. Cukup sekali, sampai pengiriman selesai.</p><button class="btn a big" data-a="share-tempel" data-j="${j.id}">🗺️ Bagikan lokasi live</button></div>`;
+ const step=`<div class="card"><p class="mu" style="margin:0 0 8px">${nx.pod?'Terakhir':'Sekarang'}${t?' · '+t.nama:''}</p><button class="btn a big" data-a="${nx.pod?'pod':'langkah'}" data-j="${j.id}" ${kunci?'disabled style="opacity:.4"':''}>${lbl}</button>${kunci?'<p class="mu" style="margin:8px 0 0">🔒 Bagikan lokasi live dulu untuk lanjut.</p>':gps}</div>`;
+ if(sh)return `${step}<div class="chip ok" style="justify-self:start">✓ Lokasi live dibagikan</div>`;
+ if(V==='c')return `${step}<button class="btn big" style="border:1px solid var(--ac);color:var(--ac)" data-a="share-tempel" data-j="${j.id}">🗺️ Bagikan lokasi live</button>`;
+ return kartuLive+step;
+}
 function drv(){
  const j=J('j1'),nx=berikut(j),t=nx&&!nx.pod?j.titik[nx.i]:null;S.lokOk=S.lokOk??0;
  $('#body').innerHTML=`<div class="card"><b style="font-size:18px">Halo ${j.driver} 👋</b><div class="mu">${j.do} · ${j.plat}<br>${j.titik.map(x=>x.kota).join(' → ')}</div>${tahapHtml(j)}</div>
- ${!nx?'<div class="al i">Pengiriman selesai. Terima kasih 🙏</div>':!S.lokOk?`<div class="card"><b>Langkah 1: nyalakan lokasi</b><p class="mu">Wajib agar foto dan laporan bisa terkirim.</p><button class="btn a big" data-a="lok-izin">📍 Nyalakan lokasi</button></div>`:`<div class="card"><p class="mu" style="margin:0 0 8px">${nx.pod?'Terakhir':'Sekarang'}${t?' · '+t.nama:''}</p><button class="btn a big" data-a="${nx.pod?'pod':'langkah'}" data-j="${j.id}">${nx.pod?'📄 Foto surat jalan kembali (POD)':{0:'📍 Saya sudah tiba',1:t.t==='P'?'📦 Mulai muat':'📥 Mulai bongkar',2:t.t==='P'?'✅ Selesai muat':'✅ Selesai bongkar'}[nx.k]}</button><p class="mu" style="margin:8px 0 0">📍 Lokasi aktif</p></div>`}
- ${nx&&S.lokOk?`<button class="btn s" data-a="share-tempel" data-j="${j.id}" style="justify-self:start">${j.share?'✓ Lokasi live dibagikan':'Bagikan lokasi live Google Maps (opsional)'}</button>`:''}
+ ${!nx?'<div class="al i">Pengiriman selesai. Terima kasih 🙏</div>':!S.lokOk?`<div class="card"><b>Langkah 1: nyalakan lokasi</b><p class="mu">Wajib agar foto dan laporan bisa terkirim.</p><button class="btn a big" data-a="lok-izin">📍 Nyalakan lokasi</button></div>`:liveHtml(j,nx,t)}
  <div class="card"><h3>Perjalanan</h3>${j.titik.map(x=>`<div class="tm"><span class="chip ${x.ev.length===3?'ok':x.ev.length?'w':''}">${x.ev.length===3?'✓':x.t==='P'?'Muat':'Bongkar'}</span><div><b>${x.nama}</b><div class="mu">${x.kota}${x.qty?' · '+x.qty:''}</div></div><span class="mu">${x.ev.at(-1)||''}</span></div>`).join('')}</div>
  <p class="mu">Tanpa aplikasi dan tanpa login. Butuh bantuan? Hubungi tim Tracking.</p>`;
 }
