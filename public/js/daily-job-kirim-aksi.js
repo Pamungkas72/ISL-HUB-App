@@ -136,7 +136,7 @@ export function tugasHariIni(jobs, now = new Date()) {
 /** Nomor WA ke format wa.me (62...). */
 export function nomorWa(no) { const d = String(no || "").replace(/\D/g, ""); return d.startsWith("0") ? "62" + d.slice(1) : d.startsWith("62") ? d : d.length >= 8 ? "62" + d : ""; }
 export const urlWa = (no, pesan) => `https://wa.me/${nomorWa(no)}?text=${encodeURIComponent(pesan)}`;
-const tglWib = (ms) => new Date(ms + 7 * 36e5).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const tglWib = (ms) => new Date(ms + 7 * 36e5).toLocaleString("id-ID", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC" }) + " WIB";
 /** Pesan siap kirim ke driver (sapaan, DO, plat, rute, petunjuk, tautan, masa aktif). */
 export function pesanDriver(job, url, berlakuSampai, nama) {
   const r = rinci(job), n = nama || r.driver || "";

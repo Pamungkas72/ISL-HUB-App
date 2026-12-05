@@ -11,17 +11,20 @@ async function kelompok(db, id) {
   const c = cacheKel.get(id), now = Date.now(); if (c && now - c.w < CACHE_MS) return c.kel;
   const s = await db.doc(`dj_kelompok/${id}`).get(), kel = s.exists ? s.data() : null; cacheKel.set(id, { w: now, kel }); return kel;
 }
-const SNAP = { driver: I.snapshotDriver, pantau: I.snapshotPantau };
+const SNAP = { driver: I.snapshotDriver, pantau: (job, t) => I.snapshotPantau(job, ((t && t.snapshot) || {}).kontakAdmin) }; // kontak admin dipertahankan dari tautan
 
-/** Perbarui snapshot tautan aktif; tautan job batal dimatikan. Tulis hanya bila snapshot benar-benar berubah. */
+/** Perbarui snapshot tautan aktif; tautan job batal dimatikan; pantau dipendekkan ke terkirim + 1 hari saat Terkirim (kesepakatan 31). Tulis hanya bila ada yang berubah. */
 async function segarkanTautan(db, id, sebelum, sesudah) {
-  const batal = sesudah.status === "batal" && !(sebelum && sebelum.status === "batal");
-  if (!batal && I.sama(SNAP.driver(sebelum), SNAP.driver(sesudah)) && I.sama(SNAP.pantau(sebelum), SNAP.pantau(sesudah))) return; // tidak ada yang terlihat berubah (mis. posisi saja)
-  const s = await db.collection("dj_tautan").where("jobId", "==", id).where("aktif", "==", true).get();
-  await Promise.all(s.docs.map((d) => {
-    const t = d.data(), snap = SNAP[t.jenis] ? SNAP[t.jenis](sesudah) : null;
+  const batal = sesudah.status === "batal" && !(sebelum && sebelum.status === "batal"), baruTerkirim = I.terkirim(sesudah) && !I.terkirim(sebelum);
+  if (!batal && !baruTerkirim && I.sama(SNAP.driver(sebelum), SNAP.driver(sesudah)) && I.sama(SNAP.pantau(sebelum), SNAP.pantau(sesudah))) return; // tidak ada yang terlihat berubah (mis. posisi saja)
+  const s = await db.collection("dj_tautan").where("jobId", "==", id).where("aktif", "==", true).get(), now = Date.now();
+  await Promise.all(s.docs.map(async (d) => {
+    const t = d.data(), snap = SNAP[t.jenis] ? SNAP[t.jenis](sesudah, t) : null;
     if (batal) return d.ref.update({ aktif: false });
-    return snap && !I.sama(t.snapshot, snap) ? d.ref.update({ snapshot: snap }) : null;
+    const akhir = baruTerkirim && t.jenis === "pantau" ? Math.min(t.berlakuSampai, now + I.HARI) : null, ubah = { ...(snap && !I.sama(t.snapshot, snap) ? { snapshot: snap } : {}), ...(akhir ? { berlakuSampai: akhir } : {}) };
+    if (!Object.keys(ubah).length) return null;
+    await d.ref.update(ubah);
+    if (akhir) await db.doc(`dj_job/${id}`).update({ "rinci.pantau.berlakuSampai": akhir });
   }));
 }
 /** Rate baru: bandingkan dengan Master Rate, lalu tulis rateStatus (transaksi: tidak menimpa keputusan yang sudah ada, dan tulisan kedua tidak memicu apa-apa). */

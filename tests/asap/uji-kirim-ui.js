@@ -104,7 +104,13 @@ const teks = (p, s) => p.evaluate((x) => (document.querySelector(x) || {}).inner
       const wa = await p.evaluate(() => window.__buka[0] || '');
       cek(`${id}: WhatsApp terbuka dengan nomor 62 dan pesan memuat tautan, tanpa rate`, /^https:\/\/wa\.me\/6281234567890\?text=/.test(wa) && /isl\.test%2Fd%2Ftokdriver/.test(wa) && !/rate|5\.000|4500/i.test(decodeURIComponent(wa)), wa.slice(0, 160));
       const f3 = await dok(p, 'j1'); cek(`${id}: status terkirim ditulis per jalur`, !!f3['rinci.tautanDriver.terkirim'], Object.keys(f3).join(','));
+      const sh = await p.evaluate(() => ({ drv: !!document.querySelector('#dk-wa-d'), urusBtn: !!document.querySelector('[data-dk="urus-buka"]'), urusSembunyi: !!(document.querySelector('#dk-urus') || {}).hidden, salin: !!document.querySelector('[data-dk="salin"]'), cabut: !!document.querySelector('[data-dk="cabut"]') }));
+      cek(`${id}: lembar Bagikan: baris Driver, "+ Kirim juga ke pengurus" (pengurus tersembunyi), Salin tautan`, sh.drv && sh.urusBtn && sh.urusSembunyi && sh.salin && sh.cabut, JSON.stringify(sh));
+      await klik(p, '[data-dk="urus-buka"]'); await p.fill('#dk-un', 'Pak Eko'); await p.fill('#dk-wa-u', '081299990000'); await klik(p, '[data-dk="wa-kirim"][data-p="u"]'); await tunggu(p, 600);
+      const wb = await p.evaluate(() => window.__buka[1] || ''), f3b = await dok(p, 'j1');
+      cek(`${id}: kirim ke pengurus: wa.me nomor pengurus, status + nama pengurus per jalur`, /^https:\/\/wa\.me\/6281299990000\?text=/.test(wb) && !!f3b['rinci.tautanDriver.terkirimUrus'] && f3b['rinci.pengurus.nama'] === 'Pak Eko' && f3b['rinci.pengurus.wa'] === '081299990000', wb.slice(0, 80) + JSON.stringify(f3b));
       await klik(p, '[data-aksi="tutup-layer"]'); await tunggu(p, 200);
+      cek(`${id}: detail: baris Lokasi live "Belum dikirim driver"`, /Lokasi live Belum dikirim driver/.test((await teks(p, '#dj-root')).replace(/\s+/g, ' ')));
       // batal: alasan wajib
       await p.evaluate(() => { const m = document.querySelector('.dk-menu'); if (m) m.setAttribute('open', ''); });
       await klik(p, '.dk-batal'); await tunggu(p, 400); await klik(p, '[data-dk="batal-simpan"]'); await tunggu(p, 300);
