@@ -1,0 +1,45 @@
+# Impor SEKALI Excel DATABASE TRUCKING 2024-2026 ke Daily Job Tracking. Data terenkripsi (repo publik); kunci di secret IMPOR_KUNCI. Mode "uji" hanya menghitung; "tulis" membuat dokumen di Firestore produksi (aman diulang).
+name: Impor arsip Tracking
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'uji (tanpa menulis) atau tulis'
+        required: true
+        default: uji
+        type: choice
+        options: [uji, tulis]
+
+permissions:
+  contents: read
+
+jobs:
+  impor:
+    if: github.ref == 'refs/heads/main' && github.repository_owner == 'Pamungkas72'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - name: Siapkan kredensial
+        env:
+          SA_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          printf '%s' "$SA_JSON" > "$RUNNER_TEMP/sa.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/sa.json" >> "$GITHUB_ENV"
+      - name: Buka data terenkripsi
+        env:
+          KUNCI: ${{ secrets.IMPOR_KUNCI }}
+        run: |
+          if [ -z "$KUNCI" ]; then echo "Secret IMPOR_KUNCI belum diisi."; exit 1; fi
+          printf '%s' "$KUNCI" > "$RUNNER_TEMP/k" && openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in scripts/impor-arsip/database-trucking.json.enc -out scripts/impor-arsip/database-trucking.json -pass file:"$RUNNER_TEMP/k" && rm "$RUNNER_TEMP/k"
+      - name: Pasang firebase-admin
+        run: cd functions && npm ci --omit=dev --no-audit --no-fund
+      - name: Jalankan (${{ inputs.mode }})
+        env:
+          NODE_PATH: functions/node_modules
+          MODE: ${{ inputs.mode }}
+        run: node scripts/impor-arsip/impor.js $([ "$MODE" = "tulis" ] && echo --tulis || echo --uji)
