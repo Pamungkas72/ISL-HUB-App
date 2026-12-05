@@ -2659,6 +2659,21 @@
     "# barang": "# goods",
     "Trailer engkel": "Engkel trailer",
     "Trailer tronton": "Tronton trailer",
+    /* K-AUDIT2 */
+    "Menampilkan": "Showing",
+    "Armada dan sewa": "Fleet and rentals",
+    "Belum ada data pada periode ini.": "No data for this period yet.",
+    "semua PIC": "all PICs",
+    "semua kategori": "all categories",
+    "uang jalan": "trip allowance",
+    "tarif vendor": "vendor rate",
+    "uang jalan atau tarif vendor": "trip allowance or vendor rate",
+    "Muncul bila satu rute dikerjakan oleh dua vendor atau lebih (atau internal).": "Shown when one route is handled by two or more vendors (or internal).",
+    "Belum ada aktivitas. Catat kunjungan, survei, perbaikan, atau urus dokumen dengan tombol Catat aktivitas.": "No activities yet. Log a visit, survey, repair, or paperwork with the Log activity button.",
+    "Catat aktivitas": "Log activity",
+    "POD dan pembayaran": "POD and payment",
+    "vendor Cash": "Cash vendor",
+    "vendor TOP": "TOP vendor",
 /*K-AKHIR*/
   });
   var H = { Senin: "Monday", Selasa: "Tuesday", Rabu: "Wednesday", Kamis: "Thursday", Jumat: "Friday", Sabtu: "Saturday", Minggu: "Sunday" };
@@ -2858,6 +2873,10 @@
     [/^Order tersimpan: (.+)\.$/, "Order saved: $1."],
     [/^Order belum tersimpan: (.+)$/, "Order not saved: $1"],
     [/^(\d+) kontainer ditambahkan\. Periksa yang bertanda merah\.$/, "$1 containers added. Check the ones marked red."],
+    /* K-AUDIT2 */
+    [/^(Januari|Februari|Maret|April|Mei|Juni|Juli|Agustus|September|Oktober|November|Desember) (\d{4})$/, function (m) { return ({ Januari: "January", Februari: "February", Maret: "March", Mei: "May", Juni: "June", Juli: "July", Agustus: "August", Oktober: "October", Desember: "December" }[m[1]] || m[1]) + " " + m[2]; }],
+    [/^Mgg (.+)$/, function (m) { return "Wk " + m[1].replace(/\b(Mei|Agu|Agt|Okt|Des)\b/g, function (b) { return { Mei: "May", Agu: "Aug", Agt: "Aug", Okt: "Oct", Des: "Dec" }[b]; }); }],
+    [/^Setelah operasional selesai: catat resi POD dari vendor( lalu transfer pembayaran)?\.$/, function (m) { return "After operations finish: record the POD receipt from the vendor" + (m[1] ? " then transfer the payment" : "") + "."; }],
     /*POLA-AKHIR*/
   ];
   window.ISLBahasa._mulai({ k: k, p: p });

@@ -8,7 +8,9 @@
 .dn-g__l { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
 .dn-r { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; min-height: 56px; cursor: pointer; border-bottom: 1px solid var(--border); color: var(--text); }
 .dn-r:last-child { border-bottom: 0; } .dn-r:hover { background: var(--bg); } .dn-r.is-on { background: var(--sky-soft); } .dn-r:focus-visible { outline: 2px solid var(--sky); outline-offset: -2px; }
-.dn-r__t { flex: 1; min-width: 0; display: grid; gap: 2px; } .dn-r__t small { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .dn-r__t b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dn-r__t { flex: 1; min-width: 0; display: grid; gap: 2px; } .dn-r__t small { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; } .dn-r__t b { font-size: 14px; overflow-wrap: anywhere; }
+/* Nominal di kanan, tidak pernah dipotong */
+.dn-r__k { flex: none; display: grid; justify-items: end; gap: 4px; } .dn-r__k > b { font-size: 14px; white-space: nowrap; color: var(--text); }
 .dn-ik { font-style: normal; width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; flex: none; font-size: 16px; background: var(--bg); }
 .dn-ik--warn { background: var(--accent-soft); } .dn-ik--ok { background: var(--success-soft); } .dn-ik--bahaya { background: var(--danger-soft); } .dn-ik--mu { background: var(--bg); }
 .dn-kosong-k { text-align: center; }
@@ -64,5 +66,4 @@
 }
 @media (max-width: 760px) {
   .dn-w2 { grid-template-columns: 1fr; } .dn-g2 { grid-template-columns: 1fr; }
-  .dn-r__t small { white-space: normal; }
 }
