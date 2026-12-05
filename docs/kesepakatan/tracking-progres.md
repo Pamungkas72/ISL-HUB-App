@@ -22,7 +22,7 @@ Keputusan (57)-(60): semua sheet data (2024, 2025, bulanan, 2026), HARGA JUAL di
 - Duplikat: kunci (tgl kegiatan, kontainer atau nopol, customer, pick up, tujuan 1); baris kembar dalam satu sheet tetap disimpan (18).
 - Berkas: `konversi.py` (xlsx ke JSON), `impor.js`, workflow `.github/workflows/impor-arsip-tracking.yml`, uji `tests/unit/impor-arsip.test.mjs` dan `tests/asap/uji-impor-arsip-ui.js` (dilewati bila JSON tidak ada).
 - Ulang konversi: `python3 -I scripts/impor-arsip/konversi.py <xlsx> /tmp/x.json`, lalu enkripsi dengan `openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in /tmp/x.json -out scripts/impor-arsip/database-trucking.json.enc -pass file:<kunci>`.
-- **Langkah jalan** (hanya setelah merge + deploy functions): tambah secret `IMPOR_KUNCI`, GitHub › Actions › "Impor arsip Tracking" › Run workflow (branch main) › mode `uji` (harus: 7.613 job, dilewati 0) › mode `tulis`. Aman diulang (dokumen yang ada dilewati). Kelompok Tracking dicari otomatis; gagal bila tidak ada atau lebih dari satu.
+- **Sudah dijalankan 5 Des 2026** (workflow uji lalu tulis): 7.613 dokumen masuk `dj_arsip`, dilewati 0.
 
 ## Berikutnya (setelah dasar data beres)
 - Rancangan Beranda + Performa + laporan PDF/Excel (3 opsi gambar HP+desktop, lalu persetujuan).
