@@ -36,7 +36,7 @@ button{cursor:pointer}
 .bell{position:relative;border:1px solid var(--bd);background:var(--sf);border-radius:9px;width:40px;height:40px}
 .bell i{position:absolute;top:-6px;right:-6px;background:var(--no);color:#fff;font-style:normal;font-size:11px;border-radius:9px;padding:0 5px}
 .tabs{display:flex;gap:4px;padding:0 18px;background:var(--sf);border-bottom:1px solid var(--bd);overflow-x:auto}
-.tabs button{border:0;background:none;padding:11px 10px;border-bottom:2px solid transparent;color:var(--mu);font-weight:600;white-space:nowrap}
+.tabs button{border:0;background:none;padding:11px 10px;border-bottom:2px solid transparent;color:var(--mu);font-weight:600;white-space:nowrap;flex:none}
 .tabs button.on{color:var(--nv);border-color:var(--ac)}
 .tabs em{font-style:normal;background:var(--no);color:#fff;border-radius:9px;font-size:11px;padding:0 6px;margin-left:5px}
 .body{flex:1;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding:16px 18px;align-content:start}
@@ -90,6 +90,23 @@ body.l-hp .seg.dua small{display:none}/* HP: tanpa keterangan, hemat ruang */
 .kertas td,.kertas th{border:1px solid #999;padding:5px 6px;text-align:left;color:#111;background:#fff}.kertas .kop{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #111;padding-bottom:8px}
 .kertas .ttd{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px;text-align:center}.kertas .ttd div{padding-top:46px;border-bottom:1px solid #111}
 .kertas .kv2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;margin-top:10px}
+.tg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:0;margin:12px 0 10px}
+.tg>div{display:grid;justify-items:center;gap:4px;text-align:center;font-size:11px;color:var(--mu);position:relative}
+.tg>div:not(:last-child)::after{content:'';position:absolute;top:17px;left:calc(50% + 18px);right:calc(-50% + 18px);height:2px;background:var(--bd)}
+.tg>div.d:not(:last-child)::after{background:var(--ok)}
+.tg i{font-style:normal;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--sf2);border:1px solid var(--bd);font-size:16px;filter:grayscale(1);opacity:.6}
+.tg .d i{filter:none;opacity:1;border-color:var(--ok)}.tg .c i{filter:none;opacity:1;background:var(--acs);border:2px solid var(--ac)}.tg .c{color:var(--tx);font-weight:700}
+.tgv{list-style:none;margin:10px 0;padding:0;display:grid;gap:2px}
+.tgv li{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;font-size:13px;color:var(--mu)}
+.tgv li i{font-style:normal;text-align:center;filter:grayscale(1);opacity:.55}.tgv li.d i,.tgv li.c i{filter:none;opacity:1}.tgv li.c{color:var(--tx);font-weight:700}.tgv li.d{color:var(--ok)}
+.tgk{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;margin:12px 0 10px}
+.tgk .bsr{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-size:26px;background:var(--acs);border:2px solid var(--ac)}
+.tgk .kc{display:flex;gap:6px;margin-top:6px}.tgk .kc i{font-style:normal;font-size:14px;filter:grayscale(1);opacity:.5}.tgk .kc i.d{filter:none;opacity:1}
+.sla{font-size:12px}.dsk{border-left:3px solid var(--bd);margin:6px 0 0;padding:2px 0 2px 10px;display:grid;gap:4px;font-size:13px}
+.dsk p{margin:0}.dsk .q b{color:var(--ac)}.dsk .a b{color:var(--ok)}
+.slot{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;border:1px dashed var(--bd);border-radius:10px;padding:8px 10px}
+.slot.ok{border-style:solid;border-color:var(--ok)}.slot small{color:var(--mu)}
+.lok{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .pilih2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
 .pilih2 button{display:grid;gap:4px;text-align:left;border:1px solid var(--bd);background:var(--sf2);border-radius:12px;padding:14px;color:inherit}
 .pilih2 b{font-size:15px}.pilih2 small{color:var(--mu);font-size:12px}
@@ -118,6 +135,7 @@ body.l-hp .seg.dua small{display:none}/* HP: tanpa keterangan, hemat ruang */
 .kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}
 .kv span{display:block;color:var(--mu);font-size:12px}.kv b{font-size:14px}
 .tm{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:9px 0;border-top:1px solid var(--bd)}
+.hp .tm{grid-template-columns:minmax(0,1fr)}.hp .tm>.chip:first-child{justify-self:start}
 .tm:first-of-type{border-top:0}
 .num{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
 .al{border-radius:10px;padding:10px 12px;font-size:13px}
@@ -186,7 +204,7 @@ const jam=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+'.
 const foto=h=>{const c=['#2E6E9E','#8a6d3b','#3b7a57','#6b4c8a'][h%4];return 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 76 60"><rect width="76" height="60" fill="${c}"/><rect x="14" y="16" width="48" height="30" rx="2" fill="#ffffff33"/><path d="M14 46 L30 30 L42 40 L50 34 L62 46Z" fill="#ffffff55"/></svg>`)};
 const T=(t,nama,kota,ev,f)=>({t,nama,kota,ev:ev||[],foto:f||[]});
 const awal=()=>({J:[
- {id:'j1',sub:'Distribusi',cust:'PT Sinar Jaya',do:'DO-2412',arm:'CDD Box',vendor:'Pak Darto',bayar:'cash',driver:'Asep',plat:'B 9021 KLA',tarif:4000000,cost:4000000,skema:'hib',dp:70,setuju:'ok',oleh:'admin',lunas:{},pod:null,tgl:'04 Des',
+ {id:'j1',sub:'Distribusi',cust:'PT Sinar Jaya',do:'DO-2412',arm:'CDD Box',vendor:'Pak Darto',bayar:'cash',driver:'Asep',plat:'B 9021 KLA',tarif:4000000,cost:4000000,skema:'hib',dp:70,slaJam:30,lok:['08.45','Tol Cipularang KM 92'],share:'maps.app.goo.gl/x7Qe2',setuju:'ok',oleh:'admin',lunas:{},pod:null,tgl:'04 Des',
   titik:[T('P','Gudang Cikarang','Bekasi',['07.10','07.25','08.40'],[['Selesai muat 08.40',0],['Segel 08.41',1]]),T('D','Toko Bandung Raya','Bandung'),T('D','Toko Cimahi Baru','Cimahi')],kendala:[],email:[['berangkat','08.42']]},
  {id:'j2',sub:'Trailer',cust:'PT Kontainer Nusantara',do:'DO-501',arm:'Trailer 40′ · Impor',vendor:'CV Cepat Jaya',bayar:'cash',driver:'Rudi',plat:'B 9555 TRX',tarif:3500000,cost:3800000,skema:'pod',setuju:'tunggu',oleh:'admin',lunas:{},pod:null,tgl:'05 Des',
   titik:[T('P','Tj Priok (ambil kontainer)','Jakarta Utara'),T('D','Gudang Cikarang (bongkar)','Bekasi'),T('D','Depo MT Cakung (MT return)','Jakarta Timur')],kendala:[],email:[]},
@@ -194,7 +212,7 @@ const awal=()=>({J:[
   titik:[T('P','Cold Storage Marunda','Jakarta Utara'),T('D','DC Semarang','Semarang')],kendala:[],email:[]},
  {id:'j4',sub:'Distribusi',cust:'PT Sinar Jaya',do:'DO-2409',arm:'CDE Box',vendor:'',bayar:'internal',driver:'Udin',plat:'B 9123 KJT',tarif:0,cost:1500000,skema:'',setuju:'ok',oleh:'admin',lunas:{},pod:'02 Des 15.20',tgl:'02 Des',
   titik:[T('P','Gudang Cikarang','Bekasi',['06.30','06.40','07.30'],[['Selesai muat',2]]),T('D','Toko Karawang','Karawang',['09.10','09.20','10.05'],[['Selesai bongkar',3]])],kendala:[],email:[['berangkat','07.31'],['tiba','10.06'],['pod','15.21']]}],
- P:[{id:'p1',kat:'TKBM / buruh',jobId:'j1',plat:'B 9021 KLA',nom:350000,ke:'Mandor Gudang Cikarang',ket:'8 buruh muat',oleh:'ops',status:'tunggu',w:'08.50'},
+ P:[{id:'p1',kat:'TKBM / buruh',jobId:'j1',plat:'B 9021 KLA',nom:350000,ke:'Mandor Gudang Cikarang',ket:'8 buruh muat',oleh:'ops',status:'tunggu',w:'08.50',dsk:[['q','Kenapa 8 buruh? Biasanya 6.','Bayu (Head)','09.02'],['a','200 karton, target selesai sebelum 09.00. Nota terlampir.','Andi (Ops)','09.10']]},
     {id:'p2',kat:'Ban',jobId:'',plat:'B 9123 KJT',nom:1850000,ke:'Toko Ban Jaya Cikarang',ket:'Ban belakang kanan pecah',oleh:'ops',status:'setuju',w:'Kemarin'},
     {id:'m1',kel:'mk',kat:'Entertain customer',jobId:'q1',cust:'PT Abadi Pangan',jenis:DEPAN(),tglK:'06 Des',peserta:'3 orang (2 customer)',nom:1250000,ke:'Rina (Marketing)',ket:'Makan siang bahas kontrak cold storage',oleh:'anggota',status:'tunggu',w:'09.15'},
     {id:'m2',kel:'mk',kat:'Transport / perjalanan',jobId:'q2',cust:'PT Maju Retail',jenis:'Reimburse',tglK:'03 Des',peserta:'',nom:420000,ke:'Rina (Marketing)',ket:'Grab + tol visit Cikarang',oleh:'anggota',status:'setuju',w:'Kemarin'},
@@ -225,7 +243,7 @@ const kirimEmail=(j,k)=>{if(CUST[j.cust].kirim[k]){j.email.push([k,jam()]);retur
 const antrean=()=>[...S.J.flatMap(j=>termin(j).filter(t=>t.st==='diajukan'||t.st==='dibayar').map(t=>({jenis:'rate',j,t,nom:t.n,ke:j.vendor,rek:VENDOR[j.vendor].rek,kat:`Rate ${t.p}% ${SAAT[t.s]}`,oleh:j.oleh,dibayar:t.st==='dibayar'}))),
  ...S.P.filter(p=>p.status==='setuju'||p.status==='dibayar').map(p=>({jenis:'pj',p,j:J(p.jobId),nom:p.nom,ke:p.ke,rek:'',kat:p.kat,oleh:p.oleh,dibayar:p.status==='dibayar'}))];
 const tungguHead=()=>(S.kel==='tr'?S.J.filter(j=>j.setuju==='tunggu').length:0)+PK().filter(p=>p.status==='tunggu').length;
-const TABS={admin:[['daftar','Pengiriman'],['pj','Pengajuan dana'],['email','Email customer']],head:[['daftar','Pengiriman'],['setuju','Persetujuan'],['pj','Pengajuan dana']],ops:[['tugas','Tugas hari ini'],['pj','Pengajuan dana']],driver:[['driver','Pengiriman saya']],anggota:[['mjob','Daftar job'],['pj','Pengajuan dana']],kepala:[['mjob','Daftar job'],['setuju','Persetujuan'],['pj','Pengajuan dana']],finance:[['bayar','Antrean bayar'],['rekap','Rekap']]};
+const TABS={admin:[['tugas','Tugas hari ini'],['daftar','Pengiriman'],['pj','Pengajuan dana'],['email','Email customer']],head:[['tugas','Tugas hari ini'],['daftar','Pengiriman'],['setuju','Persetujuan'],['pj','Pengajuan dana'],['atur','Pengaturan SLA']],ops:[['tugas','Tugas hari ini'],['pj','Pengajuan dana']],driver:[['driver','Pengiriman saya']],anggota:[['mjob','Daftar job'],['pj','Pengajuan dana']],kepala:[['mjob','Daftar job'],['setuju','Persetujuan'],['pj','Pengajuan dana']],finance:[['bayar','Antrean bayar'],['rekap','Rekap']]};
 function shell(){
  const d=$('#dev');d.className='dev'+(S.layar==='hp'?' hp':'');document.body.classList.toggle('l-hp',S.layar==='hp');
  PERAN=PERAN_KEL[S.kel];if(!PERAN[S.peran])S.peran=Object.keys(PERAN)[0];
@@ -237,7 +255,7 @@ function shell(){
  const ajukan=['admin','head','ops','anggota','kepala'].includes(S.peran);
  d.innerHTML=`<div class="top"><div><b>${S.peran==='finance'?'Finance':'Daily Job'}</b><div class="kel">${S.kel==='mk'?'Marketing dan BD':'Tracking'}</div></div><div class="r">${S.peran==='admin'?`<button class="btn a s" data-a="catat">+ Catat order</button>`:''}${ajukan?(S.kel==='tr'&&MASUK()==='dua'?`<button class="btn s" data-a="ajukan" data-tipe="kirim">+ Bayar pengiriman</button><button class="btn s" data-a="ajukan" data-tipe="ops">+ Operasional</button>`:`<button class="btn s" data-a="ajukan">+ Ajukan dana</button>`):''}<button class="bell" data-a="notif" aria-label="Notifikasi">🔔${n?`<i>${n}</i>`:''}</button></div></div>
  <div class="tabs">${tabs.map(([k,v])=>`<button data-t="${k}" class="${S.tab===k?'on':''}">${v}${badge[k]?`<em>${badge[k]}</em>`:''}</button>`).join('')}</div><div class="body" id="body"></div>`;
- ({daftar,email,setuju,tugas,driver:drv,bayar,rekap,pj,mjob})[S.tab]();
+ ({daftar,email,setuju,tugas,driver:drv,bayar,rekap,pj,mjob,atur})[S.tab]();
 }
 const unitTeks=j=>j.bayar==='internal'?'Internal':`${j.vendor} · ${j.bayar==='top'?'TOP':'Cash'}`;
 function itemHtml(j){
@@ -255,13 +273,29 @@ function daftar(){
 }
 function titikHtml(j,t,i,ubah){
  const nx=berikut(j),cur=nx&&nx.i===i;
- return `<li class="tp ${cur?'cur':''}"><div class="hd"><div><span class="chip ${t.t==='P'?'i':'ok'}">${t.t==='P'?'Pick up':'Drop'}</span> <b>${t.nama}</b><div class="mu">${t.kota}</div></div>${t.ev.length===3?'<span class="chip ok">✓ Selesai</span>':''}</div>
+ return `<li class="tp ${cur?'cur':''}"><div class="hd"><div><span class="chip ${t.t==='P'?'i':'ok'}">${t.t==='P'?'Pick up':'Drop'}</span> <b>${t.nama}</b><div class="mu">${t.kota}${t.qty?' · '+t.qty:''}</div></div>${t.ev.length===3?'<span class="chip ok">✓ Selesai</span>':''}</div>
  <div class="st">${LANGKAH[t.t].map((l,k)=>`<div class="${t.ev[k]?'d':''}">${l.replace(' di lokasi','')}<br><b>${t.ev[k]||'–'}</b></div>`).join('')}</div>
  ${t.foto.length?`<div class="ph">${t.foto.map(f=>`<figure><img alt="" src="${f[2]||foto(f[1])}"><figcaption>${f[0]}</figcaption></figure>`).join('')}</div>`:''}
  ${ubah&&cur?`<div class="row" style="margin-top:10px"><button class="btn p" data-a="langkah" data-j="${j.id}">${LANGKAH[t.t][t.ev.length]}</button></div>`:''}</li>`;
 }
-const STP={tunggu:['Tunggu persetujuan','w'],setuju:['Disetujui','ok'],dibayar:['Dibayar','ok'],tolak:['Dikembalikan','no']};
-const pjBaris=(p,aksi)=>`<div class="tm"><span class="chip ${STP[p.status][1]}">${STP[p.status][0]}</span><div><b>${p.kat}</b>${p.katBaru&&p.katSt==='tunggu'?' <span class="chip w">kategori baru</span>':''}${p.katUsul?` <span class="mu">(usulan "${p.katUsul}" ditolak)</span>`:''} · <span class="num">${rp(p.nom)}</span><div class="mu">${(p.kel==='mk'?[p.jenis,p.jobId?M(p.jobId).judul:'',p.cust,p.tglK&&'kegiatan '+p.tglK,p.peserta,p.ket,NAMA[p.oleh]+' @'+(p.akun||AKUN[p.oleh])+' · '+p.w]:[p.jenis,p.untuk||(p.jobId?J(p.jobId).do:'Armada '+p.plat),p.ke,p.ket,NAMA[p.oleh]+' @'+(p.akun||AKUN[p.oleh])+' · '+p.w]).filter(Boolean).join(' · ')}</div></div>${aksi&&p.status==='tunggu'&&KEPALA.includes(S.peran)?`<div class="row"><button class="btn ok s" data-a="pj-ok" data-id="${p.id}">Setujui</button><button class="btn s" data-a="pj-no" data-id="${p.id}">Kembalikan</button></div>`:'<span></span>'}</div>`;
+const STP={tunggu:['Tunggu persetujuan','w'],tanya:['Ditanya Head','w'],setuju:['Disetujui','ok'],dibayar:['Dibayar','ok'],tolak:['Ditolak','no']};
+/* tahap pengiriman untuk tampilan berikon */
+const TAHAP=[['📋','Order diterima'],['📦','Pick up'],['🚚','Perjalanan'],['📥','Bongkar'],['📄','POD kembali'],['🏁','Selesai']];
+const tahap=j=>{const D=j.titik.filter(t=>t.t==='D'),db=D.filter(t=>t.ev.length===3).length,ad=D.some(t=>t.ev.length);
+ const i=fase(j)==='selesai'?6:j.pod?5:opsBeres(j)?4:ad?3:pickupBeres(j)?2:1;return{i,ket:[ '', `${j.titik.filter(t=>t.t==='P').length} titik`, '', D.length>1?`${db}/${D.length} titik`:'', '', ''] }};
+const tahapHtml=j=>{const {i,ket}=tahap(j),v=window.TG||'ikon',st=k=>k<i?'d':k===i?'c':'';
+ if(v==='garis')return `<ol class="tgv">${TAHAP.map(([ic,l],k)=>`<li class="${st(k)}"><i>${k<i?'✅':ic}</i><span>${l}${ket[k]?' · '+ket[k]:''}</span><span class="mu">${k<i?'✓':k===i?'sekarang':''}</span></li>`).join('')}</ol>`;
+ if(v==='kartu'){const c=TAHAP[Math.min(i,5)];return `<div class="tgk"><div class="bsr">${c[0]}</div><div><b>${c[1]}${ket[i]?' · '+ket[i]:''}</b><div class="mu">Tahap ${Math.min(i,5)+1} dari 6</div><div class="kc">${TAHAP.map(([ic],k)=>`<i class="${k<=i?'d':''}">${ic}</i>`).join('')}</div></div></div>`}
+ return `<div class="tg">${TAHAP.map(([ic,l],k)=>`<div class="${st(k)}"><i>${k<i?'✓':ic}</i><span>${l}${ket[k]&&k===i?'<br>'+ket[k]:''}</span></div>`).join('')}</div>`};
+/* SLA per wilayah tujuan, hari kerja Senin–Sabtu, mulai dari selesai muat */
+const SLA=[['Jabodetabek',1],['Jawa Barat',1],['Jawa Tengah',2],['Jawa Timur',3],['Bali',4],['Sumatera',5]];
+const WIL={Bekasi:'Jabodetabek','Jakarta Utara':'Jabodetabek','Jakarta Timur':'Jabodetabek',Karawang:'Jawa Barat',Bandung:'Jawa Barat',Cimahi:'Jawa Barat',Semarang:'Jawa Tengah'};
+const slaInfo=j=>{if(!pickupBeres(j)||j.pod)return null;const w=WIL[j.titik.at(-1).kota]||'Jabodetabek',h=(SLA.find(x=>x[0]===w)||[0,1])[1],jam_=j.slaJam??3,sisa=h*24-jam_;
+ return{w,h,sisa,lv:sisa>4?0:sisa>0?1:sisa>-24?2:3}};
+const slaChip=j=>{const x=slaInfo(j);if(!x)return'';return `<span class="chip ${['ok','w','no','no'][x.lv]} sla">SLA ${x.w} ${x.h} hari kerja · ${x.sisa>0?'sisa '+x.sisa+' jam':'lewat '+(-x.sisa)+' jam'}</span>`};
+const LV=['','Level 1: pop-up + notifikasi app ke semua akun Tracking','Level 2: email ke Head Tracking','Level 3: email ke Master dan Admin ISL Hub'];
+const pjBaris=(p,aksi)=>`<div class="tm"><span class="chip ${STP[p.status][1]}">${STP[p.status][0]}</span><div><b>${p.kat}</b>${p.katBaru&&p.katSt==='tunggu'?' <span class="chip w">kategori baru</span>':''}${p.katUsul?` <span class="mu">(usulan "${p.katUsul}" ditolak)</span>`:''} · <span class="num">${rp(p.nom)}</span><div class="mu">${(p.kel==='mk'?[p.jenis,p.jobId?M(p.jobId).judul:'',p.cust,p.tglK&&'kegiatan '+p.tglK,p.peserta,p.ket,NAMA[p.oleh]+' @'+(p.akun||AKUN[p.oleh])+' · '+p.w]:[p.jenis,p.untuk||(p.jobId?J(p.jobId).do:'Armada '+p.plat),p.ke,p.ket,NAMA[p.oleh]+' @'+(p.akun||AKUN[p.oleh])+' · '+p.w]).filter(Boolean).join(' · ')}</div>${(p.dsk||[]).length?`<div class="dsk">${p.dsk.map(d=>`<p class="${d[0]}"><b>${d[0]==='q'?'Tanya':'Jawab'}</b> ${d[1]} <span class="mu">· ${d[2]} · ${d[3]}</span></p>`).join('')}</div>`:''}</div>${aksi&&p.status==='tunggu'&&KEPALA.includes(S.peran)?`<div class="row"><button class="btn ok s" data-a="pj-ok" data-id="${p.id}">Setujui</button>${nTanya(p)<2?`<button class="btn s" data-a="pj-tanya" data-id="${p.id}">Tanya / kembalikan (${2-nTanya(p)}x lagi)</button>`:`<button class="btn s" data-a="pj-no" data-id="${p.id}">Tolak</button>`}</div>`:aksi&&p.status==='tanya'&&p.oleh===S.peran?`<div class="row"><button class="btn a s" data-a="pj-jawab" data-id="${p.id}">Jawab</button></div>`:'<span></span>'}</div>`;
+const nTanya=p=>(p.dsk||[]).filter(d=>d[0]==='q').length;
 function detailHtml(j,kembali){
  if(!j)return '<div class="card empty">Pilih pengiriman</div>';
  const ubah=S.peran!=='finance',biaya=['admin','head'].includes(S.peran),nx=berikut(j),tm=termin(j),f=FASE[fase(j)];
@@ -277,7 +311,7 @@ function detailHtml(j,kembali){
  const eh=biaya?`<div class="card"><h3>Kabar ke customer · ${CUST[j.cust].email}</h3>${j.email.length?j.email.map(([k,w])=>`<div class="tm"><span class="chip ok">✓</span><div>${{berangkat:'Berangkat dari pick up',tiba:'Tiba dan bongkar selesai',pod:'POD kembali'}[k]}</div><span class="mu">${w}</span></div>`).join(''):'<p class="mu">Belum ada email. Terkirim otomatis saat tahap tercapai.</p>'}<button class="btn s" data-a="pratinjau" data-j="${j.id}" style="margin-top:8px">Pratinjau email</button></div>`:'';
  return `<div class="list">${kembali?`<button class="btn s" data-a="kembali" style="justify-self:start">‹ Kembali</button>`:''}
  <div class="card"><div class="row sp"><div><b style="font-size:18px">${j.cust}</b><div class="mu">${j.sub} · ${j.do} · ${j.arm} · ${j.tgl}</div></div><span class="chip ${f[1]}">${f[0]}</span></div>${ubah&&S.peran!=='driver'?`<div class="row" style="margin-top:10px"><button class="btn s" data-a="sj" data-j="${j.id}">🖨 Cetak surat jalan</button>${['admin','head'].includes(S.peran)?`<button class="btn s" data-a="ubah-do" data-j="${j.id}">Ubah No. DO</button>`:''}</div>`:''}
- <div class="kv" style="margin-top:10px"><div><span>Driver</span><b>${j.driver} · ${j.plat}</b></div><div><span>Unit</span><b>${unitTeks(j)}</b></div></div>
+ ${S.peran!=='driver'?tahapHtml(j)+slaChip(j):''}<div class="kv" style="margin-top:10px"><div><span>Driver</span><b>${j.driver} · ${j.plat}</b></div><div><span>Unit</span><b>${unitTeks(j)}</b></div>${j.lok&&S.peran!=='driver'?`<div><span>📍 Terakhir terlihat</span><b>${j.lok[0]} · ${j.lok[1]}</b></div><div><span>Share Live Google Maps</span><b>${j.share?`<a href="#" onclick="return false">${j.share}</a>`:'belum dikirim driver'}</b></div>`:''}</div>
  ${biaya?`<div class="row" style="margin-top:10px"><button class="btn s" data-a="tautan" data-j="${j.id}">Kirim tautan ke driver (WA)</button><button class="btn s" data-a="kendala" data-j="${j.id}">Lapor kendala</button></div>`:''}</div>
  ${j.kendala.map(k=>`<div class="al no"><b>Kendala ${k.w}: ${k.jenis}</b><br>${k.cat||''}</div>`).join('')}
  <div class="card"><h3>Perjalanan · ${j.titik.length} titik</h3><ol class="tl">${j.titik.map((t,i)=>titikHtml(j,t,i,ubah)).join('')}
@@ -287,15 +321,42 @@ function detailHtml(j,kembali){
 function tugas(){
  const b=$('#body');if(S.buka){b.innerHTML=detailHtml(J(S.buka),1);return}
  const act=S.J.filter(j=>berikut(j)&&j.setuju==='ok');
- b.innerHTML=`<div class="mu">Hari ini · ${act.length} pengiriman perlu langkah</div>`+act.map(j=>{const nx=berikut(j);return `<div class="card"><div class="row sp"><div><b>${j.cust}</b><div class="mu">${j.sub} · ${j.do} · ${j.plat} · ${j.driver}</div></div><button class="btn s" data-a="buka" data-j="${j.id}">Detail</button></div>
- <div class="dots" style="margin:10px 0">${j.titik.map(t=>`<span class="${t.ev.length===3?'d':t.ev.length?'n':''}"></span>`).join('')}<span class="${j.pod?'d':''}"></span></div>
+ const lew=act.filter(j=>(slaInfo(j)||{}).lv>=2);
+ b.innerHTML=`${lew.length?`<div class="al no" role="alert" data-penting>⚠ ${lew.length} pengiriman lewat SLA: ${lew.map(j=>`<b>${j.do}</b> (${slaInfo(j).w})`).join(', ')}. ${LV[slaInfo(lew[0]).lv]}.</div>`:''}${S.peran!=='ops'?'<div class="al i">Mode cadangan: langkah yang Anda catat tercatat atas nama Anda, mewakili Operasional.</div>':''}<div class="mu">Hari ini · ${act.length} pengiriman perlu langkah</div>`+act.map(j=>{const nx=berikut(j);return `<div class="card"><div class="row sp"><div><b>${j.cust}</b><div class="mu">${j.sub} · ${j.do} · ${j.plat} · ${j.driver}</div>${slaChip(j)}</div><button class="btn s" data-a="buka" data-j="${j.id}">Detail</button></div>
+ ${tahapHtml(j)}
  <button class="btn a big" data-a="${nx.pod?'pod':'langkah'}" data-j="${j.id}">${nx.pod?'Unggah foto POD':nx.lbl}</button>
  <div class="row" style="margin-top:8px"><button class="btn s" data-a="ajukan" data-j="${j.id}">Ajukan biaya</button><button class="btn s" data-a="kendala" data-j="${j.id}">Lapor kendala</button></div></div>`}).join('')||'<div class="card empty">Semua beres untuk hari ini.</div>';
 }
 function drv(){
- const j=J('j1'),nx=berikut(j);
- $('#body').innerHTML=`<div class="al i">Dibuka dari tautan WA, tanpa login. Berlaku untuk ${j.do} sampai POD kembali. Rate dan biaya tidak tampil.</div>
- ${nx?`<button class="btn a big" data-a="${nx.pod?'pod':'langkah'}" data-j="${j.id}">${nx.pod?'Unggah foto POD':nx.lbl}</button>`:'<div class="al i">Pengiriman selesai. Terima kasih.</div>'}${detailHtml(j)}`;
+ const j=J('j1'),nx=berikut(j);S.lokOk=S.lokOk??0;
+ $('#body').innerHTML=`<div class="card"><b style="font-size:17px">Halo ${j.driver} 👋</b><div class="mu">${j.do} · ${j.plat} · ${j.titik.map(t=>t.kota).join(' → ')}</div>${tahapHtml(j)}</div>
+ ${S.lokOk?`<div class="al i lok">📍 <b>Lokasi aktif.</b> Posisi terkirim tiap 5 menit selama halaman ini terbuka, dan tiap langkah.</div>`:`<div class="al w" role="alert" data-penting><b>Izinkan lokasi dulu.</b> Langkah dan foto tidak bisa disimpan tanpa lokasi.<div class="row" style="margin-top:8px"><button class="btn a" data-a="lok-izin">Izinkan lokasi</button></div></div>`}
+ <div class="card"><h3>Share Live Google Maps</h3>${j.share?`<p class="mu">Terkirim: ${j.share}. Biarkan berbagi sampai POD.</p>`:`<p class="mu">Bagikan lokasi langsung agar tim bisa memantau di perjalanan.</p>`}<div class="row"><button class="btn s" data-a="share-buka">1. Buka Google Maps › Bagikan lokasi</button><button class="btn s" data-a="share-tempel" data-j="${j.id}">2. Tempel tautan</button></div></div>
+ ${nx?`<button class="btn a big" data-a="${S.lokOk?(nx.pod?'pod':'langkah'):'lok-izin'}" data-j="${j.id}">${nx.pod?'Unggah foto POD':nx.lbl}</button>`:'<div class="al i">Pengiriman selesai. Terima kasih.</div>'}
+ <div class="al i">Tanpa aplikasi dan tanpa login. Tautan berlaku sampai POD kembali. Rate dan biaya tidak tampil.</div>${detailHtml(j)}`;
+}
+/* dokumentasi lengkap saat selesai muat/bongkar: slot foto + jumlah + kemasan */
+const KEMAS=['Karton','Dus','Koli','Palet','Sak','Drum','Lainnya'];
+function sheetDok(j,t,lanjut){
+ const P=t.t==='P',sl=P?[['Surat jalan',1],['Box/kontainer kosong sebelum muat',0],['Barang sebelum ditutup',0],['Segel/seal terpasang',0],['Dokumen lain (PL, invoice, SPPB)',0]]:[['Surat jalan ditandatangani penerima',1],['Barang saat bongkar',0],['Kondisi barang/kerusakan',0]];
+ ov(`<h2>${P?'Selesai muat':'Selesai bongkar'} · ${t.nama}</h2><p class="mu">Foto berlokasi dan berwaktu otomatis. Hanya surat jalan (*) yang wajib; foto lain dianjurkan.</p><div class="fl">
+ ${sl.map(([n,w],i)=>`<div class="slot" data-slot="${i}"><div><b>${n}${w?' *':''}</b><br><small>belum ada foto</small></div><label class="btn s" style="display:inline-grid">📷 Foto<input type="file" accept="image/*" capture="environment" hidden data-sf="${i}"></label></div>`).join('')}
+ ${P?'<label>Nomor seal<input id="d-seal" placeholder="mis. 88213"></label>':''}
+ <div class="g2"><label>Jumlah ${P?'dimuat':'diterima'} *<input id="d-qty" inputmode="numeric" placeholder="mis. 200"></label><label>Catatan<input id="d-cat" placeholder="${P?'mis. 2 palet campur':'mis. 1 karton penyok'}"></label></div>
+ <label>Kemasan *<div class="roll" id="d-km" style="flex-wrap:wrap">${KEMAS.map((k,i)=>`<button type="button" class="chip ${i?'':'on'}" data-v="${k}">${k}</button>`).join('')}</div></label>
+ <label><span><input type="checkbox" id="d-x" checked> Isi foto contoh (prototipe)</span></label>
+ <div class="row" style="justify-content:flex-end"><button class="btn" data-a="tutup">Batal</button><button class="btn a" id="d-ok">Simpan</button></div></div>`);
+ const ada={};document.querySelectorAll('[data-sf]').forEach(x=>x.onchange=()=>{if(x.files.length){ada[x.dataset.sf]=1;const s_=x.closest('.slot');s_.classList.add('ok');s_.querySelector('small').textContent='✓ '+jam()+' · lokasi tercatat'}});
+ $('#d-km').onclick=e=>{const b_=e.target.closest('[data-v]');if(b_)$('#d-km').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b_))};
+ $('#d-ok').onclick=()=>{const cth=$('#d-x').checked,kurang=sl.filter(([n,w],i)=>w&&!ada[i]&&!cth);if(kurang.length)return toast('Foto wajib belum ada: '+kurang[0][0]+'.');if(!$('#d-qty').value)return toast('Isi jumlah barang.');
+  t.qty=$('#d-qty').value+' '+$('#d-km .on').dataset.v.toLowerCase()+($('#d-seal')?.value?' · seal '+$('#d-seal').value:'');tutup();lanjut(sl.filter(([,w],i)=>w||ada[i]).map(([n],i)=>[n+' '+jam(),i]))};
+}
+function atur(){
+ $('#body').innerHTML=`<div class="card"><h3>SLA pengiriman per wilayah tujuan</h3><p class="mu">Hari kerja Senin–Sabtu (Minggu dan libur nasional tidak dihitung). Mulai dihitung saat pick up terakhir selesai muat; wilayah dari titik drop terakhir.</p>
+ <div class="fl">${SLA.map(([w,h],i)=>`<div class="g2" style="grid-template-columns:1fr 120px;align-items:center"><span>${w}</span><label style="grid-template-columns:1fr auto;align-items:center">${''}<input data-sla="${i}" inputmode="numeric" value="${h}"><span class="mu">hari</span></label></div>`).join('')}
+ <button type="button" class="btn s" style="justify-self:start" onclick="toast('Di aplikasi: tambah wilayah + daftar kota/provinsinya.')">+ Tambah wilayah</button></div></div>
+ <div class="card"><h3>Peringatan bertahap</h3>${[[1,'Sisa ≤ 4 jam sebelum batas SLA'],[2,'Lewat batas SLA'],[3,'Lewat SLA + 1 hari kerja']].map(([l,k])=>`<div class="tm"><span class="chip ${l>1?'no':'w'}">Level ${l}</span><div><b>${k}</b><div class="mu">${LV[l].replace(/Level \d: /,'')}</div></div><span></span></div>`).join('')}
+ <p class="mu">Pengingat berhenti saat POD kembali. Semua level juga tercatat di lonceng notifikasi.</p><div class="row" style="justify-content:flex-end"><button class="btn a" onclick="document.querySelectorAll('[data-sla]').forEach(x=>SLA[x.dataset.sla][1]=+x.value||1);toast('SLA disimpan.')">Simpan</button></div></div>`;
 }
 function pj(){
  const l=[...PK()].reverse(),mine=['ops','anggota'].includes(S.peran)?l.filter(p=>p.oleh===S.peran):l;
@@ -480,8 +541,8 @@ function langkah(j){
  const nx=berikut(j);if(!nx||nx.pod)return;const t=j.titik[nx.i],akhir=nx.k===2;
  const jalan=arr=>{t.ev.push(jam());if(arr)t.foto.push(...arr);let m='Tercatat: '+LANGKAH[t.t][nx.k]+'.';
   if(akhir&&t.t==='P'&&pickupBeres(j)){if(kirimEmail(j,'berangkat'))m+=' Email "berangkat" ke customer.';const tm=termin(j).find(x=>x.s==='pickup'&&x.st==='diajukan');if(tm){kabar('finance',`Termin ${tm.p}% ${j.vendor} · ${j.do} siap dibayar`);m+=' Termin '+tm.p+'% jatuh tempo.'}}
-  if(akhir&&opsBeres(j)&&kirimEmail(j,'tiba'))m+=' Email "tiba" ke customer.';toast(m);shell()};
- akhir?sheetFoto('Foto '+LANGKAH[t.t][2].toLowerCase(),jalan):jalan();
+  if(akhir&&opsBeres(j)&&kirimEmail(j,'tiba'))m+=' Email "tiba" ke customer.';if(['admin','head'].includes(S.peran))m+=' Dicatat '+NAMA[S.peran]+' mewakili Ops.';toast(m);shell()};
+ akhir?sheetDok(j,t,jalan):jalan();
 }
 document.addEventListener('click',e=>{
  const gs=e.target.closest('[data-geser]');if(gs){gs.parentNode.querySelector('.roll').scrollBy({left:220*gs.dataset.geser,behavior:'smooth'});return}
@@ -500,6 +561,9 @@ document.addEventListener('click',e=>{
   <div class="ttd"><div>Pengirim</div><div>Driver</div><div>Penerima</div></div></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-a="tutup">Tutup</button><button class="btn a" onclick="window.print()">Cetak / PDF</button></div>`);
  if(k==='ubah-do'){ov(`<h2>Ubah No. DO</h2><p class="mu">Admin/Head, kapan saja. Samakan dengan nomor di surat jalan atau dokumen yang diunggah. Nomor otomatis yang diganti tidak dipakai ulang.</p>${(j.doRiw||[]).map(x=>`<p class="mu" style="margin:2px 0">${x[0]} → ${x[1]} · ${x[2]} · ${x[3]}</p>`).join('')}<div class="fl"><label>No. DO / surat jalan<input id="u-do" value="${j.do}"></label><label>Foto surat jalan/dokumen (opsional)<input type="file" accept="image/*,application/pdf"></label><div class="row" style="justify-content:flex-end"><button class="btn" data-a="tutup">Batal</button><button class="btn a" id="u-ok">Simpan</button></div></div>`);$('#u-ok').onclick=()=>{const v=$('#u-do').value.trim();if(!v)return toast('Isi nomor DO.');(j.doRiw=j.doRiw||[]).push([j.do,v,NAMA[S.peran],jam()]);j.do=v;j.doAuto=false;tutup();toast('No. DO diperbarui. Riwayat perubahan tercatat.');shell()};return}
  if(k==='ajukan')return formAjukan(a.dataset.j||a.dataset.m||'',a.dataset.tipe||(a.dataset.j&&MASUK()!=='pilih'?'ops':''));
+ if(k==='lok-izin'){S.lokOk=1;toast('Lokasi diizinkan. Di aplikasi: browser menampilkan izin lokasi.');return shell()}
+ if(k==='share-buka')return toast('Di HP: membuka Google Maps › Bagikan lokasi › Sampai dimatikan › Salin tautan.');
+ if(k==='share-tempel'){ov(`<h2>Tempel tautan Share Live</h2><div class="fl"><label>Tautan dari Google Maps<input id="sh" placeholder="maps.app.goo.gl/…" value="maps.app.goo.gl/x7Qe2"></label><div class="row" style="justify-content:flex-end"><button class="btn" data-a="tutup">Batal</button><button class="btn a" id="shok">Kirim ke tim</button></div></div>`);$('#shok').onclick=()=>{j.share=$('#sh').value;kabar('ops',`${j.driver} membagikan lokasi live ${j.do}`);tutup();toast('Tautan terkirim ke tim Tracking.');shell()};return}
  if(k==='kembali'){S.buka=null;return shell()}
  if(k==='buka'){S.buka=j.id;return shell()}
  if(k==='bln'){S.bln=a.dataset.v;return shell()}
@@ -511,7 +575,9 @@ document.addEventListener('click',e=>{
  const pp=S.P.find(x=>x.id===a.dataset.id);
  if(k==='kat-ok'||k==='kat-no'){katSetuju(pp,k==='kat-ok');kabar(pp.oleh,`Kategori "${k==='kat-ok'?pp.kat:pp.katUsul}" ${k==='kat-ok'?'ditambahkan':'ditolak, dicatat sebagai Lainnya'}`);toast(k==='kat-ok'?'Kategori ditambahkan ke daftar kelompok.':'Dicatat sebagai Lainnya.');return shell()}
  if(k==='pj-ok'){pp.status='setuju';kabar('finance',`${pp.kat} ${rp(pp.nom)} siap dibayar`);kabar(pp.oleh,`${pp.kat} ${rp(pp.nom)} disetujui`);toast('Disetujui. Pengaju diberi tahu.');return shell()}
- if(k==='pj-no'){pp.status='tolak';kabar(pp.oleh,`${pp.kat} ${rp(pp.nom)} dikembalikan Head`);toast('Dikembalikan ke pengaju.');return shell()}
+ if(k==='pj-tanya'||k==='pj-jawab'||k==='pj-no'){const q=k==='pj-tanya',no=k==='pj-no';ov(`<h2>${q?`Tanya pengaju (${nTanya(pp)+1} dari 2)`:no?'Tolak final':`Jawab pertanyaan (${nTanya(pp)} dari 2)`}</h2><p class="mu">${pp.kat} · ${rp(pp.nom)} · ${NAMA[pp.oleh]}</p>${(pp.dsk||[]).length?`<div class="dsk">${pp.dsk.map(d=>`<p class="${d[0]}"><b>${d[0]==='q'?'Tanya':'Jawab'}</b> ${d[1]}</p>`).join('')}</div>`:''}<div class="fl"><label>${q?'Pertanyaan atau alasan dikembalikan':no?'Alasan penolakan (wajib)':'Jawaban'}<textarea id="ds" rows="3" placeholder="${q?'mis. nota TKBM mana? kenapa 8 orang?':no?'mis. tidak sesuai kesepakatan vendor':'mis. 8 buruh karena 200 karton, nota terlampir'}"></textarea></label>${q||no?'':'<label>Foto tambahan (opsional)<input type="file" accept="image/*,application/pdf"></label>'}<div class="row" style="justify-content:flex-end"><button class="btn" data-a="tutup">Batal</button><button class="btn a" id="dsok">${q?'Kirim pertanyaan':no?'Tolak':'Kirim jawaban dan ajukan ulang'}</button></div></div>`);
+  $('#dsok').onclick=()=>{const v=$('#ds').value.trim();if(!v)return toast(q?'Tulis pertanyaan atau alasan.':no?'Alasan penolakan wajib.':'Tulis jawaban.');(pp.dsk=pp.dsk||[]).push([q||no?'q':'a',v,NAMA[S.peran],jam()]);
+   if(q){pp.status='tanya';kabar(pp.oleh,`Head bertanya soal ${pp.kat} ${rp(pp.nom)}`);toast('Dikembalikan dengan pertanyaan. Pengaju diberi tahu.')}else if(no){pp.status='tolak';kabar(pp.oleh,`${pp.kat} ${rp(pp.nom)} ditolak: ${v}`);toast('Ditolak final. Pengaju bisa membuat pengajuan baru.')}else{pp.status='tunggu';kabar(pp.kel==='mk'?'kepala':'head',`Jawaban + ajukan ulang: ${pp.kat} ${rp(pp.nom)}`);toast('Terkirim. Pengajuan otomatis diajukan ulang.')}tutup();shell()};return}
  if(k==='lunas'){const [id,i]=a.dataset.k.split(':');if(i!==undefined){const jj=J(id);jj.lunas[+i]=1;kabar(jj.oleh,`${jj.vendor} · ${jj.do}: termin dibayar`)}else{const x=S.P.find(q=>q.id===id);x.status='dibayar';kabar(x.oleh,`${x.kat} ${rp(x.nom)} sudah ditransfer`)}toast('Ditandai dibayar. Pengaju diberi tahu.');return shell()}
  if(k==='tautan')return ov(`<h2>Tautan untuk driver</h2><p class="mu">Kirim lewat WhatsApp ke ${j.driver}. Berlaku sampai POD kembali; bisa dicabut.</p><div class="al i" style="word-break:break-all">isl-hub.app/kirim/${j.do.toLowerCase()}-7f3k9q</div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-a="tutup">Tutup</button><button class="btn p" data-a="tutup">Buka WhatsApp</button></div>`);
  if(k==='kendala'){ov(`<h2>Lapor kendala</h2><div class="fl"><label>Jenis<select id="kj"><option>Macet/terlambat</option><option>Barang rusak</option><option>Ditolak penerima</option><option>Armada mogok</option><option>Lainnya</option></select></label><label>Catatan<textarea id="kc" rows="3"></textarea></label><label>Foto (opsional)<input type="file" accept="image/*"></label><div class="row" style="justify-content:flex-end"><button class="btn" data-a="tutup">Batal</button><button class="btn a" id="kok">Kirim ke Head Tracking</button></div></div>`);$('#kok').onclick=()=>{j.kendala.push({jenis:$('#kj').value,cat:$('#kc').value,w:jam()});kabar('head',`Kendala ${j.do}: ${$('#kj').value}`);tutup();toast('Kendala terkirim ke Head Tracking.');shell()};return}
