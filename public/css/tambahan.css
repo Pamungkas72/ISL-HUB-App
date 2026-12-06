@@ -3389,3 +3389,17 @@ body:has(.mr-lokbar) #mr-isi { padding-bottom: 130px; }
   .mr-pf-menu { position: absolute; left: auto; right: 20px; bottom: calc(100% + 6px); min-width: 220px; padding: 6px; border-radius: 12px; }
   .mr-pf-menu button { min-height: 44px; }
 }
+
+/* Kartu angka (KPI) seragam: kolom sama, kartu mengisi tinggi baris, angka dan label satu baris dipotong "…" (label lengkap lewat title). */
+.bd-kpis, .dj-kpis.dj-kpis, .tv-kpi { grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: stretch; }
+.mr-ringkas { grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: stretch; }
+.tv-kpi.tv-kpi--hp { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.bd-kpi, .dj-kpi, .tv-kpi > div, .mr-ringkas__item, .mr-stat__kartu, .dk-mini button { min-width: 0; min-height: 64px; box-sizing: border-box; }
+.bd-kpi, .dj-kpi.dj-kpi { min-height: 88px; justify-content: center; }
+.bd-kpi--tautan { justify-content: space-between; }
+.bd-kpi > *, .dj-kpi > span, .dj-kpi > b, .dj-kpi > small, .tv-kpi b, .tv-kpi small, .mr-ringkas__item b, .mr-ringkas__item span, .mr-stat__kartu b, .mr-stat__kartu small, .dk-mini b, .dk-mini span { max-width: 100%; white-space: nowrap !important; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal !important; }
+.bd-kpi .bd-kpi__aksi { overflow: visible; }
+.mr-stat__kartu > div { min-width: 0; }
+.dk-mini button { display: flex; flex-direction: column; justify-content: center; }
+@media (max-width: 1000px) { .bd-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .dj-kpis.dj-kpis, .tv-kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mr-ringkas { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
