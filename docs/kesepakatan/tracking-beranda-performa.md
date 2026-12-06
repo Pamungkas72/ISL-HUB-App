@@ -4,7 +4,7 @@
 1. **Tujuan**: satu layar awal yang menunjukkan kerja hari ini sekaligus kinerja periode; tab Performa Tracking digabung ke Beranda.
 2. **Pengguna**: Admin Tracking + Head (HP dan desktop). Ops tetap "Tugas hari ini" (tanpa Performa dan biaya).
 3. **Desain A, "Hari ini dulu"**: atas = salam, ring tepat SLA hari ini, Berjalan/Bermasalah/Selesai hari ini/Tunggu setuju, banner lewat SLA, Perlu langkah (HP: 2 kartu + "Lihat n lainnya"; desktop: kolom kiri penuh). Bawah (HP) / kanan (desktop) = **Performa periode**: chip Hari ini · Minggu ini · Bulan ini · Rentang…, 4 KPI, grafik pengiriman per minggu (Distribusi vs Trailer), per jenis.
-4. **⬇ Laporan** (Beranda + menu alat): periode, status, subdivisi → **Excel 5 sheet** (Ringkasan, Pengiriman, Kontainer, Kendala, Dibatalkan) atau **PDF** infografis + tabel rincian.
+4. **⬇ Laporan** (Beranda + menu alat): periode **1 bulan · 3 bulan · 1 tahun · Rentang** (mundur dari hari ini; satu baris sejajar di HP dan desktop, tanggal tertulis di bawahnya), status, subdivisi → **Excel 5 sheet** (Ringkasan, Pengiriman, Kontainer, Kendala, Dibatalkan) atau **PDF** infografis + tabel rincian.
 5. **PDF = dokumen operasional**: tanpa kop, hanya aksen (garis gradien, aksen diagonal kecil, logo kecil, judul oranye, kaki bergaris oranye) memakai ulang `DOC_CSS`/`renderDok` app-core. Nomor `LAP/TRK/yymm/nnn`.
 6. **Data arsip impor** (`dj_arsip`) ikut dihitung bila periode mencakup bulan itu (dimuat per bulan sesuai kebutuhan).
 7. **Performa 2 kategori** (komentar prototipe 6 Des): segmen **Data pengiriman** | **Tim tracking**. Tim: chip Admin · Head · Ops · Driver, skor 0–100 = rata-rata indikator (hijau ≥85, oranye 70–84, merah <70), dari jejak sistem.
@@ -35,4 +35,5 @@ Gambar: `tangkapan/beranda-a-hp.png`, `beranda-a-desktop.png`, `laporan-dialog-h
 ## Keputusan
 - 5 Des 2026: desain **A** dipilih; dialog Laporan + PDF aksen disetujui. Pemilik minta koreksi lewat prototipe dulu (https://claude.ai/artifact/RJH55SRooJjHSk2o1si19A); **belum boleh dibangun**.
 - 6 Des 2026: filter periode = **gaya 2, tombol menu** ("📅 Bulan ini ▾" membuka menu Hari ini · Minggu ini · Bulan ini · Rentang tanggal… bercentang; rentang aktif ditulis di bawah judul Performa). Direvisi pemilik dari gaya 1.
+- 6 Des 2026: periode Laporan = 1 bulan, 3 bulan, 1 tahun, Rentang dalam satu baris (komentar prototipe).
 - 6 Des 2026: konsep Performa 2 kategori dipakai; hak lihat = Head semua, lainnya skor sendiri; Ops pembina = akun Ops kelompok Tracking.
