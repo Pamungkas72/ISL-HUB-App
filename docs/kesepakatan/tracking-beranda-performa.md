@@ -7,7 +7,12 @@
 4. **⬇ Laporan** (Beranda + menu alat): periode, status, subdivisi → **Excel 5 sheet** (Ringkasan, Pengiriman, Kontainer, Kendala, Dibatalkan) atau **PDF** infografis + tabel rincian.
 5. **PDF = dokumen operasional**: tanpa kop, hanya aksen (garis gradien, aksen diagonal kecil, logo kecil, judul oranye, kaki bergaris oranye) memakai ulang `DOC_CSS`/`renderDok` app-core. Nomor `LAP/TRK/yymm/nnn`.
 6. **Data arsip impor** (`dj_arsip`) ikut dihitung bila periode mencakup bulan itu (dimuat per bulan sesuai kebutuhan).
-7. **Tidak termasuk**: Marketing/BD (tab Performa mereka tetap), Finance/harga jual, laporan per orang di PDF.
+7. **Performa 2 kategori** (komentar prototipe 6 Des): segmen **Data pengiriman** | **Tim tracking**. Tim: chip Admin · Head · Ops · Driver, skor 0–100 = rata-rata indikator (hijau ≥85, oranye 70–84, merah <70), dari jejak sistem.
+   - Admin: order lengkap saat dicatat; tautan driver dikirim sebelum berangkat; POD diverifikasi ≤1 hari kerja.
+   - Head: pengajuan dana diputus ≤4 jam; masalah ditindaklanjuti ≤24 jam; antrean setuju bersih tiap hari.
+   - Ops: langkah dicatat tepat waktu; kendala ditangani ≤2 jam; kepatuhan driver binaan (edukasi tautan).
+   - Driver: tautan dibuka sebelum muat; foto muat/bongkar lengkap; lokasi live dibagikan; POD tepat waktu. Skor <70 = banner "perlu edukasi ulang" ke Ops pembina.
+8. **Tidak termasuk**: Marketing/BD (tab Performa mereka tetap), Finance/harga jual, laporan per orang di PDF.
 
 Gambar: `tangkapan/beranda-a-hp.png`, `beranda-a-desktop.png`, `laporan-dialog-hp.png`, `laporan-dialog-desktop.png`, `laporan-pdf.png` (data rekaan).
 
@@ -23,7 +28,10 @@ Gambar: `tangkapan/beranda-a-hp.png`, `beranda-a-desktop.png`, `laporan-dialog-h
 | Periode mencakup bulan arsip impor | `dj_arsip` bulan itu dimuat (kueri kelompokId + bulan), sekali per sesi |
 | Laporan Excel | 5 sheet sesuai filter; biaya hanya untuk Admin/Head |
 | Laporan PDF | Tanpa wajib memilih subdivisi (Semua = Distribusi + Trailer); kop tidak dipakai, aksen saja; A4, kaki "PT Indo Sukses Logistik · Laporan Pengiriman Tracking No. … · Hal x/n" |
+| Melihat skor Tim tracking | Head: semua orang; Admin/Ops: skor sendiri (Ops + driver binaannya); driver tidak melihat skor |
+| Ops pembina driver | Akun Ops kelompok Tracking (trucking) yang menangani job driver itu (tafsir jawaban pemilik "sesuai akun ops kelompok trucking"; koreksi lewat prototipe bila keliru) |
 | Tidak ada data periode | KPI 0, grafik kosong dengan teks "Belum ada pengiriman di periode ini" |
 
 ## Keputusan
 - 5 Des 2026: desain **A** dipilih; dialog Laporan + PDF aksen disetujui. Pemilik minta koreksi lewat prototipe dulu (https://claude.ai/artifact/RJH55SRooJjHSk2o1si19A); **belum boleh dibangun**.
+- 6 Des 2026: konsep Performa 2 kategori dipakai; hak lihat = Head semua, lainnya skor sendiri; Ops pembina = akun Ops kelompok Tracking.
