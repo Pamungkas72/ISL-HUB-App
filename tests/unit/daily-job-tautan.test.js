@@ -118,7 +118,7 @@ const req = (uid, data, extra = {}) => ({ auth: uid ? { uid, token: { email: `${
   toko.set("dj_job/j1", JOB()); toko.set("pengguna/uAdmin", { status: "aktif", kelompokDJ: "kt", telepon: "0812-3456-7890" });
   eq("djTautan: staf (Ops) tidak boleh cabut/perpanjang", [await galat(() => T.djTautan(req("uStaf", { jobId: "j1", aksi: "cabut", jenis: "driver" }))), await galat(() => T.djTautan(req("uStaf", { jobId: "j1", aksi: "perpanjang", jenis: "driver" })))], ["permission-denied", "permission-denied"]);
   const b = await T.djTautan(req("uAdmin", { jobId: "j1", aksi: "buat", jenis: "driver" })), tdoc = toko.get(`dj_tautan/${b.token}`);
-  eq("buat: dokumen tautan + ringkas di job", [tdoc.jenis, tdoc.jobId, tdoc.kelompokId, tdoc.aktif, tdoc.berlakuSampai, toko.get("dj_job/j1").rinci.tautanDriver.token === b.token], ["driver", "j1", "kt", true, Date.parse("2026-12-07"), true]);
+  eq("buat: dokumen tautan + ringkas di job", [tdoc.jenis, tdoc.jobId, tdoc.kelompokId, tdoc.aktif, tdoc.berlakuSampai, toko.get("dj_job/j1").rinci.tautanDriver.token === b.token], ["driver", "j1", "kt", true, I.berlakuAwal(JOB(), tdoc.dibuat), true]); // jam nyata: batas SLA tetap bisa sudah lewat
   eq("buat lagi (masih aktif) memakai token yang sama", (await T.djTautan(req("uKepala", { jobId: "j1", aksi: "buat", jenis: "driver" }))).token, b.token);
   const p0 = tdoc.berlakuSampai, pp = await T.djTautan(req("uAdmin", { jobId: "j1", aksi: "perpanjang", jenis: "driver" }));
   eq("perpanjang +1 hari", pp.berlakuSampai, p0 + HARI);
