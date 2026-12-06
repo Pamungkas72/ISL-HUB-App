@@ -77,6 +77,9 @@ Berlaku untuk **fitur, konsep, menu, atau logika baru** (bukan perbaikan bug kec
 - Satu tombol global (`js/ke-atas.js`, gaya `.ke-atas` di `tambahan.css`): **tengah bawah, melayang, transparan, muncul hanya setelah halaman digulir**. Berlaku di semua halaman; halaman atau fitur baru yang punya daftar/gulir otomatis memakainya. Jangan membuat tombol ke atas sendiri atau memindahkan posisinya per halaman.
 - Di dasar halaman (`body.di-dasar`, ditandai `ke-atas.js`) tombol Ke atas dan tombol + (FAB) memudar, dan ruang bawah halaman tipis (menu bawah + 16 px, lewat `app-main`): **scroll harus berakhir tepat di baris terakhir tanpa ruang kosong** (aturan pemilik, 19 Nov 2026). Halaman baru tidak boleh menambah `padding-bottom` besar untuk menghindari tombol melayang.
 
+## Kartu daftar seragam (aturan pemilik, 6 Des 2026)
+- **Kartu dalam satu daftar** (Perlu langkah, Tugas hari ini, Tanggal penting, dan daftar kartu baru apa pun) **wajib sama tinggi dan lebar**: susunan baris tetap, nama/keterangan satu baris dipotong "…", baris chip satu baris tanpa turun (tetap ada walau kosong, isi status bila tak ada peringatan), aksi selebar kartu atau berukuran tetap. Jangan biarkan panjang teks atau jumlah chip membuat kartu berbeda ukuran. Berlaku di HP dan desktop, halaman yang ada maupun yang akan datang.
+
 ## Peringatan, banner, dan notifikasi hilang otomatis (aturan pemilik, 25/26 Nov dan 1 Des 2026)
 - **Semua peringatan galat, notifikasi kegagalan, dan banner (kecuali lonceng) hilang sendiri, maksimal 30 detik**, tanpa menekan X: **10 detik** biasa, **15 detik** penting, **30 detik** bila berisi tombol/tautan aksi (mis. "Daftarkan sekarang", pengingat Daily Job). Penting = banner peringatan/bahaya (`.mr-banner--peringatan`, `.mr-banner--bahaya`, `.dj-alert--bahaya`) atau atribut `data-penting`. Berlaku di semua halaman dan fitur, termasuk fitur yang akan datang.
 - Diatur terpusat oleh `js/galat-otomatis.js` (mengamati DOM; cocok dengan toast, `.mr-galat`, `.login-error`, `.ip-status.is-gagal`, `role="alert"`, `.galat-otomatis`, `data-galat`). **Fitur baru cukup memakai toast atau salah satu penanda itu untuk pesan galatnya**; jangan membuat pesan galat permanen sendiri. Pesan bertombol aksi ikut hilang setelah 30 detik dan muncul lagi saat halaman digambar/dibuka ulang. Jangan membuat durasi sendiri di atas 30 detik.
@@ -84,9 +87,12 @@ Berlaku untuk **fitur, konsep, menu, atau logika baru** (bukan perbaikan bug kec
 - **Pemantauan Sentry** (project `isl-hub`, 28 Nov 2026): setiap halaman HTML baru juga memuat `<script src="js/sentry.js"></script>` setelah `galat-otomatis.js`. Mati di localhost. Domain Sentry sudah masuk CSP (`firebase.json`, `public/_headers`); dijaga uji yang sama.
 
 
+- **Kartu angka (KPI) juga seragam** (aturan pemilik, 6 Des 2026): dalam satu kelompok sama tinggi dan lebar, angka lalu label lalu perubahan, masing-masing satu baris dipotong "…" (label lengkap di `title`); di HP label diperpendek bila perlu, jangan dibiarkan turun baris. Berlaku di semua halaman (Beranda, Performa, Laporan, Quotation, Master, Daily Job) dan kartu angka baru.
+
 ## Animasi indikator persen (aturan pemilik, 2 Des 2026)
 - Semua indikator persentase/kelengkapan/progres (bilah, cincin, angka %) **bergerak dari 0 ke nilainya saat halaman atau tab dibuka**, diatur global oleh `js/animasi-progres.js` (MutationObserver, ~0,8 detik, mati saat `prefers-reduced-motion`).
 - Halaman HTML baru wajib memuat `<script src="js/animasi-progres.js" defer></script>` setelah `sentry.js` (dijaga `uji-galat-otomatis.js`). Indikator baru: tambahkan selektornya ke `INDIKATOR` di skrip itu, atau beri atribut `data-animasi-persen`. Jangan membuat animasi persen sendiri per halaman.
+- **Angka di kartu angka (KPI) ikut berhitung dari 0** saat halaman/tab/segmen dibuka (aturan pemilik, 6 Des 2026), lewat skrip yang sama: daftarkan selektor elemen angkanya ke `INDIKATOR` jenis `angka`, atau beri atribut `data-animasi-angka`. Ganti filter dengan nilai sama tidak mengulang animasi.
 
 ## Orkestrator Opus dan sub-agent (aturan pemilik, 27 Nov 2026)
 - **Opus = orkestrator** (model bawaan sesi, `.claude/settings.json`). Opus memecah tugas dan memilih agent yang paling cocok dengan kemampuan dan karakternya, demi efisiensi token.
