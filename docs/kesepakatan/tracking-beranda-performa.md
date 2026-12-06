@@ -39,3 +39,4 @@ Gambar: `tangkapan/beranda-a-hp.png`, `beranda-a-desktop.png`, `laporan-dialog-h
 - 6 Des 2026: konsep Performa 2 kategori dipakai; hak lihat = Head semua, lainnya skor sendiri; Ops pembina = akun Ops kelompok Tracking.
 - 6 Des 2026: angka, cincin, bilah, dan skor bergerak dari 0 saat menu/segmen dibuka (pakai `animasi-progres.js`). Kartu KPI sama tinggi/lebar, label satu baris; HP cincin 80 px, label "Selesai" dan "Menunggu".
 - 6 Des 2026: kartu angka Performa memakai susunan dan ukuran yang sama dengan kartu Hari ini: angka, label, lalu perubahan; tinggi dan padding seragam.
+- 6 Des 2026: **Sepakat, bangun** (pemilik). Tanggal penting dibangun dari data Armada dulu; jadwal inspeksi/kunjungan menyusul fitur Inspeksi/BAST.
