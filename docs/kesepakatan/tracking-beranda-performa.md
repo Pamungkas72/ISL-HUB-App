@@ -34,5 +34,5 @@ Gambar: `tangkapan/beranda-a-hp.png`, `beranda-a-desktop.png`, `laporan-dialog-h
 
 ## Keputusan
 - 5 Des 2026: desain **A** dipilih; dialog Laporan + PDF aksen disetujui. Pemilik minta koreksi lewat prototipe dulu (https://claude.ai/artifact/RJH55SRooJjHSk2o1si19A); **belum boleh dibangun**.
-- 6 Des 2026: filter periode = **gaya 1, segmen ringkas** (Hari · Minggu · Bulan · ikon kalender untuk rentang; rentang aktif ditulis di bawah judul Performa).
+- 6 Des 2026: filter periode = **gaya 2, tombol menu** ("📅 Bulan ini ▾" membuka menu Hari ini · Minggu ini · Bulan ini · Rentang tanggal… bercentang; rentang aktif ditulis di bawah judul Performa). Direvisi pemilik dari gaya 1.
 - 6 Des 2026: konsep Performa 2 kategori dipakai; hak lihat = Head semua, lainnya skor sendiri; Ops pembina = akun Ops kelompok Tracking.
