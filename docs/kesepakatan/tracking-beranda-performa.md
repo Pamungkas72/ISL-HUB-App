@@ -37,3 +37,4 @@ Gambar: `tangkapan/beranda-a-hp.png`, `beranda-a-desktop.png`, `laporan-dialog-h
 - 6 Des 2026: filter periode = **gaya 2, tombol menu** ("📅 Bulan ini ▾" membuka menu Hari ini · Minggu ini · Bulan ini · Rentang tanggal… bercentang; rentang aktif ditulis di bawah judul Performa). Direvisi pemilik dari gaya 1.
 - 6 Des 2026: periode Laporan = 1 bulan, 3 bulan, 1 tahun, Rentang dalam satu baris (komentar prototipe).
 - 6 Des 2026: konsep Performa 2 kategori dipakai; hak lihat = Head semua, lainnya skor sendiri; Ops pembina = akun Ops kelompok Tracking.
+- 6 Des 2026: angka, cincin, bilah, dan skor bergerak dari 0 saat menu/segmen dibuka (pakai `animasi-progres.js`). Kartu KPI sama tinggi/lebar, label satu baris; HP cincin 80 px, label "Selesai" dan "Menunggu".
