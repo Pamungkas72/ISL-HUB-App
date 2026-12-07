@@ -1,6 +1,6 @@
 // ===========================================================
 // MOM (Minutes of Meeting) — editor satu halaman (bagian bisa dilipat), PDF bergaya quotation, tanda tangan dari profil akun.
-// Draf bisa diubah pemiliknya; Final terkunci (revisi = versi baru dengan nomor sama). Nomor otomatis MOM/ISL/XI/2026/007 per tahun.
+// Draf bisa diubah pemiliknya; Final terkunci (revisi = versi baru dengan nomor sama). Nomor otomatis MOM/ISL/XI/2026/007 per tahun (MOM/LPCL/... bila entitas LPCL, urutan terpisah).
 // PDF memakai window.__islDok (app-core.js): kop, huruf, dan warna sama dengan quotation. Bahasa dokumen: ID atau English penuh.
 // ===========================================================
 import { e, $, $$, toast, konfirmasi, bukaLayer, tutupLayer } from "./ui.js";
@@ -38,10 +38,13 @@ function dariSumber(src, { kosongkanIsi = true } = {}) { // salin untuk MOM baru
   if (!kosongkanIsi) Object.assign(n, { topik: salinan(src.topik || []), tugas: salinan(src.tugas || []) });
   return n;
 }
-const nomorMom = async (tanggal) => {
-  const [th, bl] = tanggal.split("-"), ref = doc(C.db, "lg_counters", "mom-" + th);
+const NAMA_ENT = { isl: "PT Indo Sukses Logistik", lpc: "PT Liani Prima Cahaya Logistik" };
+const namaEnt = (m) => NAMA_ENT[m.entitas === "lpc" ? "lpc" : "isl"];
+// Urutan terpisah per entitas: penghitung LPCL punya dokumen sendiri; ISL tetap memakai "mom-<tahun>"
+const nomorMom = async (tanggal, ent = "isl") => {
+  const [th, bl] = tanggal.split("-"), lpc = ent === "lpc", ref = doc(C.db, "lg_counters", (lpc ? "momlpc-" : "mom-") + th);
   const n = await runTransaction(C.db, async (tx) => { const s = await tx.get(ref); const v = (s.exists() ? s.data().nilai : 0) + 1; tx.set(ref, { nilai: v }); return v; });
-  return `MOM/ISL/${ROMAWI[+bl]}/${th}/${String(n).padStart(3, "0")}`;
+  return `MOM/${lpc ? "LPCL" : "ISL"}/${ROMAWI[+bl]}/${th}/${String(n).padStart(3, "0")}`;
 };
 
 /* ---------- PDF ---------- */
@@ -61,7 +64,7 @@ function blokPdf(m) {
     const n = Math.max(m.tercapai.length, m.tidakTercapai.length);
     blok.push(`<div>${sec(L, "D", L.capaian)}<table class="mm-t"><thead><tr><th style="width:34px">${e(L.no)}</th><th>${e(L.tercapai)}</th><th>${e(L.tidak)}</th></tr></thead><tbody>${Array.from({ length: n }, (_, i) => `<tr><td class="c">${i + 1}</td><td>${e(m.tercapai[i] || "")}</td><td>${e(m.tidakTercapai[i] || "")}</td></tr>`).join("")}</tbody></table></div>`);
   }
-  blok.push(`<div class="isl-ttd" style="margin-top:22px"><div class="col"><div class="lbl"><b>${e(L.notulen)}</b><br>PT Indo Sukses Logistik</div><div class="sg">${ttdImg ? `<img class="tt" src="${e(ttdImg)}" alt="">` : ""}</div><div class="rA">${e(m.notulen || "")}</div><div class="rB">${e(m.notulenJabatan || "")}</div><div class="rC">${e(L.kota)}, ${e(tglPanjang(m.tanggal, L))}</div></div>
+  blok.push(`<div class="isl-ttd" style="margin-top:22px"><div class="col"><div class="lbl"><b>${e(L.notulen)}</b><br>${e(namaEnt(m))}</div><div class="sg">${ttdImg ? `<img class="tt" src="${e(ttdImg)}" alt="">` : ""}</div><div class="rA">${e(m.notulen || "")}</div><div class="rB">${e(m.notulenJabatan || "")}</div><div class="rC">${e(L.kota)}, ${e(tglPanjang(m.tanggal, L))}</div></div>
     ${m.penyetuju && m.penyetuju.nama ? `<div class="col"><div class="lbl"><b>${e(L.setuju)}</b><br>&nbsp;</div><div class="sg kos"></div><div class="rA">${e(m.penyetuju.nama)}</div><div class="rB">${e(m.penyetuju.jabatan || "")}</div></div>` : ""}</div>`);
   const f = m.foto || [];
   for (let i = 0; i < f.length; i += 2) blok.push(`<div>${i === 0 ? sec(L, "E", L.dok, `${f.length}`) : ""}<div class="mm-ft">${f.slice(i, i + 2).map((x) => `<figure><img src="${e(x.url)}" crossorigin="anonymous" alt=""><figcaption>${e(x.ket || "")}</figcaption></figure>`).join("")}</div></div>`);
@@ -70,7 +73,7 @@ function blokPdf(m) {
 async function renderPdf(m) {
   if (!window.__islDok) throw new Error("Modul dokumen belum termuat. Muat ulang halaman.");
   const L = LBL[m.bahasa] || LBL.id, no = m.nomor || "—";
-  return window.__islDok.render(blokPdf(m), { judul: `${L.judul} No. ${no}`, lanjut: L.lanjut, footer: `PT Indo Sukses Logistik · ${L.judul} No. ${no}`, hal: L.hal, watermark: m.status === "final" ? "" : L.draf });
+  return window.__islDok.render(blokPdf(m), { judul: `${L.judul} No. ${no}`, lanjut: L.lanjut, footer: `${namaEnt(m)} · ${L.judul} No. ${no}`, hal: L.hal, entitas: m.entitas === "lpc" ? "lpc" : "isl", watermark: m.status === "final" ? "" : L.draf });
 }
 const namaBerkas = (m) => `MOM_${(m.nomor || "Draf").replace(/\//g, "-")}_${(m.judul || "").replace(/[^\w]+/g, "_").slice(0, 30)}.pdf`;
 async function pdfBlob(m) { const r = await renderPdf(m); try { const pdf = await window.__islDok.pdf(r.pages); return { blob: pdf.output("blob"), n: r.n }; } finally { r.host.remove(); } }
@@ -107,7 +110,7 @@ async function simpan(final = false) {
   const tb = $$("[data-mm-simpan]"); tb.forEach((b) => (b.disabled = true));
   try {
     if (final && E._baru) { E.status = "draf"; await setDoc(doc(C.db, "lg_mom", E.id), data(), { merge: true }); delete E._baru; } // aturan server: dokumen baru harus berstatus draf dulu
-    if (final) { if (!E.nomor) E.nomor = await nomorMom(E.tanggal); E.status = "final"; E.ttd = window.__islDok ? window.__islDok.ttdSaya() : ""; E.final = new Date().toISOString().slice(0, 10); }
+    if (final) { if (!E.nomor) E.nomor = await nomorMom(E.tanggal, E.entitas); E.status = "final"; E.ttd = window.__islDok ? window.__islDok.ttdSaya() : ""; E.final = new Date().toISOString().slice(0, 10); }
     await setDoc(doc(C.db, "lg_mom", E.id), data(), { merge: true }); delete E._baru; E._kotor = false; simpanSaran();
     toast(final ? `MOM final: <b>${e(E.nomor)}</b>` : "Draf tersimpan.");
     if (final) { await C.kembali(true); buka(C.S.mom.find((x) => x.id === E.id) || E, C); } else { const i = C.S.mom.findIndex((x) => x.id === E.id), { _baru, ...tersimpan } = E; if (i >= 0) C.S.mom[i] = { ...C.S.mom[i], ...tersimpan }; else C.S.mom.push(tersimpan); ulang(); }
@@ -181,7 +184,10 @@ export function pasangEditor(r) {
     if (a === "tugas+") { E.tugas.push({ pic: "", tugas: "", tenggat: "", status: "baru" }); buka_.add("tugas"); return ulang(); }
     if (a === "kembali") { if (E._kotor && !E._lihat && !(await konfirmasi("Tinggalkan MOM?", "Ada perubahan yang belum disimpan sebagai draf.", "Tinggalkan"))) return; return C.kembali(false); }
     if (a === "draf") return simpan(false);
-    if (a === "final") { if (!(await konfirmasi("Finalkan MOM?", "Nomor MOM diterbitkan dan isinya terkunci. Perubahan berikutnya lewat revisi.", "Finalkan"))) return; return simpan(true); }
+    if (a === "final") {
+      if (!E.nomor) { const ent = await window.__islDok.pilihEntitas(E.entitas); if (!ent) return; E.entitas = ent; } // entitas dipilih saat nomor resmi dibuat
+      if (!(await konfirmasi("Finalkan MOM?", "Nomor MOM diterbitkan dan isinya terkunci. Perubahan berikutnya lewat revisi.", "Finalkan"))) return; return simpan(true);
+    }
     if (a === "pratinjau") return pratinjau(E);
     if (a === "unduh") return unduhMom(E);
     if (a === "bagikan") return bagikanMom(E);

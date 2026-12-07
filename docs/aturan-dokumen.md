@@ -24,7 +24,7 @@ Satu daftar untuk semua dokumen yang dicetak/diunduh sistem. Sumber: CLAUDE.md (
 | Dokumen | Berkas | Status |
 |---|---|---|
 | Quotation (PDF/pratinjau) | `app-core.js` | Sesuai; TTD 100% di bawah, cap 30% di atas (PR 173) |
-| Quotation (Word) | `app-core.js` `gabungTtdCap` | Diperbaiki: cap 30% di atas TTD. Kop Word belum tema-b (**menunggu keputusan**) |
+| Quotation (Word) | `app-core.js` `buatDocx` | Diperbaiki: cap 30% di atas TTD; kop tema-b (logo entitas, garis pemisah, garis gradien, kaki) dengan aksen LPCL bila entitas LPCL |
 | Rate disetujui | `app-core.js` `unduhRatePdf` | Diperbaiki: kop penuh, pemecahan halaman ukur DOM (`alirHalaman`), kaki seragam |
 | Laporan performa (HTML) | `app-core.js` `pdfLaporan` | Diperbaiki: logo kecil, pemecahan halaman ukur DOM, kaki "PT …" |
 | Ringkasan quotation (ekspor) | `app-core.js` `rgEkspor` | Diperbaiki: logo, garis gradien, bingkai, kaki Hal i/n |
@@ -36,4 +36,6 @@ Satu daftar untuk semua dokumen yang dicetak/diunduh sistem. Sumber: CLAUDE.md (
 
 Bantuan bersama: `public/js/pdf-aksen.js` (`PdfAksen.logo/gradien/selesai`) untuk PDF jsPDF; `alirHalaman` (app-core.js) untuk PDF HTML.
 
-**Menunggu keputusan pemilik:** pilihan entitas ISL/LPCL untuk quotation dan MOM; kop Word quotation dibuat tema-b; `uang-jalan.js` lama (A5, tidak dipakai) dihapus atau tidak.
+**Selesai (7 Des 2026):** pilihan entitas ISL/LPCL untuk quotation dan MOM (dialog "Cetak atas nama perusahaan", nomor `LPCL/...` dan `MOM/LPCL/...` dengan urutan terpisah); kop Word quotation tema-b.
+
+**Menunggu keputusan pemilik:** `uang-jalan.js` lama (A5, tidak dipakai) dihapus atau tidak.

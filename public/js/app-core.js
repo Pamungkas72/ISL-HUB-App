@@ -1558,6 +1558,54 @@ Object.assign(IK, {
 /* =============================== A. ATURAN =============================== */
 const seriBawaan = () => ((typeof PENG !== 'undefined' && PENG.nomor && PENG.nomor.seri && PENG.nomor.seri[0]) || {}).kode || 'QL-ISL';
 const seriValid = k => (typeof PENG !== 'undefined' && PENG.nomor && (PENG.nomor.seri || []).some(s => s.kode === k)) ? k : seriBawaan();
+/* Entitas penerbit dokumen: isl (bawaan, dokumen lama tanpa field) atau lpc (PT Liani Prima Cahaya Logistik). Alamat, telepon, email, tagline sama. */
+const ENTITAS = { isl: { nama: 'PT Indo Sukses Logistik', kop: 'PT INDO SUKSES LOGISTIK', sing: 'ISL' }, lpc: { nama: 'PT Liani Prima Cahaya Logistik', kop: 'PT LIANI PRIMA CAHAYA LOGISTIK', sing: 'LPCL', logo: 'img/logo-lpcl.jpg' } };
+const entDari = e => (e === 'lpc' ? 'lpc' : 'isl');
+/* kode seri per entitas (QL-ISL -> QL-LPCL): kunci urut ikut berbeda, jadi urutan terpisah per entitas */
+const kodeEnt = (k, e) => entDari(e) === 'lpc' && !/LPCL/.test(k) ? (/ISL/.test(k) ? k.replace(/ISL/g, 'LPCL') : k + '-LPCL') : k;
+/* Aksen LPCL: biru -> marun/merah tua, oranye -> merah (docs/entitas-penerbit.md). Warna lain dialihkan menurut rona; netral dan gelap tetap. */
+const LPC_WARNA = { '0E5A82': '74013C', '1E8FC0': 'A3123F', '2B7BBF': 'A3123F', 'F89000': 'D8012D', 'E07F00': 'D8012D', 'F2994A': 'D8012D', '0A3D66': '74013C', '1462A3': 'A3123F', 'F28C28': 'D8012D' };
+function warnaLpc(h) {
+  const m = /^(#?)([0-9a-f]{6})$/i.exec(String(h || '')); if (!m) return h; const u = m[2].toUpperCase(); if (LPC_WARNA[u]) return m[1] + LPC_WARNA[u];
+  const r = parseInt(u.slice(0, 2), 16) / 255, g = parseInt(u.slice(2, 4), 16) / 255, b = parseInt(u.slice(4), 16) / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  if (d < (l > .8 ? .02 : .08) || l < .2) return h;
+  const sat = d / (1 - Math.abs(2 * l - 1)); let hu = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; hu = (hu * 60 + 360) % 360;
+  const nh = hu >= 180 && hu <= 250 ? 340 : (hu >= 20 && hu <= 50 ? 350 : null); if (nh === null) return h;
+  const c = (1 - Math.abs(2 * l - 1)) * sat, x = c * (1 - Math.abs((nh / 60) % 2 - 1)), mm = l - c / 2;
+  return m[1] + [c, 0, x].map(v => Math.round((v + mm) * 255).toString(16).padStart(2, '0')).join('').toUpperCase();
+}
+/* CSS aksen LPCL dibuat dari DOC_CSS: hanya deklarasi yang warnanya berubah disalin (selektor diberi kelas .lpc pada lembar), supaya tata letak tidak ikut tertimpa */
+function cssLpc(css) {
+  const pecah = t => { const o = []; let d = 0, q = '', b = ''; for (const c of t) { if (q) { if (c === q) q = ''; } else if (c === '"' || c === "'") q = c; else if (c === '(') d++; else if (c === ')') d--; if (c === ';' && !d && !q) { o.push(b); b = ''; } else b += c; } if (b.trim()) o.push(b); return o; };
+  return css.replace(/\/\*[\s\S]*?\*\//g, '').split('}').map(r => {
+    const i = r.indexOf('{'); if (i < 0) return ''; const sel = r.slice(0, i).trim();
+    const ubah = pecah(r.slice(i + 1)).map(x => ({ x, y: x.replace(/(#|%23)([0-9a-f]{6})\b/gi, (a, p, h) => p + warnaLpc(h).replace('#', '')) })).filter(z => z.x !== z.y).map(z => z.y.trim());
+    if (!ubah.length) return '';
+    const sl = sel.split(',').map(x => x.trim()).filter(Boolean).map(x => /^\.isl-page/.test(x) ? x.replace('.isl-page', '.isl-page.lpc') : /^\.tema-/.test(x) ? '.isl-page.lpc' + x : '.isl-page.lpc ' + x).join(',');
+    return sl + '{' + ubah.join(';') + '}';
+  }).filter(Boolean).join('\n');
+}
+const LOGO_ENT = {};
+/* logo entitas sebagai data URL (aman untuk tangkapan PDF dan Word); ISL memakai logo profil/bawaan */
+async function logoEntitas(e, bawaan) {
+  if (entDari(e) !== 'lpc') return bawaan; if (LOGO_ENT.lpc) return LOGO_ENT.lpc;
+  try { const b = await (await fetch(ENTITAS.lpc.logo)).blob(); LOGO_ENT.lpc = await new Promise((ok, gagal) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = gagal; f.readAsDataURL(b); }); } catch (er) { return ENTITAS.lpc.logo; }
+  return LOGO_ENT.lpc;
+}
+/* "Cetak atas nama perusahaan": dua kartu pilihan entitas penerbit; hasil 'isl' | 'lpc' | null (batal) */
+function pilihEntitas(awal = 'isl') {
+  return new Promise(async res => {
+    const d = document.createElement('div'); d.className = 'mr-konfirm'; let pilih = entDari(awal);
+    const logoI = await logoEntitas('isl', ASET_LOGO()), logoL = await logoEntitas('lpc');
+    const kartu = (k, logo, ket) => `<label class="ent-kartu" data-ent="${k}"><input type="radio" name="ent-pilih" value="${k}" ${pilih === k ? 'checked' : ''}><span class="ent-kartu__logo"><img src="${esc(logo)}" alt=""></span><span class="ent-kartu__t"><b>${esc(ENTITAS[k].nama)}</b><small>${esc(ket)}</small></span></label>`;
+    d.innerHTML = `<div class="mr-konfirm__kotak" role="dialog" aria-modal="true"><h3>Cetak atas nama perusahaan</h3><div class="mr-konfirm__isi"><p style="margin:0 0 10px">Pilih perusahaan penerbit. Nomor dokumen dan kop mengikuti pilihan ini.</p><div class="ent-pilih">${kartu('isl', logoI, 'Operasional dan layanan ISL')}${kartu('lpc', logoL, 'Biasanya untuk sewa-menyewa unit')}</div></div>
+      <div class="mr-konfirm__aksi"><button class="mr-btn" data-x="batal">Batal</button><button class="mr-btn mr-btn--utama" data-x="ok">Lanjut</button></div></div>`;
+    document.body.appendChild(d);
+    d.addEventListener('change', ev => { if (ev.target.name === 'ent-pilih') pilih = ev.target.value; });
+    const tutup = v => { d.remove(); res(v); };
+    $('[data-x="batal"]', d).onclick = () => tutup(null); $('[data-x="ok"]', d).onclick = () => tutup(pilih); const c = $('input:checked', d); if (c) c.focus();
+  });
+}
 const AQ = {
   perusahaan: 'PT Indo Sukses Logistik',
   kodeNomor: 'QL-ISL', digitUrut: 3,
@@ -1587,10 +1635,12 @@ document.addEventListener('focusout', ev => { const t = ev.target; if (t && t.ma
 const R = {
   labelDraf: n => 'DRAF-' + String(n).padStart(3, '0'),
   /* manual = dokumen jalur Word: diberi tanda -M supaya terbedakan dari hasil sistem (PDF) walau satu urutan */
-  nomorResmi(urut, tanggal, kode, manual = false) {
+  nomorResmi(urut, tanggal, kode, manual = false, ent = 'isl') {
     const d = new Date(tanggal + 'T00:00:00'), N = (typeof PENG !== 'undefined' && PENG.nomor) || {}, k = kode || AQ.kodeNomor, s = (N.seri || []).find(x => x.kode === k) || {};
-    const mm = String(d.getMonth() + 1).padStart(2, '0'), yy = String(d.getFullYear());
-    const hasil = String(N.format || '{seq}/{seri}/{RM}/{YYYY}').replace(/\{(\w+)\}/g, (m, t) => ({ seq: String(urut).padStart(N.digit || AQ.digitUrut, '0'), seri: k + (manual ? '-M' : ''), jenis: (s.jenis || k) + (manual ? '-M' : ''), prefix: N.prefix || 'ISL', YYYY: yy, YY: yy.slice(2), MM: mm, RM: AQ.romawi[d.getMonth()] })[t] ?? m);
+    const mm = String(d.getMonth() + 1).padStart(2, '0'), yy = String(d.getFullYear()), fmt = String(N.format || '{seq}/{seri}/{RM}/{YYYY}'), lpc = entDari(ent) === 'lpc';
+    /* LPCL: kode entitas masuk ke nomor; bila pola tanpa {prefix}/{seri}, jenis diberi akhiran supaya nomor tidak sama dengan ISL */
+    const jenis = (s.jenis || k) + (lpc && !/\{(prefix|seri)\}/.test(fmt) ? '-LPCL' : '');
+    const hasil = fmt.replace(/\{(\w+)\}/g, (m, t) => ({ seq: String(urut).padStart(N.digit || AQ.digitUrut, '0'), seri: kodeEnt(k, ent) + (manual ? '-M' : ''), jenis: jenis + (manual ? '-M' : ''), prefix: lpc ? 'LPCL' : (N.prefix || 'ISL'), YYYY: yy, YY: yy.slice(2), MM: mm, RM: AQ.romawi[d.getMonth()] })[t] ?? m);
     return manual && !hasil.includes('-M') ? hasil + '-M' : hasil;
   },
   /* hari sejak kabar terakhir untuk quotation Terkirim (tindak lanjut terakhir atau tanggal kirim) */
@@ -1719,7 +1769,7 @@ const R = {
       revisiKe: jenis === 'revisi' ? (q.revisiKe || 0) + 1 : 0, indukId: jenis === 'revisi' ? q.id : null,
       judul: q.judul, customerId: q.customerId, customerNama: q.customerNama, alamat: q.alamat ?? (cust(q.customerId) || {}).alamat ?? '', npwp: q.npwp ?? (cust(q.customerId) || {}).npwp ?? '', picNama: q.picNama, picJabatan: q.picJabatan, picTelp: q.picTelp || '', picEmail: q.picEmail || '',
       templateId: q.templateId, modeTambahan: q.modeTambahan, ppn: q.ppn, berlakuSampai: akhirTahun(hi),
-      sebutTermasuk: q.sebutTermasuk !== false, nominalTermasuk: !!q.nominalTermasuk, seri: q.seri || AQ.kodeNomor, bahasa: q.bahasa || 'id', tipe: q.tipe || 'satuan', pembukaTeks: q.pembukaTeks ?? null, penutupTeks: q.penutupTeks ?? null, pembukaEn: q.pembukaEn || '', penutupEn: q.penutupEn || '', presetId: q.presetId || null, syaratVendor: q.syaratVendor || null, gayaLini: q.gayaLini || '', ...(Array.isArray(q.tncCc) ? { tncCc: clone(q.tncCc) } : {}), ...['topLayanan', 'topPihak', 'dendaPihak', 'dendaPihakAktif', 'dendaBulan', 'dendaBulanAktif'].reduce((o, k) => (q[k] !== undefined ? { ...o, [k]: q[k] } : o), {}), tncOff: clone(q.tncOff || []), tncManual: clone(q.tncManual || []), tncKritisSudah: clone(q.tncKritisSudah || []), tncDiperiksa: q.tncDiperiksa || '', pakaiTtd: q.pakaiTtd !== false, pakaiCap: q.pakaiCap !== false,
+      sebutTermasuk: q.sebutTermasuk !== false, nominalTermasuk: !!q.nominalTermasuk, seri: q.seri || AQ.kodeNomor, entitas: entDari(q.entitas), bahasa: q.bahasa || 'id', tipe: q.tipe || 'satuan', pembukaTeks: q.pembukaTeks ?? null, penutupTeks: q.penutupTeks ?? null, pembukaEn: q.pembukaEn || '', penutupEn: q.penutupEn || '', presetId: q.presetId || null, syaratVendor: q.syaratVendor || null, gayaLini: q.gayaLini || '', ...(Array.isArray(q.tncCc) ? { tncCc: clone(q.tncCc) } : {}), ...['topLayanan', 'topPihak', 'dendaPihak', 'dendaPihakAktif', 'dendaBulan', 'dendaBulanAktif'].reduce((o, k) => (q[k] !== undefined ? { ...o, [k]: q[k] } : o), {}), tncOff: clone(q.tncOff || []), tncManual: clone(q.tncManual || []), tncKritisSudah: clone(q.tncKritisSudah || []), tncDiperiksa: q.tncDiperiksa || '', pakaiTtd: q.pakaiTtd !== false, pakaiCap: q.pakaiCap !== false,
       catatanInternal: q.catatanInternal || '', baris, dibuat: hi,
       pemilikUid: (window.__ISL && window.__ISL.uid) || '', pemilikEmail: (window.__ISL && window.__ISL.email) || '', pemilikNama: (window.__ISL && (window.__ISL.nama || '')) || '',
       ...(q.formLini ? { formLini: clone(q.formLini), tabelMode: q.tabelMode || 'lini' } : {})
@@ -2377,7 +2427,7 @@ R.bangunModel = (q, c, opsi = {}) => {
   const nomor = q.nomor || (q.labelDraf ? q.labelDraf : '—'), tanggal = q.tanggalTerbit || HARI_INI();
   const pakaiCap = q.pakaiCap !== false, pakaiTtd = q.pakaiTtd !== false, ppn = L.ppn[q.ppn] || '';
   return {
-    versi: 2, tglRingkas: true, bahasa: b, tipe, nomor, judulDok: L.judul, subDok: L.sub, adaKet: tipe !== 'project' && t.bagian.some(g => g.baris.some(r => r.ket)), tanggal, tanggalTeks: 'Jakarta, ' + fmtTglDok(tanggal, b),
+    versi: 2, tglRingkas: true, entitas: entDari(q.entitas), bahasa: b, tipe, nomor, judulDok: L.judul, subDok: L.sub, adaKet: tipe !== 'project' && t.bagian.some(g => g.baris.some(r => r.ket)), tanggal, tanggalTeks: 'Jakarta, ' + fmtTglDok(tanggal, b),
     kop: clone(PENG.kop), perihal: q.judul,
     kepada: { nama: q.customerNama || (c ? c.nama : ''), alamat: q.alamat ?? (c ? c.alamat : ''), npwp: q.npwp ?? (c ? c.npwp : ''), up: q.picNama || '', jabatan: q.picJabatan || '' },
     salam: L.salam, pembuka: esc(R.pembukaEfektif(q).replace(/\{port\}/g, R.portQ(q))).replace(/\{berlaku\}/g, `<b>${esc(berlaku)}</b>`).replace(/\n/g, '<br>'),
@@ -2706,7 +2756,7 @@ const Repo = {
   awalSeri: kode => { const s = (PENG.nomor.seri || []).find(x => x.kode === kode); if (!s || !s.awal) return 0; if (s.periode !== Repo.kunciUrut(HARI_INI(), kode)) return 0; return s.awal; },
   /* urutan kosong pertama setelah penghitung; urutan yang sudah dipakai quotation lain atau PDF unggahan dilewati */
   urutBebas(kode, tgl) { const k = Repo.kunciUrut(tgl, kode); let n = Math.max(DB.urutTahun[k] || 0, Repo.awalSeri(kode)) + 1; for (let i = 0; i < 1000 && urutTerpakai(k, n); i++) n++; return n; },
-  nomorBerikut(kode, manual = false) { return R.nomorResmi(Repo.urutBebas(kode, HARI_INI()), HARI_INI(), kode, manual); }
+  nomorBerikut(kode, manual = false, ent = 'isl') { return R.nomorResmi(Repo.urutBebas(kodeEnt(kode, ent), HARI_INI()), HARI_INI(), kode, manual, ent); }
 };
 async function tulis(komit, verifikasi) {
   const snap = { q: DB.list.map(x => ({ ...x })), dok: { ...DB.dok }, urut: { ...DB.urutTahun }, draf: DB.urutDraf,
@@ -2817,9 +2867,9 @@ Repo.kirim = async function (q) {
   let custBaru = false, custTerhubung = false;
   await tulis(() => {
     if (!R.bolehTransisi(q.status, 'terkirim')) throw new Error('Quotation ini sudah tidak berstatus Draf.');
-    const th = +HARI_INI().slice(0, 4), kunci = Repo.kunciUrut(HARI_INI(), q.seri), urut = Repo.urutBebas(q.seri, HARI_INI());
+    const th = +HARI_INI().slice(0, 4), ku = kodeEnt(q.seri, q.entitas), kunci = Repo.kunciUrut(HARI_INI(), ku), urut = Repo.urutBebas(ku, HARI_INI());
     DB.urutTahun[kunci] = urut;
-    q.nomor = R.nomorResmi(urut, HARI_INI(), q.seri, q.jalur === 'word'); q.urut = urut; q.tahun = th;
+    q.entitas = entDari(q.entitas); q.nomor = R.nomorResmi(urut, HARI_INI(), q.seri, q.jalur === 'word', q.entitas); q.urut = urut; q.tahun = th;
     const dari = q.status; q.status = 'terkirim'; q.dikirim = HARI_INI();
     q.baris.forEach((b, i) => { b.urut = i; b.targetMargin = targetLini(b.liniKey || ''); });
     hitungQ(q); catat(q, dari, 'terkirim', 'Nomor resmi ' + q.nomor); q.diubahPada = stempel(); q.diubahOleh = OLEH();
@@ -3399,7 +3449,12 @@ table.isl-fl{margin-top:12px}
 .isl-kartu--dst thead .isl-hsub{display:block;text-transform:none;letter-spacing:0;font-weight:500;font-size:7.8px;color:#8a97a5;margin-top:1px;white-space:nowrap}
 .isl-page.d1 .isl-kartu--dst tbody tr.bag td{padding-top:3px;padding-bottom:3px}.isl-page.d2 .isl-kartu--dst tbody tr.bag td{padding-top:2px;padding-bottom:2px;border-top-width:5px}
 `;
-function pasangCssDok() { if (!document.getElementById('isl-doc-css')) { const s = document.createElement('style'); s.id = 'isl-doc-css'; s.textContent = DOC_CSS; document.head.appendChild(s); } }
+/* kop LPCL lebih pendek (logo melebar, 50 px) dan nama di kop tidak berubah ukuran */
+const DOC_CSS_LPC = `.isl-page.lpc .isl-kopA .lg{height:50px}.isl-page.lpc .isl-kop2 .lg2{height:26px}.isl-page.lpc .isl-kopA .ki b{font-size:12px;letter-spacing:.7px}.isl-page.lpc .isl-kopA{gap:12px}.isl-page.lpc .isl-kopA .kk{column-gap:10px}`;
+function pasangCssDok(ent) {
+  if (!document.getElementById('isl-doc-css')) { const s = document.createElement('style'); s.id = 'isl-doc-css'; s.textContent = DOC_CSS; document.head.appendChild(s); }
+  if (entDari(ent) === 'lpc' && !document.getElementById('isl-doc-css-lpc')) { const s = document.createElement('style'); s.id = 'isl-doc-css-lpc'; s.textContent = cssLpc(DOC_CSS) + DOC_CSS_LPC; document.head.appendChild(s); }
+}
 let fontSiap = false;
 async function siapkanFont() {
   if (fontSiap || !document.fonts) return; fontSiap = true;
@@ -3425,17 +3480,17 @@ function perbaikiRowspan(tabel) {
 /* Kop surat quotation (logo, nama, deskripsi berikon, garis). Dipakai dokumen quotation dan dokumen lain (MOM). */
 const KOP_IKON = { pin: '<path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z"/><circle cx="12" cy="10" r="2.6"/>', tel: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/>', mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>', web: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>', npwp: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h4M7 14h6M15 10h2"/>' };
 const kopItem = (k, v, kelas = '') => String(v || '').trim() ? `<span class="it${kelas}"><svg viewBox="0 0 24 24" aria-hidden="true">${KOP_IKON[k]}</svg><span>${esc(String(v).trim())}</span></span>` : '';
-const kopSuratHtml = (kop, logo) => {
+const kopSuratHtml = (kop, logo, ent = 'isl') => {
   const kopRinci = kopItem('pin', kop.alamat, ' al') + kopItem('tel', kop.telp) + kopItem('mail', kop.email) + kopItem('web', kop.web) + kopItem('npwp', kop.npwp);
-  return `<div class="isl-kopA"><img class="lg" src="${logo}" alt=""><span class="dv"></span><div class="ki"><b>PT INDO SUKSES LOGISTIK</b>${kop.tagline ? `<span class="tg">${esc(kop.tagline)}</span>` : ''}<div class="kk">${kopRinci}</div></div></div><div class="isl-kopA-garis"></div>`;
+  return `<div class="isl-kopA"><img class="lg" src="${logo}" alt=""><span class="dv"></span><div class="ki"><b>${ent === 'lpc' ? ENTITAS.lpc.kop : 'PT INDO SUKSES LOGISTIK'}</b>${kop.tagline ? `<span class="tg">${esc(kop.tagline)}</span>` : ''}<div class="kk">${kopRinci}</div></div></div><div class="isl-kopA-garis"></div>`;
 };
 async function renderDok(m, aset, o = {}) {
-  pasangCssDok(); await siapkanFont();
+  const ent = entDari(m.entitas); pasangCssDok(ent); await siapkanFont(); aset = { ...aset, logo: await logoEntitas(ent, aset.logo) };
   const L = LBL[m.bahasa], proj = m.tipe === 'project', uni = m.uni, subOn = m.subTampil !== false, kop = m.kop;
   const host = document.createElement('div'); host.className = 'isl-host'; host.style.cssText = 'position:absolute;left:-12000px;top:0;width:794px;pointer-events:none';
   document.body.appendChild(host);
   const pages = []; let body = null, tabel = null;
-  const kopFull = kopSuratHtml(kop, aset.logo);
+  const kopFull = kopSuratHtml(kop, aset.logo, ent);
   const kopRingkas = `<div class="isl-kop2"><img class="lg2" src="${aset.logo}" alt=""><div class="k2"><b>${esc(m.judulDok)} No. ${esc(m.nomor)}</b><span>${esc(m.kepada.nama)} · ${esc(L.lanjut)}</span></div></div>`;
   /* Kop dikunci: bila deskripsi kop lebih tinggi dari ruang kop (alamat panjang, ada web dan NPWP), tulisannya diperkecil sampai muat. Tinggi kop dan posisi garis tidak berubah. */
   const kunciKop = pg => {
@@ -3446,7 +3501,7 @@ async function renderDok(m, aset, o = {}) {
   const halBerisi = () => body.children.length > (pages.length > 1 ? 1 : 0);
   const lewat = () => { const last = body.lastElementChild; return !!last && last.getBoundingClientRect().bottom > body.getBoundingClientRect().bottom + 0.5; };
   function halamanBaru() {
-    const pg = htmlEl(`<div class="isl-page d${o.densitas || 0}${' tema-' + (o.tema || 'b')}${pages.length ? ' isl-lanjut' : ''}"><div class="isl-top"></div><div class="isl-wm">${esc(o.watermark || '')}</div><div class="isl-body"></div><div class="isl-foot"></div><div class="isl-bot"></div></div>`);
+    const pg = htmlEl(`<div class="isl-page d${o.densitas || 0}${' tema-' + (o.tema || 'b')}${ent === 'lpc' ? ' lpc' : ''}${pages.length ? ' isl-lanjut' : ''}"><div class="isl-top"></div><div class="isl-wm">${esc(o.watermark || '')}</div><div class="isl-body"></div><div class="isl-foot"></div><div class="isl-bot"></div></div>`);
     host.appendChild(pg); pages.push(pg); body = pg.querySelector('.isl-body'); tabel = null;
     body.insertAdjacentHTML('beforeend', pages.length === 1 ? kopFull : kopRingkas); if (pages.length === 1) kunciKop(pg);
   }
@@ -3638,7 +3693,7 @@ async function renderDok(m, aset, o = {}) {
   });
   blok.push([htmlEl(`<p class="isl-p" style="margin-top:14px">${m.penutup}</p>`)]);
   const ttd = htmlEl(`<div class="isl-ttd">
-    <div class="col"><div class="lbl"><b>${esc(L.reg)}</b><br>PT Indo Sukses Logistik</div><div class="sg">${m.pakaiCap && aset.cap ? `<img class="cap" src="${aset.cap}" alt="">` : ''}${m.pakaiTtd && aset.ttd ? `<img class="tt" src="${aset.ttd}" alt="">` : ''}</div>
+    <div class="col"><div class="lbl"><b>${esc(L.reg)}</b><br>${esc(ENTITAS[ent].nama)}</div><div class="sg">${m.pakaiCap && aset.cap ? `<img class="cap" src="${aset.cap}" alt="">` : ''}${m.pakaiTtd && aset.ttd ? `<img class="tt" src="${aset.ttd}" alt="">` : ''}</div>
       <div class="rA">${esc(m.penandatangan.nama)}</div><div class="rB">${esc(m.penandatangan.jabatan)}</div>${m.tglRingkas ? '' : `<div class="rC">${esc(m.tanggalTeks)}</div>`}</div>
     <div class="col"><div class="lbl"><b>${esc(L.appr)}</b><br>${esc(m.customerNama)}</div><div class="sg kos">${esc(L.sg)}</div>
       <div class="rA">&nbsp;</div>${m.tglRingkas ? `<div class="rB rBt"><span>${esc(L.capnm)}</span><span class="tgl">${esc(L.tg)}<i></i></span></div>` : `<div class="rB">${esc(L.capnm)}</div><div class="rC">${esc(L.tg)}<i></i></div>`}</div></div>`);
@@ -3649,7 +3704,7 @@ async function renderDok(m, aset, o = {}) {
   if (m.fl && m.fl.lampiran) m.fl.lampiran.forEach(l => { halamanBaru(); taruh([htmlEl(`<div class="isl-lamp"><div class="isl-gal__cap">${esc(l.cap)}</div><div class="isl-lamp__i"><img src="${esc(l.src)}" alt="" crossorigin="anonymous"></div>${l.ket ? `<div class="isl-lamp__k">${esc(l.ket)}</div>` : ''}</div>`)]); });
   pages.forEach(pg => pg.querySelectorAll('table.isl-t').forEach(perbaikiRowspan));
   const n = pages.length;
-  pages.forEach((pg, i) => { pg.querySelector('.isl-foot').innerHTML = `<span>PT Indo Sukses Logistik · ${esc(m.judulDok)} No. ${esc(m.nomor)}</span><span>${esc(L.hal(i + 1, n))}</span>`; });
+  pages.forEach((pg, i) => { pg.querySelector('.isl-foot').innerHTML = `<span>${esc(ENTITAS[ent].nama)} · ${esc(m.judulDok)} No. ${esc(m.nomor)}</span><span>${esc(L.hal(i + 1, n))}</span>`; });
   return { host, pages, n };
 }
 /* otomatis memilih kerapatan tata letak (normal, rapat, sangat rapat) supaya dokumen pendek tetap muat di satu halaman dan tidak ada celah kosong yang janggal */
@@ -6338,7 +6393,7 @@ const WORD_FONT = { lato: 'AAEAAAANAIAAAwBQR1BPU90ZCbMAAFNQAAAQ9EdTVUK4+rj0AABkR
 
 /* =============================== R. PEMBUAT FILE WORD (.docx) =============================== */
 /* Desain mengikuti PDF. Tabel dan syarat berupa isi Word biasa (bisa diedit), penomoran syarat otomatis. Dibuat di browser dengan pustaka docx. */
-const WN = { navy: '0E5A82', biru: '1E8FC0', oranye: 'F89000', teks: '1B2733', abu: '6B7886', judulIsi: '1E8FC0', banner: 'FFF1DC', garis: 'DDE6EF', garis2: 'C5D3E2', sub: 'E4F3FB', total: 'F89000' };
+const WN0 = { navy: '0E5A82', biru: '1E8FC0', oranye: 'F89000', teks: '1B2733', abu: '6B7886', judulIsi: '1E8FC0', banner: 'FFF1DC', garis: 'DDE6EF', garis2: 'C5D3E2', sub: 'E4F3FB', total: 'F89000' };
 const WLEBAR = 9638;
 const b64ke8 = b64 => { const s = atob(b64.replace(/^data:[^,]*,/, '')), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
 function infoGambar(dataUrl) {
@@ -6365,12 +6420,12 @@ const dxa = px => Math.round(px * WLEBAR / 686);
 async function pngDariSvg(svg, w, h, skala = 2) {
   return new Promise((res, rej) => { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); c.width = w * skala; c.height = h * skala; const x = c.getContext('2d'); x.drawImage(img, 0, 0, c.width, c.height); c.toBlob(async b => res(new Uint8Array(await b.arrayBuffer())), 'image/png'); }; img.onerror = () => rej(new Error('seni gagal dibuat')); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
 }
-async function seniDocx() {
-  const BL = '#1E8FC0', OR = '#F89000', defs = `<defs><linearGradient id='d' x1='0' y1='0' x2='1' y2='0'><stop offset='0' stop-color='#2FA3D6'/><stop offset='1' stop-color='${BL}'/></linearGradient><linearGradient id='s' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='${BL}'/><stop offset='.7' stop-color='#5FB9E2'/><stop offset='1' stop-color='${OR}'/></linearGradient></defs>`;
+async function seniDocx(lpc = false) {
+  const W = h => lpc ? warnaLpc(h) : h, BL = W('#1E8FC0'), OR = W('#F89000'), defs = `<defs><linearGradient id='d' x1='0' y1='0' x2='1' y2='0'><stop offset='0' stop-color='${W('#2FA3D6')}'/><stop offset='1' stop-color='${BL}'/></linearGradient><linearGradient id='s' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='${BL}'/><stop offset='.7' stop-color='${W('#5FB9E2')}'/><stop offset='1' stop-color='${OR}'/></linearGradient></defs>`;
   const kotak = (x, y, w, h, isi) => `<svg xmlns='http://www.w3.org/2000/svg' viewBox='${x} ${y} ${w} ${h}' width='${w * 2}' height='${h * 2}'>${defs}${isi}</svg>`;
   try {
     return {
-      atas1: { d: await pngDariSvg(kotak(518, 0, 276, 132, `<polygon points='604,0 794,0 794,132 556,132' fill='url(#d)'/><polygon points='566,0 590,0 542,132 518,132' fill='${OR}'/><polygon points='620,0 634,0 586,132 572,132' fill='#9FD3EE' opacity='.7'/>`), 276, 132), w: 276, h: 132, x: 518 },
+      atas1: { d: await pngDariSvg(kotak(518, 0, 276, 132, `<polygon points='604,0 794,0 794,132 556,132' fill='url(#d)'/><polygon points='566,0 590,0 542,132 518,132' fill='${OR}'/><polygon points='620,0 634,0 586,132 572,132' fill='${W('#9FD3EE')}' opacity='.7'/>`), 276, 132), w: 276, h: 132, x: 518 },
       atas2: { d: await pngDariSvg(kotak(656, 0, 138, 40, `<polygon points='694,0 794,0 794,40 682,40' fill='url(#d)'/><polygon points='668,0 684,0 672,40 656,40' fill='${OR}'/>`), 138, 40), w: 138, h: 40, x: 656 },
       bawah: { d: await pngDariSvg(kotak(12, 1101, 404, 22, `<polygon points='12,1123 360,1123 380,1101 12,1101' fill='url(#d)'/><polygon points='380,1101 360,1123 382,1123 402,1101' fill='${OR}'/>`), 404, 22), w: 404, h: 22, x: 12, y: 1101 },
       sisi: { d: await pngDariSvg(kotak(0, 0, 12, 1123, `<rect x='0' y='0' width='12' height='1123' fill='url(#s)'/>`), 12, 1123, 1), w: 12, h: 1123, x: 0 }
@@ -6380,27 +6435,32 @@ async function seniDocx() {
 async function buatDocx(m, aset) {
   const D = window.docx; if (!D) throw new Error('Pustaka Word (docx) belum termuat. Muat ulang halaman lalu coba lagi.');
   const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, ImageRun, Header, Footer, AlignmentType, BorderStyle, WidthType, ShadingType, VerticalAlign, PageNumber, TabStopType, LevelFormat, CharacterSet, Tab, LeaderType, HorizontalPositionRelativeFrom, VerticalPositionRelativeFrom } = D;
-  const seni = await seniDocx();
+  const ent = entDari(m.entitas), lpc = ent === 'lpc', W = h => lpc ? warnaLpc(h) : h, WN = Object.fromEntries(Object.entries(WN0).map(([k, v]) => [k, W(v)]));
+  const seni = await seniDocx(lpc);
   const b2 = m.bahasa || 'id', L = LBL[m.bahasa || 'id'], FB = 'Lato', FH = 'Plus Jakarta Sans', proj = m.tipe === 'project';
-  const run = (t, o = {}) => new TextRun({ text: String(t ?? ''), font: o.h ? FH : FB, size: o.size || 19, bold: !!o.bold, italics: !!o.i, color: (KISI && o.color === 'FFFFFF') ? '0B2545' : (o.color || WN.teks), characterSpacing: o.cs, allCaps: !!o.caps });
+  const run = (t, o = {}) => new TextRun({ text: String(t ?? ''), font: o.h ? FH : FB, size: o.size || 19, bold: !!o.bold, italics: !!o.i, color: (KISI && o.color === 'FFFFFF') ? '0B2545' : W(o.color || WN.teks), characterSpacing: o.cs, allCaps: !!o.caps });
   const para = (children, o = {}) => new Paragraph({ children: Array.isArray(children) ? children : [children], alignment: o.al, spacing: { before: o.sb ?? 0, after: o.sa ?? 0, line: o.line }, border: o.border, keepNext: o.keepNext, keepLines: o.keepLines, numbering: o.num, indent: o.indent, tabStops: o.tabs });
   const htmlRuns = (html, o = {}) => { const r = []; let tebal = false; String(html ?? '').split(/(<\/?b>|<br>)/g).forEach(p => { if (p === '<b>') tebal = true; else if (p === '</b>') tebal = false; else if (p === '<br>') r.push(new TextRun({ break: 1, font: FB, size: o.size || 19 })); else if (p) r.push(run(htmlTeks(p), { ...o, bold: tebal || o.bold })); }); return r; };
   const tanpa = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' }, tanpaSemua = { top: tanpa, left: tanpa, bottom: tanpa, right: tanpa };
-  const sisi = (c, sz = 4, st = BorderStyle.SINGLE) => ({ style: st, size: sz, color: c });
+  const sisi = (c, sz = 4, st = BorderStyle.SINGLE) => ({ style: st, size: sz, color: W(c) });
   let KISI = false;
-  const cell = (isi, w, o = {}) => new TableCell({ children: Array.isArray(isi) ? isi : [isi], width: { size: w, type: WidthType.DXA }, columnSpan: o.span, rowSpan: o.rowSpan, verticalAlign: o.va || VerticalAlign.CENTER, shading: o.fill ? { type: ShadingType.CLEAR, fill: KISI ? 'BFD6EE' : o.fill, color: 'auto' } : undefined, borders: KISI ? { top: sisi('2B3A4D', 4), bottom: sisi('2B3A4D', 4), left: sisi('2B3A4D', 4), right: sisi('2B3A4D', 4) } : { ...tanpaSemua, ...(o.b || {}) }, margins: { top: o.mt ?? 60, bottom: o.mb ?? 60, left: o.ml ?? 110, right: o.mr ?? 110 } });
+  const cell = (isi, w, o = {}) => new TableCell({ children: Array.isArray(isi) ? isi : [isi], width: { size: w, type: WidthType.DXA }, columnSpan: o.span, rowSpan: o.rowSpan, verticalAlign: o.va || VerticalAlign.CENTER, shading: o.fill ? { type: ShadingType.CLEAR, fill: KISI ? 'BFD6EE' : W(o.fill), color: 'auto' } : undefined, borders: KISI ? { top: sisi('2B3A4D', 4), bottom: sisi('2B3A4D', 4), left: sisi('2B3A4D', 4), right: sisi('2B3A4D', 4) } : { ...tanpaSemua, ...(o.b || {}) }, margins: { top: o.mt ?? 60, bottom: o.mb ?? 60, left: o.ml ?? 110, right: o.mr ?? 110 } });
   const tabel = (kolom, baris, o = {}) => new Table({ width: { size: kolom.reduce((a, b) => a + b, 0), type: WidthType.DXA }, columnWidths: kolom, rows: baris, borders: { top: tanpa, left: tanpa, bottom: tanpa, right: tanpa, insideHorizontal: tanpa, insideVertical: tanpa }, ...o });
   const sesuaikan = (px, total = WLEBAR) => { const w = px.map(dxa), selisih = total - w.reduce((a, b) => a + b, 0); w[w.findIndex(x => x === Math.max(...w))] += selisih; return w; };
-  const gLogo = infoGambar(ASET_LOGO()), gTanda = infoGambar(await gabungTtdCap(m.pakaiCap ? aset && aset.cap : null, m.pakaiTtd ? aset && aset.ttd : null));
+  const gLogo = infoGambar(await logoEntitas(ent, ASET_LOGO())), gTanda = infoGambar(await gabungTtdCap(m.pakaiCap ? aset && aset.cap : null, m.pakaiTtd ? aset && aset.ttd : null));
   const gambar = (g, tinggi) => g ? new ImageRun({ type: g.t, data: g.u, transformation: { width: Math.round(tinggi * g.w / g.h), height: tinggi }, altText: { title: 'gambar', description: 'gambar', name: 'gambar' } }) : null;
 
-  /* ---- kop surat ---- */
-  const kop = m.kop || {}, kopKanan = [para(run(m.kop && m.kop.nama || 'PT INDO SUKSES LOGISTIK', { h: 1, bold: 1, size: 25, color: WN.navy, cs: 40 }), { al: AlignmentType.LEFT, sa: 20 })];
+  /* ---- kop surat: sama dengan PDF tema-b sebisa Word (logo, garis pemisah, nama, tagline, alamat, garis gradien biru-oranye / marun-merah) ---- */
+  const kop = m.kop || {}, kopKanan = [para(run(lpc ? ENTITAS.lpc.kop : (kop.nama || 'PT INDO SUKSES LOGISTIK'), { h: 1, bold: 1, size: lpc ? 17 : 25, color: WN.navy, cs: lpc ? 10 : 40 }), { al: AlignmentType.LEFT, sa: 20 })];
   if (kop.tagline) kopKanan.push(para(run(kop.tagline, { bold: 1, i: 1, size: 17, color: 'E07F00' }), { al: AlignmentType.LEFT, sa: 20 }));
   if (kop.alamat) kopKanan.push(para(run(kop.alamat, { size: 17, color: '4A5866' }), { al: AlignmentType.LEFT, sa: 10 }));
   const kontak = [kop.telp ? 'Telp. ' + kop.telp : '', kop.email || '', kop.web || ''].filter(Boolean).join('  ·  '); if (kontak) kopKanan.push(para(run(kontak, { size: 17, color: '4A5866' }), { al: AlignmentType.LEFT }));
-  kopKanan.forEach((p, i) => { }); const kopTbl = tabel([2100, WLEBAR - 2100 - 3000, 3000], [new TableRow({ children: [cell(gLogo ? para(gambar(gLogo, 62)) : para(run('')), 2100, { ml: 0 }), cell(kopKanan, WLEBAR - 2100 - 3000), cell(para(run('')), 3000)] })]);
-  const garisKop = para(run(''), { sa: 160 });
+  const wLg = lpc ? 2000 : 2100, wDv = 120, wArt = lpc ? 3000 : 2880, wKi = WLEBAR - wLg - wDv - wArt;   /* wArt: ruang hiasan diagonal kanan atas */
+  const kopTbl = tabel([wLg, wDv, wKi, wArt], [new TableRow({ children: [cell(gLogo ? para(gambar(gLogo, lpc ? 36 : 62)) : para(run('')), wLg, { ml: 0 }), cell(para(run('')), wDv, { b: { left: sisi(WN.biru, 18) }, ml: 0, mr: 0 }), cell(kopKanan, wKi, { ml: 100 }), cell(para(run('')), wArt)] })]);
+  /* garis gradien kop: strip PNG dari canvas, selebar area teks */
+  const garisPng = async () => { const w = 1200, h = 8, k = document.createElement('canvas'); k.width = w; k.height = h; const x = k.getContext('2d'), g = x.createLinearGradient(0, 0, w, 0); g.addColorStop(0, '#' + WN.biru); g.addColorStop(.62, '#' + W('5FB9E2')); g.addColorStop(1, '#' + WN.oranye); x.fillStyle = g; x.fillRect(0, 0, w, h); return new Uint8Array(await new Promise(r => k.toBlob(async b => r(await b.arrayBuffer()), 'image/png'))); };
+  const gGaris = await garisPng().catch(() => null), pxLebar = Math.round(WLEBAR / 15);
+  const garisKop = gGaris ? para(new ImageRun({ type: 'png', data: gGaris, transformation: { width: pxLebar, height: 3 }, altText: { title: 'garis', description: 'garis', name: 'garis' } }), { sb: 80, sa: 160 }) : para(run(''), { sa: 160, border: { bottom: sisi(WN.oranye, 12) } });
 
   /* ---- judul dan nomor ---- */
   const judulTbl = tabel([5600, WLEBAR - 5600], [new TableRow({ children: [
@@ -6528,7 +6588,7 @@ async function buatDocx(m, aset) {
   /* ---- tanda tangan ---- */
   const garisNama = { bottom: sisi(WN.navy, 6) }, tengah = AlignmentType.CENTER;
   const stempel = [gambar(gTanda, 104)].filter(Boolean);
-  const kiriTtd = [para(run(L.reg, { h: 1, bold: 1, size: 20, color: WN.navy }), { al: tengah }), para(run('PT Indo Sukses Logistik'), { al: tengah, sa: 60 }), para(stempel.length ? stempel : run(' '), { al: tengah, sb: 120, sa: 160 }), para(run(m.penandatangan.nama, { h: 1, bold: 1, size: 20, color: WN.navy }), { al: tengah, sa: 20, border: garisNama }), para(run(m.penandatangan.jabatan, { color: '4A5866' }), { al: tengah }), ...(m.tglRingkas ? [] : [para(run(m.tanggalTeks, { color: '4A5866' }), { al: tengah })])];
+  const kiriTtd = [para(run(L.reg, { h: 1, bold: 1, size: 20, color: WN.navy }), { al: tengah }), para(run(ENTITAS[ent].nama), { al: tengah, sa: 60 }), para(stempel.length ? stempel : run(' '), { al: tengah, sb: 120, sa: 160 }), para(run(m.penandatangan.nama, { h: 1, bold: 1, size: 20, color: WN.navy }), { al: tengah, sa: 20, border: garisNama }), para(run(m.penandatangan.jabatan, { color: '4A5866' }), { al: tengah }), ...(m.tglRingkas ? [] : [para(run(m.tanggalTeks, { color: '4A5866' }), { al: tengah })])];
   const kananTtd = [para(run(L.appr, { h: 1, bold: 1, size: 20, color: WN.navy }), { al: tengah }), para(run(m.customerNama), { al: tengah, sa: 60 }),
     tabel([4300], [new TableRow({ height: { value: 2300, rule: 'atLeast' }, children: [cell(para(run(L.sg, { size: 15, color: 'A0AAB5' }), { al: tengah }), 4300, { va: VerticalAlign.BOTTOM, b: { top: sisi('B9C4D0', 4, BorderStyle.DASHED), left: sisi('B9C4D0', 4, BorderStyle.DASHED), bottom: sisi('B9C4D0', 4, BorderStyle.DASHED), right: sisi('B9C4D0', 4, BorderStyle.DASHED) } })] })]), para(run(' '), { sa: 20 }),
     para(run(' '), { sa: 20, border: garisNama }),
@@ -6543,9 +6603,9 @@ async function buatDocx(m, aset) {
   const seniHeader = pilih => seni ? [apung(seni[pilih], seni[pilih].x, 0), apung(seni.sisi, 0, 0)].filter(Boolean) : [];
   const seniFooter = seni ? [apung(seni.bawah, seni.bawah.x, seni.bawah.y)].filter(Boolean) : [];
   const kecil = gLogo ? para([gambar(gLogo, 26), run(`\t${m.judulDok} No. ${m.nomor}`, { h: 1, bold: 1, size: 17, color: WN.navy })], { tabs: [{ type: TabStopType.RIGHT, position: WLEBAR }], sa: 40, border: { bottom: sisi(WN.biru, 8) } }) : para(run(`${m.judulDok} No. ${m.nomor}`, { h: 1, bold: 1, size: 17 }), { border: { bottom: sisi(WN.biru, 8) } });
-  const footer = new Footer({ children: [para(seniFooter.length ? seniFooter : run('')), para([run(`PT Indo Sukses Logistik · ${m.judulDok} No. ${m.nomor}`, { size: 15, color: WN.abu }), run('\t' + (m.bahasa === 'en' ? 'Page ' : 'Halaman '), { size: 15, color: WN.abu }), new TextRun({ children: [PageNumber.CURRENT], font: FB, size: 15, color: WN.abu }), run(m.bahasa === 'en' ? ' of ' : ' dari ', { size: 15, color: WN.abu }), new TextRun({ children: [PageNumber.TOTAL_PAGES], font: FB, size: 15, color: WN.abu })], { tabs: [{ type: TabStopType.RIGHT, position: WLEBAR }], border: { top: sisi(WN.oranye, 8) } })] });
+  const footer = new Footer({ children: [para(seniFooter.length ? seniFooter : run('')), para([run(`${ENTITAS[ent].nama} · ${m.judulDok} No. ${m.nomor}`, { size: 15, color: WN.abu }), run('\t' + (m.bahasa === 'en' ? 'Page ' : 'Halaman '), { size: 15, color: WN.abu }), new TextRun({ children: [PageNumber.CURRENT], font: FB, size: 15, color: WN.abu }), run(m.bahasa === 'en' ? ' of ' : ' dari ', { size: 15, color: WN.abu }), new TextRun({ children: [PageNumber.TOTAL_PAGES], font: FB, size: 15, color: WN.abu })], { tabs: [{ type: TabStopType.RIGHT, position: WLEBAR }], border: { top: sisi(WN.oranye, 8) } })] });
   const doc = new Document({
-    creator: 'PT Indo Sukses Logistik', title: `${m.judulDok} ${m.nomor}`, description: m.perihal,
+    creator: ENTITAS[ent].nama, title: `${m.judulDok} ${m.nomor}`, description: m.perihal,
     fonts: [{ name: FB, data: b64ke8(WORD_FONT.lato), characterSet: CharacterSet.ANSI }, { name: FH, data: b64ke8(WORD_FONT.pjs), characterSet: CharacterSet.ANSI }],
     styles: { default: { document: { run: { font: FB, size: 19, color: WN.teks } } } },
     numbering: { config: [{ reference: 'tnc', levels: [{ level: 0, format: LevelFormat.DECIMAL, text: '%1.', alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 440, hanging: 360 } }, run: { font: FB, size: 18 } } }] }] },
@@ -6647,7 +6707,8 @@ async function aksiManualWord(btn) {
   Object.assign(e, { customerNama: nama, judul, berlakuSampai: berlaku, bahasa: $('#wm-bahasa').value, tipe: 'satuan', jalur: 'word', kosong: true, liniManual: [...WM.lini], isiTemplate: !!($('#wm-isi') && $('#wm-isi').checked), tncOff: wmTncOff(), baris: [] });
   [['alamat', 'wm-alamat'], ['npwp', 'wm-npwp'], ['picNama', 'wm-pic'], ['picJabatan', 'wm-jab'], ['picTelp', 'wm-telp'], ['picEmail', 'wm-email']].forEach(([k, id]) => { const v = $('#' + id).value.trim(); if (v) e[k] = v; });
   if (!c) { const mirip = cariMirip(e); if (mirip.length && !await konfirmasi({ judul: 'Mungkin customer yang sama?', aksi: 'Tetap buat customer baru', isi: `“${esc(nama)}” belum terdaftar, tetapi mirip dengan: <b>${mirip.map(m => esc(m.nama)).join(', ')}</b>. Kalau itu orang yang sama, batalkan lalu pakai nama yang sudah ada.` })) return; }
-  const nomor = Repo.nomorBerikut(e.seri = seriValid(e.seri), true);
+  const ent = await pilihEntitas(e.entitas); if (!ent) return; e.entitas = ent;
+  const nomor = Repo.nomorBerikut(e.seri = seriValid(e.seri), true, ent);
   const ok = await konfirmasi({ judul: 'Terbitkan nomor dan unduh Word?', aksi: 'Beri nomor dan unduh Word', isi: `<p style="margin:0 0 8px">Nomor resmi: <b>${esc(nomor)}</b> · ${e.bahasa === 'en' ? 'English' : 'Indonesia'}.</p><p class="mr-sub" style="display:block;margin:0">Nomor terpakai begitu file diunduh. Kalau batal dipakai, tandai <b>Tidak dipakai</b> supaya jejaknya jelas. Isi tabel di Word tidak tercatat di sistem.</p>` }); if (!ok) return;
   const pulih = sibuk(btn, 'Menyimpan…'); let x;
   try { await Repo.simpanDraf(e); x = await Repo.kirim(Repo.baca(e.id)); }
@@ -7686,13 +7747,14 @@ async function aksiKirim(btn, format = 'pdf') {
   if (!(await periksaTncSebelumTerbit(e))) return;
   if (!(await periksaHargaMinimum(e))) return;
   if (!cariCustomer(e)) { const mirip = cariMirip(e); if (mirip.length && !await konfirmasi({ judul: 'Mungkin customer yang sama?', aksi: 'Tetap buat customer baru', isi: `“${esc(e.customerNama)}” belum terdaftar, tetapi mirip dengan: <b>${mirip.map(m => esc(m.nama)).join(', ')}</b>. Kalau itu orang yang sama, batalkan lalu pakai nama yang sudah ada supaya rate dan riwayatnya tidak terpisah.` })) return; }
-  const rg = R.ringkas(e.baris, R.targetLive), ws = R.peringatan(rg).filter(w => w.j !== 'info'), nomor = Repo.nomorBerikut(e.seri = seriValid(e.seri), format === 'docx');
+  const rg = R.ringkas(e.baris, R.targetLive), ws = R.peringatan(rg).filter(w => w.j !== 'info');
   const word = format === 'docx';
-  const kodeSeri = e.seri, terakhir = Math.max(DB.urutTahun[Repo.kunciUrut(HARI_INI(), kodeSeri)] || 0, Repo.awalSeri(kodeSeri));
   if (!await konfirmasiSyaratKritis(e)) return;
+  const ent = await pilihEntitas(e.entitas); if (!ent) return; e.entitas = ent;   /* entitas dipilih tepat sebelum nomor resmi dibuat */
+  const nomor = Repo.nomorBerikut(e.seri = seriValid(e.seri), word, ent), kodeSeri = kodeEnt(e.seri, ent), terakhir = Math.max(DB.urutTahun[Repo.kunciUrut(HARI_INI(), kodeSeri)] || 0, Repo.awalSeri(kodeSeri));
   const ok = await konfirmasi({ judul: word ? 'Terbitkan quotation dan unduh Word?' : 'Terbitkan quotation dan unduh PDF?', bahaya: rg.rugiTotal, aksi: word ? 'Beri nomor, kunci, dan unduh Word' : 'Beri nomor, kunci, dan unduh PDF',
     pintas: k => { if (k === 'penomoran') bukaPenomoran(); },
-    isi: `<div class="qt-nomorinfo"><span class="qt-nomorinfo__l">Nomor resmi yang akan dipakai</span><b class="qt-nomorinfo__n">${esc(nomor)}</b><small>Nomor terakhir yang terpakai di periode ini: <b>${terakhir}</b>.</small>${kelolaSaja() ? `<button type="button" class="qt-link" data-pintas="penomoran">Nomor tidak sesuai urutan? Atur penomoran</button>` : '<small>Nomor tidak sesuai urutan? Minta master atau admin mengaturnya di Pengaturan dokumen &gt; Penomoran.</small>'}</div>
+    isi: `<div class="qt-nomorinfo"><span class="qt-nomorinfo__l">Nomor resmi yang akan dipakai · ${esc(ENTITAS[ent].sing)}</span><b class="qt-nomorinfo__n">${esc(nomor)}</b><small>Nomor terakhir yang terpakai di periode ini: <b>${terakhir}</b>.</small>${kelolaSaja() ? `<button type="button" class="qt-link" data-pintas="penomoran">Nomor tidak sesuai urutan? Atur penomoran</button>` : '<small>Nomor tidak sesuai urutan? Minta master atau admin mengaturnya di Pengaturan dokumen &gt; Penomoran.</small>'}</div>
       <p style="margin:0 0 8px">${e.bahasa === 'en' ? 'English' : 'Indonesia'} · ${e.tipe === 'project' ? 'harga total project' : 'harga per layanan'}. Setelah ini quotation <b>terkunci</b> dan isi dokumennya dibekukan; mengubahnya lewat “Buat revisi” (nomor baru).</p>
       <p style="margin:0 0 8px">Total harga jual <b>${rp(rg.totalJual)}</b>${rg.marginRp !== null ? `, margin <b>${rpS(rg.marginRp)}</b> (${fmtPct(rg.marginPersen)} dari modal)` : ''}.</p>
       ${ws.length ? `<ul style="margin:0 0 8px;padding-left:18px">${ws.map(w => `<li>${esc(w.t)}</li>`).join('')}</ul>` : ''}
@@ -8211,9 +8273,10 @@ function uraiNomor(nomor, tgl) {
   let kode = seriBawaan();
   if (v.seri !== undefined) kode = bersih(v.seri);
   else if (v.jenis !== undefined) { const j = bersih(v.jenis), s = daftar.find(x => String(x.jenis || x.kode).toUpperCase() === j); kode = s ? s.kode : j; }
+  if (/^LPCL$/i.test(v.prefix || '')) kode = kodeEnt(kode, 'lpc');   /* nomor LPCL: urutan terpisah dari ISL */
   const d = String(tgl || HARI_INI()), th = v.YYYY || (v.YY ? '20' + v.YY : d.slice(0, 4));
   const bl = v.MM ? +v.MM : v.RM ? AQ.romawi.indexOf(v.RM.toUpperCase()) + 1 : +d.slice(5, 7); if (!(bl >= 1 && bl <= 12)) return null;
-  return { kode, seq: parseInt(v.seq, 10), kunci: Repo.kunciUrut(`${th}-${String(bl).padStart(2, '0')}-01`, kode), dikenal: daftar.some(x => x.kode === kode) || (!daftar.length && kode === AQ.kodeNomor) };
+  return { kode, seq: parseInt(v.seq, 10), kunci: Repo.kunciUrut(`${th}-${String(bl).padStart(2, '0')}-01`, kode), dikenal: daftar.some(x => x.kode === kode || kodeEnt(x.kode, 'lpc') === kode) || (!daftar.length && kode === AQ.kodeNomor) };
 }
 const kunciNomor = (nomor, tgl) => { const p = uraiNomor(nomor, tgl); return p ? p.kunci + '#' + p.seq : null; };
 /* quotation lain (sistem atau PDF unggahan) yang memakai nomor yang sama persis atau urutan yang sama */
@@ -8240,7 +8303,7 @@ function bentrokNomor(nomor, tgl, kecuali = '') {
 const htmlBentrok = (daftar, aksi) => `<p style="margin:0 0 8px">Urutan nomor quotation tidak boleh sama, baik yang dibuat sistem maupun manual (-M).</p><ul style="margin:0 0 8px;padding-left:18px">${daftar.join('')}</ul><p class="mr-sub" style="display:block;margin:0">${aksi}</p>`;
 function panelGantiNomor(id) {
   const q = Repo.baca(id); if (!q || !masterAtauAdmin() || !q.nomor || q.status === 'draf') return;
-  const tgl = q.tanggalTerbit || q.dikirim || HARI_INI(), kode = seriValid(q.seri), lanjut = R.nomorResmi(Repo.urutBebas(kode, tgl), tgl, kode, q.jalur === 'word'), bentrok = pemakaiNomor(q.nomor, tgl, q.id);
+  const tgl = q.tanggalTerbit || q.dikirim || HARI_INI(), kode = seriValid(q.seri), lanjut = R.nomorResmi(Repo.urutBebas(kodeEnt(kode, q.entitas), tgl), tgl, kode, q.jalur === 'word', q.entitas), bentrok = pemakaiNomor(q.nomor, tgl, q.id);
   bukaPanel(`<header class="mr-panel__kepala"><div><h2>Ganti nomor quotation</h2><p class="mr-sub">${esc(q.nomor)} · ${esc(namaCust(q))} · ${AQ.status[q.status]}</p></div><button class="mr-ikonbtn" data-aksi="tutup-layer" aria-label="Tutup">${ik('tutup')}</button></header>
   <div class="mr-panel__isi">
     ${bentrok.length ? `<div class="mr-banner mr-banner--peringatan">${ik('peringatan')}<div>Nomor ini <b>bentrok</b> dengan: ${bentrok.map(esc).join(', ')}.</div></div>` : `<div class="mr-banner">${ik('info')}<div>Nomor ini tidak bentrok dengan quotation lain yang tercatat.</div></div>`}
@@ -8562,14 +8625,14 @@ window.__islBeranda = {
 };
 
 /* ---------- dokumen umum bergaya quotation untuk modul lain (MOM di Legal): blok HTML mengalir ke halaman A4 berkop ---------- */
-async function renderDokUmum(blok, { judul, lanjut, footer, hal, watermark = '' }) {
-  pasangCssDok(); await siapkanFont();
-  const aset = asetSekarang(), host = document.createElement('div'); host.className = 'isl-host'; host.style.cssText = 'position:absolute;left:-12000px;top:0;width:794px;pointer-events:none'; document.body.appendChild(host);
+async function renderDokUmum(blok, { judul, lanjut, footer, hal, watermark = '', entitas = 'isl' }) {
+  const ent = entDari(entitas); pasangCssDok(ent); await siapkanFont();
+  const aset = asetSekarang(); aset.logo = await logoEntitas(ent, aset.logo); const host = document.createElement('div'); host.className = 'isl-host'; host.style.cssText = 'position:absolute;left:-12000px;top:0;width:794px;pointer-events:none'; document.body.appendChild(host);
   const pages = []; let body = null;
   const baru = () => {
-    const pg = htmlEl(`<div class="isl-page d0 tema-b${pages.length ? ' isl-lanjut' : ''}"><div class="isl-top"></div><div class="isl-wm">${esc(watermark)}</div><div class="isl-body"></div><div class="isl-foot"></div><div class="isl-bot"></div></div>`);
+    const pg = htmlEl(`<div class="isl-page d0 tema-b${ent === 'lpc' ? ' lpc' : ''}${pages.length ? ' isl-lanjut' : ''}"><div class="isl-top"></div><div class="isl-wm">${esc(watermark)}</div><div class="isl-body"></div><div class="isl-foot"></div><div class="isl-bot"></div></div>`);
     host.appendChild(pg); pages.push(pg); body = pg.querySelector('.isl-body');
-    body.insertAdjacentHTML('beforeend', pages.length === 1 ? kopSuratHtml(PENG.kop, aset.logo) : `<div class="isl-kop2"><img class="lg2" src="${aset.logo}" alt=""><div class="k2"><b>${esc(judul)}</b><span>${esc(lanjut)}</span></div></div>`);
+    body.insertAdjacentHTML('beforeend', pages.length === 1 ? kopSuratHtml(PENG.kop, aset.logo, ent) : `<div class="isl-kop2"><img class="lg2" src="${aset.logo}" alt=""><div class="k2"><b>${esc(judul)}</b><span>${esc(lanjut)}</span></div></div>`);
     if (pages.length === 1) { const kop = body.querySelector('.isl-kopA'), ki = kop.querySelector('.ki'), ruang = kop.clientHeight - 4, h = ki.offsetHeight; if (h > ruang && h > 0) ki.style.transform = `scale(${Math.max(0.62, ruang / h).toFixed(3)})`; }
   };
   const lewat = () => { const last = body.lastElementChild; return !!last && last.getBoundingClientRect().bottom > body.getBoundingClientRect().bottom + 0.5; };
@@ -8592,7 +8655,7 @@ async function pdfDariHalaman(pages) {
   }
   return pdf;
 }
-window.__islDok = { render: renderDokUmum, pdf: pdfDariHalaman, ttdSaya: () => ttdPenerbit() || '', cap: () => PENG.aset.cap || '', namaSaya: () => (window.__ISL && window.__ISL.nama) || '', kopTersedia: () => !!PENG && !!PENG.kop };
+window.__islDok = { pilihEntitas, namaEntitas: e => ENTITAS[entDari(e)].nama, render: renderDokUmum, pdf: pdfDariHalaman, ttdSaya: () => ttdPenerbit() || '', cap: () => PENG.aset.cap || '', namaSaya: () => (window.__ISL && window.__ISL.nama) || '', kopTersedia: () => !!PENG && !!PENG.kop };
 
 /* ---------- buka sumber masalah dari pemberitahuan (lonceng / Beranda) ---------- */
 setInterval(() => { if (layarSisa() <= 0) document.querySelectorAll('.qt-tl').forEach(b => { if (!b.classList.contains('nf-hilang')) { b.classList.add('nf-hilang'); setTimeout(() => b.remove(), 300); } }); }, 3000);
