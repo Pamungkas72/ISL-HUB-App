@@ -25,10 +25,14 @@ Masalah lapangan: Raw Data kadang sudah diperbarui sementara List Case ID masih 
 - **Saat pindai**: Case ID tidak ada di SPM hari itu (salah jadwal/tidak sesuai), sudah dipindai (dobel), sudah dimuat ke mobil lain, atau sudah terkirim di pengiriman sebelumnya.
 - **Akhir muat**: Case ID di SPM yang tidak ditemukan di lapangan (kurang) masuk DSR.
 
+## Label karton Puma (foto diterima 7 Des 2026)
+- Satu label memuat beberapa barcode: barcode artikel/SKU per baris barang, dan **barcode Case ID** (`Case ID: IDB2B…-R`) di bagian bawah, disertai urutan karton dalam DN (mis. `17/22`).
+- Pemindaian **hanya menerima pola Case ID** (`IDB2B` + angka + `-R`). Barcode lain ditolak dengan pesan "Bukan Case ID, pindai barcode di bawah tulisan Case ID".
+- Urutan `x/y` dipakai sebagai cek silang jumlah karton per DN (y = Qty Karton).
+
 ## Satu SPM, beberapa mobil
 - Kapasitas bawaan (karton): **Tronton 420, Fuso 320, CDD 100, CDE 50**; dapat diatur.
 - Tiap mobil punya tally dan SJ sendiri; DSR merekap semua mobil per SPM beserta sisa yang belum dimuat.
 
 ## Menunggu dari pemilik
-- Foto label karton (format barcode Case ID).
 - Format DSR yang biasa diterima Puma, bila ada.
