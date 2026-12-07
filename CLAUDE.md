@@ -1,5 +1,7 @@
 # Aturan kerja untuk sesi Claude di repo ini
 
+> **BAHASA RESPON (aturan pemilik, 7 Des 2026): setiap sesi Claude Code wajib membalas pemilik dalam Bahasa Indonesia**, di semua jawaban chat, laporan, keterangan gambar, dan pop-up pilihan. Jangan pernah membalas dalam English. Ini tentang percakapan sesi, bukan bahasa tampilan aplikasi (itu diatur di bagian Bahasa tampilan ID/EN).
+
 Catatan dari pemilik proyek (4 Nov 2026). Berlaku untuk semua sesi berikutnya.
 
 ## Efisiensi token
@@ -61,7 +63,7 @@ Berlaku untuk **fitur, konsep, menu, atau logika baru** (bukan perbaikan bug kec
 3. **Kalimat aktif pendek.** Buang kata sifat, keterangan, dan teori yang tidak ditanyakan.
 4. **Tanpa repetisi.** Jangan mengulang instruksi pemilik atau merangkum isi chat.
 5. **Tebal hanya untuk kata kunci/jawaban utama.**
-6. **Semua teks penjelasan ke pemilik wajib Bahasa Indonesia** (aturan pemilik, 2 Des 2026), termasuk pesan status singkat, laporan progres, dan keterangan gambar. Istilah teknis/nama kode boleh tetap.
+6. **Semua teks penjelasan ke pemilik wajib Bahasa Indonesia** (aturan pemilik, 2 Des 2026), termasuk pesan status singkat, laporan progres, dan keterangan gambar. **Termasuk pertanyaan, opsi, dan keterangan di pop-up pilihan** (ditegaskan 7 Des 2026): jangan pernah memakai English ke pemilik. Istilah teknis/nama kode boleh tetap.
 7. **Selaraskan dengan gaya coding pemilik** (lihat aturan di atas dan kode yang ada): ringkas, komentar satu baris, variabel tema, Bahasa Indonesia.
 
 ## PR dan push (aturan pemilik, 9 Nov 2026)
