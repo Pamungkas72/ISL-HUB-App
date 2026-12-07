@@ -18,3 +18,10 @@ Status: **ringkasan, belum boleh dibangun.** Menunggu contoh BAST/checklist pemi
 - 7 Des 2026: pemilik minta **prototipe yang bisa diklik** untuk BAST/inspeksi, BA, dan SJ sebelum kode dibangun. Prototipe: https://claude.ai/artifact/QLhYkAtzQzwhVmucshrBMk (sumber: scratchpad sesi, tidak awet).
 - 7 Des 2026 (komentar prototipe): unit Blind Van, CDE, CDD, Fuso, Tronton, Head Trailer; ban per tipe (Van/CDE 1 penggerak ban tunggal, CDD/Fuso 1 penggerak dobel, Tronton/Head 2 penggerak dobel) diisi **persen sisa tapak**; penerima umum (Driver, pengurus, manajemen penyewa, customer); item/area bisa ditambah/kurang di semua kelompok; foto temuan (rusak/kurang) dengan keterangan; nopol diketik manual dan tersinkron ke Armada (internal/vendor, masuk pemeliharaan).
 - 7 Des 2026: **TTD BAST hanya 2**: wakil perusahaan (TTD + cap otomatis dari profil akun, tombol Pakai TTD/Pakai cap seperti quotation) dan penerima. Sebelum pratinjau/terbit muncul pilihan **entitas penerbit ISL/LPCL** yang hanya mengganti kop, cap, dan kaki PDF. Lihat `docs/entitas-penerbit.md`.
+- 7 Des 2026: **Surat Jalan Trailer = desain D (panel samping)**: panel kiri QR, nopol besar, driver, chasis, tare, Ref. order, Booking/BL, PO, Invoice, Exp. DO; kanan rute bertahap + kotak jam, tabel kontainer, tabel barang; TTD driver, penerima, cap POD. Dokumen operasional tanpa kop. Rute mengikuti **jenis order** (lencana di judul):
+  - Impor: Ambil kontainer (CY) → Bongkar (gudang penerima) → Kembalikan kontainer kosong (depo).
+  - Ekspor: Ambil kontainer kosong (depo) → Muat (gudang pengirim) → Antar ke CY.
+  - Repo: Ambil kontainer (CY/gudang/depo) → Antar kontainer (gudang/depo/CY); tanpa tabel barang, penerima = petugas lokasi.
+  - Domestik: Ambil kontainer kosong (depo, hanya bila trailer belum membawa kontainer) → Muat → Bongkar → Kembalikan kontainer kosong (depo).
+  - **Ref. order = nomor job Tracking** (otomatis dari Daily Job); nomor SJ dibuat sistem per entitas (lihat `docs/entitas-penerbit.md`).
+  - SJ Distribusi (truk box) memakai gaya yang sama dengan isian lebih ringkas (tanpa kontainer/seal).
