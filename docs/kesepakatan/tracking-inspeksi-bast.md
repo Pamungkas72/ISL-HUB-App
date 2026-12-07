@@ -25,3 +25,7 @@ Status: **ringkasan, belum boleh dibangun.** Menunggu contoh BAST/checklist pemi
   - Domestik: Ambil kontainer kosong (depo, hanya bila trailer belum membawa kontainer) → Muat → Bongkar → Kembalikan kontainer kosong (depo).
   - **Ref. order = nomor job Tracking** (otomatis dari Daily Job); nomor SJ dibuat sistem per entitas (lihat `docs/entitas-penerbit.md`).
   - SJ Distribusi (truk box) memakai gaya yang sama dengan isian lebih ringkas (tanpa kontainer/seal).
+- 7 Des 2026 (cetak SJ): surat jalan dipegang asli bercap oleh **pemilik barang, pengirim, dan transporter**. Pilihan saat cetak:
+  - kertas karbon (rangkap 3, ukuran dapat diatur);
+  - HVS A4 **dibagi 2**: SJ seukuran setengah A4 (A5), satu A4 memuat 2 salinan dengan garis potong, dan label salinan tercetak di kaki.
+- 7 Des 2026 (TTD SJ Distribusi): **Driver, Gudang pengirim, Gudang penerima, Transporter** (akun yang mencetak). Belum diterapkan di prototipe.

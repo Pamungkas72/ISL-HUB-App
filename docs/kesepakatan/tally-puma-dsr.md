@@ -1,0 +1,38 @@
+# Kesepakatan (draf): Tally sheet + DSR Puma (7 Des 2026)
+
+Status: **tahap 1 disetujui (ringkasan)**. Berikutnya: gambar alur HP + desktop dan prototipe klik. Belum boleh dibangun.
+
+## Ringkasan
+1. Tujuan: checker mencatat barang yang naik ke mobil saat muat sebagai bukti jumlah sesuai perintah muat.
+2. **Tally sheet umum** (Trailer dan Distribusi): template kosong yang dicetak dan diisi tangan di lapangan. Entitas ISL/LPCL dipilih saat cetak. Data job terisi bila dicetak dari detail pengiriman.
+3. Pengguna: checker di lapangan; Ops/Admin Tracking mencetak dan memasukkan hasil.
+4. **Proyek Puma**:
+   - H-1 Puma mengirim **SPM** (surat perintah muat) berupa **Excel/CSV** berisi **DN** (nomor delivery ke customer) dan **daftar kode karton** per DN. Tiap karton sepatu punya kode dan barcode sendiri (revisi pemilik, 7 Des 2026).
+   - Admin mengimpor SPM (kolom dipetakan sekali, disimpan), lalu sistem membuat tally Puma.
+   - Saat muat, checker memindai **barcode karton** saja (DN diketahui dari SPM); sistem mencocokkan per karton dan merekap per DN (**kamera HP dan scanner barcode**, ketik manual tetap bisa). Status: cocok, belum dipindai (kurang), tidak ada di SPM, dan dobel.
+   - Hasilnya menjadi **DSR (Daily Shipment Report)** yang dikirim ke Puma dalam bentuk **PDF**. **Excel** berisi data mentah hasil pindai tersedia bila Puma memintanya. Semua disimpan di arsip job.
+5. Dokumen tally dan DSR bersifat operasional: tanpa kop, memakai aksen.
+6. Tidak termasuk: pemeriksaan isi atau ukuran sepatu, stok gudang, dan penagihan.
+
+## Struktur file SPM Puma (contoh diterima 7 Des 2026, data asli tidak disimpan di repo)
+- **Raw Data**: kepala SPM (No. kendaraan, driver, jenis truk, transporter, telepon) dan tabel per DN: No, Type, DN Number, ShiptoCompany, ShiptoCity, Address, Qty Pcs, Qty Karton, Qty Palet, Qty CBM, PLD (tanggal muat), PLT (jam muat), No SPM, RDD (tanggal kirim diminta), Remark.
+- **List Case ID**: per DN (OrderRefNo) daftar Case ID/DropID karton (format `IDB2B…-R`) dan qty pcs. **Case ID = barcode karton yang dipindai.**
+- Sheet lain (Summary DN, Master_Orca, Lembar1, Sheet3/ZLM) tidak dipakai sebagai sumber; kode ZLM diabaikan.
+
+## Pemeriksaan otomatis (permintaan pemilik)
+Masalah lapangan: Raw Data kadang sudah diperbarui sementara List Case ID masih versi lama, sehingga harus meminta ulang atau konfirmasi. Sistem wajib mendeteksi:
+- **Saat impor**: jumlah Case ID per DN ≠ Qty Karton di Raw Data; DN di Raw Data tanpa Case ID; Case ID untuk DN yang tidak ada di Raw Data (tanda list lama); Case ID dobel di dalam list; Case ID yang **sudah pernah dikirim** (ada di SPM/tally sebelumnya).
+- **Saat pindai**: Case ID tidak ada di SPM hari itu (salah jadwal/tidak sesuai), sudah dipindai (dobel), sudah dimuat ke mobil lain, atau sudah terkirim di pengiriman sebelumnya.
+- **Akhir muat**: Case ID di SPM yang tidak ditemukan di lapangan (kurang) masuk DSR.
+
+## Label karton Puma (foto diterima 7 Des 2026)
+- Satu label memuat beberapa barcode: barcode artikel/SKU per baris barang, dan **barcode Case ID** (`Case ID: IDB2B…-R`) di bagian bawah, disertai urutan karton dalam DN (mis. `17/22`).
+- Pemindaian **hanya menerima pola Case ID** (`IDB2B` + angka + `-R`). Barcode lain ditolak dengan pesan "Bukan Case ID, pindai barcode di bawah tulisan Case ID".
+- Urutan `x/y` dipakai sebagai cek silang jumlah karton per DN (y = Qty Karton).
+
+## Satu SPM, beberapa mobil
+- Kapasitas bawaan (karton): **Tronton 420, Fuso 320, CDD 100, CDE 50**; dapat diatur.
+- Tiap mobil punya tally dan SJ sendiri; DSR merekap semua mobil per SPM beserta sisa yang belum dimuat.
+
+## Menunggu dari pemilik
+- Format DSR yang biasa diterima Puma, bila ada.
