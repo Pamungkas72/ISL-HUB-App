@@ -46,3 +46,7 @@ Acuan: alur Mekari Expense (pengajuan, approval berjenjang, pencairan) digabung 
 - Nominal batas jenjang approval.
 - Struktur koleksi Firestore (job keuangan, pengajuan dana, pembayaran).
 - Desain tampilan (3 opsi).
+
+## O2C (catatan pemilik, 7 Des 2026)
+- Pemilik berencana membangun sistem **order-to-cash (O2C)** di halaman Finance.
+- **Nomor job Tracking (TRK-…) menjadi kunci penghubung** order → job → surat jalan/POD → invoice → pembayaran. Nomor ini sudah tercetak sebagai "Ref. order" di Surat Jalan.
