@@ -50,6 +50,8 @@ Berlaku untuk **fitur, konsep, menu, atau logika baru** (bukan perbaikan bug kec
 
   Dokumen baru: tentukan sifatnya dulu; bila ragu, tanyakan pemilik.
 - **Dua entitas penerbit** (catatan pemilik, 7 Des 2026): ISL dan PT Liani Prima Cahaya Logistik (LPCL, anak perusahaan, biasanya untuk sewa-menyewa kendaraan). Entitas dipilih saat cetak, hanya mengganti kop/cap/kaki; berlaku untuk BAST dan nanti fitur Legal (kontrak sewa). Rincian: `docs/entitas-penerbit.md`.
+- **Ukuran A4 untuk semua cetak** (aturan pemilik, 7 Des 2026): dokumen dirender per lembar A4 terpisah (794 × 1123 px = 210 × 297 mm, `.isl-page`; PDF jsPDF `format: 'a4'`; `@page { size: A4; margin: 0 }`). Isi yang melewati batas dipecah per blok/baris tabel ke lembar berikutnya dengan kop lanjutan dan kaki "Hal i/n"; tidak ada blok, baris tabel, kotak TTD, atau foto yang terpotong, dan judul blok ikut pindah bersama isinya. Hindari ruang kosong berlebih: blok tetap tidak boleh membuat lembar setengah kosong bila masih muat.
+- **TTD dan cap** (aturan pemilik, 7 Des 2026), berlaku di semua dokumen yang punya TTD: TTD dan cap **tepat di tengah** kotak/kolom dan saling menumpuk; **TTD opasitas 100% di lapisan bawah, cap opasitas 30% di lapisan atas** (efek timbul). Jangan menggeser cap ke samping TTD.
 - Sumber acuan: `DOC_CSS`, `kopSuratHtml`, `renderDok` di `public/js/app-core.js` (tema-b) dan logo `public/js/logo.js`. Dokumen baru **memakai ulang** fungsi/CSS itu, jangan membuat kop atau bingkai sendiri.
 
 ## Bahasa tampilan ID/EN (aturan pemilik, 2 Des 2026)
