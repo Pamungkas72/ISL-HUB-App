@@ -10,6 +10,7 @@
     ['.bd-bar > i', 'lebar', null], // dashboard (target, omzet, tepat waktu)
     ['.dj-bar > i', 'lebar', null], // Daily Job: status job
     ['.dj-vol__b > i', 'lebar', null], // Daily Job: volume Performa
+    ['.dk-bar .dj-bar > i', 'lebar', null], // Beranda Tracking: Per jenis
     ['.lp-hbar__r > div > i', 'lebar', null], // Laporan: bar horizontal laba/alasan
     ['.qt-lr-bar > div', 'lebar', null], // Quotation: progres isi modal
     ['.qt-rg-komp > span', 'lebar', null], // Quotation: komposisi status
@@ -17,7 +18,9 @@
     ['.nt-bar > i', 'lebar', null], // Pengaturan notifikasi: pemakaian
     ['.mrh-prog__b > i', 'lebar', null], // Master Rute: progres hitung jarak
     ['.bd-spark path', 'garis', null], // Beranda: sparkline tergambar
-    ['.dj-kpi > b, .mr-stat__kartu b, .tv-kpi b, .mr-ringkas__item b, .dk-mini b, .qt-rg-angka b, .lg-ring i', 'angka', null], // kartu angka (KPI) semua kelompok: Daily Job, Laporan/Customer/Sales/Quotation, Master Rute/Rate, Legal
+    ['.dj-kpi > b, .mr-stat__kartu b, .tv-kpi b, .mr-ringkas__item b, .dk-mini b, .dk-kp b, .qt-rg-angka b, .lg-ring i', 'angka', null], // kartu angka (KPI) semua kelompok: Daily Job, Laporan/Customer/Sales/Quotation, Master Rute/Rate, Legal
+    ['.dkt-bar > i', 'lebar', '.dkt-m'], // Performa Tracking: bilah indikator per orang
+    ['.dkt-ring', 'var', 'self'], // Performa Tracking: cincin skor
     ['[data-animasi-angka]', 'angka', null], // opt-in: angka biasa, persen, pecahan, rupiah berhitung dari 0
     ['[data-animasi-persen]', 'auto', 'self'], // opt-in generik
   ];
@@ -62,7 +65,7 @@
   const TOKEN = /\d+(?:\.\d{3})+(?:,\d+)?|\d+(?:,\d+)?/g, lalu = new Map();
   const butirAngka = el => {
     const kunci = el.getAttribute('data-animasi-angka'), teks = el.textContent;
-    const kartu = el.closest('.dj-kpi,.mr-stat__kartu,.tv-kpi > div,.mr-ringkas__item,.dk-mini button,.bd-kpi'); if (kartu && !kartu.title) kartu.title = kartu.innerHTML.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(); // label lengkap bila terpotong "…"
+    const kartu = el.closest('.dj-kpi,.mr-stat__kartu,.tv-kpi > div,.mr-ringkas__item,.dk-mini button,.dk-kp > div,.bd-kpi'); if (kartu && !kartu.title) kartu.title = kartu.innerHTML.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(); // label lengkap bila terpotong "…"
     if (kunci) { if (lalu.get(kunci) === teks) return []; lalu.set(kunci, teks); }
     const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), b = []; let tn;
     while ((tn = w.nextNode())) {

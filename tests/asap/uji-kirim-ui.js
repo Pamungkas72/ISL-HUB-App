@@ -21,7 +21,7 @@ const DJ = Object.fromEntries([
   J('j7', 'CDD', 'selesai', 'PT Lama Selesai', { jenis: 'distribusi', noDo: 'ISL-DIS-2610-0007', pod: 'kembali', tglBayar: hari(-70), titik: [P1({ ...sel }), D1({ ...sel })] }, { tglSelesai: hari(-70), tglMasuk: hari(-75) }),
   J('j8', 'Trailer Impor', 'selesai', 'PT Arsip Excel', { jenis: 'impor', noDo: 'DJA1473140', kontainerList: [{ no: 'TGBU2191513', size: '20', tipe: 'DRY' }] }, { arsip: true, tglMasuk: '2026-05-14', tglSelesai: '2026-05-14' }),
 ]);
-const DATA = () => ({ ...JSON.parse(JSON.stringify(awal)), dj_kelompok: { k1: { nama: 'Tracking', profil: 'tracking', kepala: [], adminKel: ['u-adm'] } }, pengguna: { ...awal.pengguna, 'u-ops': { email: 'ops@isl.test', nama: 'Dewi Ops', status: 'aktif', peran: 'dj', kelompokDJ: 'k1', akses: { mr: 0, qt: 0, cu: 0, dj: 2, lg: 0 } } }, dj_job: DJ });
+const DATA = () => ({ ...JSON.parse(JSON.stringify(awal)), dj_armada: { a1: { kelompokId: 'k1', plat: 'B 9104 XY', jenisArmada: 'CDD', kir: hari(-3), stnk: hari(400), pajak: hari(10), servis: { tglBerikut: hari(2), kmBerikut: 10000, odo: 9580 } } }, dj_kelompok: { k1: { nama: 'Tracking', profil: 'tracking', kepala: [], adminKel: ['u-adm'] } }, pengguna: { ...awal.pengguna, 'u-ops': { email: 'ops@isl.test', nama: 'Dewi Ops', status: 'aktif', peran: 'dj', kelompokDJ: 'k1', akses: { mr: 0, qt: 0, cu: 0, dj: 2, lg: 0 } } }, dj_job: DJ });
 const tunggu = (p, ms = 400) => p.waitForTimeout(ms), klik = (p, s) => p.evaluate((x) => { const e = document.querySelector(x); if (e) { e.click(); return true; } return false; }, s);
 const dok = (p, id) => p.evaluate((i) => (window.__FS.dj_job || {})[i], id);
 
@@ -43,15 +43,26 @@ const teks = (p, s) => p.evaluate((x) => (document.querySelector(x) || {}).inner
   for (const tema of ['terang', 'gelap']) for (const layar of ['hp', 'desktop']) {
     const id = `${layar}-${tema}`, hp = layar === 'hp', fokus = tema === 'terang';
     const { c, p, galat } = await buka(b, { tema, layar });
-    // tab awal: HP admin/Head = Beranda; desktop = Pengiriman
+    // tab awal: admin/Head = Beranda (HP dan desktop)
     const tab = await teks(p, '.dj-tabs .is-aktif');
-    cek(`${id}: tab awal`, hp ? /Beranda/.test(tab) : /Pengiriman/.test(tab), tab);
-    if (hp) {
+    cek(`${id}: tab awal`, /Beranda/.test(tab), tab);
+    cek(`${id}: tab Performa lama tidak ada`, !(await p.evaluate(() => !!document.querySelector('.dj-tabs [data-v="performa"]'))));
+    {
       const bt = await p.evaluate(() => ({ ring: !!document.querySelector('.dk-ring[data-animasi-persen]'), pct: (document.querySelector('.dk-ring b') || {}).textContent, kartu: document.querySelectorAll('.dk-cd').length, qa: [...document.querySelectorAll('.dk-qa button')].map((x) => x.textContent.trim()) }));
-      cek(`${id}: beranda cincin SLA + kartu langkah + aksi cepat`, bt.ring && bt.pct === '75%' && bt.kartu >= 2 && bt.qa.some((x) => /Catat order/.test(x)), JSON.stringify(bt));
+      cek(`${id}: beranda cincin SLA + kartu langkah + aksi cepat`, bt.ring && bt.pct === '75%' && bt.kartu >= 2 && (!hp || bt.qa.some((x) => /Catat order/.test(x))), JSON.stringify(bt));
+      const pf = await p.evaluate(() => ({ kp: [...document.querySelectorAll('.dk-kp > div span')].map((x) => x.textContent), mini: document.querySelectorAll('.dk-mini button').length, agenda: document.querySelectorAll('.dk-ag').length, seg: [...document.querySelectorAll('.dk-seg button')].map((x) => x.textContent), menu: (document.querySelector('.dk-pbtn') || {}).textContent, lap: !!document.querySelector('[data-dk="laporan"]') }));
+      cek(`${id}: beranda 4 kartu Hari ini + Performa 4 KPI + Tanggal penting + segmen + menu periode + Laporan`, pf.mini === 4 && pf.kp.join('|') === 'Pengiriman|Tepat SLA|Bermasalah|Biaya (cost)' && pf.agenda === 3 && pf.seg.join('|') === 'Data pengiriman|Tim tracking' && /Bulan ini/.test(pf.menu) && pf.lap, JSON.stringify(pf));
+      await klik(p, '[data-dk="per-menu"]'); await tunggu(p, 200);
+      cek(`${id}: menu periode 4 pilihan`, (await p.evaluate(() => [...document.querySelectorAll('.dk-pmn__l button')].map((x) => x.textContent.trim()).join('|'))) === 'Hari ini|Minggu ini|Bulan ini|Rentang tanggal…');
+      await klik(p, '[data-dk="per"][data-v="hari"]'); await tunggu(p, 200);
+      cek(`${id}: pilih Hari ini mengganti judul`, /Hari ini/.test(await teks(p, '.dk-pbtn')));
+      await klik(p, '[data-dk="seg"][data-v="tim"]'); await tunggu(p, 300);
+      cek(`${id}: segmen Tim tracking tampil`, !!(await p.evaluate(() => document.querySelector('.dkt-chip, .dk-perf .dk-kosong'))));
+      await klik(p, '[data-dk="seg"][data-v="kirim"]'); await klik(p, '[data-dk="per-menu"]'); await klik(p, '[data-dk="per"][data-v="bulan"]'); await tunggu(p, 200);
+      cek(`${id}: kembali ke Bulan ini`, /Bulan ini/.test(await teks(p, '.dk-pbtn')));
       await tunggu(p, 1000); await foto(p, `beranda-${id}`);
       await klik(p, '.dj-tabs [data-v="job"]'); await tunggu(p, 500);
-    } else await tunggu(p, 300);
+    }
     // daftar
     const d = await p.evaluate(() => ({ chips: [...document.querySelectorAll('.dk-fc')].map((x) => x.textContent.replace(/\s+/g, ' ').trim()), baris: document.querySelectorAll('#dj-root .dk-it').length, ikon: document.querySelectorAll('#dj-root .dk-it .dk-ik i').length, kontainer: !!document.querySelector('.dk-trk svg') }));
     cek(`${id}: chip filter + arsip`, d.chips.join('|') === 'Semua 6|Berjalan 2|Selesai 1|Bermasalah 2|Dibatalkan 1|Tunggu setuju 1|🗄 Arsip', d.chips.join('|'));
@@ -134,7 +145,7 @@ const teks = (p, s) => p.evaluate((x) => (document.querySelector(x) || {}).inner
   for (const tema of ['terang', 'gelap']) for (const layar of ['hp', 'desktop']) {
     const id = `catat-${layar}-${tema}`, { c, p, galat } = await buka(b, { tema, layar }), sat = () => p.evaluate(() => ({ lg: (document.querySelector('.ct-lg__i.on') || {}).textContent, salah: [...document.querySelectorAll('#ct .ct-salah')].filter((x) => x.offsetParent).length, lnj: !document.querySelector('#ct-lnj').hidden, simpan: !document.querySelector('#ct-simpan').hidden, kbl: document.querySelector('#ct-kbl').textContent, sub: document.querySelector('#ct-subjudul').textContent }));
     const isi = (k, v) => p.evaluate(([k, v]) => { const el = [...document.querySelectorAll(`#ct [data-k="${k}"]`)].find((x) => x.offsetParent); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }, [k, v]);
-    if (layar === 'hp') await klik(p, '.dj-tabs [data-v="job"]'); await tunggu(p, 300);
+    await klik(p, '.dj-tabs [data-v="job"]'); await tunggu(p, 300);
     await p.evaluate(() => (window.__FS.dj_job_sebelum = Object.keys(window.__FS.dj_job)));
     if (!(await klik(p, '[data-dk="qa-catat"]'))) await klik(p, '[data-dj="baru"]'); await p.waitForSelector('#ct', { timeout: 4000 }).catch(() => {}); await tunggu(p, 400);
     let t = await sat();
@@ -173,7 +184,7 @@ const teks = (p, s) => p.evaluate((x) => (document.querySelector(x) || {}).inner
     await klik(p, '#ct-lnj'); await tunggu(p, 200); await klik(p, '#ct-simpan'); await tunggu(p, 900);
     const rp = await p.evaluate(() => { const l = Object.values(window.__FS.dj_job).filter((x) => x.customer === 'CUSTA'); return l[0] || null; });
     cek(`${id}: Repo tersimpan: kategori, F/E, entitas, biaya tambahan, tanpa B/L`, !!rp && rp.kategori === 'Trailer Repo' && rp.rinci.jenis === 'repo' && rp.rinci.fe === 'MTY' && rp.rinci.entitas === 'LIANI' && JSON.stringify(rp.rinci.biayaTambahan) === JSON.stringify([{ kat: 'LOLO', nom: 150000 }, { kat: 'Parkir', nom: 50000 }, { kat: 'Kuli', nom: 25000 }]) && !rp.rinci.bl && rp.rinci.kontainerList[0].no === 'TEMU4707229', JSON.stringify(rp && rp.rinci));
-    await tunggu(p, 500); if (layar === 'hp') await klik(p, '.dj-tabs [data-v="job"]'); await tunggu(p, 300);
+    await tunggu(p, 500); await klik(p, '.dj-tabs [data-v="job"]'); await tunggu(p, 300);
     await p.evaluate(() => [...document.querySelectorAll('#dj-root .dk-it')].find((x) => /CUSTA/.test(x.textContent)).click()); await tunggu(p, 700);
     const dt = await p.evaluate(() => ({ bt: (document.querySelector('.dk-bt') || {}).innerText || '', ubah: !!document.querySelector('[data-dk="biaya"]'), eir: /EIR/.test(document.querySelector('.dk-tl').innerText), shipment: false }));
     cek(`${id}: detail: kartu Biaya memuat biaya tambahan + tombol Ubah, tahap Repo berlabel EIR`, /LOLO/.test(dt.bt) && /3 biaya · Rp 225\.000/.test(dt.bt) && dt.ubah && dt.eir, JSON.stringify(dt));
@@ -212,7 +223,7 @@ const teks = (p, s) => p.evaluate((x) => (document.querySelector(x) || {}).inner
     await c.close();
   }
   // desktop terang: tugas hari ini sebagai cadangan (Head)
-  { const { c, p } = await buka(b, { tema: 'terang', layar: 'desktop' }); await klik(p, '.dj-tabs [data-v="tugas"]'); await tunggu(p, 500); cek('desktop head: tab Tugas hari ini ada + mode cadangan', /Mode cadangan/.test(await teks(p, '#dj-root'))); await foto(p, 'tugas-head-desktop-terang'); await c.close(); }
+  { const { c, p } = await buka(b, { tema: 'terang', layar: 'desktop' }); await tunggu(p, 500); cek('desktop head: tab Beranda (bukan Tugas hari ini) dengan Perlu langkah', /Beranda/.test(await teks(p, '.dj-tabs .is-aktif')) && /Perlu langkah/.test(await teks(p, '#dj-root'))); await foto(p, 'tugas-head-desktop-terang'); await c.close(); }
   await b.close();
   console.log(gagal ? `\n${gagal} GAGAL` : '\nSemua lulus'); process.exit(gagal ? 1 : 0);
 })();
