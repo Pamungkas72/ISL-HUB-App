@@ -86,8 +86,8 @@
 .ct-ring .ct-nb { margin: 10px 14px; }
 .ct-bi--lain { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto; }
 /* Pengaturan: kategori biaya tambahan */
-.kb-lini { display: grid; gap: 6px; margin-top: 10px; }
-.kb-baris { display: flex; gap: 6px; align-items: center; }
-.kb-baris input { flex: 1; min-width: 0; font: inherit; font-size: 14px; color: var(--mr-ink); background: var(--mr-surface); border: 1px solid var(--mr-border); border-radius: var(--mr-r); padding: 8px 10px; }
+.kb-lini { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin-top: 10px; }
+.kb-baris { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; min-width: 0; } .kb-baris > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.kb-baris input { flex: 1 1 140px; min-width: 0; font: inherit; font-size: 14px; color: var(--mr-ink); background: var(--mr-surface); border: 1px solid var(--mr-border); border-radius: var(--mr-r); padding: 8px 10px; }
 .kb-baris .mr-btn { flex: none; padding: 7px 10px; }
 .kb-baris .mr-ruang { flex: 1; }

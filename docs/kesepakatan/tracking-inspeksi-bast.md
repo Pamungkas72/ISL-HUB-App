@@ -12,3 +12,7 @@ Status: **ringkasan, belum boleh dibangun.** Menunggu contoh BAST/checklist pemi
 
 ## Keputusan
 - 6 Des 2026: kartu Tanggal penting sesuai; penjadwal = Head dan Admin; dokumen desain A dengan item yang bisa diatur; konsep dikunci sekarang, item menyusul contoh pemilik.
+- 7 Des 2026: **Formulir input BAST & inspeksi = opsi A** (satu halaman, area dilipat; denah ban + foto 4 sisi + TTD di samping desktop / di bawah HP). Saat mengisi tiap item punya menu ⋯: Ubah nama, Tidak berlaku (tidak dicetak), Catatan + foto, Hapus dari dokumen ini; "+ Tambah item" per area dan "+ Tambah area". Perubahan berlaku untuk dokumen itu saja; daftar bawaan diatur di Pengaturan.
+- 7 Des 2026: **Berita Acara kejadian = desain 2, template per jenis** (Kecelakaan: LP polisi, pihak lain, korban, kondisi unit; Kargo rusak: barang, qty, jenis rusak, segel; Kehilangan; Klaim asuransi). Formal → kop penuh + bingkai tema-b. Bagian bisa disembunyikan/ditambah saat mengisi.
+- 7 Des 2026: **Surat Jalan Distribusi** = turunan format DO Trailer (tanpa kontainer/seal, multi titik bongkar, baris barang kosong, waktu otomatis dari langkah driver), dokumen operasional tanpa kop. Surat Jalan Trailer (format DELIVERY ORDER, kesepakatan 5 Des) **belum dibangun** (PR9).
+- 7 Des 2026: pemilik minta **prototipe yang bisa diklik** untuk BAST/inspeksi, BA, dan SJ sebelum kode dibangun. Prototipe: https://claude.ai/artifact/QLhYkAtzQzwhVmucshrBMk (sumber: scratchpad sesi, tidak awet).

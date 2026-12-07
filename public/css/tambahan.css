@@ -1083,6 +1083,9 @@ html, body { overflow-x: hidden; overflow-x: clip; overscroll-behavior-x: none; 
   .mr-pt__peta { grid-column: 2; grid-row: 1; } .mr-pt__daftar { grid-column: 1; grid-row: 1; max-height: 640px; overflow-y: auto; padding-right: 4px; }
   #pf-peta { height: 640px; }
 }
+@media (min-width: 761px) and (max-width: 1099px) { /* jendela sempit: peta di atas, daftar di bawah */
+  .mr-pt { grid-template-columns: minmax(0, 1fr); } .mr-pt__peta, .mr-pt__daftar { grid-column: 1; } .mr-pt__daftar { grid-row: 2; max-height: 420px; } #pf-peta { height: 420px; }
+}
 @media (max-width: 760px) {
   .mr-gal-grid { grid-template-columns: 1fr; gap: 14px; }
   .mr-gal__foto { height: 140px; }
@@ -1886,6 +1889,8 @@ body:has(.mr-pilihbar) { padding-bottom: 150px; }
 .qt-dok__go{height:46px;padding:0 20px 0 16px;border-radius:99px;border:0;background:linear-gradient(135deg,#f7a559,#e8883a);color:#1d1305;font:inherit;font-weight:800;font-size:15px;display:inline-flex;align-items:center;gap:8px;cursor:pointer;box-shadow:0 6px 16px rgba(242,153,74,.35);white-space:nowrap}
 .qt-dok__go:hover{filter:brightness(1.06)}.qt-dok__go:active{transform:translateY(1px)}
 .qt-bar__sheet{display:none}
+@media (min-width:761px) and (max-width:1100px){.qt-grid > .qt-c5{grid-column:span 6}.qt-grid > .qt-c2{grid-column:span 4}} /* kolom tanggal 2/12 terlalu sempit di jendela desktop sempit */
+@media (min-width:761px) and (max-width:1000px){.qt-bar .qt-dok__tx{display:none}.qt-bar .qt-dok__ik{width:44px;padding:0}} /* dok sempit: tombol ikon saja agar ringkasan margin tidak terpotong */
 @media (max-width:760px){
   .qt-bar{bottom:calc(var(--nav-h,62px) + 8px);margin-left:-2px;margin-right:-2px;max-width:100%;box-sizing:border-box;display:flex}
   .qt-bar__row{padding:8px 7px 8px 16px;gap:6px}
@@ -2395,7 +2400,7 @@ body:has(.mr-pilihbar) { padding-bottom: 150px; }
 .qt-rg2 { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "hero" "list" "an"; gap: 12px; margin-top: 8px; }
 .qt-rg2 > * { min-width: 0; }
 /* desktop: Analisis (tabel per sales 480px+) di lebar penuh di bawah, supaya tidak melebar menimpa daftar */
-@media (min-width: 761px) { .qt-rg2 { grid-template-columns: 360px minmax(0, 1fr); grid-template-areas: "hero list" "an an"; align-items: start; } }
+@media (min-width: 1000px) { .qt-rg2 { grid-template-columns: 360px minmax(0, 1fr); grid-template-areas: "hero list" "an an"; align-items: start; } }
 .qt-rg-hero { padding: 14px 16px; border-color: var(--mr-warn-garis); }
 .qt-rg-hero__n { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; margin-top: 2px; } .qt-rg-hero__n b { font-size: 34px; line-height: 1.1; } .qt-rg-hero__n span { color: var(--mr-muted); } .qt-rg-hero__n em { margin-left: auto; font-style: normal; font-weight: 700; color: var(--mr-warn); }
 .qt-rg-chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
@@ -3399,7 +3404,13 @@ body:has(.mr-lokbar) #mr-isi { padding-bottom: 130px; }
 .bd-kpi--tautan { justify-content: space-between; }
 .bd-kpi > *, .dj-kpi > span, .dj-kpi > b, .dj-kpi > small, .tv-kpi b, .tv-kpi small, .mr-ringkas__item b, .mr-ringkas__item span, .mr-stat__kartu b, .mr-stat__kartu small, .dk-mini b, .dk-mini span { max-width: 100%; white-space: nowrap !important; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal !important; }
 .bd-kpi .bd-kpi__aksi { overflow: visible; }
-.mr-stat__kartu > div { min-width: 0; }
+.mr-stat__kartu > div { min-width: 0; } .mr-stat__kartu small { display: block; } /* inline tidak terpotong oleh ellipsis */
 .dk-mini button { display: flex; flex-direction: column; justify-content: center; }
 @media (max-width: 1000px) { .bd-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 760px) { .dj-kpis.dj-kpis, .tv-kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mr-ringkas { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* Pengaturan di jendela desktop sempit (761-1279px): kolom samping bertumpuk di bawah, agar isi tidak terpotong */
+@media (min-width: 761px) and (max-width: 1279px) {
+  .st-dua { grid-template-columns: 230px minmax(0, 1fr); }
+  .ak-dua, .kd-dua, .pr-dua { grid-template-columns: minmax(0, 1fr); }
+}
