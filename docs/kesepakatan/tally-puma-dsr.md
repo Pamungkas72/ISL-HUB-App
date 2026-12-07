@@ -52,3 +52,4 @@ Desain H2 dipilih pemilik setelah A–F dan dua tafsir tabel ditolak. Pola mengi
 - Palet = satuan handling (pergerakan muat/bongkar), bukan satuan isi. Kolom isi ctn/palet, ctn lepas, dan coret per 5 tidak dipakai.
 - **TTD:** Checker · Driver · Security · SPV gudang.
 - Entitas ISL/LPCL mengganti kop/kaki; dokumen operasional (tanpa kop penuh, hanya aksen). Nomor `ENTITAS/TS/YYMM/urut`.
+- **Tata letak (revisi 7 Des 2026):** isian header "Label : ……" bertitik dua kolom (Jam muat "…… s/d ……"); judul kolom dan Urutan rata tengah; lebar kolom Urutan 7%, Deskripsi 28%, Kemasan 12%, Jumlah isi 11%, Kondisi 12%, Ket. 30%; 4 kotak TTD sama besar berisi area TTD & cap, "(……)" nama jelas, dan Jam.

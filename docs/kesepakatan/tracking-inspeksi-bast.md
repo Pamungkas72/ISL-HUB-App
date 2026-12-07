@@ -28,4 +28,5 @@ Status: **ringkasan, belum boleh dibangun.** Menunggu contoh BAST/checklist pemi
 - 7 Des 2026 (cetak SJ): surat jalan dipegang asli bercap oleh **pemilik barang, pengirim, dan transporter**. Pilihan saat cetak:
   - kertas karbon (rangkap 3, ukuran dapat diatur);
   - HVS A4 **dibagi 2**: SJ seukuran setengah A4 (A5), satu A4 memuat 2 salinan dengan garis potong, dan label salinan tercetak di kaki.
-- 7 Des 2026 (TTD SJ Distribusi): **Driver, Gudang pengirim, Gudang penerima, Transporter** (akun yang mencetak). Belum diterapkan di prototipe.
+- 7 Des 2026 (TTD SJ Distribusi): **Driver, Gudang pengirim, Gudang penerima, Transporter** (akun yang mencetak). Sudah di prototipe.
+- 7 Des 2026 (ruang TTD SJ): tiap pihak satu kotak sama besar (±150 px di A4) berisi area **TTD & cap**, "(nama jelas)" bertitik, dan Tgl/Jam. Trailer: Driver · Penerima (Petugas penerima untuk Repo) · Transporter; kotak cap POD terpisah dihapus (cap masuk kotak penerima). Kotak Nama/TTD/Cap per drop (multi drop) dibuat lebih tinggi dan sama lebar.
