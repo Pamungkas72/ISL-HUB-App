@@ -38,3 +38,14 @@ Status: **disepakati 7 Des 2026 ("Sepakat, bangun").** Acuan contoh pemilik: MOM
 
 ## Keputusan
 - 7 Des 2026: editor = **desain 1 (per agenda + ⚙ Bagian)**; PDF = **format pemilik + standar, bagian standar bisa dimatikan**; bawaan = **format lama pemilik (semua standar mati)**.
+
+## Prinsip HP (catatan pemilik, 7 Des 2026): ramah HP dan mudah diisi
+- Satu tangan: tombol utama (Agenda berikutnya, + Poin, + Tugas, Selesai) di **bilah bawah tetap**, tinggi sentuh ≥ 44 px, jarak antar tombol ≥ 8 px.
+- Tanpa geser samping dan tanpa tabel di HP: tabel PDF tampil sebagai kartu; input selebar layar, label terlihat di atas kolom.
+- Ketik minimal: Enter = poin baru; tombol 🎤 dikte (Web Speech API bila didukung, tersembunyi bila tidak); PIC dipilih dari chip peserta; tenggat cepat (Hari ini, Besok, Jumat, Minggu depan, pilih tanggal); status cukup diketuk.
+- Keyboard tepat: `inputmode`/`enterkeyhint` sesuai, kolom aktif tidak tertutup keyboard (gulir ke kolom saat fokus), bilah bawah tidak menutupi input.
+- Simpan otomatis tiap perubahan (draf lokal + Firestore saat online), aman bila sinyal hilang; indikator "Tersimpan 10.38".
+- Foto langsung dari kamera (`capture`), dikompres sebelum unggah, keterangan opsional.
+- Peserta diketuk hadir/tidak; nama baru cukup ketik lalu Enter; saran dari MOM sebelumnya.
+- Lembar ⚙ Bagian berupa bottom sheet, sakelar besar, bisa ditutup dengan geser/tombol.
+- Teks ≥ 16 px di input (hindari zoom otomatis iOS), kontras tema gelap/terang, uji di lebar 360–390 px.
