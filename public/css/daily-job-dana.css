@@ -2,7 +2,7 @@
 .dn-tot { margin: 4px 0 0; white-space: normal; } .dn-tot b { color: var(--text); }
 .dn-num { font-variant-numeric: tabular-nums; }
 .dn-cariw { display: flex; align-items: center; gap: 10px; margin: 12px 0; } .dn-cariw .dj-cari { flex: 1; min-width: 0; }
-.dn-w { display: grid; gap: 12px; } .dn-w2 { grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); align-items: start; }
+.dn-w { display: grid; gap: 12px; } .dn-w2 { grid-template-columns: minmax(0, 1fr); align-items: start; } @media (min-width: 1000px) { .dn-w2 { grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); } } /* sempit: panel turun di bawah daftar */
 .dn-g { margin-bottom: 14px; }
 .dn-g__h { margin: 0 0 6px; font: 700 11px var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); } .dn-g__h span { margin-left: 4px; color: var(--head); }
 .dn-g__l { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }

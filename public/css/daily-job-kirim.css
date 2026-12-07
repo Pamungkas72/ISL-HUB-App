@@ -180,3 +180,6 @@
 @media (min-width: 1280px) { .dk-ber { grid-template-columns: minmax(0, 380px) minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .dk-pmn__l { transition: none; } }
 .dk-ber__ab { display: flex; gap: 8px; }
+
+/* Bilah atas detail memakai kelas .dk-bar yang bentrok dengan bilah grafik (grid 84px): paksa flex agar tombol tidak terpotong */
+.dk-dt > .dk-bar { display: flex; grid-template-columns: none; font-size: inherit; }

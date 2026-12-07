@@ -202,7 +202,7 @@ body.jp { margin: 0; background: var(--bg); color: var(--text); font-family: var
 .dj-mn.naik { top: auto; bottom: calc(100% + 4px); }
 .dj-mn__i { display: flex; align-items: center; gap: 8px; border: 0; background: none; color: var(--text); font: 600 13px var(--font-body); padding: 9px 10px; border-radius: 8px; cursor: pointer; text-align: left; } .dj-mn__i:hover, .dj-mn__i:focus-visible { background: var(--sky-soft); outline: 0; } .dj-mn__i--bahaya { color: var(--danger); }
 .dj-ib.is-aktif { background: var(--navy-soft); border-color: var(--sky); }
-.dj-tgtk { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 16px; margin-top: 12px; } .dj-tgtk__r { display: flex; align-items: center; gap: 8px; } .dj-tgtk__r span { flex: 1; font-size: 13px; } .dj-tgtk__r input { width: 72px; height: 36px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); padding: 0 8px; text-align: right; } .dj-tgtk__r small { color: var(--muted); }
+.dj-tgtk { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 16px; margin-top: 12px; } .dj-tgtk__r { display: flex; align-items: center; gap: 8px; } .dj-tgtk__r span { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 13px; } .dj-tgtk__r input { width: 72px; height: 36px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); padding: 0 8px; text-align: right; } .dj-tgtk__r small { color: var(--muted); }
 .dj-seg { flex-wrap: wrap; gap: 6px; } .dj-seg .mr-chip { flex: none; }
 .dj-tb__c.mr-th-cek, .dj-tb__c.mr-td-cek { width: 38px; padding-right: 0; } .dj-tb__c input { width: 16px; height: 16px; accent-color: var(--mr-navy, var(--navy)); cursor: pointer; }
 
@@ -405,3 +405,6 @@ body.jp { margin: 0; background: var(--bg); color: var(--text); font-family: var
 .dj-ing__b.is-jeda { opacity: .5; }
 .dj-ing__b::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); right: 0; padding: 4px 8px; border-radius: 6px; background: var(--mr-ink); color: var(--mr-surface); font: 500 12px var(--font-body); white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .12s; z-index: 31; }
 .dj-ing__b:hover::after, .dj-ing__b:focus-visible::after { opacity: 1; }
+
+/* Desktop sempit (761–1279): detail job satu kolom (pratinjau tidak terjepit), tabel merapat dan sel target boleh turun baris */
+@media (min-width: 761px) and (max-width: 1279px) { .dj-dt, .jp__dt { grid-template-columns: minmax(0, 1fr); } .dj-tb td, .dj-tb th { padding-left: 8px; padding-right: 8px; } .dj-tb__t { white-space: normal; } .dj-tb__j > div { min-width: 0; } .dj-tb__j b, .dj-tb__j small { overflow-wrap: anywhere; } }
