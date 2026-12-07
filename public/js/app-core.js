@@ -3914,8 +3914,11 @@ function rgEkspor(jenis) {
   const baris = rgBarisEkspor(); if (!baris.length) return toast('Tidak ada data untuk diekspor.', 'bahaya');
   if (jenis === 'excel') { if (!window.XLSX) return toast('Library Excel belum termuat.', 'bahaya'); const wb = window.XLSX.utils.book_new(); window.XLSX.utils.book_append_sheet(wb, window.XLSX.utils.aoa_to_sheet([RG_KOLOM, ...baris]), 'Ringkasan'); return window.XLSX.writeFile(wb, rgNamaFile() + '.xlsx'); }
   if (!window.jspdf) return toast('Library PDF belum termuat.', 'bahaya');
-  const d = new window.jspdf.jsPDF({ orientation: 'landscape' }), [a, b] = rgPeriode(); d.setFontSize(14); d.text(`Ringkasan Quotation — ${a || 'awal'} s/d ${b || HARI_INI()}`, 14, 16);
-  d.autoTable({ head: [RG_KOLOM], body: baris.map(r => r.map((v, k) => k === 7 ? rp(v) : v)), startY: 22, styles: { fontSize: 8 } }); d.save(rgNamaFile() + '.pdf');
+  const d = new window.jspdf.jsPDF({ orientation: 'landscape' }), [a, b] = rgPeriode(), PA = window.PdfAksen, W = d.internal.pageSize.getWidth();
+  // kepala (logo + judul + garis gradien) diulang tiap halaman; margin atas/bawah menjaga tabel dari kepala dan kaki
+  const kepala = () => { const lw = PA ? PA.logo(d, 14, 6, 9) : 0; d.setFont('helvetica', 'bold'); d.setFontSize(14); d.setTextColor(10, 61, 102); d.text(`Ringkasan Quotation — ${a || 'awal'} s/d ${b || HARI_INI()}`, 14 + (lw ? lw + 4 : 0), 13); if (PA) PA.gradien(d, 14, 17.5, W - 28); };
+  d.autoTable({ head: [RG_KOLOM], body: baris.map(r => r.map((v, k) => k === 7 ? rp(v) : v)), margin: { top: 22, bottom: 16, left: 14, right: 14 }, styles: { fontSize: 8 }, didDrawPage: kepala });
+  if (PA) PA.selesai(d, { judul: 'Ringkasan Quotation' }); d.save(rgNamaFile() + '.pdf');
 }
 /* tab periode yang aktif digeser ke tengah supaya selalu terlihat */
 const pusatTabPeriode = () => { const sc = document.querySelector('.qt-rg-tabs'), on = sc && sc.querySelector('.is-on'); if (sc && on) sc.scrollLeft = on.offsetLeft - (sc.clientWidth - on.offsetWidth) / 2; };
@@ -6344,7 +6347,7 @@ function infoGambar(dataUrl) {
   else if (t === 'jpg') { let i = 2; while (i < u.length) { if (u[i] !== 0xFF) { i++; continue; } const k = u[i + 1]; if (k >= 0xC0 && k <= 0xC3) { h = (u[i + 5] << 8) | u[i + 6]; w = (u[i + 7] << 8) | u[i + 8]; break; } i += 2 + ((u[i + 2] << 8) | u[i + 3]); } }
   return { u, t, w: w || 200, h: h || 100 };
 }
-/* cap 50% transparan dengan tanda tangan di atas dan di tengah, digabung jadi satu PNG untuk Word (skala sama dengan PDF: cap 104 px, TTD 68 px) */
+/* TTD 100% di bawah, cap 30% di atas, keduanya di tengah, digabung jadi satu PNG untuk Word (skala sama dengan PDF: cap 104 px, TTD 68 px) */
 async function gabungTtdCap(cap, ttd) {
   const muat = d => new Promise(res => { if (!d) return res(null); const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = d; });
   const [ic, it] = await Promise.all([muat(cap), muat(ttd)]);
@@ -6352,8 +6355,8 @@ async function gabungTtdCap(cap, ttd) {
   const T = 104, S = 4, lc = ic ? T * ic.naturalWidth / ic.naturalHeight : 0, lt = it ? 68 * it.naturalWidth / it.naturalHeight : 0, w = Math.max(lc, lt);
   const kanvas = document.createElement('canvas'); kanvas.width = Math.ceil(w * S); kanvas.height = T * S;
   const x = kanvas.getContext('2d');
-  if (ic) { x.globalAlpha = .3; x.drawImage(ic, (w - lc) / 2 * S, 0, lc * S, T * S); x.globalAlpha = 1; }
   if (it) x.drawImage(it, (w - lt) / 2 * S, (T - 68) / 2 * S, lt * S, 68 * S);
+  if (ic) { x.globalAlpha = .3; x.drawImage(ic, (w - lc) / 2 * S, 0, lc * S, T * S); x.globalAlpha = 1; }
   return kanvas.toDataURL('image/png');
 }
 const htmlTeks = s => String(s ?? '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;|&#x27;/g, "'");
