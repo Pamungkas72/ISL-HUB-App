@@ -43,3 +43,12 @@ Masalah lapangan: Raw Data kadang sudah diperbarui sementara List Case ID masih 
   - Hal berikutnya: **Lampiran hasil pindai** per mobil, dikelompokkan per DN; tiap kotak = 1 karton (7 digit akhir Case ID + **nomor urut pindai**, tanpa jam); karton kurang ditandai merah. Lampiran menjadi bukti kerja lapangan.
 - **Input hasil pindai**: **impor Excel** dari scanner lapangan **dan** pindai langsung di aplikasi HP. Keduanya divalidasi dengan aturan yang sama. Kepala lampiran mencatat sumber data (impor Excel: tanggal, jam, dan pengimpor; atau aplikasi HP).
 - Dikirim ke Puma sebagai PDF; Excel data mentah hasil pindai bila diminta.
+
+## Tally sheet umum default (7 Des 2026)
+Desain H2 dipilih pemilik setelah A–F dan dua tafsir tabel ditolak. Pola mengikuti form tally stuffing/unloading gudang.
+- **Header (selalu tampil, trailer maupun distribusi):** Tanggal, Customer, Lokasi muat, No. mobil, Jenis unit, Driver, Checker, No. kontainer, No. seal, Jam muat (mulai – selesai). Ref. job tidak di header (cukup di QR).
+- **Satuan ditulis sekali di atas tabel:** Satuan handling (palet / drum / …) dan Satuan isi (karton / pcs / …), diisi checker sesuai barang di lapangan.
+- **Tabel:** Urutan · Deskripsi / kode barang · Kemasan · Jumlah isi · Kondisi B/R · Ket. Satu baris = satu kemasan handling (palet/drum) yang naik; sel diisi angka. Baris Total: "__ kemasan" + total isi. 24 baris per lembar.
+- Palet = satuan handling (pergerakan muat/bongkar), bukan satuan isi. Kolom isi ctn/palet, ctn lepas, dan coret per 5 tidak dipakai.
+- **TTD:** Checker · Driver · Security · SPV gudang.
+- Entitas ISL/LPCL mengganti kop/kaki; dokumen operasional (tanpa kop penuh, hanya aksen). Nomor `ENTITAS/TS/YYMM/urut`.
