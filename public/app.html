@@ -34,7 +34,7 @@
   <script>
   /* Pustaka ekspor (Excel, PDF, Word) dimuat setelah halaman siap dan sedang idle, bukan saat halaman dibuka. Urutannya dijaga. */
   window.addEventListener("load", function () {
-    var daftar = ["vendor/xlsx.full.min.js", "vendor/jspdf.umd.min.js", "vendor/jspdf.plugin.autotable.min.js", "vendor/html2canvas.min.js", "vendor/docx.iife.js"];
+    var daftar = ["vendor/xlsx.full.min.js", "vendor/jspdf.umd.min.js", "vendor/jspdf.plugin.autotable.min.js", "vendor/html2canvas.min.js", "vendor/docx.iife.js", "js/logo.js", "js/pdf-aksen.js"];
     var mulai = function () { daftar.forEach(function (src) { var s = document.createElement("script"); s.src = src; s.async = false; document.body.appendChild(s); }); };
     if ("requestIdleCallback" in window) requestIdleCallback(mulai, { timeout: 1500 }); else setTimeout(mulai, 800);
   });
