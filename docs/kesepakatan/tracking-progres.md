@@ -1,6 +1,6 @@
 # Titik lanjut Daily Job Tracking (dibaca sesi berikut LEBIH DULU, tanpa membuka riwayat chat)
 
-Diperbarui: 5 Des 2026 malam.
+Diperbarui: 6 Des 2026 malam.
 
 ## Selesai (merged + deploy)
 - **#156**: G0+G1 (modul, helper, rules/storage, functions tautan/nomor + pemicu).
@@ -24,9 +24,17 @@ Keputusan (57)-(60): semua sheet data (2024, 2025, bulanan, 2026), HARGA JUAL di
 - Ulang konversi: `python3 -I scripts/impor-arsip/konversi.py <xlsx> /tmp/x.json`, lalu enkripsi dengan `openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in /tmp/x.json -out scripts/impor-arsip/database-trucking.json.enc -pass file:<kunci>`.
 - **Sudah dijalankan 5 Des 2026** (workflow uji lalu tulis): 7.613 dokumen masuk `dj_arsip`, dilewati 0.
 
-## Berikutnya (setelah dasar data beres)
-- Rancangan Beranda + Performa + laporan PDF/Excel (3 opsi gambar HP+desktop, lalu persetujuan).
-- G3: PR8 SLA/email/POD fisik, PR9 dokumen (SJ aksen, BA kop, laporan), PR10 Pemberitahuan + pengaturan Admin Tracking. PR12 foto per tahap Trailer.
+## Status 6 Des 2026 (sesi panjang ditutup; sesi baru MULAI DARI SINI)
+- **#161** merged (form C, Repo, biaya tambahan, dj_arsip). **#162**: kartu Perlu langkah/Tugas hari ini seragam + aturan CLAUDE.md "Kartu daftar seragam" dan "kartu angka seragam + angka berhitung dari 0" + draf kesepakatan.
+- **Kartu angka seluruh aplikasi** (permintaan pemilik 6 Des): semua kartu KPI sama tinggi/lebar, label satu baris, angka berhitung dari 0 lewat `animasi-progres.js`. Inventaris 25 kelompok (Beranda BD, Daily Job dj-kpi, Kirim dk-mini, Laporan/Customer/Impor/Sales mr-stat, Quotation qt-kpiklik/qt-rg-angka, Master Rute tv-kpi, Master Rate mr-ringkas, Legal lg-ring). Cek apakah PR-nya sudah merged; bila belum, lanjutkan dari `public/css/tambahan.css` + `public/js/animasi-progres.js` atau patch `docs/kesepakatan/wip/`.
+- **Beranda + Performa + Laporan Tracking: "Sepakat, bangun" (6 Des 2026).** Acuan: `tracking-beranda-performa.md` + prototipe https://claude.ai/artifact/RJH55SRooJjHSk2o1si19A (sumber terakhir juga di scratchpad sesi lama, tidak awet). Cakupan bangun: Beranda Hari ini (cincin SLA, 4 kartu angka, banner lewat SLA, Perlu langkah), Tanggal penting dari data Armada (KIR/STNK/pajak/servis; jadwal inspeksi menyusul), Performa 2 segmen (Data pengiriman, Tim tracking), filter periode gaya 2 (tombol menu), dialog Laporan (Excel 5 sheet + PDF aksen). Ops tetap "Tugas hari ini".
+
+## Belum dikerjakan (ingatkan pemilik di awal sesi baru)
+1. **Bangun Beranda + Performa + Laporan Tracking** bila belum selesai di sesi lama (cek PR terbuka/merged dulu).
+2. **Inspeksi/BAST + jadwal inspeksi/kunjungan**: menunggu **contoh BAST, dokumen inspeksi, checklist kendaraan dari pemilik**. Lalu prototipe alur + tabel logika + "Sepakat, bangun". Acuan `tracking-inspeksi-bast.md`.
+3. **Order Marketing → Tracking + Performa Tim diperluas (agenda + order)**: logika disepakati (`order-marketing-tracking.md`); berikutnya gambar alur HP + desktop dan prototipe yang bisa diklik. Dikerjakan setelah Beranda + Performa terbangun.
+4. G3: PR8 SLA/email/POD fisik, PR9 dokumen (SJ aksen, BA kop, laporan), PR10 Pemberitahuan + pengaturan Admin Tracking, PR12 foto per tahap Trailer.
+5. Arsipkan sesi lama yang sudah selesai (`archive_session`).
 
 ## Catatan
 - Force-push ditolak izin sesi: sinkron main dengan `git merge origin/main`.
