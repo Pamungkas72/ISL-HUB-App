@@ -47,6 +47,7 @@ Berlaku untuk **fitur, konsep, menu, atau logika baru** (bukan perbaikan bug kec
 | **Operasional / data** (dokumen kerja, rekap, tarik data) | surat jalan/DO, laporan dan rekap, daftar/manifest, tanda terima, label | **tanpa kop**: hanya aksen (garis gradien biru→oranye, aksen diagonal kecil, logo kecil, judul beraksen oranye, kaki bergaris oranye) |
 
   Dokumen baru: tentukan sifatnya dulu; bila ragu, tanyakan pemilik.
+- **Dua entitas penerbit** (catatan pemilik, 7 Des 2026): ISL dan PT Liani Prima Cahaya Logistik (LPCL, anak perusahaan, biasanya untuk sewa-menyewa kendaraan). Entitas dipilih saat cetak, hanya mengganti kop/cap/kaki; berlaku untuk BAST dan nanti fitur Legal (kontrak sewa). Rincian: `docs/entitas-penerbit.md`.
 - Sumber acuan: `DOC_CSS`, `kopSuratHtml`, `renderDok` di `public/js/app-core.js` (tema-b) dan logo `public/js/logo.js`. Dokumen baru **memakai ulang** fungsi/CSS itu, jangan membuat kop atau bingkai sendiri.
 
 ## Bahasa tampilan ID/EN (aturan pemilik, 2 Des 2026)
