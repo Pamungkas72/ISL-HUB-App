@@ -7048,14 +7048,36 @@ table.lp-t{width:100%;border-collapse:collapse;font-size:10px}.lp-t th{backgroun
 .lp-note{font-size:9px;color:#7a8794;font-style:italic;margin-top:10px}
 `;
 const tblLap = (cols, rows, tot) => `<table class="lp-t"><thead><tr>${cols.map(c => `<th class="${c[1] || ''}">${esc(c[0])}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((v, i) => `<td class="${cols[i][1] || ''} ${(cols[i][2] && String(v).startsWith('−')) ? 'neg' : ''}">${v}</td>`).join('')}</tr>`).join('')}${tot ? `<tr class="tt">${tot.map((v, i) => `<td class="${cols[i][1] || ''}">${v}</td>`).join('')}</tr>` : ''}</tbody></table>`;
+/* alirkan HTML (kepala, kartu, judul blok .lp-h, tabel) ke halaman A4 berdasarkan ukur tinggi DOM: baris tabel tidak terpotong, kepala kolom diulang, judul blok ikut pindah */
+function alirHalaman(host, html, kop1, kop2) {
+  const pages = []; let body, tetap = 0;
+  const baru = () => { const pg = htmlEl(`<div class="isl-page tema-b${pages.length ? ' isl-lanjut' : ''}"><div class="isl-top"></div><div class="isl-body"></div><div class="isl-foot"></div><div class="isl-bot"></div></div>`); host.appendChild(pg); pages.push(pg); body = pg.querySelector('.isl-body'); body.insertAdjacentHTML('beforeend', pages.length === 1 ? kop1 : kop2); tetap = body.children.length;
+    const kop = body.querySelector('.isl-kopA'); if (kop) { const ki = kop.querySelector('.ki'), ruang = kop.clientHeight - 4, h = ki.offsetHeight; if (h > ruang && h > 0) ki.style.transform = `scale(${Math.max(0.62, ruang / h).toFixed(3)})`; } };
+  const lewat = () => { const l = body.lastElementChild; return !!l && l.getBoundingClientRect().bottom > body.getBoundingClientRect().bottom + 0.5; };
+  // taruh blok; bila meluap, pindah ke halaman baru bersama judul blok (tahan) di atasnya
+  const taruh = (els, tahan) => { const ik = [...(tahan ? [tahan] : []), ...els]; ik.forEach(e => body.appendChild(e)); if (lewat() && body.children.length > tetap + ik.length) { ik.forEach(e => e.remove()); baru(); ik.forEach(e => body.appendChild(e)); } };
+  baru();
+  const tmp = document.createElement('div'); tmp.innerHTML = html; let tahan = null;
+  [...tmp.children].forEach(n => {
+    if (n.classList.contains('lp-h')) { if (tahan) body.appendChild(tahan); tahan = n; return; }
+    if (n.tagName === 'TABLE') {
+      const kepalaT = n.querySelector('thead'), rows = [...n.querySelectorAll('tbody tr')], buatT = () => { const t = n.cloneNode(false); t.appendChild(kepalaT.cloneNode(true)); t.appendChild(document.createElement('tbody')); return t; };
+      let t = buatT(); rows[0] && t.lastChild.appendChild(rows[0]); taruh([t], tahan); tahan = null;
+      rows.slice(1).forEach(r => { t.lastChild.appendChild(r); if (lewat()) { r.remove(); baru(); t = buatT(); t.lastChild.appendChild(r); body.appendChild(t); } });
+    } else { taruh([n], tahan); tahan = null; }
+  });
+  if (tahan) body.appendChild(tahan);
+  return pages;
+}
 async function pdfLaporan() {
   pasangCssDok(); if (!document.getElementById('lp-css')) { const s = document.createElement('style'); s.id = 'lp-css'; s.textContent = LP_CSS; document.head.appendChild(s); } await siapkanFont();
   const per = PER_LABEL[LP.per], [pa, pb] = LAP.rentang(LP.per, LP.dari, LP.sampai), L_ = LP.tab === 'order';
   const periodeTeks = LP.per === 'semua' ? 'Semua periode' : `${tgl(pa)} s/d ${tgl(pb > HARI_INI() ? HARI_INI() : pb)}`, fil = [LP.cust.size ? 'Customer: ' + [...LP.cust].map(i => (cust(i) || {}).nama).join(', ') : '', LP.lini.size ? 'Lini: ' + [...LP.lini].map(k => namaLini(k)).join(', ') : '', LP.vendor.size ? 'Vendor: ' + [...LP.vendor].map(v => namaVendor(v) || 'Tanpa vendor').join(', ') : ''].filter(Boolean).join(' · ') || 'Semua customer, lini, dan vendor';
-  const kopF = '';  /* laporan: tanpa kop surat, hanya desain */
-  const kopR = judul => `<div class="isl-kop2"><div class="k2" style="text-align:left"><b>${esc(judul)}</b> · ${esc(periodeTeks)} · lanjutan</div></div>`;
+  const aset = asetSekarang(), logo = aset.logo || ASET_LOGO();  /* laporan operasional: tanpa kop surat, hanya logo kecil + aksen */
+  const kopF = `<div style="height:30px">${logo ? `<img src="${logo}" alt="" style="height:30px;width:auto">` : ''}</div>`;
+  const kopR = judul => `<div class="isl-kop2">${logo ? `<img class="lg2" src="${logo}" alt="">` : ''}<div class="k2" style="text-align:left"><b>${esc(judul)}</b> · ${esc(periodeTeks)} · lanjutan</div></div>`;
   const judul = L_ ? 'Laporan Order dan Laba' : 'Laporan Performa Penawaran', sub = L_ ? 'Internal · memuat modal dan margin' : 'Internal';
-  const kepala = `<div class="isl-hd" style="margin-top:92px"><div><h1 style="font-size:22px">${judul}</h1><div class="s">${sub}</div></div><div class="n"><small>Periode</small><b style="font-size:12px">${esc(per)}</b><span>${esc(periodeTeks)}</span></div></div><p style="font-size:10px;color:#5b6977;margin:0 0 12px">Filter: ${esc(fil)}<br>Dibuat ${tgl(HARI_INI())} · margin = laba ÷ modal · baris tanpa modal tidak ikut laba</p>`;
+  const kepala = `<div class="isl-hd" style="margin-top:62px"><div><h1 style="font-size:22px">${judul}</h1><div class="s">${sub}</div></div><div class="n"><small>Periode</small><b style="font-size:12px">${esc(per)}</b><span>${esc(periodeTeks)}</span></div></div><p style="font-size:10px;color:#5b6977;margin:0 0 12px">Filter: ${esc(fil)}<br>Dibuat ${tgl(HARI_INI())} · margin = laba ÷ modal · baris tanpa modal tidak ikut laba</p>`;
   let p1, p2;
   if (L_) {
     const { L } = LAP.filter(LP), A = LAP.agg(L), mR = v => v === null ? '—' : fmtPct(v), lb = g => g.modal ? rpS(Math.round(g.laba)) : '—';
@@ -7077,11 +7099,13 @@ async function pdfLaporan() {
       <div class="lp-h">Alasan ditolak</div>${Object.keys(alasan).length ? tblLap([['Alasan', ''], ['Jumlah', 'r']], Object.entries(alasan).sort((x, y) => y[1] - x[1]).map(([k, v]) => [esc(AQ.alasanTolak[k] || k), v])) : '<div class="lp-note">Tidak ada penawaran ditolak pada periode ini.</div>'}`;
     p2 = D.menunggu.length ? `<div class="lp-h" style="margin-top:0">Menunggu keputusan</div>${tblLap([['Quotation', ''], ['Customer', ''], ['Nilai', 'r'], ['Hari tanpa kabar', 'r']], D.menunggu.map(q => [esc(namaQ(q)), esc(namaCust(q)), rp(rgQ(q).totalJual), R.hariTanpaKabar(q) + ' hari']))}` : '';
   }
-  const halaman = [p1, p2].filter(Boolean), n = halaman.length, host = document.createElement('div'); host.style.cssText = 'position:absolute;left:-12000px;top:0;width:794px';
-  host.innerHTML = halaman.map((h, i) => `<div class="isl-page tema-b${i ? ' isl-lanjut' : ''}"><div class="isl-top"></div><div class="isl-body">${i === 0 ? kopF : kopR(judul)}${h}</div><div class="isl-foot"><span>${esc(judul)} · ${esc(periodeTeks)}</span><span>${esc(LBL.id.hal(i + 1, n))}</span></div><div class="isl-bot"></div></div>`).join(''); document.body.appendChild(host); await tungguGambar(host);
+  const host = document.createElement('div'); host.style.cssText = 'position:absolute;left:-12000px;top:0;width:794px'; document.body.appendChild(host);
+  const pages = alirHalaman(host, [p1, p2].filter(Boolean).join(''), kopF, kopR(judul));
+  const n = pages.length; pages.forEach((pg, i) => { pg.querySelector('.isl-foot').innerHTML = `<span>PT Indo Sukses Logistik · ${esc(judul)} · ${esc(periodeTeks)}</span><span>${esc(LBL.id.hal(i + 1, n))}</span>`; });
+  await tungguGambar(host);
   try {
     const { jsPDF } = window.jspdf || {}; if (!jsPDF || !window.html2canvas) throw new Error('Pustaka PDF tidak termuat.'); const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'p', compress: true });
-    const pgs = [...host.querySelectorAll('.isl-page')]; for (let i = 0; i < pgs.length; i++) { const cv = await window.html2canvas(pgs[i], { scale: 2.2, backgroundColor: '#ffffff', logging: false, windowWidth: 794 }); if (i) pdf.addPage('a4', 'p'); pdf.addImage(cv.toDataURL('image/jpeg', 0.93), 'JPEG', 0, 0, 210, 297, undefined, 'FAST'); }
+    const pgs = pages; for (let i = 0; i < pgs.length; i++) { const cv = await window.html2canvas(pgs[i], { scale: 2.2, backgroundColor: '#ffffff', logging: false, useCORS: true, windowWidth: 794 }); if (i) pdf.addPage('a4', 'p'); pdf.addImage(cv.toDataURL('image/jpeg', 0.93), 'JPEG', 0, 0, 210, 297, undefined, 'FAST'); }
     const nama = `${L_ ? 'Laporan_Order_Laba' : 'Laporan_Penawaran'}_${HARI_INI()}.pdf`; pdf.save(nama); toast(`<b>${esc(nama)}</b> (${n} halaman) diunduh. Dokumen internal: memuat modal dan margin.`);
   } catch (er) { toast(`<b>PDF gagal dibuat.</b> ${esc(er.message)}`, 'bahaya'); } finally { host.remove(); }
 }
@@ -7531,23 +7555,22 @@ async function unduhRatePdf(c, rs, pk, o = {}) {
   pasangCssDok(); if (!document.getElementById('lp-css')) { const s = document.createElement('style'); s.id = 'lp-css'; s.textContent = LP_CSS; document.head.appendChild(s); } await siapkanFont();
   const judul = 'Rate Disetujui', sub = o.internal ? 'Internal · memuat modal dan margin' : 'Daftar rate untuk customer';
   const mgT = (j, m) => { const x = mg(j, m); return x.pct === null ? '—' : fmtPct(x.pct); };
-  const kopF = '';  /* laporan: tanpa kop surat, hanya desain */
-  const kopR = `<div class="isl-kop2"><div class="k2" style="text-align:left"><b>${judul} · ${esc(c.nama)}</b> · lanjutan</div></div>`;
-  const kepala = `<div class="isl-hd" style="margin-top:92px"><div><h1 style="font-size:22px">${judul}</h1><div class="s">${esc(sub)}</div></div><div class="n"><small>Customer</small><b style="font-size:12px">${esc(c.nama)}</b><span>Per ${tgl(HARI_INI())}</span></div></div>`;
+  const aset = asetSekarang(), kopF = kopSuratHtml(PENG.kop, aset.logo);  /* dokumen formal ke customer: kop penuh seperti quotation */
+  const kopR = `<div class="isl-kop2">${aset.logo ? `<img class="lg2" src="${aset.logo}" alt="">` : ''}<div class="k2"><b>${judul}${o.nomor ? ' No. ' + esc(o.nomor) : ''}</b><span>${esc(c.nama)} · lanjutan</span></div></div>`;
+  const kepala = `<div class="isl-hd"><div><h1 style="font-size:22px">${judul}</h1><div class="s">${esc(sub)}</div></div><div class="n"><small>Customer</small><b style="font-size:12px">${esc(c.nama)}</b><span>Per ${tgl(HARI_INI())}</span></div></div>`;
   const grup = {}; rs.forEach(r => { (grup[r.lini] = grup[r.lini] || []).push(r); });
-  const blok = []; /* tiap blok = satu bagian bertabel; dipecah per halaman maksimal BARIS baris */
+  const blok = [];
   Object.entries(grup).forEach(([l, arr]) => blok.push({ judul: namaLini(l, arr[0].liniNama), cols: [['Item / rute', ''], ['Satuan', ''], ['Harga jual', 'r'], ...(o.internal ? [['Modal', 'r'], ['Margin', 'r']] : []), ['Disetujui', ''], ['Berlaku s/d', ''], ['No. quotation', '']],
     rows: arr.map(r => [esc(r.item) + (o.riwayat ? ` <small>v${r.ver}</small>` : ''), esc(r.satuan), '<b>' + rp(r.jual) + '</b>', ...(o.internal ? [rp(r.modal), mgT(r.jual, r.modal)] : []), tgl(r.appr), r.sampai ? tgl(r.sampai) : 'tanpa batas', esc(r.noQ || '—')]) }));
   pk.forEach(p => blok.push({ judul: 'Paket Project · ' + p.nama, cols: [['Komponen', ''], ['Satuan', ''], ['Harga jual', 'r'], ...(o.internal ? [['Modal', 'r'], ['Margin', 'r']] : []), ['Disetujui', ''], ['Berlaku s/d', '']],
     rows: [...p.komponen.map(k => [esc(k.item), esc(k.satuan), '<b>' + rp(k.jual) + '</b>', ...(o.internal ? [rp(k.modal), mgT(k.jual, k.modal)] : []), tgl(p.appr), p.sampai ? tgl(p.sampai) : 'tanpa batas'])] }));
-  const BARIS = 24, hal = []; let cur = [], isi = 0;
-  blok.forEach(b => { let i = 0; while (i < b.rows.length || i === 0) { const sisa = (hal.length ? 34 : 26) - isi - 2; if (sisa < 4 && cur.length) { hal.push(cur); cur = []; isi = 0; continue; } const ambil = Math.max(1, Math.min(b.rows.length - i, Math.min(BARIS, sisa))); cur.push(`<div class="lp-h" style="margin-top:${cur.length ? 14 : 0}px">${esc(b.judul)}${i ? ' <small>(lanjutan)</small>' : ''}</div>${tblLap(b.cols, b.rows.slice(i, i + ambil))}`); isi += ambil + 2; i += ambil; if (i >= b.rows.length) break; hal.push(cur); cur = []; isi = 0; } });
-  if (cur.length) hal.push(cur);
-  const n = hal.length, host = document.createElement('div'); host.style.cssText = 'position:absolute;left:-12000px;top:0;width:794px';
-  host.innerHTML = hal.map((h, i) => `<div class="isl-page tema-b${i ? ' isl-lanjut' : ''}"><div class="isl-top"></div><div class="isl-body">${i === 0 ? kopF + kepala : kopR}${h.join('')}${i === n - 1 ? '<div class="lp-note">Rate yang belum disetujui customer tidak ditampilkan.</div>' : ''}</div><div class="isl-foot"><span>${judul} · ${esc(c.nama)}</span><span>${esc(LBL.id.hal(i + 1, n))}</span></div><div class="isl-bot"></div></div>`).join(''); document.body.appendChild(host); await tungguGambar(host);
+  const host = document.createElement('div'); host.style.cssText = 'position:absolute;left:-12000px;top:0;width:794px'; document.body.appendChild(host);
+  const pages = alirHalaman(host, kepala + blok.map(b => `<div class="lp-h">${esc(b.judul)}</div>${tblLap(b.cols, b.rows)}`).join('') + '<div class="lp-note">Rate yang belum disetujui customer tidak ditampilkan.</div>', kopF, kopR), n = pages.length;
+  pages.forEach((pg, i) => { pg.querySelector('.isl-foot').innerHTML = `<span>PT Indo Sukses Logistik · ${judul}${o.nomor ? ' No. ' + esc(o.nomor) : ''} · ${esc(c.nama)}</span><span>${esc(LBL.id.hal(i + 1, n))}</span>`; });
+  await tungguGambar(host);
   try {
     const { jsPDF } = window.jspdf || {}; if (!jsPDF || !window.html2canvas) throw new Error('Pustaka PDF tidak termuat.'); const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'p', compress: true });
-    const pgs = [...host.querySelectorAll('.isl-page')]; for (let i = 0; i < pgs.length; i++) { const cv = await window.html2canvas(pgs[i], { scale: 2.2, backgroundColor: '#ffffff', logging: false, windowWidth: 794 }); if (i) pdf.addPage('a4', 'p'); pdf.addImage(cv.toDataURL('image/jpeg', 0.93), 'JPEG', 0, 0, 210, 297, undefined, 'FAST'); }
+    const pgs = pages; for (let i = 0; i < pgs.length; i++) { const cv = await window.html2canvas(pgs[i], { scale: 2.2, backgroundColor: '#ffffff', logging: false, useCORS: true, windowWidth: 794 }); if (i) pdf.addPage('a4', 'p'); pdf.addImage(cv.toDataURL('image/jpeg', 0.93), 'JPEG', 0, 0, 210, 297, undefined, 'FAST'); }
     const nama = `Rate-Disetujui-${String(c.alias || c.nama).replace(/[^A-Za-z0-9]+/g, '-')}.pdf`; pdf.save(nama); toast(`<b>${esc(nama)}</b> (${n} halaman) diunduh.${o.internal ? ' Memuat modal dan margin: untuk internal.' : ''}`);
   } catch (er) { toast(`<b>PDF gagal dibuat.</b> ${esc(er.message)}`, 'bahaya'); } finally { host.remove(); }
 }

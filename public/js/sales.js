@@ -178,10 +178,15 @@
     if (!window.XLSX) return toast('Library Excel belum termuat.', 'bahaya');
     const ws = window.XLSX.utils.aoa_to_sheet([KOLOM, ...barisEkspor()]), wb = window.XLSX.utils.book_new(); window.XLSX.utils.book_append_sheet(wb, ws, 'Performa'); window.XLSX.writeFile(wb, `performa-${S.bulan}${rentang()}.xlsx`);
   }
-  function pdf() {
+  async function pdf() {
     if (!window.jspdf) return toast('Library PDF belum termuat.', 'bahaya');
-    const d = new window.jspdf.jsPDF({ orientation: 'landscape' }); d.setFontSize(14); d.text(`Performa Penawaran — ${namaBulan(S.bulan)}${S.bulanAkhir && S.bulanAkhir > S.bulan ? ' s/d ' + namaBulan(S.bulanAkhir) : ''}`, 14, 16);
-    d.autoTable({ head: [KOLOM], body: barisEkspor().map((r) => r.map((x, i) => (i === 6 ? rp(x) : x))), startY: 22, styles: { fontSize: 8 } }); d.save(`performa-${S.bulan}${rentang()}.pdf`);
+    const A = window.PdfAksen; if (A) await A.siapLogo();
+    const d = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' }), W = d.internal.pageSize.getWidth(), judul = `Performa Penawaran — ${namaBulan(S.bulan)}${S.bulanAkhir && S.bulanAkhir > S.bulan ? ' s/d ' + namaBulan(S.bulanAkhir) : ''}`;
+    // kepala (logo + judul + garis gradien) diulang di tiap halaman; tabel mulai di bawahnya
+    const kepala = () => { const lw = A ? A.logo(d, 14, 8, 9) : 0; d.setFont('helvetica', 'bold'); d.setFontSize(14); d.setTextColor(10, 61, 102); d.text(judul, 14 + (lw ? lw + 3 : 0), 16); if (A) A.gradien(d, 14, 21, W - 28); };
+    d.autoTable({ head: [KOLOM], body: barisEkspor().map((r) => r.map((x, i) => (i === 6 ? rp(x) : x))), startY: 25, margin: { left: 14, right: 14, top: 25, bottom: 16 }, styles: { fontSize: 8 }, didDrawPage: kepala });
+    if (A) A.selesai(d, { judul: 'Performa Penawaran', ml: 14 });
+    d.save(`performa-${S.bulan}${rentang()}.pdf`);
   }
 
   /* ---------------- aksi ---------------- */

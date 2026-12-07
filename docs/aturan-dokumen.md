@@ -18,3 +18,22 @@ Satu daftar untuk semua dokumen yang dicetak/diunduh sistem. Sumber: CLAUDE.md (
 | 12 | **Salinan (SJ/DO)** | Kertas karbon 2–5 rangkap (A4, continuous form 9,5" × 11", kustom) dengan strip warna + label rangkap di kaki, atau HVS A4 dibagi 2 (A5) dengan label "Salinan n · <label>" dan garis potong. Label bisa diubah. |
 | 13 | **Foto** | Lampiran foto di halaman tersendiri (BAST hal 2): foto bertanda (T-n / sisi), cap waktu + koordinat, keterangan. |
 | 14 | **Tabel** | Judul kolom rata tengah; kolom nomor sempit, kolom keterangan lebar; baris tetap satu tinggi. |
+
+## Hasil audit aplikasi (7 Des 2026)
+
+| Dokumen | Berkas | Status |
+|---|---|---|
+| Quotation (PDF/pratinjau) | `app-core.js` | Sesuai; TTD 100% di bawah, cap 30% di atas (PR 173) |
+| Quotation (Word) | `app-core.js` `gabungTtdCap` | Diperbaiki: cap 30% di atas TTD. Kop Word belum tema-b (**menunggu keputusan**) |
+| Rate disetujui | `app-core.js` `unduhRatePdf` | Diperbaiki: kop penuh, pemecahan halaman ukur DOM (`alirHalaman`), kaki seragam |
+| Laporan performa (HTML) | `app-core.js` `pdfLaporan` | Diperbaiki: logo kecil, pemecahan halaman ukur DOM, kaki "PT …" |
+| Ringkasan quotation (ekspor) | `app-core.js` `rgEkspor` | Diperbaiki: logo, garis gradien, bingkai, kaki Hal i/n |
+| Profil fasilitas | `profil-fasilitas.js` | Diperbaiki: tanpa skala, dipecah per bagian, logo, kaki Hal i/n |
+| Laporan Daily Job (3 lini) | `daily-job-pdf*.js` | Diperbaiki: logo asli (bukan teks "ISL HUB"), bingkai, kaki seragam |
+| Laporan master/uang jalan | `laporan-pdf.js`, `uang-jalan-pdf.js` | Diperbaiki: logo, bingkai, kaki seragam |
+| Ekspor sales, master rute | `sales.js`, `master-rute-harga.js` | Diperbaiki: aksen + kaki seragam lewat `PdfAksen` |
+| BAST, SJ, BA, Tally | prototipe | Belum dibangun; mengikuti prototipe |
+
+Bantuan bersama: `public/js/pdf-aksen.js` (`PdfAksen.logo/gradien/selesai`) untuk PDF jsPDF; `alirHalaman` (app-core.js) untuk PDF HTML.
+
+**Menunggu keputusan pemilik:** pilihan entitas ISL/LPCL untuk quotation dan MOM; kop Word quotation dibuat tema-b; `uang-jalan.js` lama (A5, tidak dipakai) dihapus atau tidak.

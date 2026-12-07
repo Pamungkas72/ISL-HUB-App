@@ -53,28 +53,31 @@ function kop(doc, { judul, subjudul, aksen, meta }) {
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8.5);
   doc.setTextColor(...TEKS_LABEL);
-  doc.text(`${meta.perusahaan} · ${meta.unit}`, 12, 13);
+  const A = window.PdfAksen, lw = A ? A.logo(doc, 12, 8, 9) : 0, tx = 12 + (lw ? lw + 3 : 0); // logo asli ISL; teks menyesuaikan lebarnya
+  doc.text(`${meta.perusahaan} · ${meta.unit}`, tx, 11.5);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(17);
   doc.setTextColor(...aksen);
-  doc.text(judul, 12, 21);
+  doc.text(judul, tx, 19);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9);
   doc.setTextColor(...ABU);
-  doc.text(subjudul, 12, 27);
+  doc.text(subjudul, tx, 24.5);
+  if (A) doc.text(`Dicetak ${tglPanjang()} oleh ${meta.oleh || "-"}`, tx, 28.5);
   // label rahasia
   const teks = "RAHASIA · HANYA INTERNAL";
   doc.setFont("helvetica", "bold");
   doc.setFontSize(8);
-  const w = doc.getTextWidth(teks) + 6;
+  const w = doc.getTextWidth(teks) + 6, KR = L - 16; // KR: tepi kanan, di kiri pita diagonal
   doc.setFillColor(252, 235, 235);
-  doc.roundedRect(L - 12 - w, 10, w, 6.5, 1.2, 1.2, "F");
+  doc.roundedRect(KR - w, 10, w, 6.5, 1.2, 1.2, "F");
   doc.setTextColor(...MERAH);
-  doc.text(teks, L - 12 - w + 3, 14.4);
+  doc.text(teks, KR - w + 3, 14.4);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(7.5);
   doc.setTextColor(...ABU);
-  doc.text("Angka dalam rupiah (harga modal / harga beli)", L - 12, 20, { align: "right" });
+  doc.text("Angka dalam rupiah (harga modal / harga beli)", KR, 20, { align: "right" });
+  if (A) { A.gradien(doc, 12, 30, L - 24); return; }
   doc.setDrawColor(...ORANYE);
   doc.setLineWidth(0.8);
   doc.line(12, 30, L - 12, 30);
@@ -110,6 +113,7 @@ function judulBagian(doc, y, teks) {
 }
 
 function footer(doc, meta) {
+  if (window.PdfAksen) return; // kaki dan bingkai digambar PdfAksen.selesai di akhir
   const L = doc.internal.pageSize.getWidth();
   const T = doc.internal.pageSize.getHeight();
   doc.setDrawColor(214, 214, 214);
@@ -125,8 +129,9 @@ function footer(doc, meta) {
 const gayaTabel = { font: "helvetica", fontSize: 8.5, cellPadding: { top: 1.8, bottom: 1.8, left: 2.2, right: 2.2 }, lineColor: GARIS, lineWidth: 0.15, textColor: [26, 26, 26] };
 const kepalaTabel = { fillColor: BIRU_MUDA, textColor: NAVY, fontStyle: "bold", halign: "left" };
 
-function selesai(doc) {
+function selesai(doc, judul) {
   doc.putTotalPages("{total}");
+  if (window.PdfAksen) window.PdfAksen.selesai(doc, { judul });
   return doc;
 }
 
@@ -146,7 +151,7 @@ export function buatPdfKomparasi(model, meta) {
     y = judulBagian(doc, y + 8, "1. Perubahan terbaru");
     doc.autoTable({
       startY: y,
-      margin: { left: 12, right: 12, bottom: 16 },
+      margin: { left: 12, right: 12, top: 16, bottom: 16 },
       styles: gayaTabel,
       headStyles: kepalaTabel,
       alternateRowStyles: { fillColor: PUDAR },
@@ -169,7 +174,7 @@ export function buatPdfKomparasi(model, meta) {
   const kolom = model.kolom;
   doc.autoTable({
     startY: y,
-    margin: { left: 12, right: 12, bottom: 16 },
+    margin: { left: 12, right: 12, top: 16, bottom: 16 },
     styles: gayaTabel,
     headStyles: kepalaTabel,
     head: [["Layanan", "Satuan", ...kolom.map((k) => k.nama)]],
@@ -199,7 +204,7 @@ export function buatPdfKomparasi(model, meta) {
   doc.setTextColor(...ABU);
   const yAkhir = doc.lastAutoTable.finalY + 5;
   if (yAkhir < doc.internal.pageSize.getHeight() - 14) doc.text("Sel hijau = modal terendah di antara vendor. Tanda - = vendor tidak memiliki tarif tersebut. Tarif yang belum diisi tidak dicantumkan.", 12, yAkhir);
-  return selesai(doc);
+  return selesai(doc, model.judul);
 }
 
 export function buatPdfSatuVendor(model, meta) {
@@ -221,7 +226,7 @@ export function buatPdfSatuVendor(model, meta) {
     y = judulBagian(doc, y + 8, `${kel.nama}  (${kel.item.length} layanan)`);
     doc.autoTable({
       startY: y,
-      margin: { left: 12, right: 12, bottom: 16 },
+      margin: { left: 12, right: 12, top: 16, bottom: 16 },
       styles: gayaTabel,
       headStyles: kepalaTabel,
       alternateRowStyles: { fillColor: PUDAR },
@@ -244,7 +249,7 @@ export function buatPdfSatuVendor(model, meta) {
   doc.setTextColor(...ABU);
   const yAkhir = y + 5;
   if (yAkhir < doc.internal.pageSize.getHeight() - 14) doc.text("Tarif yang belum diisi tidak dicantumkan. (naik) / (turun) = perubahan dari harga sebelumnya.", 12, yAkhir);
-  return selesai(doc);
+  return selesai(doc, model.judul);
 }
 
 // ---------------- Excel ----------------
@@ -311,7 +316,7 @@ export function buatPdfMaster(model, meta) {
   y = judulBagian(doc, y + 8, "Identitas vendor");
   doc.autoTable({
     startY: y,
-    margin: { left: 12, right: 12, bottom: 16 },
+    margin: { left: 12, right: 12, top: 16, bottom: 16 },
     styles: gayaTabel,
     headStyles: kepalaTabel,
     alternateRowStyles: { fillColor: PUDAR },
@@ -332,7 +337,7 @@ export function buatPdfMaster(model, meta) {
       doc.text(`${v.nama}  (${angkaId(v.item.length)})`, 12, y + 5);
       doc.autoTable({
         startY: y + 7,
-        margin: { left: 12, right: 12, bottom: 16 },
+        margin: { left: 12, right: 12, top: 16, bottom: 16 },
         styles: gayaTabel,
         headStyles: kepalaTabel,
         alternateRowStyles: { fillColor: PUDAR },
@@ -344,5 +349,5 @@ export function buatPdfMaster(model, meta) {
       y = doc.lastAutoTable.finalY + 3;
     }
   }
-  return selesai(doc);
+  return selesai(doc, model.judul);
 }

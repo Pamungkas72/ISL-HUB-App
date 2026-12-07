@@ -172,6 +172,7 @@ export function bukaLaporan({ S, DB, namaLini, namaVendor, namaSatuan, awalLini 
       toast(`Di versi online, tombol ini mengunduh file <b>${st.format === "pdf" ? "PDF" : "Excel"}</b>. Unduhan dimatikan di mode demo; pratinjau di layar menunjukkan isinya.`, "ok");
       return;
     }
+    if (window.PdfAksen) await window.PdfAksen.siapLogo(); // logo asli siap sebelum PDF digambar
     try {
       const stamp = new Date().toISOString().slice(0, 10);
       if (m.jenis === "master") {

@@ -324,6 +324,7 @@ const tglIso = () => new Date().toISOString().slice(0, 10);
 async function unduhExcel() {
   try {
     if (!window.XLSX) throw new Error("Pustaka Excel belum termuat. Periksa koneksi internet lalu muat ulang halaman.");
+    if (window.PdfAksen) await window.PdfAksen.siapLogo();
     const { a, B, tidak, isi } = await dataEkspor(), c = cacheAsal(a.id); if (!B.length) return toast("Belum ada rute dengan jarak untuk diunduh.", "bahaya");
     const baris = B.map((w) => ({ Zona: w.zona, "Kab/Kota": w.nama, Provinsi: w.provinsi, "Jarak darat (km)": Math.round(c[w.kode].jarakKm), ...Object.fromEntries(H.kol.map((k) => [NAMA[k], isi(w, k)])) }));
     const X_ = window.XLSX, ws = X_.utils.json_to_sheet(baris), wb = X_.utils.book_new(); ws["!cols"] = [{ wch: 20 }, { wch: 28 }, { wch: 22 }, { wch: 14 }, ...H.kol.map(() => ({ wch: 16 }))];
@@ -348,12 +349,11 @@ async function unduhPdf() {
     doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(...ABU); doc.text(`${nomor} · berlaku s/d ${tgl(sd.toISOString().slice(0, 10))}`, W - 14, 44, { align: "right" });
     const body = [], zs = [...new Set(B.map((w) => w.zona))].sort((x, y) => zonaUrut().indexOf(x) - zonaUrut().indexOf(y));
     zs.forEach((z) => { body.push([{ content: z.toUpperCase(), colSpan: 3 + H.kol.length, styles: { fillColor: NAVY, textColor: 255, fontStyle: "bold", halign: "left" } }]); B.filter((w) => w.zona === z).forEach((w) => body.push([{ content: w.nama, styles: { fontStyle: "bold" } }, w.provinsi, `${fmt(c[w.kode].jarakKm)} km`, ...H.kol.map((k) => rp(isi(w, k)))])); });
-    doc.autoTable({ startY: 50, head: [["TUJUAN", "PROVINSI / ZONA", "JARAK DARAT", ...H.kol.map((k) => NAMA[k].toUpperCase())]], body, theme: "plain", margin: { left: 14, right: 14, bottom: 20 }, styles: { font: "helvetica", fontSize: 8.5, cellPadding: 2, lineColor: GARIS, lineWidth: { bottom: 0.2 }, textColor: [26, 26, 26] },
+    doc.autoTable({ startY: 50, head: [["TUJUAN", "PROVINSI / ZONA", "JARAK DARAT", ...H.kol.map((k) => NAMA[k].toUpperCase())]], body, theme: "plain", margin: { left: 14, right: 14, top: 16, bottom: 20 }, styles: { font: "helvetica", fontSize: 8.5, cellPadding: 2, lineColor: GARIS, lineWidth: { bottom: 0.2 }, textColor: [26, 26, 26] },
       headStyles: { textColor: ABU, fontStyle: "bold", fontSize: 7.5 }, columnStyles: Object.fromEntries([2, ...H.kol.map((_, i) => i + 3)].map((i) => [i, { halign: "right" }])), didParseCell: (h) => { if (h.section === "head" && h.column.index >= 2) h.cell.styles.halign = "right"; } });
     const y = doc.lastAutoTable.finalY + 6; doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor(...ABU);
     doc.text(`Harga per trip, belum PPN. Rute antar pulau termasuk penyeberangan. ${[tt.nama, tt.jabatan].filter(Boolean).join(" · ")}`, 14, y > T - 18 ? T - 18 : y);
-    const n = doc.internal.getNumberOfPages();
-    for (let i = 1; i <= n; i++) { doc.setPage(i); doc.setFillColor(...NAVY); doc.rect(0, T - 9, W, 9, "F"); doc.setFontSize(7.5); doc.setTextColor(255, 255, 255); doc.text(K.web || "www.indosukseslogistik.com", 14, T - 3.5); doc.text(`Halaman ${i} / ${n}`, W - 14, T - 3.5, { align: "right" }); }
+    if (window.PdfAksen) window.PdfAksen.selesai(doc, { judul: "Daftar Harga", nomor, ml: 14 }); // kaki dan bingkai seragam dokumen cetak
     doc.save(`daftar-harga-trucking_${slug(a.nama)}_${tglIso()}.pdf`);
     toast(`<b>PDF diunduh.</b> ${B.length} rute${tidak ? `, ${tidak} rute tanpa jarak dilewati` : ""}.`);
   } catch (err) { toast(`<b>PDF gagal dibuat.</b><br>${e(err.message || err)}`, "bahaya"); }

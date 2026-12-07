@@ -161,6 +161,7 @@ async function bagikan(jenis) {
     diambil = true; toast("Menyiapkan peta…"); const info = document.querySelector("#mr-toasts .mr-toast:last-child"); ({ peta, galat } = await ambilPetaBaris(rows)); if (info) info.remove();
     if (galat) toast(`<b>Peta rute tidak disertakan.</b><br>${e(galat)}`, "bahaya");
   }
+  if (window.PdfAksen) await window.PdfAksen.siapLogo(); // logo asli siap sebelum PDF digambar
   try { blob = buatPdfRincian(rows, M.kolom, peng(), tplMap(), C.X.S.user && C.X.S.user.email ? C.X.S.namaOleh(C.X.S.user.email, C.X.S.user.displayName) : "", galat ? null : peta).output("blob"); } catch (err) { return toast(`<b>PDF gagal dibuat.</b><br>${e(err.message || err)}`, "bahaya"); }
   const nama = namaFilePdf();
   if (jenis === "pdf") return unduh(blob, nama);

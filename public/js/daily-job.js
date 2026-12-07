@@ -862,7 +862,7 @@ async function eksporExcel() {
 async function unduhPdf() {
   const tombol = $(".dj-pdf"); if (tombol) tombol.disabled = true;
   try {
-    await tungguLib();
+    await tungguLib(); if (window.PdfAksen) await window.PdfAksen.siapLogo(); // logo asli harus siap sebelum PDF digambar
     const { buatLaporanPdf } = await import("./daily-job-pdf.js"), r = rentangAktif(), p = periodeAktif();
     const kel = S.fKel ? namaKel(S.fKel) : S.kelola ? "Semua kelompok" : namaKel(S.kelompokSaya);
     const filter = [S.fPic && "PIC: " + S.fPic, S.fKat && "Kategori: " + S.fKat].filter(Boolean).join(", ");

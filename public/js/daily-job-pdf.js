@@ -3,6 +3,7 @@
 import * as H from "./daily-job-hitung.js";
 
 const C = { ink: [19, 40, 61], mu: [93, 112, 133], bd: [220, 229, 239], nv: [10, 61, 102], sky: [47, 143, 219], ac: [247, 148, 29], ok: [46, 158, 109], dg: [214, 69, 69], bg: [243, 247, 251], wh: [255, 255, 255] };
+const A = typeof window !== "undefined" ? window.PdfAksen : null, KR = 190; // KR: tepi kanan teks kepala, di kiri pita diagonal
 const ML = 12, W = 186, BAWAH = 280, ATAS = 31;
 const kom = (n) => String(n).replace(".", ",");
 const tglPendek = (s) => (s ? new Date(s + "T00:00:00Z").toLocaleDateString("id-ID", { day: "2-digit", month: "short", timeZone: "UTC" }) : "–");
@@ -38,12 +39,12 @@ export function buatLaporanPdf({ jsPDF, jobs, r, periode, kelompok, filter = "",
     d.setFillColor(...warna); d.lines(p.slice(1).map((q, i) => [q[0] - p[i][0], q[1] - p[i][1]]), p[0][0], p[0][1], [1, 1], "F", true);
   };
   const kepala = () => {
-    d.setFillColor(...C.nv); d.roundedRect(ML, 10, 10, 10, 2, 2, "F"); teks("ISL", ML + 5, 14.6, { size: 6.5, bold: true, warna: C.wh, align: "center" }); teks("HUB", ML + 5, 17.6, { size: 6.5, bold: true, warna: C.wh, align: "center" });
-    teks("Laporan Kinerja Daily Job", ML + 13, 14.2, { size: 15, bold: true, warna: C.nv }); teks(`PT Indo Sukses Logistik · ${kelompok}`, ML + 13, 18.6, { size: 7.5, warna: C.mu });
-    teks(judulPer, ML + W, 12.6, { size: 9.5, bold: true, align: "right" });
-    teks(`Periode ${tglPenuh(r[0])} – ${tglPenuh(r[1])}${filter ? " · " + filter : ""}`, ML + W, 16.4, { size: 6.8, warna: C.mu, align: "right" });
-    teks(`Dibuat ${tglPenuh(now)}${pembuat ? " oleh " + pembuat : ""}`, ML + W, 19.8, { size: 6.8, warna: C.mu, align: "right" });
-    d.setDrawColor(...C.nv); d.setLineWidth(0.6); d.line(ML, 24, ML + W, 24);
+    const lw = A ? A.logo(d, ML, 9.5, 9) : 0, tx = ML + (lw ? lw + 3 : 0); // logo asli; teks judul menyesuaikan lebarnya
+    teks("Laporan Kinerja Daily Job", tx, 14.2, { size: 15, bold: true, warna: C.nv }); teks(`PT Indo Sukses Logistik · ${kelompok} · Rahasia, hanya untuk internal`, tx, 18.6, { size: 7.5, warna: C.mu });
+    teks(judulPer, KR, 12.6, { size: 9.5, bold: true, align: "right" });
+    teks(`Periode ${tglPenuh(r[0])} – ${tglPenuh(r[1])}${filter ? " · " + filter : ""}`, KR, 16.4, { size: 6.8, warna: C.mu, align: "right" });
+    teks(`Dibuat ${tglPenuh(now)}${pembuat ? " oleh " + pembuat : ""}`, KR, 19.8, { size: 6.8, warna: C.mu, align: "right" });
+    if (A) A.gradien(d, ML, 24, W); else { d.setDrawColor(...C.nv); d.setLineWidth(0.6); d.line(ML, 24, ML + W, 24); }
   };
   const halamanBaru = () => { d.addPage(); kepala(); y = ATAS; };
   const perlu = (h) => { if (y + h > BAWAH) halamanBaru(); };
@@ -171,7 +172,7 @@ export function buatLaporanPdf({ jsPDF, jobs, r, periode, kelompok, filter = "",
   d.splitTextToSize(def, W).forEach((b, i) => teks(b, ML, y + i * 3.6, { size: 7, warna: C.mu }));
 
   /* ---------- footer semua halaman ---------- */
-  const n = d.internal.getNumberOfPages();
-  for (let i = 1; i <= n; i++) { d.setPage(i); d.setDrawColor(...C.bd); d.setLineWidth(0.2); d.line(ML, 287, ML + W, 287); teks(`Laporan Kinerja Daily Job · ${judulPer} · Rahasia, hanya untuk internal`, ML, 291, { size: 6.8, warna: C.mu }); teks(`Hal ${i} / ${n}`, ML + W, 291, { size: 6.8, warna: C.mu, align: "right" }); }
+  if (A) A.selesai(d, { judul: "Laporan Kinerja Daily Job" }); else { const n = d.internal.getNumberOfPages();
+  for (let i = 1; i <= n; i++) { d.setPage(i); d.setDrawColor(...C.bd); d.setLineWidth(0.2); d.line(ML, 287, ML + W, 287); teks(`Laporan Kinerja Daily Job · ${judulPer} · Rahasia, hanya untuk internal`, ML, 291, { size: 6.8, warna: C.mu }); teks(`Hal ${i} / ${n}`, ML + W, 291, { size: 6.8, warna: C.mu, align: "right" }); } }
   return d;
 }
