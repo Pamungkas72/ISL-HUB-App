@@ -14,6 +14,21 @@ Status: **tahap 1 disetujui (ringkasan)**. Berikutnya: gambar alur HP + desktop 
 5. Dokumen tally dan DSR bersifat operasional: tanpa kop, memakai aksen.
 6. Tidak termasuk: pemeriksaan isi atau ukuran sepatu, stok gudang, dan penagihan.
 
+## Struktur file SPM Puma (contoh diterima 7 Des 2026, data asli tidak disimpan di repo)
+- **Raw Data**: kepala SPM (No. kendaraan, driver, jenis truk, transporter, telepon) dan tabel per DN: No, Type, DN Number, ShiptoCompany, ShiptoCity, Address, Qty Pcs, Qty Karton, Qty Palet, Qty CBM, PLD (tanggal muat), PLT (jam muat), No SPM, RDD (tanggal kirim diminta), Remark.
+- **List Case ID**: per DN (OrderRefNo) daftar Case ID/DropID karton (format `IDB2B…-R`) dan qty pcs. **Case ID = barcode karton yang dipindai.**
+- Sheet lain (Summary DN, Master_Orca, Lembar1, Sheet3/ZLM) tidak dipakai sebagai sumber; kode ZLM diabaikan.
+
+## Pemeriksaan otomatis (permintaan pemilik)
+Masalah lapangan: Raw Data kadang sudah diperbarui sementara List Case ID masih versi lama, sehingga harus meminta ulang atau konfirmasi. Sistem wajib mendeteksi:
+- **Saat impor**: jumlah Case ID per DN ≠ Qty Karton di Raw Data; DN di Raw Data tanpa Case ID; Case ID untuk DN yang tidak ada di Raw Data (tanda list lama); Case ID dobel di dalam list; Case ID yang **sudah pernah dikirim** (ada di SPM/tally sebelumnya).
+- **Saat pindai**: Case ID tidak ada di SPM hari itu (salah jadwal/tidak sesuai), sudah dipindai (dobel), sudah dimuat ke mobil lain, atau sudah terkirim di pengiriman sebelumnya.
+- **Akhir muat**: Case ID di SPM yang tidak ditemukan di lapangan (kurang) masuk DSR.
+
+## Satu SPM, beberapa mobil
+- Kapasitas bawaan (karton): **Tronton 420, Fuso 320, CDD 100, CDE 50**; dapat diatur.
+- Tiap mobil punya tally dan SJ sendiri; DSR merekap semua mobil per SPM beserta sisa yang belum dimuat.
+
 ## Menunggu dari pemilik
-- Contoh file SPM Puma (kolom DN dan kode karton) dan foto label karton (format barcode).
+- Foto label karton (format barcode Case ID).
 - Format DSR yang biasa diterima Puma, bila ada.
