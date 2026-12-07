@@ -33,6 +33,7 @@ Keputusan (57)-(60): semua sheet data (2024, 2025, bulanan, 2026), HARGA JUAL di
 1. **Bangun Beranda + Performa + Laporan Tracking** bila belum selesai di sesi lama (cek PR terbuka/merged dulu).
 2. **Inspeksi/BAST + jadwal inspeksi/kunjungan**: menunggu **contoh BAST, dokumen inspeksi, checklist kendaraan dari pemilik**. Lalu prototipe alur + tabel logika + "Sepakat, bangun". Acuan `tracking-inspeksi-bast.md`.
 3. **Order Marketing → Tracking + Performa Tim diperluas (agenda + order)**: logika disepakati (`order-marketing-tracking.md`); berikutnya gambar alur HP + desktop dan prototipe yang bisa diklik. Dikerjakan setelah Beranda + Performa terbangun.
+4. **Skor Tim tracking lengkap**: catat waktu selesai kendala (`rinci.kendala[].selesaiW`), waktu putus dana, dan tenggat langkah, lalu sambungkan ke `DJKTim` (indikator kini "–"). Kirim juga `dana` dari tab Dana ke ctx Tim.
 4. G3: PR8 SLA/email/POD fisik, PR9 dokumen (SJ aksen, BA kop, laporan), PR10 Pemberitahuan + pengaturan Admin Tracking, PR12 foto per tahap Trailer.
 5. Arsipkan sesi lama yang sudah selesai (`archive_session`).
 

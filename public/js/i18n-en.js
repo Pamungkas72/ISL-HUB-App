@@ -2892,6 +2892,7 @@
     [/^Lihat (\d+) lainnya( di Armada)?$/, function (m) { return "View " + m[1] + " more" + (m[2] ? " in Fleet" : ""); }],
     [/^Berlaku (.+) · perpanjang di Armada$/, "Valid until $1 · renew in Fleet"],
     [/^jadwal (.+?)(?: · (lewat|sisa) (\d+) km)?$/, function (m) { return "scheduled " + m[1] + (m[2] ? " · " + (m[2] === "lewat" ? "overdue " : "") + m[3] + " km" + (m[2] === "sisa" ? " left" : "") : ""); }],
+    [/^(lewat|sisa) (\d+) km$/, function (m) { return m[1] === "lewat" ? "overdue " + m[2] + " km" : m[2] + " km left"; }],
     [/^([▲▼]) (\d+) poin$/, "$1 $2 pts"],
     [/^Rentang terlalu panjang\. Pilih maksimal (\d+) bulan\.$/, "Range is too long. Choose at most $1 months."],
     // bagian-bagian dipisah " · ": tiap bagian diterjemahkan sendiri, bagian data (nama, kode) tetap

@@ -141,7 +141,7 @@ async function ambilBulan(bs) {
 /** Job kelompok aktif + arsip termuat, tanpa duplikat. */
 const semuaJob = () => { const m = new Map(); [...C.S.jobs.filter((j) => !C.S.kelAktif || j.kelompokId === C.S.kelAktif), ...arTermuat()].forEach((j) => m.set(j.id, j)); return [...m.values()]; };
 function pastikanArsip(r) {
-  const a = arK(), perlu = PF.bulanDalam(r).filter((x) => x >= BULAN_MULAI && !a.bulan[x] && !a.semua), kunci = perlu.join(); if (!perlu.length || a.minta === kunci) return;
+  const a = arK(), perlu = [...new Set([...PF.bulanDalam(r), ...PF.bulanDalam(PF.periodeSebelum(r))])].filter((x) => x >= BULAN_MULAI && !a.bulan[x] && !a.semua), kunci = perlu.join(); if (!perlu.length || a.minta === kunci) return;
   a.minta = kunci; ambilBulan(perlu).then(() => C.render());
 }
 /** Anggota aktif kelompok + peran Tracking-nya (untuk skor Tim); anggota dimuat sekali saat segmen Tim dibuka. */
@@ -153,7 +153,7 @@ function anggotaTim() {
   if (!m.has(S.u.uid)) m.set(S.u.uid, { uid: S.u.uid, nama: S.u.nama || "", peran: peranSaya() });
   return [...m.values()];
 }
-const delta = (x, y, sat, balik) => { if (!y) return '<i class="z">belum ada pembanding</i>'; const d = x - y; if (!d) return '<i class="z">sama</i>'; const p = sat === "%" ? d : Math.round((d / y) * 100), naik = d > 0; return `<i class="${(balik ? naik : !naik) ? "n" : "p"}">${naik ? "▲" : "▼"} ${Math.abs(p)}${sat === "%" ? " poin" : "%"}</i>`; };
+const delta = (x, y, sat, balik) => { if (x == null) return '<i class="z">–</i>'; if (!y) return '<i class="z">belum ada pembanding</i>'; const d = x - y; if (!d) return '<i class="z">sama</i>'; const p = sat === "%" ? d : Math.round((d / y) * 100), naik = d > 0; return `<i class="${(balik ? naik : !naik) ? "n" : "p"}">${naik ? "▲" : "▼"} ${Math.abs(p)}${sat === "%" ? " poin" : "%"}</i>`; };
 const kpi = (n, l, ub, c) => `<div style="--c:${c}"><b>${n}</b><span>${l}</span>${ub}</div>`;
 function htmlTren(A_) {
   const m = PF.perMinggu(A_), mx = Math.max(1, ...m.map((x) => Math.max(x.d, x.t)));
@@ -172,7 +172,7 @@ function htmlPerforma(jobs, peran, hp) {
   const seg = `<div class="dk-seg" role="tablist">${[["kirim", "Data pengiriman"], ["tim", "Tim tracking"]].map(([k, t]) => `<button type="button" role="tab" aria-selected="${BS.seg === k}" class="${BS.seg === k ? "on" : ""}" data-dk="seg" data-v="${k}">${t}</button>`).join("")}</div>`;
   let isi;
   if (BS.seg === "tim") isi = window.DJKTim ? window.DJKTim.html({ jobs, peran, uid: C.S.u.uid, pengguna: anggotaTim(), rentang: [new Date(r[0] + "T00:00:00+07:00"), new Date(r[1] + "T23:59:59+07:00")], gaya: "2" }) : '<div class="dk-kosong">Skor tim belum tersedia.</div>';
-  else isi = `${h.arsip ? '<div class="mu dk-kecil">Termasuk data arsip impor.</div>' : ""}<div class="dk-kp">${kpi(h.n, "Pengiriman", delta(h.n, p.n), "var(--navy)")}${kpi(h.sla + "%", "Tepat SLA", delta(h.sla, p.sla, "%"), "var(--success)")}${kpi(h.mas, "Bermasalah", delta(h.mas, p.mas, "", 1), "var(--danger)")}${kpi(rpJt(h.biaya), "Biaya (cost)", `<i class="z">${h.n ? rpJt(h.biaya / h.n) + " / kirim" : "–"}</i>`, "var(--accent)")}</div><div class="dk-pg">${htmlTren(h.A)}${htmlJenis(h.A)}</div>`;
+  else isi = `${h.arsip ? '<div class="mu dk-kecil">Termasuk data arsip impor.</div>' : ""}<div class="dk-kp">${kpi(h.n, "Pengiriman", delta(h.n, p.n), "var(--navy)")}${kpi(h.sla == null ? "–" : h.sla + "%", "Tepat SLA", delta(h.sla, p.sla, "%"), "var(--success)")}${kpi(h.mas, "Bermasalah", delta(h.mas, p.mas, "", 1), "var(--danger)")}${kpi(rpJt(h.biaya), "Biaya (cost)", `<i class="z">${h.n ? rpJt(h.biaya / h.n) + " / kirim" : "–"}</i>`, "var(--accent)")}</div><div class="dk-pg">${htmlTren(h.A)}${htmlJenis(h.A)}</div>`;
   return `<section class="dk-perf"><div class="dk-pk"><div><small>Performa</small><b>${e(judul)}</b><div class="mu dk-kecil">${e(sub)}</div></div>${menu}</div>${rg}${seg}${isi}${hp ? '<button type="button" class="dk-btn dk-btn--a" data-dk="laporan">⬇ Laporan</button>' : ""}</section>`;
 }
 function htmlAgenda(arm, n) {

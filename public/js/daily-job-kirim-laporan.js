@@ -35,7 +35,7 @@ export function tepatSla(j) {
   const r = TR.rinci(j), batas = r.sla && r.sla.batas; if (!batas) return true;
   const w = (r.terkirim && r.terkirim.w) || j.tglSelesai; return !w || ms(w) <= ms(batas);
 }
-export const biayaJob = (j) => { const r = TR.rinci(j); return (Number(r.cost) || Number(r.rate) || 0) + totalBiaya(r.biaya); };
+export const biayaJob = (j) => { const r = TR.rinci(j); return (Number(r.cost) || Number(r.rate) || 0) + totalBiaya(r.biayaTambahan); }; // biaya tambahan tersimpan di rinci.biayaTambahan
 const dedup = (l) => [...new Map(l.map((j) => [j.id, j])).values()];
 /** Saring menurut periode (tgl kirim), status turunan dan subdivisi. Dibatalkan dipisah: ikut hanya bila status Semua. */
 export function saring(jobs, { r, status = "", sub = "", now = new Date() }) {

@@ -28,7 +28,7 @@ export const biayaJob = (j) => { const r = rinci(j); return (Number(r.rate || r.
 /** KPI satu periode: pengiriman (tanpa batal), tepat SLA (selesai tepat ÷ selesai), bermasalah, biaya. */
 export function hitungPeriode(jobs, [a, b], now = new Date()) {
   const L = (jobs || []).filter((j) => { const t = tglKirimJob(j); return t >= a && t <= b; }), A = L.filter((j) => j.status !== "batal"), sel = A.filter((j) => K.selesaiKirim(j));
-  return { L, A, n: A.length, selesai: sel.length, sla: sel.length ? Math.round((sel.filter(tepatSla).length / sel.length) * 100) : 0, mas: A.filter((j) => bermasalah(j, now)).length, biaya: A.reduce((s, j) => s + biayaJob(j), 0), arsip: A.some((j) => j.dariArsip) };
+  return { L, A, n: A.length, selesai: sel.length, sla: sel.length ? Math.round((sel.filter(tepatSla).length / sel.length) * 100) : null, mas: A.filter((j) => bermasalah(j, now)).length, biaya: A.reduce((s, j) => s + biayaJob(j), 0), arsip: A.some((j) => j.dariArsip) };
 }
 /** Per minggu (Senin) 10 terakhir: { k: awal minggu, d: Distribusi, t: Trailer }. */
 export function perMinggu(A) {

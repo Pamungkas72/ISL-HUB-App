@@ -6,7 +6,7 @@ let gagal = 0; const eq = (n, a, b) => { const ok = JSON.stringify(a) === JSON.s
 const now = "2026-12-06", NOW = new Date("2026-12-06T05:00:00Z"), sel = { langkah: { selesai: "2026-11-20T08:00" } };
 const J = (id, kat, st, tgl, r = {}, o = {}) => ({ id, kelompokId: "k1", kategori: kat, status: st, customer: "PT " + id, judul: id, tglMasuk: tgl, pic: "Rina", rinci: { noDo: "DO-" + id, tglKirim: tgl, ...r }, ...o });
 const jobs = [
-  J("a", "CDD", "proses", "2026-12-01", { titik: [{ t: "P", nama: "Gudang", kota: "Bekasi" }, { t: "D", nama: "Toko", kota: "Bandung" }], rate: 1000000, vendor: "Pak Darto", biaya: [{ kat: "Tol", nom: 50000 }] }),
+  J("a", "CDD", "proses", "2026-12-01", { titik: [{ t: "P", nama: "Gudang", kota: "Bekasi" }, { t: "D", nama: "Toko", kota: "Bandung" }], rate: 1000000, vendor: "Pak Darto", biayaTambahan: [{ kat: "Tol", nom: 50000 }] }),
   J("b", "Trailer Impor", "proses", "2026-11-25", { jenis: "impor", cost: 2000000, kontainerList: [{ no: "MSKU1234565", size: "20", tipe: "DRY" }, { no: "TGBU2191513", size: "40", dg: true, seal: "S1" }], kendala: [{ id: "q1", teks: "Antre depo", w: "2026-11-26T09:00", selesai: false }], sla: { batas: "2026-11-27T10:00" } }),
   J("c", "CDD", "selesai", "2026-11-20", { pod: "kembali", tglBayar: "2026-11-22", terkirim: { w: "2026-11-21T10:00" }, sla: { batas: "2026-11-21T12:00" }, titik: [{ t: "P", ...sel }, { t: "D", ...sel }] }),
   J("d", "Fuso", "batal", "2026-11-28", { batal: { alasan: "Customer menunda", oleh: "Rina", w: "2026-11-28T10:00" } }),
