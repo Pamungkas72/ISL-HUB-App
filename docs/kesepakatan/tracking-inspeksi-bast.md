@@ -26,7 +26,8 @@ Status: **ringkasan, belum boleh dibangun.** Menunggu contoh BAST/checklist pemi
   - **Ref. order = nomor job Tracking** (otomatis dari Daily Job); nomor SJ dibuat sistem per entitas (lihat `docs/entitas-penerbit.md`).
   - SJ Distribusi (truk box) memakai gaya yang sama dengan isian lebih ringkas (tanpa kontainer/seal).
 - 7 Des 2026 (cetak SJ): surat jalan dipegang asli bercap oleh **pemilik barang, pengirim, dan transporter**. Pilihan saat cetak:
-  - kertas karbon (rangkap 3, ukuran dapat diatur);
-  - HVS A4 **dibagi 2**: SJ seukuran setengah A4 (A5), satu A4 memuat 2 salinan dengan garis potong, dan label salinan tercetak di kaki.
-- 7 Des 2026 (TTD SJ Distribusi): **Driver, Gudang pengirim, Gudang penerima, Transporter** (akun yang mencetak). Sudah di prototipe.
+  - **jumlah rangkap/salinan 2–5 dipilih user** (revisi 7 Des 2026); label tiap rangkap/salinan bisa diubah, bawaan: Pemilik barang, Pengirim, Transporter, Penerima, Arsip;
+  - kertas karbon: ukuran A4, continuous form 9,5" × 11", atau kustom (cm); strip warna rangkap (Putih, Merah, Kuning, Hijau, Biru) + label di kaki;
+  - HVS A4 **dibagi 2**: SJ seukuran setengah A4 (A5), satu A4 mendatar memuat 2 salinan dengan garis potong, label "Salinan n · <label>" di kaki; jumlah lembar = salinan ÷ 2 dibulatkan ke atas.
+- 7 Des 2026 (TTD SJ Distribusi, revisi): urutan **Transporter** (akun yang mencetak) · **Driver (TTD saja, tanpa cap)** · **Gudang pengirim** · **Gudang penerima**. Sudah di prototipe.
 - 7 Des 2026 (ruang TTD SJ): tiap pihak satu kotak sama besar (±150 px di A4) berisi area **TTD & cap**, "(nama jelas)" bertitik, dan Tgl/Jam. Trailer: Driver · Penerima (Petugas penerima untuk Repo) · Transporter; kotak cap POD terpisah dihapus (cap masuk kotak penerima). Kotak Nama/TTD/Cap per drop (multi drop) dibuat lebih tinggi dan sama lebar.
