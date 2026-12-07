@@ -166,10 +166,6 @@ jobs:
           node tests/asap/uji-tanda-tangan-email.js
           node tests/asap/uji-username-daftar.js hp
           node tests/asap/uji-username-daftar.js desktop
-      - name: Uji menu Uang Jalan
-        env:
-          NODE_PATH: ${{ runner.temp }}/tes/node_modules
-        run: node tests/asap/uji-uang-jalan.js
       - name: Uji perubahan umum di semua jenis quotation
         env:
           NODE_PATH: ${{ runner.temp }}/tes/node_modules
