@@ -36,3 +36,10 @@ Masalah lapangan: Raw Data kadang sudah diperbarui sementara List Case ID masih 
 
 ## Menunggu dari pemilik
 - Format DSR yang biasa diterima Puma, bila ada.
+
+## Keputusan DSR (7 Des 2026)
+- **Desain C**:
+  - Hal 1: info SPM, **resume per mobil** (kartu: nopol, jenis·driver, karton dimuat/SPM, DN, jam muat, selisih), tabel rekap per mobil + total, pengecualian, TTD Checker · Admin gudang · Ops ISL.
+  - Hal berikutnya: **Lampiran hasil pindai** per mobil, dikelompokkan per DN; tiap kotak = 1 karton (7 digit akhir Case ID + **nomor urut pindai**, tanpa jam); karton kurang ditandai merah. Lampiran menjadi bukti kerja lapangan.
+- **Input hasil pindai**: **impor Excel** dari scanner lapangan **dan** pindai langsung di aplikasi HP. Keduanya divalidasi dengan aturan yang sama. Kepala lampiran mencatat sumber data (impor Excel: tanggal, jam, dan pengimpor; atau aplikasi HP).
+- Dikirim ke Puma sebagai PDF; Excel data mentah hasil pindai bila diminta.
