@@ -1,6 +1,6 @@
 # Kesepakatan (draf): Tanggal penting, jadwal inspeksi/kunjungan, BAST + checklist truk (6 Des 2026)
 
-Status: **ringkasan, belum boleh dibangun.** Menunggu contoh BAST/checklist pemilik, prototipe alur, tabel logika final, dan "Sepakat, bangun".
+Status: **prototipe lengkap, tabel logika final; menunggu "Sepakat, bangun".** Item checklist = daftar prototipe (pemilik 7 Des 2026).
 
 ## Ringkasan
 1. **Beranda › Tanggal penting** (disetujui): 30 hari ke depan + yang lewat tempo; sumber Armada (KIR, STNK, pajak, servis) + jadwal inspeksi/kunjungan. HP 3 baris, desktop 5. Tiap item 2 baris tetap: jenis + status (kanan) | nopol (kotak kecil) + keterangan, teks panjang dipotong "…", tanpa emoji. Gambar: `tangkapan/beranda-agenda-hp.png`, `beranda-agenda-desktop.png`.
@@ -32,3 +32,40 @@ Status: **ringkasan, belum boleh dibangun.** Menunggu contoh BAST/checklist pemi
 - 7 Des 2026 (TTD SJ Distribusi, revisi): urutan **Transporter** (akun yang mencetak) · **Driver (TTD saja, tanpa cap)** · **Gudang pengirim** · **Gudang penerima**. Sudah di prototipe.
 - 7 Des 2026 (ruang TTD SJ): tiap pihak satu kotak sama besar (±150 px di A4) berisi area **TTD & cap**, "(nama jelas)" bertitik, dan Tgl/Jam. Trailer: Driver · Penerima (Petugas penerima untuk Repo) · Transporter; kotak cap POD terpisah dihapus (cap masuk kotak penerima). Kotak Nama/TTD/Cap per drop (multi drop) dibuat lebih tinggi dan sama lebar.
 - 7 Des 2026 (TTD SJ Trailer, revisi): urutan **Transporter · Driver (TTD saja, tanpa cap) · Penerima**, sama untuk Impor, Ekspor, dan Repo. Opsi cetak (karbon/HVS A4 dibagi 2, rangkap/salinan 2–5, label) berlaku sama untuk Trailer dan Distribusi.
+
+## Keputusan dari komentar prototipe Berita Acara (7 Des 2026)
+- Jenis BA: Kecelakaan, Kargo rusak, Kehilangan, Klaim asuransi, **+ jenis/template baru** (dibuat Head kelompok, Master, Admin) dari formulir universal terlengkap; bagian bisa disembunyikan/ditambah. Koreksi berlaku ke semua jenis.
+- Pilihan "Lainnya" di daftar pilih → kolom ketik manual. No. laporan polisi **tidak wajib**. Lokasi: ketik manual atau pilih titik di peta.
+- Pihak terlibat: **nama, jenis kendaraan, nopol, kontak**; bisa lebih dari satu (tanpa asuransi).
+- Kondisi unit/muatan: tiap bagian rusak bisa diberi foto. Foto lampiran: galeri kejadian + foto kondisi, **maks 12**, di PDF disusun rapi seragam (dipotong ke bingkai sama, `object-fit: cover`).
+- TTD BA hanya **pembuat dokumen (TTD + cap profil akun)** dan **driver**.
+- Distribusi: segel bisa **Seal (nomor)** atau **Gembok (tanpa nomor)**.
+
+## Daftar item checklist bawaan BAST/inspeksi (dipakai dari prototipe, keputusan pemilik 7 Des 2026)
+| Area | Item |
+|---|---|
+| Eksterior | Lampu depan kiri/kanan, Lampu sein & rem, Kaca spion, Bumper depan, Wiper & kaca depan, (Head Trailer: Fifth wheel, Selang angin & kabel trailer) |
+| Kabin & dokumen | STNK asli, Buku KIR berlaku, Klakson & lampu indikator, Sabuk pengaman, APAR, Segitiga pengaman, Kunci kontak & cadangan |
+| Mesin & cairan | Oli mesin, Air radiator, Minyak rem, Aki & terminal, Level solar, Kebocoran oli/solar, (Head/Tronton: Tekanan angin air brake) |
+| Ban & roda | Kondisi tapak ban (persen per ban di denah), Tekanan ban, Baut & mur roda, Velg, Ban serep |
+| Perlengkapan | Dongkrak, Kunci roda, Ganjal roda, Terpal & tali pengikat, Kotak P3K, Alat servis dasar |
+Item dan area bisa ditambah/dihapus/diurutkan di Pengaturan (bawaan) dan per dokumen (menu ⋯).
+
+## Tabel logika (final, untuk "Sepakat, bangun")
+| Jika … | Maka … |
+|---|---|
+| Ops/Admin/Head Tracking membuka BAST & inspeksi | bisa buat BAST serah, terima kembali, atau inspeksi terjadwal; Head/Admin bisa menjadwalkan inspeksi ke Ops |
+| Nopol diketik dan belum ada di Armada | kendaraan baru dibuat di Armada (pilih internal/vendor, tipe unit) dan ikut pemeliharaan, dokumen, jadwal servis |
+| Tipe unit dipilih | denah ban menyesuaikan: Blind Van/CDE 1 penggerak tunggal, CDD/Fuso 1 penggerak dobel, Tronton/Head 2 penggerak dobel; tiap ban diisi persen sisa tapak |
+| Item diberi R (rusak) atau T (tidak ada) | wajib foto temuan + keterangan; masuk tabel Temuan di PDF dan halaman 2 foto |
+| Ban < 30% | ditandai merah di denah dan masuk Temuan |
+| Foto 4 sisi belum lengkap | tidak bisa Terbitkan (pesan galat otomatis) |
+| Terbitkan BAST | pilih entitas ISL/LPCL → nomor `ENT/BAST/YYMM/urut`; TTD + cap wakil perusahaan otomatis dari profil akun; penerima TTD di layar atau basah |
+| Inspeksi terjadwal lewat tanggal belum selesai | masuk Perlu tindakan dan skor Ops; tampil di Beranda › Tanggal penting |
+| BA dibuat | pilih jenis/template; nomor `ENT/BA/YYMM/urut` saat terbit; TTD pembuat (TTD + cap) + driver (TTD saja) |
+| Template BA baru | hanya Head kelompok, Master, Admin; disimpan per kelompok dan muncul di daftar jenis |
+| SJ Distribusi dicetak | TTD Transporter (akun pencetak, TTD + cap), Driver (TTD saja), Gudang pengirim, Gudang penerima; waktu tiap titik terisi otomatis dari langkah driver |
+| SJ Trailer dicetak | rute mengikuti jenis order (Impor/Ekspor/Repo/Domestik); TTD Transporter, Driver (TTD saja), Penerima; Ref. order = nomor job |
+| Cetak SJ | pilih karbon 2–5 rangkap (ukuran A4/continuous/kustom, strip warna + label) atau A4 dibagi 2 dengan label salinan |
+| Dokumen atas nama LPCL | logo, nama, cap, kaki, aksen marun; nomor urut terpisah per entitas |
+| Dokumen English | semua teks statis English |
