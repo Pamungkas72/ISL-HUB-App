@@ -173,8 +173,10 @@
 .dk-ag__i { display: grid; gap: 3px; min-width: 0; } .dk-ag__t, .dk-ag__m { display: flex; gap: 8px; align-items: center; justify-content: space-between; min-width: 0; height: 22px; } .dk-ag__t b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .dk-ag__m { justify-content: flex-start; font-size: 12px; } .dk-ag__m .mu { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dk-nop { flex: none; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 5px; border: 1px solid var(--border); white-space: nowrap; }
 @media (min-width: 761px) {
-  .dk-ber { grid-template-columns: 380px minmax(0, 1fr); padding-right: 76px; } .dk-ber .dk-ring { width: 104px; height: 104px; } .dk-ber .dk-ring div { width: 80px; height: 80px; font-size: 11px; } .dk-ber .dk-ring b { font-size: 22px; }
+  .dk-ber { grid-template-columns: minmax(0, 1fr); padding-right: 76px; } .dk-ber .dk-ring { width: 104px; height: 104px; } .dk-ber .dk-ring div { width: 80px; height: 80px; font-size: 11px; } .dk-ber .dk-ring b { font-size: 22px; }
   .dk-kp { grid-template-columns: repeat(4, minmax(0, 1fr)); } .dk-pg { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); } .dk-hari__b { gap: 14px; }
 }
+/* Dua kolom hanya di layar lebar; di split window Performa turun ke bawah agar KPI dan grafik tidak terpotong */
+@media (min-width: 1280px) { .dk-ber { grid-template-columns: minmax(0, 380px) minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .dk-pmn__l { transition: none; } }
 .dk-ber__ab { display: flex; gap: 8px; }
