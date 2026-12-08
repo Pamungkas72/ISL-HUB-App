@@ -6,6 +6,12 @@
   Object.assign(k, {
 /*K-MULAI*/
     "Cetak atas nama perusahaan": "Issue on behalf of company",
+    "Rekening LPCL belum diisi di Pengaturan. Dokumen memakai rekening ISL.": "The LPCL bank account is not set in Settings. The document uses the ISL account.",
+    "Rekening LPCL": "LPCL bank account",
+    "Dipakai pada baris pembayaran S&K quotation atas nama PT Liani Prima Cahaya Logistik. Kosong = memakai rekening bawaan LPCL (Bank Mandiri 1200012500695).": "Used in the payment line of quotation T&C issued on behalf of PT Liani Prima Cahaya Logistik. Empty = the default LPCL account is used (Bank Mandiri 1200012500695).",
+    "Nomor rekening": "Account number",
+    "Atas nama": "Account name",
+    "Mis. Bank Mandiri": "E.g. Bank Mandiri",
     "Pilih perusahaan penerbit. Nomor dokumen dan kop mengikuti pilihan ini.": "Choose the issuing company. The document number and letterhead follow this choice.",
     "Operasional dan layanan ISL": "ISL operations and services",
     "Biasanya untuk sewa-menyewa unit": "Usually for unit rental",

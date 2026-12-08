@@ -1593,15 +1593,35 @@ async function logoEntitas(e, bawaan) {
   return LOGO_ENT.lpc;
 }
 /* "Cetak atas nama perusahaan": dua kartu pilihan entitas penerbit; hasil 'isl' | 'lpc' | null (batal) */
-function pilihEntitas(awal = 'isl') {
+/* LPCL hanya untuk lini Sewa unit dan Trucking (Trailer, Distribusi); lini lain selalu ISL tanpa dialog */
+const LINI_LPCL = new Set(['sewa_unit', 'trucking_trailer', 'distribusi_kecil']);
+const bolehLpcl = q => [...(q.formLini && window.ISLFL ? [window.ISLFL.liniKey(q.formLini)] : []), ...(q.liniManual || []), ...R.liniDipakai(q)].some(k => LINI_LPCL.has(k));
+/* rekening LPCL bawaan dari pemilik (8 Des 2026); isian Pengaturan menimpa, kosong kembali ke bawaan */
+const REK_LPCL = { lpcBank: 'Bank Mandiri', lpcNo: '1200012500695', lpcAtas: 'PT Liani Prima Cahaya Logistik' };
+const rekLpcl = () => { const k = PENG.kop || {}; return Object.fromEntries(Object.keys(REK_LPCL).map(x => [x, String(k[x] || '').trim() || REK_LPCL[x]])); };
+const rekLpclAda = () => Object.values(rekLpcl()).every(Boolean);
+/* ganti nama entitas dan baris rekening di teks dokumen saat render; data tersimpan tidak diubah */
+const RE_REK = 'Bank\\s+[A-Za-z]+,?\\s+(?:Akun No\\.|Account No\\.:?|Nomor Rekening:?|No\\. Rekening)\\s*[\\d.\\-]+,?\\s*(?:a\\.?\\s?n\\.?|atas nama|Account Holder:?|Pemegang Rekening:?)\\s*PT\\.? Indo Sukses Logistik';
+function entTeks(s, b) {
+  const k = rekLpcl(), rek = b === 'en' ? `${k.lpcBank}, Account No. ${k.lpcNo}, a.n. ${k.lpcAtas}` : `${k.lpcBank}, No. Rekening ${k.lpcNo}, a.n ${k.lpcAtas}`;
+  return s.replace(new RegExp(`(${RE_REK})|(PT\\.? Indo Sukses Logistik)`, 'gi'), (m, r) => r ? (rekLpclAda() ? rek : m) : (m === m.toUpperCase() ? ENTITAS.lpc.kop : ENTITAS.lpc.nama));
+}
+function entModel(o, b) {
+  if (typeof o === 'string') return entTeks(o, b);
+  if (Array.isArray(o)) return o.map(x => entModel(x, b));
+  if (o && typeof o === 'object') { const r = {}; for (const k in o) r[k] = k === 'kop' ? o[k] : entModel(o[k], b); return r; }
+  return o;
+}
+function pilihEntitas(awal = 'isl', boleh = true) {
+  if (!boleh) return Promise.resolve('isl');
   return new Promise(async res => {
     const d = document.createElement('div'); d.className = 'mr-konfirm'; let pilih = entDari(awal);
     const logoI = await logoEntitas('isl', ASET_LOGO()), logoL = await logoEntitas('lpc');
     const kartu = (k, logo, ket) => `<label class="ent-kartu" data-ent="${k}"><input type="radio" name="ent-pilih" value="${k}" ${pilih === k ? 'checked' : ''}><span class="ent-kartu__logo"><img src="${esc(logo)}" alt=""></span><span class="ent-kartu__t"><b>${esc(ENTITAS[k].nama)}</b><small>${esc(ket)}</small></span></label>`;
-    d.innerHTML = `<div class="mr-konfirm__kotak" role="dialog" aria-modal="true"><h3>Cetak atas nama perusahaan</h3><div class="mr-konfirm__isi"><p style="margin:0 0 10px">Pilih perusahaan penerbit. Nomor dokumen dan kop mengikuti pilihan ini.</p><div class="ent-pilih">${kartu('isl', logoI, 'Operasional dan layanan ISL')}${kartu('lpc', logoL, 'Biasanya untuk sewa-menyewa unit')}</div></div>
+    d.innerHTML = `<div class="mr-konfirm__kotak" role="dialog" aria-modal="true"><h3>Cetak atas nama perusahaan</h3><div class="mr-konfirm__isi"><p style="margin:0 0 10px">Pilih perusahaan penerbit. Nomor dokumen dan kop mengikuti pilihan ini.</p><div class="ent-pilih">${kartu('isl', logoI, 'Operasional dan layanan ISL')}${kartu('lpc', logoL, 'Biasanya untuk sewa-menyewa unit')}</div><div class="mr-banner mr-banner--peringatan ent-rek" data-penting ${pilih === 'lpc' && !rekLpclAda() ? '' : 'hidden'}><div>Rekening LPCL belum diisi di Pengaturan. Dokumen memakai rekening ISL.</div></div></div>
       <div class="mr-konfirm__aksi"><button class="mr-btn" data-x="batal">Batal</button><button class="mr-btn mr-btn--utama" data-x="ok">Lanjut</button></div></div>`;
     document.body.appendChild(d);
-    d.addEventListener('change', ev => { if (ev.target.name === 'ent-pilih') pilih = ev.target.value; });
+    d.addEventListener('change', ev => { if (ev.target.name === 'ent-pilih') { pilih = ev.target.value; const w = $('.ent-rek', d); if (w) w.hidden = !(pilih === 'lpc' && !rekLpclAda()); } });
     const tutup = v => { d.remove(); res(v); };
     $('[data-x="batal"]', d).onclick = () => tutup(null); $('[data-x="ok"]', d).onclick = () => tutup(pilih); const c = $('input:checked', d); if (c) c.focus();
   });
@@ -2422,7 +2442,8 @@ R.bagianTabel = (q, b) => {
 };
 
 /* model dokumen: seluruh isi dokumen sebagai data. Disimpan saat diterbitkan, sehingga unduh ulang selalu identik. */
-R.bangunModel = (q, c, opsi = {}) => {
+R.bangunModel = (q, c, opsi = {}) => { const m = R.bangunModel0(q, c, opsi); return m.entitas === 'lpc' ? entModel(m, m.bahasa) : m; };
+R.bangunModel0 = (q, c, opsi = {}) => {
   const b = q.bahasa || 'id', L = LBL[b], tipe = q.tipe || 'satuan', t = R.bagianTabel(q, b), berlaku = fmtTglDok(q.berlakuSampai, b), vp = { berlaku };
   const nomor = q.nomor || (q.labelDraf ? q.labelDraf : '—'), tanggal = q.tanggalTerbit || HARI_INI();
   const pakaiCap = q.pakaiCap !== false, pakaiTtd = q.pakaiTtd !== false, ppn = L.ppn[q.ppn] || '';
@@ -5479,7 +5500,7 @@ function viewPengaturanPenuh() {
   ${R.kopBelumDiisi() ? `<div class="mr-banner mr-banner--peringatan">${ik('peringatan')}<div>Data kop dan nama penandatangan masih contoh (tanda kurung siku). Isi dengan data asli sebelum menerbitkan quotation.</div></div>` : ''}
   <div class="qt-main">
   <details class="mr-kartu cu-kartu qt-pgd" data-pgd="kopsurat" ${pgOpen('kopsurat')}><summary><h3>Kop surat</h3></summary><p class="mr-sub qt-ket">Logo ISL tetap. Nama perusahaan: PT Indo Sukses Logistik. Isian dikosongkan = barisnya tidak tampil di kop. Data awal diambil dari contoh quotation yang kamu unggah; mohon dicek.</p><div class="qt-grid">
-    ${f('kop.tagline', 'Baris keterangan usaha', 'Mis. Container Yard, Warehousing, Transportation', 'qt-c12')}${f('kop.alamat', 'Alamat kantor', '', 'qt-c12')}${f('kop.telp', 'Telepon')}${f('kop.email', 'Email')}${f('kop.web', 'Website (opsional)')}${f('kop.npwp', 'NPWP perusahaan (opsional)')}</div></details>
+    ${f('kop.tagline', 'Baris keterangan usaha', 'Mis. Container Yard, Warehousing, Transportation', 'qt-c12')}${f('kop.alamat', 'Alamat kantor', '', 'qt-c12')}${f('kop.telp', 'Telepon')}${f('kop.email', 'Email')}${f('kop.web', 'Website (opsional)')}${f('kop.npwp', 'NPWP perusahaan (opsional)')}</div><h4 class="qt-sub">Rekening LPCL</h4><p class="mr-sub qt-ket">Dipakai pada baris pembayaran S&amp;K quotation atas nama PT Liani Prima Cahaya Logistik. Kosong = memakai rekening bawaan LPCL (Bank Mandiri 1200012500695).</p><div class="qt-grid">${f('kop.lpcBank', 'Bank', REK_LPCL.lpcBank)}${f('kop.lpcNo', 'Nomor rekening', REK_LPCL.lpcNo)}${f('kop.lpcAtas', 'Atas nama', REK_LPCL.lpcAtas, 'qt-c12')}</div></details>
   <details class="mr-kartu cu-kartu qt-pgd" data-pgd="penomoranquotation" ${pgOpen('penomoranquotation')}><summary><h3>Penomoran quotation</h3></summary><p class="mr-sub qt-ket">Nomor dibuat otomatis, satu urutan untuk semua quotation. Quotation jalur Word diberi tanda <b>-M</b> (manual) di belakang jenisnya, mis. ISL/QL-M/2610/061; hasil sistem tanpa tanda. Nomor yang tampil di PDF: <b>${esc(Repo.nomorBerikut(p.nomor.seri[0].kode))}</b> (contoh nomor berikutnya).</p>
     <div class="qt-grid"><label class="mr-f qt-c6"><span>Gaya nomor</span><select data-pg="nomor.format" id="pg-gaya" ${dis}>${GAYA_NOMOR.map(g => `<option value="${esc(g.f)}" ${p.nomor.format === g.f ? 'selected' : ''}>${esc(g.n)}</option>`).join('')}<option value="__kustom" ${GAYA_NOMOR.some(g => g.f === p.nomor.format) ? '' : 'selected'}>Kustom…</option></select></label>
       <label class="mr-f qt-c6"><span>Pola (kustom)</span><input data-pg="nomor.format" id="pg-pola" value="${esc(p.nomor.format)}" ${dis}><small class="cu-hint">Kode: {seq} urutan, {jenis}, {seri}, {prefix}, {YYYY}, {YY}, {MM}, {RM} bulan romawi. Wajib ada {seq}.</small></label>
@@ -6707,7 +6728,7 @@ async function aksiManualWord(btn) {
   Object.assign(e, { customerNama: nama, judul, berlakuSampai: berlaku, bahasa: $('#wm-bahasa').value, tipe: 'satuan', jalur: 'word', kosong: true, liniManual: [...WM.lini], isiTemplate: !!($('#wm-isi') && $('#wm-isi').checked), tncOff: wmTncOff(), baris: [] });
   [['alamat', 'wm-alamat'], ['npwp', 'wm-npwp'], ['picNama', 'wm-pic'], ['picJabatan', 'wm-jab'], ['picTelp', 'wm-telp'], ['picEmail', 'wm-email']].forEach(([k, id]) => { const v = $('#' + id).value.trim(); if (v) e[k] = v; });
   if (!c) { const mirip = cariMirip(e); if (mirip.length && !await konfirmasi({ judul: 'Mungkin customer yang sama?', aksi: 'Tetap buat customer baru', isi: `“${esc(nama)}” belum terdaftar, tetapi mirip dengan: <b>${mirip.map(m => esc(m.nama)).join(', ')}</b>. Kalau itu orang yang sama, batalkan lalu pakai nama yang sudah ada.` })) return; }
-  const ent = await pilihEntitas(e.entitas); if (!ent) return; e.entitas = ent;
+  const ent = await pilihEntitas(e.entitas, bolehLpcl(e)); if (!ent) return; e.entitas = ent;
   const nomor = Repo.nomorBerikut(e.seri = seriValid(e.seri), true, ent);
   const ok = await konfirmasi({ judul: 'Terbitkan nomor dan unduh Word?', aksi: 'Beri nomor dan unduh Word', isi: `<p style="margin:0 0 8px">Nomor resmi: <b>${esc(nomor)}</b> · ${e.bahasa === 'en' ? 'English' : 'Indonesia'}.</p><p class="mr-sub" style="display:block;margin:0">Nomor terpakai begitu file diunduh. Kalau batal dipakai, tandai <b>Tidak dipakai</b> supaya jejaknya jelas. Isi tabel di Word tidak tercatat di sistem.</p>` }); if (!ok) return;
   const pulih = sibuk(btn, 'Menyimpan…'); let x;
@@ -7750,7 +7771,7 @@ async function aksiKirim(btn, format = 'pdf') {
   const rg = R.ringkas(e.baris, R.targetLive), ws = R.peringatan(rg).filter(w => w.j !== 'info');
   const word = format === 'docx';
   if (!await konfirmasiSyaratKritis(e)) return;
-  const ent = await pilihEntitas(e.entitas); if (!ent) return; e.entitas = ent;   /* entitas dipilih tepat sebelum nomor resmi dibuat */
+  const ent = await pilihEntitas(e.entitas, bolehLpcl(e)); if (!ent) return; e.entitas = ent;   /* entitas dipilih tepat sebelum nomor resmi dibuat */
   const nomor = Repo.nomorBerikut(e.seri = seriValid(e.seri), word, ent), kodeSeri = kodeEnt(e.seri, ent), terakhir = Math.max(DB.urutTahun[Repo.kunciUrut(HARI_INI(), kodeSeri)] || 0, Repo.awalSeri(kodeSeri));
   const ok = await konfirmasi({ judul: word ? 'Terbitkan quotation dan unduh Word?' : 'Terbitkan quotation dan unduh PDF?', bahaya: rg.rugiTotal, aksi: word ? 'Beri nomor, kunci, dan unduh Word' : 'Beri nomor, kunci, dan unduh PDF',
     pintas: k => { if (k === 'penomoran') bukaPenomoran(); },
@@ -8655,7 +8676,7 @@ async function pdfDariHalaman(pages) {
   }
   return pdf;
 }
-window.__islDok = { pilihEntitas, namaEntitas: e => ENTITAS[entDari(e)].nama, render: renderDokUmum, pdf: pdfDariHalaman, ttdSaya: () => ttdPenerbit() || '', cap: () => PENG.aset.cap || '', namaSaya: () => (window.__ISL && window.__ISL.nama) || '', kopTersedia: () => !!PENG && !!PENG.kop };
+window.__islDok = { pilihEntitas, bolehLpcl, peng: () => PENG, namaEntitas: e => ENTITAS[entDari(e)].nama, render: renderDokUmum, pdf: pdfDariHalaman, ttdSaya: () => ttdPenerbit() || '', cap: () => PENG.aset.cap || '', namaSaya: () => (window.__ISL && window.__ISL.nama) || '', kopTersedia: () => !!PENG && !!PENG.kop };
 
 /* ---------- buka sumber masalah dari pemberitahuan (lonceng / Beranda) ---------- */
 setInterval(() => { if (layarSisa() <= 0) document.querySelectorAll('.qt-tl').forEach(b => { if (!b.classList.contains('nf-hilang')) { b.classList.add('nf-hilang'); setTimeout(() => b.remove(), 300); } }); }, 3000);
