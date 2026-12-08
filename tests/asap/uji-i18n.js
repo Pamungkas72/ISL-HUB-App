@@ -66,6 +66,15 @@ const ADEGAN_UJ2 = [
     await isiIn(p, '[data-ttd-f="email"]', 'budi@isl.test'); await klk(p, '[data-ttd="simpan"]'); await tunggu(p, 800); await periksa('ttd: tersimpan');
     await klk(p, '[data-ttd="bawaan"]'); await tunggu(p, 300); await periksa('ttd: bawaan'); return 'sudah';
   }],
+  ['MOM: editor 3 langkah dan lembar Bagian', async (p, periksa) => {
+    await pindah(p, 'legal'); await tunggu(p, 600); await klk(p, '[data-lg-tab="mom"]'); await klk(p, '[data-lg="fab"]'); await tunggu(p, 500);
+    await isiIn(p, '[data-f="judul"]', 'Rapat uji'); await periksa('mom: siapkan');
+    await klk(p, '[data-mm="mulai-rapat"]'); await tunggu(p, 400); await klk(p, '.mm-tengah [data-mm="tugas+"]'); await tunggu(p, 300); await periksa('mom: rapat');
+    await klk(p, '[data-mm="bagian"]'); await tunggu(p, 300); await periksa('mom: lembar Bagian');
+    for (const b of ['pimpinan', 'jabatan', 'tidakHadir', 'waktu', 'keputusan', 'tenggat', 'tindakLanjut', 'capaian', 'berikut', 'ttdLain', 'foto']) await klk(p, `.mm-sheet [data-mm-bg="${b}"]`);
+    await klk(p, '.mm-sheet [data-mm="sheet-x"]'); await tunggu(p, 300); await periksa('mom: rapat dengan bagian menyala');
+    await klk(p, '[data-mm-lk="tinjau"]'); await tunggu(p, 500); await periksa('mom: tinjau dan bagikan'); return 'sudah';
+  }],
   ['uang jalan: panel Rute (kalkulator)', async (p, periksa) => {
     await pindah(p, 'master-rate'); await tunggu(p, 800); await klk(p, '[data-aksi="tab"][data-v="uj"]'); await tunggu(p, 600); await klk(p, '[data-aksi="uj-sub"][data-v="kalkulator"]'); await tunggu(p, 600);
     const id = await p.evaluate(() => (document.querySelector('[data-kc="rute"]') || {}).dataset.r); if (!id) throw new Error('baris kalkulator tidak ada');
