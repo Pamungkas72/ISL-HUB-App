@@ -790,17 +790,13 @@ export async function kartuProfil(p, tombol) {
   const suhu = (p.spek || {}).suhuMin !== undefined && (p.spek || {}).suhuMax !== undefined ? `${p.spek.suhuMin}°C s/d ${p.spek.suhuMax}°C` : "";
   const wadah = document.createElement("div");
   wadah.style.cssText = "position:fixed;left:-10000px;top:0;width:794px;background:#fff;z-index:-1";
-  wadah.innerHTML = `<div style="width:794px;height:1123px;box-sizing:border-box;font-family:Inter,Arial,sans-serif;color:#10233f;position:relative;overflow:hidden;background:#fff">
-    <div style="height:10px;background:linear-gradient(90deg,#1e8fc0,#e8832a)"></div>
-    <div style="padding:28px 44px 0;display:flex;justify-content:space-between;align-items:flex-start">
-      <div><div style="font:800 11px Arial;letter-spacing:1.4px;color:#1e8fc0">PT INDO SUKSES LOGISTIK</div><div style="font-size:10px;color:#5b6977;margin-top:2px">Container Yard · Warehousing · Transportation</div></div>
-      <div style="font-size:10px;color:#5b6977;text-align:right">Profil fasilitas<br>${e(hari)}</div></div>
-    <div style="padding:20px 44px 0"><span style="display:inline-block;background:${j.warna};color:#fff;font:700 10px Arial;letter-spacing:1px;text-transform:uppercase;border-radius:4px;padding:4px 9px">${e(j.nama)}</span>
+  const logo = window.__ISL_LOGO || "";
+  // isi kartu dipecah jadi bagian utuh; bagian dialirkan ke halaman A4 sesuai tinggi terukur (tanpa penskalaan)
+  const bagian = [`<div style="padding:28px 44px 0;display:flex;justify-content:space-between;align-items:flex-start">
+      <div style="display:flex;align-items:center;gap:12px">${logo ? `<img src="${logo}" alt="" style="height:30px;width:auto">` : ""}<div><div style="font:800 11px Arial;letter-spacing:1.4px;color:#1e8fc0">PT INDO SUKSES LOGISTIK</div><div style="font-size:10px;color:#5b6977;margin-top:2px">Container Yard · Warehousing · Transportation</div></div></div>
+      <div style="font-size:10px;color:#5b6977;text-align:right">Profil fasilitas<br>${e(hari)}</div></div>`, `<div style="padding:20px 44px 0"><span style="display:inline-block;background:${j.warna};color:#fff;font:700 10px Arial;letter-spacing:1px;text-transform:uppercase;border-radius:4px;padding:4px 9px">${e(j.nama)}</span>
       <h1 style="margin:10px 0 4px;font:800 28px Arial;line-height:1.15;color:#0e5a82">${e(namaCustomer(p))}</h1>
-      <div style="font-size:12px;color:#5b6977">${p.kawasan ? e(p.kawasan) + " · " : ""}${suhu ? e(suhu) + " · " : ""}Alamat lengkap diberikan setelah kesepakatan</div></div>
-    <div style="padding:16px 44px 0">${fotos.length ? `<div style="display:grid;grid-template-columns:${fotos.length > 1 ? "2fr 1fr" : "1fr"};grid-template-rows:${fotos.length > 2 ? "170px 170px" : "340px"};gap:8px;height:348px"><img src="${e(fotos[0].url)}" crossorigin="anonymous" style="width:100%;height:100%;object-fit:cover;border-radius:8px;${fotos.length > 2 ? "grid-row:1 / span 2" : ""}">${fotos.slice(1, 3).map((f) => `<img src="${e(f.url)}" crossorigin="anonymous" style="width:100%;height:100%;object-fit:cover;border-radius:8px">`).join("")}</div>${fotos.length > 3 ? `<div style="display:grid;grid-template-columns:repeat(${fotos.length - 3},1fr);gap:8px;margin-top:8px">${fotos.slice(3).map((f) => `<img src="${e(f.url)}" crossorigin="anonymous" style="width:100%;height:100px;object-fit:cover;border-radius:8px">`).join("")}</div>` : ""}` : `<div style="height:200px;border-radius:8px;background:#eef5fa;display:flex;align-items:center;justify-content:center;color:#6b7886;font-size:12px">Foto fasilitas tersedia atas permintaan</div>`}</div>
-    ${tiles.length ? `<div style="padding:16px 44px 0;display:grid;grid-template-columns:repeat(${tiles.length},1fr);gap:8px">${tiles.map(([a, b]) => `<div style="background:#f5fafd;border:1px solid #d6e6f1;border-left:3px solid #1e8fc0;border-radius:6px;padding:9px 11px"><div style="font:800 20px Arial;color:#10233f">${e(a)}</div><div style="font-size:9.5px;color:#0e5a82;font-weight:700;text-transform:uppercase;letter-spacing:.5px">${e(b)}</div></div>`).join("")}</div>` : ""}
-    <div style="padding:16px 44px 0;display:grid;grid-template-columns:1fr 1fr;gap:22px">
+      <div style="font-size:12px;color:#5b6977">${p.kawasan ? e(p.kawasan) + " · " : ""}${suhu ? e(suhu) + " · " : ""}Alamat lengkap diberikan setelah kesepakatan</div></div>`, `<div style="padding:16px 44px 0">${fotos.length ? `<div style="display:grid;grid-template-columns:${fotos.length > 1 ? "2fr 1fr" : "1fr"};grid-template-rows:${fotos.length > 2 ? "170px 170px" : "340px"};gap:8px;height:348px"><img src="${e(fotos[0].url)}" crossorigin="anonymous" style="width:100%;height:100%;object-fit:cover;border-radius:8px;${fotos.length > 2 ? "grid-row:1 / span 2" : ""}">${fotos.slice(1, 3).map((f) => `<img src="${e(f.url)}" crossorigin="anonymous" style="width:100%;height:100%;object-fit:cover;border-radius:8px">`).join("")}</div>${fotos.length > 3 ? `<div style="display:grid;grid-template-columns:repeat(${fotos.length - 3},1fr);gap:8px;margin-top:8px">${fotos.slice(3).map((f) => `<img src="${e(f.url)}" crossorigin="anonymous" style="width:100%;height:100px;object-fit:cover;border-radius:8px">`).join("")}</div>` : ""}` : `<div style="height:200px;border-radius:8px;background:#eef5fa;display:flex;align-items:center;justify-content:center;color:#6b7886;font-size:12px">Foto fasilitas tersedia atas permintaan</div>`}</div>`, ...(tiles.length ? [`<div style="padding:16px 44px 0;display:grid;grid-template-columns:repeat(${tiles.length},1fr);gap:8px">${tiles.map(([a, b]) => `<div style="background:#f5fafd;border:1px solid #d6e6f1;border-left:3px solid #1e8fc0;border-radius:6px;padding:9px 11px"><div style="font:800 20px Arial;color:#10233f">${e(a)}</div><div style="font-size:9.5px;color:#0e5a82;font-weight:700;text-transform:uppercase;letter-spacing:.5px">${e(b)}</div></div>`).join("")}</div>`] : []), `<div style="padding:16px 44px 0;display:grid;grid-template-columns:1fr 1fr;gap:22px">
       <div><div style="font:800 10px Arial;letter-spacing:1px;color:#1e8fc0;text-transform:uppercase;margin-bottom:6px">Spesifikasi</div>
         ${spek.length ? spek.map((s) => `<div style="display:flex;justify-content:space-between;gap:10px;font-size:11px;padding:4px 0;border-bottom:1px solid #e7eef4"><span style="color:#5b6977">${e(s.t)}</span><b>${e(s.tipe === "angka" ? angka(p.spek[s.k]) : p.spek[s.k])}${s.u ? " " + e(s.u) : ""}</b></div>`).join("") : '<div style="font-size:11px;color:#6b7886">Spesifikasi lengkap tersedia atas permintaan.</div>'}
         ${(p.fasilitas || {}).permukaan ? `<div style="display:flex;justify-content:space-between;font-size:11px;padding:4px 0"><span style="color:#5b6977">Permukaan</span><b>${e(labelDari(PERMUKAAN, p.fasilitas.permukaan))}</b></div>` : ""}</div>
@@ -809,10 +805,11 @@ export async function kartuProfil(p, tombol) {
         ${p.fasilitasLain ? `<div style="font-size:10.5px;color:#334;margin-top:8px;line-height:1.5">${e(p.fasilitasLain).replace(/\n/g, "<br>")}</div>` : ""}
         ${p.jamOperasional ? `<div style="font-size:10.5px;margin-top:8px"><b>Jam operasional:</b> ${e(p.jamOperasional)}</div>` : ""}
         ${p.aksesJalan ? `<div style="font-size:10.5px;margin-top:4px"><b>Akses:</b> ${e(p.aksesJalan)}</div>` : ""}</div>
-    </div>
-    <div style="position:absolute;left:0;right:0;bottom:0;background:#0e5a82;color:#fff;padding:16px 44px;display:flex;justify-content:space-between;align-items:center;font-size:10.5px">
-      <div><b style="font-size:12px">Hubungi tim Marketing ISL</b><br>Jl. Sulawesi No.01, Tanjung Priok, Jakarta Utara · Telp. (62) 21-22495947</div><div style="text-align:right">market@indosukseslogistik.com<br>Tarif diberikan melalui surat penawaran resmi</div></div>
-  </div>`;
+    </div>`];
+  const pita = `<div style="position:absolute;left:0;right:0;bottom:38px;background:#0e5a82;color:#fff;padding:16px 44px;display:flex;justify-content:space-between;align-items:center;font-size:10.5px">
+      <div><b style="font-size:12px">Hubungi tim Marketing ISL</b><br>Jl. Sulawesi No.01, Tanjung Priok, Jakarta Utara · Telp. (62) 21-22495947</div><div style="text-align:right">market@indosukseslogistik.com<br>Tarif diberikan melalui surat penawaran resmi</div></div>`;
+  const PITA_T = 66, KAKI_T = 38, H_HAL = 1123;
+  const halBaru = (i) => { const pg = document.createElement("div"); pg.style.cssText = "width:794px;height:1123px;box-sizing:border-box;font-family:Inter,Arial,sans-serif;color:#10233f;position:relative;overflow:hidden;background:#fff"; pg.innerHTML = `<div style="height:10px;background:linear-gradient(90deg,#1e8fc0,#e8832a)"></div>${i && logo ? `<div style="padding:18px 44px 0"><img src="${logo}" alt="" style="height:26px;width:auto"></div>` : ""}<div class="isi"></div>`; wadah.appendChild(pg); return pg; };
   document.body.appendChild(wadah);
   const asli = tombol ? tombol.innerHTML : "";
   if (tombol) {
@@ -820,10 +817,24 @@ export async function kartuProfil(p, tombol) {
     tombol.textContent = "Membuat PDF…";
   }
   try {
+    const ukur = document.createElement("div"); ukur.style.cssText = "width:794px;font-family:Inter,Arial,sans-serif"; ukur.innerHTML = bagian.join(""); wadah.appendChild(ukur);
     await Promise.all([...wadah.querySelectorAll("img")].map((im) => (im.complete ? Promise.resolve() : new Promise((r) => { im.onload = im.onerror = r; }))));
-    const canvas = await window.html2canvas(wadah.firstElementChild, { scale: 2, useCORS: true, backgroundColor: "#ffffff" });
-    const doc = new J({ unit: "mm", format: "a4", orientation: "portrait" });
-    doc.addImage(canvas.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, 210, 297);
+    // alirkan bagian ke halaman: batas bawah = kaki; halaman terakhir menyisakan ruang pita kontak
+    const pages = [halBaru(0)], batas = H_HAL - KAKI_T - 4; let sisa = batas - pages[0].querySelector(".isi").getBoundingClientRect().top + pages[0].getBoundingClientRect().top;
+    [...ukur.children].forEach((b) => {
+      const t = b.offsetHeight; if (t > sisa && pages[pages.length - 1].querySelector(".isi").children.length) { const pg = halBaru(pages.length); pages.push(pg); sisa = batas - (pg.querySelector(".isi").getBoundingClientRect().top - pg.getBoundingClientRect().top); }
+      pages[pages.length - 1].querySelector(".isi").appendChild(b); sisa -= t;
+    });
+    if (sisa < PITA_T) pages.push(halBaru(pages.length));
+    ukur.remove();
+    pages[pages.length - 1].insertAdjacentHTML("beforeend", pita);
+    pages.forEach((pg, i) => pg.insertAdjacentHTML("beforeend", `<div style="position:absolute;left:44px;right:44px;bottom:14px;display:flex;justify-content:space-between;font-size:9px;color:#4a5866;border-top:1.5px solid #f89000;padding-top:6px"><span>PT Indo Sukses Logistik · Profil Fasilitas</span><span>Hal ${i + 1}/${pages.length}</span></div>`));
+    const doc = new J({ unit: "mm", format: "a4", orientation: "portrait", compress: true });
+    for (let i = 0; i < pages.length; i++) {
+      const canvas = await window.html2canvas(pages[i], { scale: 2, useCORS: true, backgroundColor: "#ffffff" });
+      if (i) doc.addPage("a4", "portrait");
+      doc.addImage(canvas.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, 210, 297);
+    }
     doc.save(`Profil_${slug(namaCustomer(p)).slice(0, 50) || "fasilitas"}.pdf`);
     toast("<b>Kartu profil terunduh.</b> Alamat, peta, PIC, dan nama mitra tidak ikut tercetak.", "ok");
   } catch (err) {

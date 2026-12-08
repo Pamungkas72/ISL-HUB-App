@@ -207,6 +207,9 @@ async function siapkan(browser, peran, pengaturan) {
     cek(await p.evaluate(() => !document.querySelector('.mr-konfirm') && window.__qt._Q.edit.status !== 'terkirim'), 'pengingat: Kembali, ubah S&K membatalkan penerbitan');
     await p.evaluate(() => document.querySelector('[data-qt="tandai-kirim"]').click()); await p.waitForSelector('.mr-konfirm', { timeout: 3000 });
     await p.evaluate(() => document.querySelector('.mr-konfirm [data-x="ok"]').click()); await p.waitForTimeout(400);
+    const ent = await p.evaluate(() => ({ h: (document.querySelector('.mr-konfirm h3') || {}).textContent, kartu: document.querySelectorAll('.ent-kartu').length, isl: !!document.querySelector('.ent-kartu input[value="isl"]:checked') }));
+    cek(/Cetak atas nama perusahaan/.test(ent.h) && ent.kartu === 2 && ent.isl, 'entitas: sebelum terbit muncul dialog dua kartu, ISL terpilih bawaan: ' + JSON.stringify(ent));
+    await p.evaluate(() => document.querySelector('.mr-konfirm [data-x="ok"]').click()); await p.waitForTimeout(400);
     const lanjut = await p.evaluate(() => [...document.querySelectorAll('.mr-konfirm h3')].map(h => h.textContent).join('|'));
     cek(/Terbitkan quotation/.test(lanjut), 'pengingat: "Sudah sesuai, lanjutkan" meneruskan ke dialog terbit: ' + lanjut);
     // info nomor resmi di dialog terbit + pintasan ke Pengaturan > Penomoran

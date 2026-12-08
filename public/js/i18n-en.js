@@ -5,6 +5,10 @@
   var k = Object.create(null);
   Object.assign(k, {
 /*K-MULAI*/
+    "Cetak atas nama perusahaan": "Issue on behalf of company",
+    "Pilih perusahaan penerbit. Nomor dokumen dan kop mengikuti pilihan ini.": "Choose the issuing company. The document number and letterhead follow this choice.",
+    "Operasional dan layanan ISL": "ISL operations and services",
+    "Biasanya untuk sewa-menyewa unit": "Usually for unit rental",
     "Periode terlalu pendek untuk tren mingguan.": "Period too short for a weekly trend.",
     "Rentang tanggal…": "Date range…",
     "Tepat SLA": "On-time SLA",
@@ -3108,6 +3112,7 @@
     [/^(Januari|Februari|Maret|April|Mei|Juni|Juli|Agustus|September|Oktober|November|Desember) (\d{4})$/, function (m) { return ({ Januari: "January", Februari: "February", Maret: "March", Mei: "May", Juni: "June", Juli: "July", Agustus: "August", Oktober: "October", Desember: "December" }[m[1]] || m[1]) + " " + m[2]; }],
     [/^Mgg (.+)$/, function (m) { return "Wk " + m[1].replace(/\b(Mei|Agu|Agt|Okt|Des)\b/g, function (b) { return { Mei: "May", Agu: "Aug", Agt: "Aug", Okt: "Oct", Des: "Dec" }[b]; }); }],
     [/^Setelah operasional selesai: catat resi POD dari vendor( lalu transfer pembayaran)?\.$/, function (m) { return "After operations finish: record the POD receipt from the vendor" + (m[1] ? " then transfer the payment" : "") + "."; }],
+    [/^Nomor resmi yang akan dipakai · (.+)$/, "Official number to be used · $1"],
     /*POLA-AKHIR*/
   ];
   window.ISLBahasa._mulai({ k: k, p: p });

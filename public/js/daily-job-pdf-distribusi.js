@@ -3,6 +3,7 @@ import * as DZ from "./daily-job-distribusi-hitung.js";
 import { selisihHari } from "./daily-job-hitung.js";
 
 const C = { ink: [19, 40, 61], mu: [93, 112, 133], bd: [220, 229, 239], nv: [10, 61, 102], ac: [247, 148, 29], dg: [214, 69, 69], bg: [243, 247, 251], wh: [255, 255, 255] };
+const A = typeof window !== "undefined" ? window.PdfAksen : null, KR = 190; // KR: tepi kanan teks kepala, di kiri pita diagonal
 const ML = 12, W = 186, ATAS = 31, BAWAH = 280;
 const tgl = (s) => (s ? new Date(String(s).slice(0, 10) + "T00:00:00Z").toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }) : "–");
 const jt = (n) => (n ? (Math.round(n / 1e4) / 100).toLocaleString("id-ID") + " jt" : "–");
@@ -17,10 +18,10 @@ export function buatLaporanDistribusiPdf({ jsPDF, r, periode, now, pembuat = "",
   const teks = (t, x, yy, { size = 8.5, bold = false, warna = C.ink, align = "left", maks } = {}) => { d.setFont("helvetica", bold ? "bold" : "normal"); d.setFontSize(size); d.setTextColor(...warna); d.text(String(t), x, yy, { align, maxWidth: maks }); };
   const kotak = (x, yy, w, h) => { d.setDrawColor(...C.bd); d.setLineWidth(0.3); d.roundedRect(x, yy, w, h, 1.8, 1.8, "S"); };
   const kepala = () => {
-    d.setFillColor(...C.nv); d.roundedRect(ML, 10, 10, 10, 2, 2, "F"); teks("ISL", ML + 5, 14.6, { size: 6.5, bold: true, warna: C.wh, align: "center" }); teks("HUB", ML + 5, 17.6, { size: 6.5, bold: true, warna: C.wh, align: "center" });
-    teks("Laporan Truk Distribusi", ML + 13, 14.2, { size: 15, bold: true, warna: C.nv }); teks("PT Indo Sukses Logistik · Kelompok Tracking · Mobil kecil", ML + 13, 18.6, { size: 7.5, warna: C.mu });
-    teks(judulPer, ML + W, 12.6, { size: 9.5, bold: true, align: "right" }); teks(`Periode ${tgl(r[0])} – ${tgl(r[1])}${filter ? " · " + filter : ""}`, ML + W, 16.4, { size: 6.8, warna: C.mu, align: "right" });
-    teks(`Dibuat ${tgl(now)}${pembuat ? " oleh " + pembuat : ""}`, ML + W, 19.8, { size: 6.8, warna: C.mu, align: "right" }); d.setDrawColor(...C.nv); d.setLineWidth(0.6); d.line(ML, 24, ML + W, 24);
+    const lw = A ? A.logo(d, ML, 9.5, 9) : 0, tx = ML + (lw ? lw + 3 : 0); // logo asli; teks judul menyesuaikan lebarnya
+    teks("Laporan Truk Distribusi", tx, 14.2, { size: 15, bold: true, warna: C.nv }); teks("PT Indo Sukses Logistik · Kelompok Tracking · Mobil kecil · Rahasia, hanya untuk internal", tx, 18.6, { size: 7.5, warna: C.mu });
+    teks(judulPer, KR, 12.6, { size: 9.5, bold: true, align: "right" }); teks(`Periode ${tgl(r[0])} – ${tgl(r[1])}${filter ? " · " + filter : ""}`, KR, 16.4, { size: 6.8, warna: C.mu, align: "right" });
+    teks(`Dibuat ${tgl(now)}${pembuat ? " oleh " + pembuat : ""}`, KR, 19.8, { size: 6.8, warna: C.mu, align: "right" }); if (A) A.gradien(d, ML, 24, W); else { d.setDrawColor(...C.nv); d.setLineWidth(0.6); d.line(ML, 24, ML + W, 24); }
   };
   const perlu = (h) => { if (y + h > BAWAH) { d.addPage(); kepala(); y = ATAS; } };
   const bagian = (judul) => { perlu(14); y += 2; d.setFillColor(...C.ac); d.roundedRect(ML, y - 3.4, 1.2, 4.2, 0.5, 0.5, "F"); teks(judul.toUpperCase(), ML + 3, y, { size: 8.5, bold: true, warna: C.nv }); y += 4; };
@@ -60,7 +61,7 @@ export function buatLaporanDistribusiPdf({ jsPDF, r, periode, now, pembuat = "",
   bagian("Perawatan dan dokumen pada periode ini");
   tabel([{ j: "Kegiatan", l: true, w: 90 }, { j: "Jumlah" }, { j: "Biaya" }], [["Servis berkala", rr.servis.n, jt(rr.servis.biaya)], ["Perpanjangan KIR, STNK, pajak", rr.dokumen.n, jt(rr.dokumen.biaya)], ["Visit inspeksi sewa unit", rr.visit.n, "–"]]);
   perlu(30); y += 12; ["Disiapkan: Tim Tracking", "Diperiksa: Kepala Tracking", "Diketahui: Manajemen"].forEach((t, i) => { const x = ML + i * 64; d.setDrawColor(...C.ink); d.setLineWidth(0.3); d.line(x, y + 14, x + 52, y + 14); teks(t, x + 26, y + 18, { size: 7.5, warna: C.mu, align: "center" }); });
-  const n = d.internal.getNumberOfPages();
-  for (let i = 1; i <= n; i++) { d.setPage(i); d.setDrawColor(...C.bd); d.setLineWidth(0.2); d.line(ML, 287, ML + W, 287); teks(`Laporan Truk Distribusi · ${judulPer} · Rahasia, hanya untuk internal`, ML, 291, { size: 6.5, warna: C.mu }); teks(`Halaman ${i} dari ${n}`, ML + W, 291, { size: 6.5, warna: C.mu, align: "right" }); }
+  if (A) A.selesai(d, { judul: "Laporan Truk Distribusi" }); else { const n = d.internal.getNumberOfPages();
+  for (let i = 1; i <= n; i++) { d.setPage(i); d.setDrawColor(...C.bd); d.setLineWidth(0.2); d.line(ML, 287, ML + W, 287); teks(`Laporan Truk Distribusi · ${judulPer} · Rahasia, hanya untuk internal`, ML, 291, { size: 6.5, warna: C.mu }); teks(`Halaman ${i} dari ${n}`, ML + W, 291, { size: 6.5, warna: C.mu, align: "right" }); } }
   return d;
 }
