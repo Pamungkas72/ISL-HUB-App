@@ -87,7 +87,7 @@ export function jalurBatal(job, alasan, oleh, waktu) {
   return { status: "batal", "rinci.batal": { alasan: a, oleh: oleh || "", w: waktu } };
 }
 /** Ringkasan kendala di rinci (dibaca masalahJob); dokumen lengkap ada di subkoleksi kendala. */
-export const jalurKendala = (job, id, teks, waktu) => ({ "rinci.kendala": [...(rinci(job).kendala || []), { id, teks: String(teks).slice(0, 200), w: waktu, selesai: false }] });
+export const jalurKendala = (job, id, teks, waktu, kat = "") => ({ "rinci.kendala": [...(rinci(job).kendala || []), { id, teks: String(teks).slice(0, 200), w: waktu, selesai: false, ...(kat ? { kat: String(kat).slice(0, 60) } : {}) }] }); // kat dipakai kartu Kendala per kategori di Beranda
 export const jalurKendalaSelesai = (job, id) => ({ "rinci.kendala": (rinci(job).kendala || []).map((k) => (k && k.id === id ? { ...k, selesai: true } : k)) });
 /** Terapkan jalur bertitik ke salinan lokal job (updateDoc di Firestore menafsirkan titik sebagai jalur). */
 export function terapkanLokal(job, jalur) {

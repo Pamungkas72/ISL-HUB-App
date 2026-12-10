@@ -134,6 +134,33 @@ const IKF = (t, c) => `<svg width="22" height="26" viewBox="0 0 22 26" aria-hidd
 const tunggu = async (f, pesan) => { for (let i = 0; i < 40 && !f(); i++) await new Promise((r) => setTimeout(r, 250)); if (!f()) throw new Error(pesan); };
 const gagal = async (m) => { try { (await import("./ui.js")).toast(E(m), "bahaya"); } catch { console.error(m); } };
 
+/** CSV dari baris (aoa): pemisah koma, sel bertanda kutip bila perlu, BOM agar Excel membaca UTF-8. */
+export const aoaKeCsv = (aoa) => "\ufeff" + aoa.map((b) => b.map((c) => { const t = String(c ?? ""); return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; }).join(",")).join("\r\n");
+/** Susun dan unduh laporan: S = { per, status, sub, fmt: "xl" | "pdf" | "csv", dari, sampai }. Dipakai dialog dan kartu "Tarik laporan & data" Beranda. Melempar Error berpesan Indonesia. */
+export async function unduhLaporan(ctx, S, now0 = hariIni()) {
+  const r = rentangLaporan(S.per, now0, S.dari, S.sampai);
+  if (!r) throw new Error("Isi tanggal dari dan sampai dengan benar.");
+  if (bulanDalam(r).length > MAKS_BULAN) throw new Error(`Rentang terlalu panjang. Pilih maksimal ${MAKS_BULAN} bulan.`);
+  let jobs = ctx.jobs || [];
+  if (ctx.muatArsip) { const lebih = await ctx.muatArsip(bulanDalam(r)); if (Array.isArray(lebih)) jobs = jobs.concat(lebih); }
+  const data = saring(jobs, { r, status: S.status, sub: S.sub, now: new Date() }), boleh = peranBiaya(ctx.peran);
+  if (!data.aktif.length && !data.batal.length) throw new Error("Belum ada pengiriman di periode ini.");
+  const nomor = String((ctx.nomorBerikut && (await ctx.nomorBerikut())) || nomorLokal(now0)), opsi = { r, status: S.status, sub: S.sub, nomor, boleh, now: now0 };
+  if (S.fmt === "xl") {
+    await tunggu(() => window.XLSX, "Pustaka Excel belum siap. Coba lagi sebentar lagi.");
+    const X = window.XLSX, wb = X.utils.book_new();
+    lembarLaporan(data, { ...opsi, dibuat: now0 }).forEach(([nm, aoa]) => { const ws = X.utils.aoa_to_sheet(aoa); ws["!cols"] = (aoa[0] || []).map((_, i) => ({ wch: Math.min(40, Math.max(12, ...aoa.slice(0, 60).map((q) => String(q[i] ?? "").length + 2))) })); X.utils.book_append_sheet(wb, ws, nm); });
+    X.writeFile(wb, namaBerkas(nomor, "xlsx"));
+  } else if (S.fmt === "csv") {
+    const blob = new Blob([aoaKeCsv(lembarLaporan(data, { ...opsi, dibuat: now0 })[1][1])], { type: "text/csv;charset=utf-8" }), a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = namaBerkas(nomor, "csv"); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  } else {
+    await tunggu(() => window.jspdf && window.jspdf.jsPDF && window.jspdf.jsPDF.API && window.jspdf.jsPDF.API.autoTable, "Pustaka PDF belum siap. Coba lagi sebentar lagi.");
+    if (!window.__ISL_LOGO) await new Promise((ok) => { const s = document.createElement("script"); s.src = "js/logo.js"; s.onload = s.onerror = ok; document.head.appendChild(s); });
+    buatPdfLaporan({ jsPDF: window.jspdf.jsPDF, data, ...opsi, logo: window.__ISL_LOGO || "" }).save(namaBerkas(nomor, "pdf"));
+  }
+}
+
 function buka(ctx = {}) {
   const now0 = hariIni(), S = { per: "b1", status: "", sub: "", fmt: "xl", dari: now0, sampai: now0, sibuk: false };
   document.querySelectorAll(".dkl-ov").forEach((x) => x.remove());
@@ -159,29 +186,9 @@ function buka(ctx = {}) {
     if (b.dataset.n) { S[b.dataset.n] = b.dataset.v; gambar(); } else if (b.dataset.a === "tutup") tutup(); else if (b.dataset.a === "unduh") unduh();
   });
   async function unduh() {
-    const r = rentangLaporan(S.per, now0, S.dari, S.sampai);
-    if (!r) return gagal("Isi tanggal dari dan sampai dengan benar.");
-    if (bulanDalam(r).length > MAKS_BULAN) return gagal(`Rentang terlalu panjang. Pilih maksimal ${MAKS_BULAN} bulan.`);
     S.sibuk = true; gambar();
-    try {
-      let jobs = ctx.jobs || [];
-      if (ctx.muatArsip) { const lebih = await ctx.muatArsip(bulanDalam(r)); if (Array.isArray(lebih)) jobs = jobs.concat(lebih); }
-      const data = saring(jobs, { r, status: S.status, sub: S.sub, now: new Date() }), boleh = peranBiaya(ctx.peran);
-      if (!data.aktif.length && !data.batal.length) throw new Error("Belum ada pengiriman di periode ini.");
-      const nomor = String((ctx.nomorBerikut && (await ctx.nomorBerikut())) || nomorLokal(now0)), opsi = { r, status: S.status, sub: S.sub, nomor, boleh, now: now0 };
-      if (S.fmt === "xl") {
-        await tunggu(() => window.XLSX, "Pustaka Excel belum siap. Coba lagi sebentar lagi.");
-        const X = window.XLSX, wb = X.utils.book_new();
-        lembarLaporan(data, { ...opsi, dibuat: now0 }).forEach(([nm, aoa]) => { const ws = X.utils.aoa_to_sheet(aoa); ws["!cols"] = (aoa[0] || []).map((_, i) => ({ wch: Math.min(40, Math.max(12, ...aoa.slice(0, 60).map((q) => String(q[i] ?? "").length + 2))) })); X.utils.book_append_sheet(wb, ws, nm); });
-        X.writeFile(wb, namaBerkas(nomor, "xlsx"));
-      } else {
-        await tunggu(() => window.jspdf && window.jspdf.jsPDF && window.jspdf.jsPDF.API && window.jspdf.jsPDF.API.autoTable, "Pustaka PDF belum siap. Coba lagi sebentar lagi.");
-        if (!window.__ISL_LOGO) await new Promise((ok) => { const s = document.createElement("script"); s.src = "js/logo.js"; s.onload = s.onerror = ok; document.head.appendChild(s); });
-        buatPdfLaporan({ jsPDF: window.jspdf.jsPDF, data, ...opsi, logo: window.__ISL_LOGO || "" }).save(namaBerkas(nomor, "pdf"));
-      }
-      tutup();
-    } catch (err) { S.sibuk = false; if (ov.isConnected) gambar(); gagal(err.message || "Laporan gagal dibuat. Coba lagi."); }
+    try { await unduhLaporan(ctx, S, now0); tutup(); } catch (err) { S.sibuk = false; if (ov.isConnected) gambar(); gagal(err.message || "Laporan gagal dibuat. Coba lagi."); }
   }
   gambar();
 }
-window.DJKLaporan = { buka };
+window.DJKLaporan = { buka, unduh: unduhLaporan };

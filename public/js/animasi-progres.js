@@ -19,6 +19,7 @@
     ['.mrh-prog__b > i', 'lebar', null], // Master Rute: progres hitung jarak
     ['.bd-spark path', 'garis', null], // Beranda: sparkline tergambar
     ['.dj-kpi > b, .mr-stat__kartu b, .tv-kpi b, .mr-ringkas__item b, .dk-mini b, .dk-kp b, .qt-rg-angka b, .lg-ring i', 'angka', null], // kartu angka (KPI) semua kelompok: Daily Job, Laporan/Customer/Sales/Quotation, Master Rute/Rate, Legal
+    ['.kb-f, .kb-stk > i', 'lebar', null], // Beranda Tracking desain A: bilah jenis, customer, kendala, skor tim, utilisasi armada
     ['.dkt-bar > i', 'lebar', '.dkt-m'], // Performa Tracking: bilah indikator per orang
     ['.dkt-ring', 'var', 'self'], // Performa Tracking: cincin skor
     ['[data-animasi-angka]', 'angka', null], // opt-in: angka biasa, persen, pecahan, rupiah berhitung dari 0
