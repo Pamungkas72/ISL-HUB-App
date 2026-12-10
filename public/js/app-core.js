@@ -8659,7 +8659,9 @@ async function renderDokUmum(blok, { judul, lanjut, footer, hal, watermark = '',
   const lewat = () => { const last = body.lastElementChild; return !!last && last.getBoundingClientRect().bottom > body.getBoundingClientRect().bottom + 0.5; };
   baru();
   blok.forEach(h => {
-    const n = htmlEl(h); body.appendChild(n);
+    const n = htmlEl(h);
+    if (n.classList.contains('isl-hal-baru') && body.children.length > 1) baru(); /* blok bertanda memulai halaman baru (mis. lampiran foto BAST) */
+    body.appendChild(n);
     if (lewat() && body.children.length > (pages.length > 1 ? 1 : 0)) { n.remove(); baru(); body.appendChild(n); }
   });
   pages.forEach((pg, i) => { pg.querySelector('.isl-foot').innerHTML = `<span>${esc(footer)}</span><span>${esc(hal(i + 1, pages.length))}</span>`; });
