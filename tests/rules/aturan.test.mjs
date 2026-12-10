@@ -376,6 +376,43 @@ describe("Daily Job: Berita Acara (dj_dok jenis ba) dan template jenis BA (dj_ba
   it("hapus template hanya master", async () => { await assertFails(deleteDoc(doc(dj1(), "dj_ba_jenis/t2"))); await assertSucceeds(deleteDoc(doc(master(), "dj_ba_jenis/t2"))); });
 });
 
+describe("Daily Job: Pengaturan Tracking (dj_atur)", () => {
+  const dj1 = () => ctx("uid-dj1", "dj1@isl.test"), dj2 = () => ctx("uid-dj2", "dj2@isl.test"), ang = () => ctx("uid-anggota", "anggota@dj.isl-hub.app"), sales2 = () => ctx("uid-sales2", "sales2@isl.test");
+  const cek = [{ n: "Eksterior", items: ["Lampu"] }], kon = { nama: "Rina", wa: "0812", email: "r@isl.test", promo: "Hubungi kami." };
+  const op = (uid, o = {}) => ({ diubahOleh: uid, diubah: Date.now(), ...o });
+  before(async () => { await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), "dj_atur/k1"), { cek: { cdd: cek }, sla: { jam: 24, target: 95 }, diubahOleh: "x" })); });
+  it("anggota kelompok membaca; orang luar ditolak", async () => { await assertSucceeds(getDoc(doc(sales2(), "dj_atur/k1"))); await assertSucceeds(getDoc(doc(ang(), "dj_atur/k1"))); await assertFails(getDoc(doc(dj2(), "dj_atur/k1"))); });
+  it("kepala mengubah bagian operasional (kontak, cek)", async () => {
+    await assertSucceeds(updateDoc(doc(dj1(), "dj_atur/k1"), op("uid-dj1", { kontak: kon })));
+    await assertSucceeds(updateDoc(doc(dj1(), "dj_atur/k1"), op("uid-dj1", { cek: { cdd: [...cek, { n: "Baru", items: ["X"] }] } })));
+  });
+  it("kepala tidak mengubah bagian kritikal (sla, dana, bagi, unit, nomor)", async () => {
+    await assertFails(updateDoc(doc(dj1(), "dj_atur/k1"), op("uid-dj1", { sla: { jam: 48, target: 90 } })));
+    await assertFails(updateDoc(doc(dj1(), "dj_atur/k1"), op("uid-dj1", { dana: { batasHead: 1 } })));
+    await assertFails(updateDoc(doc(dj1(), "dj_atur/k1"), op("uid-dj1", { bagi: { hari: 30 } })));
+  });
+  it("kepala tidak menghapus kunci atau jenis unit yang sudah ada", async () => {
+    await assertFails(updateDoc(doc(dj1(), "dj_atur/k1"), op("uid-dj1", { sla: deleteField() })));
+    await assertFails(updateDoc(doc(dj1(), "dj_atur/k1"), op("uid-dj1", { cek: { van: cek } })));
+  });
+  it("anggota biasa (Ops) tidak menulis apa pun", async () => { await assertFails(updateDoc(doc(sales2(), "dj_atur/k1"), op("uid-sales2", { kontak: kon }))); await assertFails(setDoc(doc(ang(), "dj_atur/k9"), op("uid-anggota", { kontak: kon }))); });
+  it("admin mengubah bagian kritikal; nilai di luar batas ditolak", async () => {
+    await assertSucceeds(updateDoc(doc(admin(), "dj_atur/k1"), op("uid-admin", { sla: { jam: 48, target: 90 }, dana: { batasHead: 7500000 }, bagi: { hari: 90 } })));
+    await assertFails(updateDoc(doc(admin(), "dj_atur/k1"), op("uid-admin", { bagi: { hari: 900 } })));
+    await assertFails(updateDoc(doc(admin(), "dj_atur/k1"), op("uid-admin", { kontak: { ...kon, nama: "x".repeat(61) } })));
+    await assertFails(updateDoc(doc(admin(), "dj_atur/k1"), op("uid-admin", { rahasia: 1 })));
+  });
+  it("admin tidak menghapus kunci; master boleh", async () => {
+    await assertFails(updateDoc(doc(admin(), "dj_atur/k1"), op("uid-admin", { dana: deleteField() })));
+    await assertSucceeds(updateDoc(doc(master(), "dj_atur/k1"), op("uid-master", { dana: deleteField() })));
+  });
+  it("hapus dokumen hanya master", async () => { await assertFails(deleteDoc(doc(admin(), "dj_atur/k1"))); await assertSucceeds(deleteDoc(doc(master(), "dj_atur/k1"))); });
+  it("kepala membuat dokumen baru hanya bagian operasional", async () => {
+    await assertFails(setDoc(doc(dj1(), "dj_atur/k1"), op("uid-dj1", { sla: { jam: 24, target: 95 } })));
+    await assertSucceeds(setDoc(doc(dj1(), "dj_atur/k1"), op("uid-dj1", { kontak: kon })));
+  });
+});
+
 describe("Daily Job: akun anggota tim (peran dj) hanya Daily Job", () => {
   const ang = () => ctx("uid-anggota", "anggota@dj.isl-hub.app"), anon = () => env.unauthenticatedContext().firestore();
   it("anggota dj membaca kop dokumen (dok_kop) tetapi tidak menulisnya", async () => {

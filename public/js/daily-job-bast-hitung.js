@@ -36,16 +36,17 @@ export const templateArea = (u) => [
   { n: "Perlengkapan", items: ["Dongkrak", "Kunci roda", "Ganjal roda", "Terpal & tali pengikat", "Kotak P3K", "Alat servis dasar"] },
 ];
 export const itemBaru = (n) => ({ id: idBaru("i"), n, s: "", na: false, note: "", foto: null, open: false });
-export const buatAreas = (u) => templateArea(u).map((a, i) => ({ id: idBaru("a"), n: a.n, open: i === 0, items: a.items.map(itemBaru) }));
+/** kustom = checklist kelompok per jenis unit (Pengaturan Tracking, { [unit]: [{n, items}] }); kosong = daftar bawaan. */
+export const buatAreas = (u, kustom) => (kustom && Array.isArray(kustom[u]) && kustom[u].length ? kustom[u] : templateArea(u)).map((a, i) => ({ id: idBaru("a"), n: a.n, open: i === 0, items: a.items.map(itemBaru) }));
 
 /** Formulir kosong. awal = { np, unit, jenis, pihak... } menimpa bawaan. */
-export function dokBaru(kelompokId, awal = {}) {
+export function dokBaru(kelompokId, awal = {}, kustom) {
   const unit = awal.unit && UN[awal.unit] ? awal.unit : "cdd";
   return {
     id: idBaru("bs"), kelompokId, status: "draf", no: "", ent: "", pdf: "", token: "", dibuat: 0,
     jenis: "Serah unit", np: "", unit, milik: "Internal", vendor: "", pelihara: true,
     pihak: { peran: "Driver", peranLain: "", nama: "", kontak: "" }, odo: "", bbm: "3/4", lok: "", lokK: null,
-    areas: buatAreas(unit), ban: Array(nT(unit)).fill(""), foto: { depan: null, kanan: null, belakang: null, kiri: null }, temuan: [],
+    areas: buatAreas(unit, kustom), ban: Array(nT(unit)).fill(""), foto: { depan: null, kanan: null, belakang: null, kiri: null }, temuan: [],
     pakaiTtd: true, pakaiCap: true, ttdPenerima: null, ttdWakil: null, ...awal,
   };
 }

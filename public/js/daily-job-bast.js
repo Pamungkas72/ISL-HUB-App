@@ -14,6 +14,8 @@ import { bukaBagikan } from "./dok-bagikan.js";
 import * as B from "./daily-job-bast-hitung.js";
 import { pdfBast, renderBast, tampilanDari } from "./daily-job-bast-pdf.js";
 import { siapkanDokumen } from "./daily-job-bast-dok.js";
+import { muatAtur, aturDari } from "./daily-job-atur.js";
+import { masaBagiMs } from "./daily-job-atur-hitung.js";
 
 const X = { c: null, view: "daftar", daftar: [], muat: false, galat: "", cari: "", f: null, kotor: false, menu: "", amenu: "", banSel: null, sibuk: new Set(), kirim: false, petaOn: false, petaObj: null, tambahItem: "", renItem: "", renArea: "", tambahArea: false, ttdm: false, pv: false, y: 0 };
 const U = () => window.__ISL || {};
@@ -169,7 +171,7 @@ const segarProg = () => { const f = X.f, p = B.persen(f), h = B.hitung(f), a = d
 /* ---------- aksi ---------- */
 const it = (a, j) => X.f.areas[a].items[j];
 const nums = (t) => t.dataset.x.split(",");
-function resetUnit(u) { const f = X.f; f.unit = u; f.areas = B.buatAreas(u); f.ban = Array(B.nT(u)).fill(""); X.banSel = null; }
+function resetUnit(u) { const f = X.f; f.unit = u; f.areas = B.buatAreas(u, aturDari(X.c.kelId).cek); f.ban = Array(B.nT(u)).fill(""); X.banSel = null; }
 async function pakaiNopol(v) {
   const f = X.f; f.np = B.normNopol(v); X.kotor = true; const a = B.cariArmada(X.c.armada(), f.np);
   if (a) { f.milik = a.milik || "Internal"; f.vendor = a.vendor || ""; const u = B.unitDariNama(a.jenisArmada); if (u && u !== f.unit) { if (!dirty(f)) { resetUnit(u); toast(`${f.np} terdaftar di Armada sebagai ${B.UN[u].n}; item dan denah ban mengikuti.`); } else toast(`${f.np} terdaftar di Armada sebagai ${B.UN[u].n}.`, "ok", { durasi: 12000, aksi: { teks: "Pakai jenis ini", fn: () => { resetUnit(u); gambar(); } } }); } }
@@ -180,7 +182,7 @@ async function ubahUnit(u) {
   if (dirty(X.f) && !(await konfirmasi("Ganti jenis unit?", "Daftar item dan denah ban dibuat ulang untuk unit baru. Isian saat ini hilang.", "Ganti unit"))) return gambar();
   resetUnit(u); X.kotor = true; toast(`Unit ${B.UN[u].n}: item dan denah ban (${B.nT(u)} ban) mengikuti jenis unit.`); gambar();
 }
-function bukaFormBaru(awal = {}) { X.f = B.dokBaru(X.c.kelId, { namaOleh: X.c.u.nama || "", dibuatOleh: X.c.u.uid, ...awal }); X.view = "form"; X.kotor = false; Object.assign(X, { menu: "", amenu: "", banSel: null, petaOn: false, tambahItem: "", renItem: "", renArea: "", tambahArea: false }); window.scrollTo(0, 0); gambar(); }
+function bukaFormBaru(awal = {}) { X.f = B.dokBaru(X.c.kelId, { namaOleh: X.c.u.nama || "", dibuatOleh: X.c.u.uid, ...awal }, aturDari(X.c.kelId).cek); X.view = "form"; X.kotor = false; Object.assign(X, { menu: "", amenu: "", banSel: null, petaOn: false, tambahItem: "", renItem: "", renArea: "", tambahArea: false }); window.scrollTo(0, 0); gambar(); }
 async function bukaDraf(id, lihat) {
   const r = X.daftar.find((d) => d.id === id); if (!r) return;
   const f = B.dariDok(id, r); f.dibuat = B.ms(r.dibuat) || Date.now(); await isiUrl(f);
@@ -213,7 +215,7 @@ const tokenBaru = () => { const b = new Uint8Array(16); crypto.getRandomValues(b
 async function selesaikanPdf(f, bagi = true) {
   const { blob } = await pdfBast(tampil(f)), nama = `bast-${String(f.no).replace(/[^\w]+/g, "-")}.pdf`, path = `dailyjob/${f.kelompokId}/dok/${f.id}/${nama}`;
   const url = await unggahBlob(path, blob, "application/pdf"), token = f.token || tokenBaru();
-  await setDoc(doc(db, "dj_dok_bagi", token), { dokId: f.id, kelompokId: f.kelompokId, judul: NAMA_JUDUL[f.jenis] || "BAST", no: f.no, ent: f.ent, pdfUrl: url, dibuatOleh: X.c.u.uid, aktif: true, berlakuSampai: Date.now() + 365 * 864e5, diubah: serverTimestamp() });
+  await setDoc(doc(db, "dj_dok_bagi", token), { dokId: f.id, kelompokId: f.kelompokId, judul: NAMA_JUDUL[f.jenis] || "BAST", no: f.no, ent: f.ent, pdfUrl: url, dibuatOleh: X.c.u.uid, aktif: true, berlakuSampai: Date.now() + masaBagiMs(aturDari(f.kelompokId)), diubah: serverTimestamp() });
   await updateDoc(rekRef(f.id), { pdf: path, token, diubah: serverTimestamp() });
   f.pdf = path; f.token = token; f.pdfUrl = url; f.blob = blob; upsert(rekDari(f));
   if (bagi) bagikan(f);
@@ -359,6 +361,6 @@ export async function bukaBast(c, opsi = {}) {
   const r = document.createElement("div"); r.id = ROOT; r.className = "bs"; r.setAttribute("role", "region"); r.setAttribute("aria-label", "BAST dan inspeksi");
   document.body.appendChild(r); document.querySelector(".app-shell")?.classList.add("bs-sembunyi"); document.body.classList.add("bs-buka"); window.scrollTo(0, 0);
   document.addEventListener("click", klik); document.addEventListener("input", ketik); document.addEventListener("change", ubah); document.addEventListener("keydown", masuk); window.addEventListener("hashchange", tutup);
-  gambar(); siapDok().then(() => { if (X.view === "form") gambar(); }); await muat();
+  gambar(); siapDok().then(() => { if (X.view === "form") gambar(); }); await muatAtur(c.kelId); await muat();
   if (opsi.plat && !c.lihatSaja) { const a = B.cariArmada(c.armada(), opsi.plat); bukaFormBaru({ np: B.normNopol(opsi.plat), ...(a ? { milik: a.milik || "Internal", vendor: a.vendor || "", unit: B.unitDariNama(a.jenisArmada) || "cdd" } : {}) }); }
 }

@@ -12,6 +12,8 @@ import { bukaBagikan } from "./dok-bagikan.js";
 import * as B from "./daily-job-sj-hitung.js";
 import { pdfSj, renderSj, tampilanDari } from "./daily-job-sj-pdf.js";
 import { siapkanDokumen } from "./daily-job-bast-dok.js";
+import { muatAtur, aturDari } from "./daily-job-atur.js";
+import { masaBagiMs } from "./daily-job-atur-hitung.js";
 
 const X = { c: null, view: "daftar", daftar: [], muat: false, galat: "", cari: "", f: null, job: null, kotor: false, kirim: false, sibuk: new Set(), y: 0 };
 const ROOT = "sj-layar";
@@ -158,7 +160,7 @@ const sigCetak = (f) => JSON.stringify([f.ck, f.kontak, f.col, f.emp]);
 async function buatPdf(f) { return pdfSj(await tampilanDari(f, { ent: f.ent || "isl", strip: f.ck.f === "karbon" })); }
 async function selesaikanPdf(f, bagi = true) {
   const { blob } = await buatPdf(f), path = `dailyjob/${f.kelompokId}/dok/${f.id}/${B.namaBerkas(f)}`, url = await unggahBlob(path, blob, "application/pdf"), token = f.token || tokenBaru();
-  await setDoc(doc(db, "dj_dok_bagi", token), { dokId: f.id, kelompokId: f.kelompokId, judul: B.NAMA_DOK[f.mode], no: B.nomorDok(f), ent: f.ent, pdfUrl: url, dibuatOleh: X.c.u.uid, aktif: true, berlakuSampai: Date.now() + 365 * 864e5, diubah: serverTimestamp() });
+  await setDoc(doc(db, "dj_dok_bagi", token), { dokId: f.id, kelompokId: f.kelompokId, judul: B.NAMA_DOK[f.mode], no: B.nomorDok(f), ent: f.ent, pdfUrl: url, dibuatOleh: X.c.u.uid, aktif: true, berlakuSampai: Date.now() + masaBagiMs(aturDari(f.kelompokId)), diubah: serverTimestamp() });
   await updateDoc(rekRef(f.id), { pdf: path, token, diubah: serverTimestamp() });
   f.pdf = path; f.token = token; f.pdfUrl = url; f.blob = blob; f.sig = sigCetak(f); upsert(rekDari(f));
   if (bagi) bagikan(f);
@@ -200,7 +202,7 @@ async function bagiDok(id) { const r = X.daftar.find((d) => d.id === id); if (!r
 
 /* ---------- aksi ---------- */
 function bukaFormBaru(job) { X.f = B.dokBaru(X.c.kelId, job, { namaOleh: X.c.u.nama || "", dibuatOleh: X.c.u.uid, kontak: kontakAwal() }); X.job = job || null; X.view = "form"; X.kotor = false; window.scrollTo(0, 0); gambar(); }
-function kontakAwal() { const k = (X.c.kel && X.c.kel.kontakDok) || {}, D = window.__islDok, em = D && D.peng && D.peng().kop && D.peng().kop.email; return { ...B.KONTAK_AWAL, nama: k.nama || (X.c.u.nama ? `${X.c.u.nama} (Admin Tracking)` : ""), wa: k.wa || "", email: k.email || em || "", promo: k.promo || B.KONTAK_AWAL.promo }; }
+function kontakAwal() { const k = aturDari(X.c.kelId).kontak || {}, D = window.__islDok, em = D && D.peng && D.peng().kop && D.peng().kop.email; return { ...B.KONTAK_AWAL, nama: k.nama || (X.c.u.nama ? `${X.c.u.nama} (Admin Tracking)` : ""), wa: k.wa || "", email: k.email || em || "", promo: k.promo || B.KONTAK_AWAL.promo }; }
 async function bukaDraf(id, lihat) {
   const r = X.daftar.find((d) => d.id === id); if (!r) return;
   const f = B.dariDok(id, r); if (f.fotoFis && f.fotoFis.path && !f.fotoFis.url) f.fotoFis.url = await urlDari(f.fotoFis.path);
@@ -263,7 +265,7 @@ export async function bukaSj(c, opsi = {}) {
   const r = document.createElement("div"); r.id = ROOT; r.className = "bs"; r.setAttribute("role", "region"); r.setAttribute("aria-label", "Surat jalan dan delivery order");
   document.body.appendChild(r); document.querySelector(".app-shell")?.classList.add("bs-sembunyi"); document.body.classList.add("bs-buka"); window.scrollTo(0, 0);
   document.addEventListener("click", klik); document.addEventListener("input", ketik); document.addEventListener("change", ubah); document.addEventListener("keydown", masuk); window.addEventListener("hashchange", tutup);
-  gambar(); siapDok().then(() => { if (X.view === "form") gambar(); }); await muat();
+  gambar(); siapDok().then(() => { if (X.view === "form") gambar(); }); await muatAtur(c.kelId); await muat();
   const job = opsi.job; if (!job || c.lihatSaja) return;
   const ada = X.daftar.find((d) => d.status === "draf" && (d.data || {}).jobId === job.id);
   if (ada) { await bukaDraf(ada.id); X.job = job; } else bukaFormBaru(job);

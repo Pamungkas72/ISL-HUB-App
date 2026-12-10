@@ -14,6 +14,8 @@ import { bukaBagikan } from "./dok-bagikan.js";
 import * as B from "./daily-job-ba-hitung.js";
 import { pdfBa, renderBa, tampilanDari } from "./daily-job-ba-pdf.js";
 import { siapkanDokumen } from "./daily-job-bast-dok.js";
+import { muatAtur, aturDari } from "./daily-job-atur.js";
+import { masaBagiMs } from "./daily-job-atur-hitung.js";
 
 const X = { c: null, view: "daftar", daftar: [], kustom: [], muat: false, galat: "", cari: "", f: null, kotor: false, kirim: false, sibuk: new Set(), y: 0, dlg: null, petaSec: "", petaObj: null, cariJob: "" };
 const ROOT = "ba-layar";
@@ -189,7 +191,7 @@ const tokenBaru = () => { const b = new Uint8Array(16); crypto.getRandomValues(b
 async function buatPdf(f) { return pdfBa(tampilanDari(f, { ent: f.ent || "isl", no: f.no || undefined, tgl: B.ms(f.terbit) || Date.now() })); }
 async function selesaikanPdf(f, bagi = true) {
   const { blob } = await buatPdf(f), path = `dailyjob/${f.kelompokId}/dok/${f.id}/${B.namaBerkas(f)}`, url = await unggahBlob(path, blob, "application/pdf"), token = f.token || tokenBaru();
-  await setDoc(doc(db, "dj_dok_bagi", token), { dokId: f.id, kelompokId: f.kelompokId, judul: f.judul, no: f.no, ent: f.ent, pdfUrl: url, dibuatOleh: X.c.u.uid, aktif: true, berlakuSampai: Date.now() + 365 * 864e5, diubah: serverTimestamp() });
+  await setDoc(doc(db, "dj_dok_bagi", token), { dokId: f.id, kelompokId: f.kelompokId, judul: f.judul, no: f.no, ent: f.ent, pdfUrl: url, dibuatOleh: X.c.u.uid, aktif: true, berlakuSampai: Date.now() + masaBagiMs(aturDari(f.kelompokId)), diubah: serverTimestamp() });
   await updateDoc(rekRef(f.id), { pdf: path, token, diubah: serverTimestamp() });
   f.pdf = path; f.token = token; f.pdfUrl = url; f.blob = blob; upsert(rekDari(f));
   if (bagi) bagikan(f);
@@ -354,7 +356,7 @@ export async function bukaBa(c, opsi = {}) {
   const r = document.createElement("div"); r.id = ROOT; r.className = "bs"; r.setAttribute("role", "region"); r.setAttribute("aria-label", "Berita acara");
   document.body.appendChild(r); document.querySelector(".app-shell")?.classList.add("bs-sembunyi"); document.body.classList.add("bs-buka"); window.scrollTo(0, 0);
   document.addEventListener("click", klik); document.addEventListener("input", ketik); document.addEventListener("change", ubah); document.addEventListener("keydown", masuk); window.addEventListener("hashchange", tutup);
-  gambar(); siapDok().then(() => { if (X.view === "form") gambar(); }); await muat();
+  gambar(); siapDok().then(() => { if (X.view === "form") gambar(); }); await muatAtur(c.kelId); await muat();
   if (opsi.id) return bukaDraf(opsi.id, true);
   const job = opsi.job; if (!job || c.lihatSaja) return;
   const ada = X.daftar.find((d) => d.status === "draf" && (d.data || {}).jobId === job.id);
