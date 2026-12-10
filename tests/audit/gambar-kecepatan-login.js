@@ -56,7 +56,7 @@ const ADEGAN = [
   }],
   ['4', 'quotation-gagal', true, async (p, t) => {
     await keDaftar(p); await sorot(p);
-    await p.evaluate(({ g, u }) => { const dk = document.querySelector('.mr-tabelkartu'), d = document.querySelector('.qt-m-daftar') || dk; d.innerHTML = `<div class="mr-galat" role="alert" style="margin:${dk ? '14px' : '4px 0 0'}">${g}</div><div class="sk-lebar" style="justify-content:flex-start;${'${dk ? \'margin:0 14px 14px\' : \'\'}'}"><button type="button" class="mr-btn mr-btn--utama">${u}</button></div>`; }, { g: t.gagal, u: t.ulang });
+    await p.evaluate(({ g, u }) => { const dk = document.querySelector('.mr-tabelkartu'), d = document.querySelector('.qt-m-daftar') || dk; d.innerHTML = `<div class="mr-galat" role="alert" style="margin:${dk ? '14px' : '4px 0 0'}">${g}</div><div class="sk-lebar" style="justify-content:flex-start;${dk ? 'margin:0 14px 14px' : ''}"><button type="button" class="mr-btn mr-btn--utama">${u}</button></div>`; }, { g: t.gagal, u: t.ulang });
   }],
   ['5', 'quotation-buka', true, async (p, t) => {
     await keDaftar(p); const id = await buatTerkirim(p, 'Penawaran Tarif Depo');
