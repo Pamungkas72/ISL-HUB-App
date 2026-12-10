@@ -22,7 +22,7 @@ const CSS = `.sk{background:color-mix(in srgb,var(--border) 75%,var(--surface));
 .sk-kartu{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg,12px);padding:14px;display:flex;flex-direction:column;gap:10px}
 .sk-redup{color:var(--muted);font-size:12.5px;margin:6px 2px 8px}
 .sk-lebar{display:flex;width:100%;justify-content:center;margin-top:12px}
-.sk-cari{color:var(--muted);font-size:12px;margin:6px 4px 0}`;
+.sk-cari{color:var(--muted);font-size:12px;margin:6px 4px 10px}`;
 
 const skelKartuQt = n => Array.from({ length: n }, () => `<div class="sk-kartu" style="height:84px;box-sizing:border-box;margin-bottom:10px"><span class="sk" style="height:14px;width:55%"></span><span class="sk" style="height:12px;width:80%"></span><span class="sk" style="height:12px;width:35%"></span></div>`).join('');
 
@@ -40,7 +40,7 @@ const buatTerkirim = (p, judul) => p.evaluate(async j => {
 const keDaftar = async p => { await pindah(p, 'quotation'); await p.evaluate(() => { const q = window.__qt._Q; q.edit = null; q.kotor = false; q.view = 'list'; window.__qt.gambar(); }); await tunggu(p, 400); };
 const daftarSel = '.qt-m-daftar, .qt-daftar, .qt-halaman .qt-list';
 /* pengingat 17.00 milik aplikasi menutupi tajuk; disembunyikan agar gambar bersih */
-const bersih = p => p.evaluate(() => document.querySelectorAll('.dj-ingat, .dj-alert, .nf-banner').forEach(e => { e.hidden = true; }));
+const bersih = p => p.evaluate(() => document.querySelectorAll('.dj-ingat, .dj-alert, .nf-banner').forEach(e => { e.style.setProperty('display', 'none', 'important'); }));
 const sorot = async (p, x) => { await p.evaluate(c => { const s = document.getElementById('sk-css') || document.head.appendChild(Object.assign(document.createElement('style'), { id: 'sk-css' })); s.textContent = c; }, CSS); await bersih(p); await tunggu(p, 250); return x; };
 
 const ADEGAN = [
@@ -52,7 +52,7 @@ const ADEGAN = [
   ['2', 'beranda-siap', false, async p => { await pindah(p, 'beranda'); await sorot(p); }],
   ['3', 'quotation-memuat', true, async (p, t) => {
     await keDaftar(p); await sorot(p);
-    await p.evaluate(({ h, x }) => { const dk = document.querySelector('.mr-tabelkartu'), d = document.querySelector('.qt-m-daftar') || dk; d.innerHTML = `<div class="sk-redup" style="margin:${dk ? '12px 16px 4px' : '2px'}">${x}</div>` + (dk ? h.replace(/sk-kartu" style="/g, 'sk-kartu" style="border:0;border-top:1px solid var(--border);border-radius:0;') : h); const f = document.querySelector('.qt-fab'); if (f) { f.style.opacity = '.4'; f.style.pointerEvents = 'none'; } }, { h: skelKartuQt(5), x: t.qt });
+    await p.evaluate(({ h, x }) => { const dk = document.querySelector('.mr-tabelkartu'), d = document.querySelector('.qt-m-daftar') || dk; d.insertAdjacentHTML('beforebegin', `<div class="sk-redup" style="margin:2px 2px 8px">${x}</div>`); d.innerHTML = (dk ? h.replace(/sk-kartu" style="/g, 'sk-kartu" style="border:0;border-top:1px solid var(--border);border-radius:0;') : h); const f = document.querySelector('.qt-fab'); if (f) { f.style.opacity = '.4'; f.style.pointerEvents = 'none'; } }, { h: skelKartuQt(5), x: t.qt });
   }],
   ['4', 'quotation-gagal', true, async (p, t) => {
     await keDaftar(p); await sorot(p);
@@ -70,7 +70,7 @@ const ADEGAN = [
   }],
   ['6', 'quotation-lama', true, async (p, t) => {
     await keDaftar(p); for (const j of ['Penawaran Depo A', 'Penawaran Depo B', 'Penawaran Depo C']) await buatTerkirim(p, j);
-    await p.evaluate(() => { const q = window.__qt._Q; q.edit = null; q.kotor = false; q.view = 'list'; window.__qt.gambar(); }); await tunggu(p, 500); await sorot(p);
+    await p.evaluate(() => { const q = window.__qt._Q; q.edit = null; q.kotor = false; q.view = 'list'; window.__qt.gambar(); }); await tunggu(p, 1800); await sorot(p);
     await p.evaluate(({ l, c }) => {
       const dk = document.querySelector('.mr-tabelkartu'), d = document.querySelector('.qt-m-daftar') || dk;
       (dk || d).insertAdjacentHTML(dk ? 'afterend' : 'beforeend', `<div class="sk-lebar"><button type="button" class="mr-btn" style="width:100%">${l}</button></div>`);
