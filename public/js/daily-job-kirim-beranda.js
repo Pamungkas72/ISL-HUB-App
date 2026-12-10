@@ -56,7 +56,7 @@ function svgTren(w, h) {
 function svgSla(w, h) {
   const d = X.ser.sla || [], tg = X.ser.target, v = d.filter((x) => x.sla != null).map((x) => x.sla), pl = 30, pr = 44, pt = 16, pb = 22, pw = w - pl - pr, ph = h - pt - pb;
   let lo = Math.floor((Math.min(...v, tg) - 4) / 2) * 2, hi = Math.min(100, Math.ceil((Math.max(...v, tg) + 2) / 2) * 2); if (hi - lo < 6) lo = hi - 6; lo = Math.max(0, lo);
-  const st = hi - lo > 12 ? 5 : 2, xs = (i) => pl + (pw * i) / Math.max(1, d.length - 1), ys = (q) => pt + ph - ((q - lo) / (hi - lo)) * ph;
+  const st = [2, 5, 10, 20, 25].find((x) => (hi - lo) / x <= 5) || 25, xs = (i) => pl + (pw * i) / Math.max(1, d.length - 1), ys = (q) => pt + ph - ((q - lo) / (hi - lo)) * ph;
   let s = `<svg class="kb-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="Tren Tepat SLA persen per minggu, target ${tg} persen">`;
   for (let q = Math.ceil(lo / st) * st; q <= hi; q += st) s += `<line class="g" x1="${pl}" x2="${w - pr + 6}" y1="${ys(q)}" y2="${ys(q)}"/><text x="${pl - 6}" y="${ys(q) + 4}" text-anchor="end">${q}</text>`;
   if (tg >= lo && tg <= hi) s += `<line class="tg" x1="${pl}" x2="${w - pr + 6}" y1="${ys(tg)}" y2="${ys(tg)}"/><text class="v" x="${w - pr + 10}" y="${ys(tg) + 4}">${tg}%</text>`;
@@ -98,7 +98,7 @@ function donut(o, sz) {
   let off = 0, s = `<svg class="kb-donut" viewBox="0 0 ${sz} ${sz}" width="${sz}" height="${sz}" role="img" aria-label="Status job">`;
   if (!tot) s += `<circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="var(--border)" stroke-width="16"/>`;
   L.forEach(([n, w]) => { const len = (o[n] / (tot || 1)) * Lk; if (o[n]) s += `<circle data-animasi-persen cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${w}" stroke-width="16" stroke-dasharray="${Math.max(len - 2, 1)} ${Lk}" stroke-dashoffset="${-off}" transform="rotate(-90 ${c} ${c})"/>`; off += len; });
-  return s + `<text class="big" x="${c}" y="${c + 4}" text-anchor="middle">${tot}</text><text x="${c}" y="${c + sz / 9 + 6}" text-anchor="middle">job</text></svg>`;
+  return s + `<text class="big" x="${c}" y="${c + 2}" text-anchor="middle">${tot}</text><text x="${c}" y="${c + 18}" text-anchor="middle">job</text></svg>`;
 }
 
 /* ---------- kartu ---------- */

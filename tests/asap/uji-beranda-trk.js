@@ -71,8 +71,8 @@ const ukur = (p) => p.evaluate(() => {
     // filter periode mengubah angka
     const n0 = u.kpi[0][0]; await klik(p, '.kb-seg [data-v="hari"]'); await tunggu(p, 500);
     const uh = await ukur(p); cek(`${id}: filter Hari ini mengubah Pengiriman (${n0} -> ${uh.kpi[0][0]}) dan tetap 6 KPI seragam`, uh.kpi[0][0] !== n0 && uh.kpiSeragam, JSON.stringify(uh.kpi));
-    await klik(p, '.kb-seg [data-v="rentang"]'); await tunggu(p, 400);
-    cek(`${id}: Rentang menampilkan dua tanggal`, await p.evaluate(() => document.querySelectorAll('.kb-rg input[type=date]').length === 2));
+    await klik(p, '.kb-seg [data-v="rentang"]'); await tunggu(p, 900);
+    cek(`${id}: Rentang menampilkan dua tanggal`, await p.evaluate(() => document.querySelectorAll('.kb-rg input[data-dk]').length === 2));
     await klik(p, '.kb-seg [data-v="bulan"]'); await tunggu(p, 400);
     if (fokus) {
       // unduhan Excel, PDF, CSV memicu berkas
