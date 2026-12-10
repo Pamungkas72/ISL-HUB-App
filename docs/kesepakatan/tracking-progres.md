@@ -4,7 +4,8 @@ Diperbarui: 10 Des 2026.
 
 ## BAST/BA/SJ (10 Des 2026)
 - **PR 178 merged**: BAST & inspeksi (formulir, PDF 2 hal ISL/LPCL, nomor ISL/BAST & LPCL/BAST, sinkron Armada, Bagikan & cetak `/b/`, `dok-inti.js` agar akun Ops bisa cetak, cermin kop `dok_kop/umum`, TTD wakil kanvas).
-- **Berikutnya**: PR2 Surat Jalan Distribusi + Trailer (nomor sistem/fisik, kontak SJ, opsi cetak karbon/A4 dibagi 2) → PR3 Berita Acara → PR4 Pengaturan Tracking + hak akses → PR5 Beranda A. PDF BAST English menyusul. Acuan: `tracking-inspeksi-bast.md` + `prototipe/bast-ba-sj.html`; modul ulang: `dok-bagikan.js`, `dok-inti.js`, `daily-job-bast-*.js`.
+- **PR 180 merged**: Surat Jalan/DO (nomor sistem/fisik, kontak, karbon/HVS dibagi 2). **PR 181 merged**: Berita Acara (4 jenis + template `dj_ba_jenis`, kop penuh, tertaut job).
+- **Berikutnya**: PR4 Pengaturan Tracking + hak akses → PR5 Beranda A. PDF BAST English menyusul. Acuan: `tracking-inspeksi-bast.md` + `prototipe/bast-ba-sj.html`; modul ulang: `dok-bagikan.js`, `dok-inti.js`, `daily-job-bast-*.js`.
 
 ## Selesai (merged + deploy)
 - **#156**: G0+G1 (modul, helper, rules/storage, functions tautan/nomor + pemicu).
