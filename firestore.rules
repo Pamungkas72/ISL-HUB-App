@@ -574,6 +574,29 @@ service cloud.firestore {
       allow update: if kelola('dj') && djKepala(resource.data.get('kelompokId', null)) && request.resource.data.get('kelompokId', null) == resource.data.get('kelompokId', null) && jenisSah(request.resource.data);
       allow delete: if isMaster();
     }
+    // Pengaturan Tracking per kelompok (dj_atur/{kelompok}): dibaca anggota kelompok. Bagian operasional (cek, kontak, ingat) diubah kepala kelompok, master, admin;
+    // bagian kritikal (unit, sla, dana, nomor, bagi) hanya master/admin. Menghapus kunci dan dokumen hanya master. Isian divalidasi tipe dan ukurannya.
+    match /dj_atur/{id} {
+      function aturSah(d) {
+        return d.keys().hasOnly(['cek', 'kontak', 'ingat', 'unit', 'sla', 'dana', 'nomor', 'bagi', 'diubah', 'diubahOleh'])
+          && d.get('cek', {}) is map && d.get('cek', {}).size() <= 6 && d.get('kontak', {}) is map && d.get('kontak', {}).size() <= 4 && d.get('ingat', {}) is map && d.get('ingat', {}).size() <= 4
+          && d.get('unit', {}) is map && d.get('unit', {}).size() <= 8 && d.get('sla', {}) is map && d.get('sla', {}).size() <= 4 && d.get('dana', {}) is map && d.get('dana', {}).size() <= 4
+          && d.get('nomor', {}) is map && d.get('nomor', {}).size() <= 4 && d.get('bagi', {}) is map && d.get('bagi', {}).size() <= 2
+          && d.get('kontak', {}).get('nama', '') is string && d.get('kontak', {}).get('nama', '').size() <= 60 && d.get('kontak', {}).get('wa', '') is string && d.get('kontak', {}).get('wa', '').size() <= 30
+          && d.get('kontak', {}).get('email', '') is string && d.get('kontak', {}).get('email', '').size() <= 80 && d.get('kontak', {}).get('promo', '') is string && d.get('kontak', {}).get('promo', '').size() <= 160
+          && d.get('bagi', {}).get('hari', 1) is int && d.get('bagi', {}).get('hari', 1) >= 1 && d.get('bagi', {}).get('hari', 1) <= 365
+          && d.get('dana', {}).get('batasHead', 0) is int && d.get('dana', {}).get('batasHead', 0) >= 0
+          && d.get('sla', {}).get('jam', 1) is int && d.get('sla', {}).get('target', 1) is int && d.get('ingat', {}).get('hari', 1) is int && d.get('ingat', {}).get('ulang', 1) is int;
+      }
+      function aturOps(d) { return d.keys().hasOnly(['cek', 'kontak', 'ingat', 'diubah', 'diubahOleh']); }
+      // kunci dan kunci unit checklist yang sudah ada tidak boleh hilang kecuali oleh master
+      function aturUtuh() { return request.resource.data.keys().hasAll(resource.data.keys()) && request.resource.data.get('cek', {}).keys().hasAll(resource.data.get('cek', {}).keys()); }
+      allow get, list: if isKelola() || djAnggota(id);
+      allow create: if kelola('dj') && request.resource.data.get('diubahOleh', null) == request.auth.uid && aturSah(request.resource.data) && (isKelola() || (djKepalaDesig(id) && aturOps(request.resource.data)));
+      allow update: if kelola('dj') && request.resource.data.get('diubahOleh', null) == request.auth.uid && aturSah(request.resource.data)
+        && (isMaster() || (isKelola() && aturUtuh()) || (djKepalaDesig(id) && aturUtuh() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cek', 'kontak', 'ingat', 'diubah', 'diubahOleh'])));
+      allow delete: if isMaster();
+    }
     // Cermin kop dan cap dokumen (Cloud Function dari qt_pengaturan/utama): dibaca akun aktif mana pun agar Ops Daily Job bisa mencetak BAST berkop; tidak ditulis klien.
     match /dok_kop/{id} {
       allow read: if aktifDJ();
