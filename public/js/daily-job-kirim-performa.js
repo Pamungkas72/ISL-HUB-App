@@ -23,7 +23,7 @@ export function bermasalah(j, now = new Date()) {
   const r = rinci(j), tk = r.terkirim && r.terkirim.w, b = r.sla && r.sla.batas;
   return K.masalahJob(j, now).length > 0 || (r.kendala || []).length > 0 || !!(b && tk && ms(tk) > ms(b));
 }
-const tepatSla = (j) => { const r = rinci(j), tk = r.terkirim && r.terkirim.w, b = r.sla && r.sla.batas; return !(b && tk && ms(tk) > ms(b)); };
+export const tepatSla = (j) => { const r = rinci(j), tk = r.terkirim && r.terkirim.w, b = r.sla && r.sla.batas; return !(b && tk && ms(tk) > ms(b)); };
 export const biayaJob = (j) => { const r = rinci(j); return (Number(r.rate || r.cost) || 0) + biayaBersih(r.biayaTambahan).reduce((a, x) => a + x.nom, 0); };
 /** KPI satu periode: pengiriman (tanpa batal), tepat SLA (selesai tepat ÷ selesai), bermasalah, biaya. */
 export function hitungPeriode(jobs, [a, b], now = new Date()) {
