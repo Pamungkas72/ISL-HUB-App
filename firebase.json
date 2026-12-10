@@ -52,7 +52,7 @@
         ]
       },
       {
-        "source": "/@(d|p|j)/**",
+        "source": "/@(d|p|j|b)/**",
         "headers": [
           {
             "key": "Cache-Control",
@@ -91,6 +91,10 @@
       {
         "source": "/p/**",
         "destination": "/pantau.html"
+      },
+      {
+        "source": "/b/**",
+        "destination": "/dokumen.html"
       }
     ]
   },

@@ -549,6 +549,34 @@ service cloud.firestore {
       allow delete: if kelola('dj') && (isKelola() || djAnggota(resource.data.get('kelompokId', null)));
     }
 
+    // BAST dan inspeksi unit (Tracking): draf bisa diubah pembuat/kepala/pengelola; setelah terbit terkunci kecuali lampiran pdf, token, diubah. Hapus hanya master.
+    match /dj_dok/{id} {
+      function dokKeys(d) { return d.keys().hasOnly(['kelompokId', 'jenis', 'sub', 'status', 'ent', 'no', 'np', 'unit', 'data', 'dibuatOleh', 'namaOleh', 'dibuat', 'diubah', 'terbit', 'pdf', 'token']); }
+      function dokSah(d) { return dokKeys(d) && d.get('jenis', '') == 'bast' && d.get('status', '') in ['draf', 'terbit'] && d.get('ent', '') in ['isl', 'lpc', '']
+        && d.get('sub', '') is string && d.get('sub', '').size() <= 40 && d.get('no', '') is string && d.get('no', '').size() <= 40 && d.get('np', '') is string && d.get('np', '').size() <= 60
+        && d.get('unit', '') is string && d.get('unit', '').size() <= 20 && d.get('data', {}) is map && d.get('pdf', '') is string && d.get('pdf', '').size() <= 400 && d.get('token', '') is string && d.get('token', '').size() <= 40
+        && (d.get('status', '') == 'draf' || d.get('no', '') != ''); }
+      allow get, list: if isKelola() || djAnggota(resource.data.get('kelompokId', null));
+      allow create: if kelola('dj') && (isKelola() || djAnggota(request.resource.data.get('kelompokId', null))) && request.resource.data.dibuatOleh == request.auth.uid
+        && request.resource.data.status == 'draf' && dokSah(request.resource.data);
+      allow update: if kelola('dj') && request.resource.data.get('kelompokId', null) == resource.data.get('kelompokId', null) && request.resource.data.dibuatOleh == resource.data.dibuatOleh
+        && (resource.data.status == 'draf'
+          ? ((resource.data.dibuatOleh == request.auth.uid || djKepala(resource.data.get('kelompokId', null)) || isKelola()) && dokSah(request.resource.data))
+          : ((isKelola() || djAnggota(resource.data.get('kelompokId', null))) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pdf', 'token', 'diubah']) && dokSah(request.resource.data)));
+      allow delete: if isMaster();
+    }
+    // Tautan publik BAST /b/<token>: satu dokumen per token, dibaca per token (tanpa daftar), berlaku sampai berlakuSampai (ms) atau dicabut.
+    match /dj_dok_bagi/{token} {
+      allow get: if resource.data.aktif == true && resource.data.berlakuSampai > request.time.toMillis();
+      allow list: if false;
+      allow create: if kelola('dj') && (isKelola() || djAnggota(request.resource.data.get('kelompokId', null))) && token.size() >= 20 && token.size() <= 40
+        && request.resource.data.keys().hasOnly(['dokId', 'kelompokId', 'judul', 'no', 'ent', 'pdfUrl', 'dibuatOleh', 'aktif', 'berlakuSampai', 'diubah'])
+        && request.resource.data.dibuatOleh == request.auth.uid && request.resource.data.get('pdfUrl', '') is string && request.resource.data.get('pdfUrl', '').size() <= 1500;
+      allow update: if kelola('dj') && (isKelola() || djAnggota(resource.data.get('kelompokId', null))) && request.resource.data.get('kelompokId', null) == resource.data.get('kelompokId', null)
+        && request.resource.data.keys().hasOnly(['dokId', 'kelompokId', 'judul', 'no', 'ent', 'pdfUrl', 'dibuatOleh', 'aktif', 'berlakuSampai', 'diubah']);
+      allow delete: if kelola('dj') && (isKelola() || djAnggota(resource.data.get('kelompokId', null)) || resource.data.get('dibuatOleh', null) == request.auth.uid);
+    }
+
     // Token notifikasi push Daily Job: tiap perangkat mendaftarkan tokennya sendiri; hanya server (Cloud Function) yang membaca semuanya.
     match /dj_token/{id} {
       allow read, delete: if isKelola() || (sesiBerlaku() && resource.data.uid == request.auth.uid);
