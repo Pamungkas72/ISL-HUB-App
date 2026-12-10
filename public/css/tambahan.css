@@ -3547,7 +3547,7 @@ body:has(.mr-lokbar) #mr-isi { padding-bottom: 130px; }
 .bagi-b { display: flex; align-items: center; gap: 12px; text-align: left; min-height: 52px; } .bagi-b > span { display: grid; min-width: 0; } .bagi-b small { font-weight: 400; font-size: 12px; opacity: .8; } .bagi-b i { font-style: normal; display: inline-flex; width: 24px; height: 24px; } .bagi-b svg { width: 24px; height: 24px; }
 .dj-arm__bast { display: block; margin-top: 4px; min-height: 44px; padding: 0 12px; border: 1px solid var(--border); background: var(--surface); color: var(--navy); border-radius: var(--radius, 8px); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 @media (min-width: 761px) { .dj-arm__bast { min-height: 32px; } }
-.dk-bast { margin: 0 0 8px; } .dk-bast .dk-btn { min-height: 44px; }
+.dk-bast { margin: 0 0 8px; display: flex; flex-wrap: wrap; gap: 8px; } .dk-bast .dk-btn { min-height: 44px; }
 .bs-cols, .bs-g { grid-template-columns: minmax(0, 1fr); } @media (min-width: 900px) { .bs-cols { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); } }
 .bs-g > *, .bs-cols > * { min-width: 0; }
 .bs-bar .bs-btn { white-space: nowrap; font-size: 14px; }
@@ -3566,3 +3566,26 @@ body:has(.mr-lokbar) #mr-isi { padding-bottom: 130px; }
 .sj-ganda { padding: 8px 12px; border: 1px solid var(--bs-bad); border-radius: var(--radius, 8px); }
 .bs-lokb { margin-top: 8px; }
 .sj-1k { grid-template-columns: minmax(0, 1fr) !important; }
+
+/* ===== Berita Acara (ba-): memakai ulang bs- dan sj- ===== */
+.ba-kol { max-width: 820px; margin: 0 auto; width: 100%; }
+.ba-sh { gap: 8px; min-height: 44px; } .ba-sa { display: flex; gap: 8px; flex: 0 0 auto; }
+.ba-sec.off { opacity: .7; }
+.ba-lain { display: grid; gap: 4px; margin-top: 8px; } .ba-lain > span { font-size: 12.5px; color: var(--muted); }
+.ba-lebar { grid-column: 1 / -1; }
+.ba-fr { display: flex; }
+.ba-foto-btn { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; }
+.ba-foto-btn img { height: 40px; width: 56px; object-fit: cover; border-radius: 6px; }
+.ba-gal { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); } @media (min-width: 600px) { .ba-gal { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.ba-gi { display: grid; gap: 4px; align-content: start; min-width: 0; }
+.ba-gi input { min-height: 44px; width: 100%; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius, 8px); background: var(--bg); color: var(--text); font: inherit; min-width: 0; }
+.ba-im { position: relative; aspect-ratio: 4 / 3; border-radius: var(--radius, 8px); overflow: hidden; background: var(--bg); border: 1px solid var(--border); }
+.ba-im img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ba-x { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(0,0,0,.55); color: #fff; font-size: 16px; cursor: pointer; }
+.ba-gadd { aspect-ratio: 4 / 3; min-height: 44px; border: 1px dashed var(--border); border-radius: var(--radius, 8px); background: var(--bg); color: var(--muted); font: inherit; cursor: pointer; }
+.ba-dk { max-width: 560px; height: fit-content; max-height: 100%; margin: auto; border-radius: var(--radius, 12px); overflow: hidden; }
+.ba-db { padding: 16px; display: grid; gap: 12px; overflow: auto; }
+.ba-jl { display: grid; gap: 8px; max-height: 50vh; overflow: auto; }
+.ba-ji { display: grid; gap: 2px; text-align: left; min-height: 56px; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius, 8px); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; min-width: 0; }
+.dk-ba { width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid var(--border); color: var(--text); font: inherit; cursor: pointer; min-height: 44px; }
+.ba-kol .bs-chp, .ba-kol .bs-sm { min-height: 44px; }
