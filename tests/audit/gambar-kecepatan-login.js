@@ -52,11 +52,11 @@ const ADEGAN = [
   ['2', 'beranda-siap', false, async p => { await pindah(p, 'beranda'); await sorot(p); }],
   ['3', 'quotation-memuat', true, async (p, t) => {
     await keDaftar(p); await sorot(p);
-    await p.evaluate(({ h, x }) => { const d = document.querySelector('.qt-m-daftar') || document.querySelector('.qt-halaman'); d.innerHTML = `<div class="sk-redup" style="margin-top:2px">${x}</div>` + h; const f = document.querySelector('.qt-fab'); if (f) { f.style.opacity = '.4'; f.style.pointerEvents = 'none'; } }, { h: skelKartuQt(5), x: t.qt });
+    await p.evaluate(({ h, x }) => { const dk = document.querySelector('.mr-tabelkartu'), d = document.querySelector('.qt-m-daftar') || dk; d.innerHTML = `<div class="sk-redup" style="margin:${dk ? '12px 16px 4px' : '2px'}">${x}</div>` + (dk ? h.replace(/sk-kartu" style="/g, 'sk-kartu" style="border:0;border-top:1px solid var(--border);border-radius:0;') : h); const f = document.querySelector('.qt-fab'); if (f) { f.style.opacity = '.4'; f.style.pointerEvents = 'none'; } }, { h: skelKartuQt(5), x: t.qt });
   }],
   ['4', 'quotation-gagal', true, async (p, t) => {
     await keDaftar(p); await sorot(p);
-    await p.evaluate(({ g, u }) => { const d = document.querySelector('.qt-m-daftar') || document.querySelector('.qt-halaman'); d.innerHTML = `<div class="mr-galat" role="alert" style="margin:4px 0 0">${g}</div><div class="sk-lebar" style="justify-content:flex-start"><button type="button" class="mr-btn mr-btn--utama">${u}</button></div>`; }, { g: t.gagal, u: t.ulang });
+    await p.evaluate(({ g, u }) => { const dk = document.querySelector('.mr-tabelkartu'), d = document.querySelector('.qt-m-daftar') || dk; d.innerHTML = `<div class="mr-galat" role="alert" style="margin:${dk ? '14px' : '4px 0 0'}">${g}</div><div class="sk-lebar" style="justify-content:flex-start;${'${dk ? \'margin:0 14px 14px\' : \'\'}'}"><button type="button" class="mr-btn mr-btn--utama">${u}</button></div>`; }, { g: t.gagal, u: t.ulang });
   }],
   ['5', 'quotation-buka', true, async (p, t) => {
     await keDaftar(p); const id = await buatTerkirim(p, 'Penawaran Tarif Depo');
@@ -72,8 +72,9 @@ const ADEGAN = [
     await keDaftar(p); for (const j of ['Penawaran Depo A', 'Penawaran Depo B', 'Penawaran Depo C']) await buatTerkirim(p, j);
     await p.evaluate(() => { const q = window.__qt._Q; q.edit = null; q.kotor = false; q.view = 'list'; window.__qt.gambar(); }); await tunggu(p, 500); await sorot(p);
     await p.evaluate(({ l, c }) => {
-      const d = document.querySelector('.qt-m-daftar'); d.insertAdjacentHTML('beforeend', `<div class="sk-lebar"><button type="button" class="mr-btn" style="width:100%">${l}</button></div>`);
-      const baris = document.querySelector('.qt-m-cariBaris'); baris.insertAdjacentHTML('afterend', `<div class="sk-cari">${c}</div>`);
+      const dk = document.querySelector('.mr-tabelkartu'), d = document.querySelector('.qt-m-daftar') || dk;
+      (dk || d).insertAdjacentHTML(dk ? 'afterend' : 'beforeend', `<div class="sk-lebar"><button type="button" class="mr-btn" style="width:100%">${l}</button></div>`);
+      const baris = document.querySelector('.qt-m-cariBaris') || document.querySelector('.qt-bar-list'); baris.insertAdjacentHTML('afterend', `<div class="sk-cari">${c}</div>`);
     }, { l: t.lama, c: t.cariLama });
   }],
   ['7', 'sinkron', true, async (p, t) => {
