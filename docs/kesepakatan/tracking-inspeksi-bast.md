@@ -1,6 +1,6 @@
 # Kesepakatan (draf): Tanggal penting, jadwal inspeksi/kunjungan, BAST + checklist truk (6 Des 2026)
 
-Status: **prototipe lengkap, tabel logika final; menunggu "Sepakat, bangun".** Item checklist = daftar prototipe (pemilik 7 Des 2026).
+Status: **"Sepakat, bangun" (pemilik 10 Des 2026)** untuk BAST/inspeksi dan Surat Jalan; BA, Pengaturan Tracking, dan Beranda A mengikuti prototipe yang sama. Prototipe final: `docs/kesepakatan/prototipe/bast-ba-sj.html` (salinan artifact versi 1796911958-a237). Item checklist = daftar prototipe (pemilik 7 Des 2026).
 
 ## Ringkasan
 1. **Beranda › Tanggal penting** (disetujui): 30 hari ke depan + yang lewat tempo; sumber Armada (KIR, STNK, pajak, servis) + jadwal inspeksi/kunjungan. HP 3 baris, desktop 5. Tiap item 2 baris tetap: jenis + status (kanan) | nopol (kotak kecil) + keterangan, teks panjang dipotong "…", tanpa emoji. Gambar: `tangkapan/beranda-agenda-hp.png`, `beranda-agenda-desktop.png`.
@@ -41,6 +41,18 @@ Status: **prototipe lengkap, tabel logika final; menunggu "Sepakat, bangun".** I
 - TTD BA hanya **pembuat dokumen (TTD + cap profil akun)** dan **driver**.
 - Distribusi: segel bisa **Seal (nomor)** atau **Gembok (tanpa nomor)**.
 
+## Keputusan dari komentar prototipe (8–10 Des 2026)
+- **Alamat serah terima** BAST: ketik manual, "Pilih di peta", atau "Lokasi saya"; koordinat ikut tercetak.
+- **Panel info PDF BAST (desain B1)**: kotak nopol + Jenis, Tanggal, Diterima oleh, Odometer·BBM, Lokasi + peta mini; strip Baik/Rusak/Tidak ada/Belum diisi/rata-rata ban/jumlah item; keterangan B/R/T/– satu baris rapi di atas checklist.
+- **Kop ISL dan LPCL sama** (tagline + alamat), sumber `PENG.kop` quotation; alamat kantor JGC diisi pemilik di Quotation › Pengaturan dokumen › Kop surat. Tagline rekomendasi satu baris: "Forwarding · Customs · Transportation · Warehousing · Container Yard · Inter-Island".
+- **Bagikan & cetak semua dokumen terbit**: lembar bagikan langsung terbuka setelah terbit (HP lembar bawah, desktop dialog): tautan pendek `/b/<token>` + Salin, WhatsApp, Bagikan file PDF (HP, Web Share file), Email (desktop), Unduh PDF, Cetak. Desktop WhatsApp hanya tautan.
+- **Nomor SJ/DO**: "Nomor sistem" atau "Sudah ada di dokumen fisik" (ketik nomor + foto dokumen fisik); nomor ganda diperingatkan.
+- **Kontak di SJ/DO**: kotak kontak admin (nama, WA, email) + kalimat promosi, diatur di Pengaturan Tracking.
+- **Pengaturan Tracking satu halaman**: checklist, jenis BA, pengingat, kontak dokumen (Head); jenis unit, SLA, batas dana, nomor dokumen, tautan bagikan (Admin, kritikal); hak akses (Master). Ops hanya melihat; hapus hanya Master.
+- **Ops boleh membuat dan menerbitkan BAST, Inspeksi, BA, SJ/DO** on the spot di lapangan, sama dengan Head/Admin/Master (pemilik 10 Des 2026).
+- **Beranda Trucking = desain A** satu layar ringkasan (6 KPI, chart tren/status/SLA/per jenis/top customer/utilisasi/kendala, Perlu langkah, Tanggal penting, Tarik laporan & data, Skor tim, Dokumen terbit, Pengajuan dana) + arsip dokumen.
+- **Kualitas UX saat bangun** (pemilik 10 Des 2026): Beranda, Detail pengiriman, BAST, BA, SJ di HP dan desktop wajib proporsional, modern, bersih: target sentuh ≥ 44 px di HP, jarak 4/8 px, skala huruf konsisten, label tombol kata kerja, satu tombol utama per layar. Dicek dengan skill `vectorlab-ux-skills:ux-audit` sebelum merge.
+
 ## Daftar item checklist bawaan BAST/inspeksi (dipakai dari prototipe, keputusan pemilik 7 Des 2026)
 | Area | Item |
 |---|---|
@@ -54,7 +66,7 @@ Item dan area bisa ditambah/dihapus/diurutkan di Pengaturan (bawaan) dan per dok
 ## Tabel logika (final, untuk "Sepakat, bangun")
 | Jika … | Maka … |
 |---|---|
-| Ops/Admin/Head Tracking membuka BAST & inspeksi | bisa buat BAST serah, terima kembali, atau inspeksi terjadwal; Head/Admin bisa menjadwalkan inspeksi ke Ops |
+| Ops/Head/Admin/Master Tracking membuka BAST & inspeksi | semua bisa buat dan terbitkan (Ops di lapangan); BAST serah, terima kembali, atau inspeksi terjadwal; Head/Admin bisa menjadwalkan inspeksi ke Ops |
 | Nopol diketik dan belum ada di Armada | kendaraan baru dibuat di Armada (pilih internal/vendor, tipe unit) dan ikut pemeliharaan, dokumen, jadwal servis |
 | Tipe unit dipilih | denah ban menyesuaikan: Blind Van/CDE 1 penggerak tunggal, CDD/Fuso 1 penggerak dobel, Tronton/Head 2 penggerak dobel; tiap ban diisi persen sisa tapak |
 | Item diberi R (rusak) atau T (tidak ada) | wajib foto temuan + keterangan; masuk tabel Temuan di PDF dan halaman 2 foto |

@@ -48,7 +48,7 @@ function tampilGalat(pesan) {
   r.innerHTML = `<div style="padding:40px;max-width:640px"><h2 style="margin:0 0 8px">Halaman belum bisa dimuat</h2><p style="color:#5b6977;line-height:1.6">${pesan}</p><p><button class="mr-btn mr-btn--utama" onclick="location.reload()">Muat ulang</button> <a class="mr-btn" href="dashboard.html">Ke Beranda</a></p></div>`;
 }
 /* Skrip besar mulai diunduh sejak awal, bersamaan dengan data; dijalankan berurutan setelah data siap (pasangSkrip). */
-const SKRIP_BESAR = ["js/logo.js", "js/formulir-lini.js", "js/pembuat-format.js", "js/sales.js", "js/app-core.js"];
+const SKRIP_BESAR = ["js/logo.js", "js/formulir-lini.js", "js/pembuat-format.js", "js/sales.js", "js/dok-inti.js", "js/app-core.js"];
 function pramuatSkrip() { SKRIP_BESAR.forEach((src) => { const l = document.createElement("link"); l.rel = "preload"; l.as = "script"; l.href = src; document.head.appendChild(l); }); }
 function pasangSkrip(src) { return new Promise((ok, gagal) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => gagal(new Error("Gagal memuat " + src)); document.body.appendChild(s); }); }
 

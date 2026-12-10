@@ -1488,6 +1488,8 @@ if (window.__ISL_DATA) window.__islMuatCU(window.__ISL_DATA);
    ========================================================================== */
 (() => {
 'use strict';
+/* Inti dokumen (entitas, kop, CSS, render halaman, PDF) ada di dok-inti.js supaya akun Daily Job saja bisa memakainya tanpa app-core */
+const { ENTITAS, entDari, warnaLpc, cssLpc, logoEntitas, DOC_CSS, DOC_CSS_LPC, pasangCssDok, siapkanFont, htmlEl, kopSuratHtml, tungguGambar, renderDokUmum, pdfDariHalaman, KOP_AWAL, REK_LPCL } = window.ISLDokInti;
 const CU = window.__islCU;
 if (!CU) { console.error('Modul Customer belum siap'); return; }
 const { S, $, $$, esc, rp, rpS, tgl, fmtPct, fmtPoin, uid, norm, ik, IK, toast, bukaPanel, tutupPanel, konfirmasi, galatPanel, bacaFile, galatFile, BATAS_MENTAH, setV,
@@ -1558,47 +1560,16 @@ Object.assign(IK, {
 /* =============================== A. ATURAN =============================== */
 const seriBawaan = () => ((typeof PENG !== 'undefined' && PENG.nomor && PENG.nomor.seri && PENG.nomor.seri[0]) || {}).kode || 'QL-ISL';
 const seriValid = k => (typeof PENG !== 'undefined' && PENG.nomor && (PENG.nomor.seri || []).some(s => s.kode === k)) ? k : seriBawaan();
-/* Entitas penerbit dokumen: isl (bawaan, dokumen lama tanpa field) atau lpc (PT Liani Prima Cahaya Logistik). Alamat, telepon, email, tagline sama. */
-const ENTITAS = { isl: { nama: 'PT Indo Sukses Logistik', kop: 'PT INDO SUKSES LOGISTIK', sing: 'ISL' }, lpc: { nama: 'PT Liani Prima Cahaya Logistik', kop: 'PT LIANI PRIMA CAHAYA LOGISTIK', sing: 'LPCL', logo: 'img/logo-lpcl.jpg' } };
-const entDari = e => (e === 'lpc' ? 'lpc' : 'isl');
 /* kode seri per entitas (QL-ISL -> QL-LPCL): kunci urut ikut berbeda, jadi urutan terpisah per entitas */
 const kodeEnt = (k, e) => entDari(e) === 'lpc' && !/LPCL/.test(k) ? (/ISL/.test(k) ? k.replace(/ISL/g, 'LPCL') : k + '-LPCL') : k;
-/* Aksen LPCL: biru -> marun/merah tua, oranye -> merah (docs/entitas-penerbit.md). Warna lain dialihkan menurut rona; netral dan gelap tetap. */
-const LPC_WARNA = { '0E5A82': '74013C', '1E8FC0': 'A3123F', '2B7BBF': 'A3123F', 'F89000': 'D8012D', 'E07F00': 'D8012D', 'F2994A': 'D8012D', '0A3D66': '74013C', '1462A3': 'A3123F', 'F28C28': 'D8012D' };
-function warnaLpc(h) {
-  const m = /^(#?)([0-9a-f]{6})$/i.exec(String(h || '')); if (!m) return h; const u = m[2].toUpperCase(); if (LPC_WARNA[u]) return m[1] + LPC_WARNA[u];
-  const r = parseInt(u.slice(0, 2), 16) / 255, g = parseInt(u.slice(2, 4), 16) / 255, b = parseInt(u.slice(4), 16) / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
-  if (d < (l > .8 ? .02 : .08) || l < .2) return h;
-  const sat = d / (1 - Math.abs(2 * l - 1)); let hu = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; hu = (hu * 60 + 360) % 360;
-  const nh = hu >= 180 && hu <= 250 ? 340 : (hu >= 20 && hu <= 50 ? 350 : null); if (nh === null) return h;
-  const c = (1 - Math.abs(2 * l - 1)) * sat, x = c * (1 - Math.abs((nh / 60) % 2 - 1)), mm = l - c / 2;
-  return m[1] + [c, 0, x].map(v => Math.round((v + mm) * 255).toString(16).padStart(2, '0')).join('').toUpperCase();
-}
-/* CSS aksen LPCL dibuat dari DOC_CSS: hanya deklarasi yang warnanya berubah disalin (selektor diberi kelas .lpc pada lembar), supaya tata letak tidak ikut tertimpa */
-function cssLpc(css) {
-  const pecah = t => { const o = []; let d = 0, q = '', b = ''; for (const c of t) { if (q) { if (c === q) q = ''; } else if (c === '"' || c === "'") q = c; else if (c === '(') d++; else if (c === ')') d--; if (c === ';' && !d && !q) { o.push(b); b = ''; } else b += c; } if (b.trim()) o.push(b); return o; };
-  return css.replace(/\/\*[\s\S]*?\*\//g, '').split('}').map(r => {
-    const i = r.indexOf('{'); if (i < 0) return ''; const sel = r.slice(0, i).trim();
-    const ubah = pecah(r.slice(i + 1)).map(x => ({ x, y: x.replace(/(#|%23)([0-9a-f]{6})\b/gi, (a, p, h) => p + warnaLpc(h).replace('#', '')) })).filter(z => z.x !== z.y).map(z => z.y.trim());
-    if (!ubah.length) return '';
-    const sl = sel.split(',').map(x => x.trim()).filter(Boolean).map(x => /^\.isl-page/.test(x) ? x.replace('.isl-page', '.isl-page.lpc') : /^\.tema-/.test(x) ? '.isl-page.lpc' + x : '.isl-page.lpc ' + x).join(',');
-    return sl + '{' + ubah.join(';') + '}';
-  }).filter(Boolean).join('\n');
-}
-const LOGO_ENT = {};
-/* logo entitas sebagai data URL (aman untuk tangkapan PDF dan Word); ISL memakai logo profil/bawaan */
-async function logoEntitas(e, bawaan) {
-  if (entDari(e) !== 'lpc') return bawaan; if (LOGO_ENT.lpc) return LOGO_ENT.lpc;
-  try { const b = await (await fetch(ENTITAS.lpc.logo)).blob(); LOGO_ENT.lpc = await new Promise((ok, gagal) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = gagal; f.readAsDataURL(b); }); } catch (er) { return ENTITAS.lpc.logo; }
-  return LOGO_ENT.lpc;
-}
 /* "Cetak atas nama perusahaan": dua kartu pilihan entitas penerbit; hasil 'isl' | 'lpc' | null (batal) */
 /* LPCL hanya untuk lini Sewa unit dan Trucking (Trailer, Distribusi); lini lain selalu ISL tanpa dialog */
 const LINI_LPCL = new Set(['sewa_unit', 'trucking_trailer', 'distribusi_kecil']);
+/* pilihan entitas: dialog ada di dok-inti.js */
+const pilihEntitas = (awal, boleh) => window.ISLDokInti.pilihEntitas(awal, boleh, { logo: ASET_LOGO(), rekAda: rekLpclAda() });
 const bolehLpcl = q => [...(q.formLini && window.ISLFL ? [window.ISLFL.liniKey(q.formLini)] : []), ...(q.liniManual || []), ...R.liniDipakai(q)].some(k => LINI_LPCL.has(k));
 /* rekening LPCL bawaan dari pemilik (8 Des 2026); isian Pengaturan menimpa, kosong kembali ke bawaan */
-const REK_LPCL = { lpcBank: 'Bank Mandiri', lpcNo: '1200012500695', lpcAtas: 'PT Liani Prima Cahaya Logistik' };
-const rekLpcl = () => { const k = PENG.kop || {}; return Object.fromEntries(Object.keys(REK_LPCL).map(x => [x, String(k[x] || '').trim() || REK_LPCL[x]])); };
+const rekLpcl = () => window.ISLDokInti.rekLpcl(PENG.kop);
 const rekLpclAda = () => Object.values(rekLpcl()).every(Boolean);
 /* ganti nama entitas dan baris rekening di teks dokumen saat render; data tersimpan tidak diubah */
 const RE_REK = 'Bank\\s+[A-Za-z]+,?\\s+(?:Akun No\\.|Account No\\.:?|Nomor Rekening:?|No\\. Rekening)\\s*[\\d.\\-]+,?\\s*(?:a\\.?\\s?n\\.?|atas nama|Account Holder:?|Pemegang Rekening:?)\\s*PT\\.? Indo Sukses Logistik';
@@ -1611,20 +1582,6 @@ function entModel(o, b) {
   if (Array.isArray(o)) return o.map(x => entModel(x, b));
   if (o && typeof o === 'object') { const r = {}; for (const k in o) r[k] = k === 'kop' ? o[k] : entModel(o[k], b); return r; }
   return o;
-}
-function pilihEntitas(awal = 'isl', boleh = true) {
-  if (!boleh) return Promise.resolve('isl');
-  return new Promise(async res => {
-    const d = document.createElement('div'); d.className = 'mr-konfirm'; let pilih = entDari(awal);
-    const logoI = await logoEntitas('isl', ASET_LOGO()), logoL = await logoEntitas('lpc');
-    const kartu = (k, logo, ket) => `<label class="ent-kartu" data-ent="${k}"><input type="radio" name="ent-pilih" value="${k}" ${pilih === k ? 'checked' : ''}><span class="ent-kartu__logo"><img src="${esc(logo)}" alt=""></span><span class="ent-kartu__t"><b>${esc(ENTITAS[k].nama)}</b><small>${esc(ket)}</small></span></label>`;
-    d.innerHTML = `<div class="mr-konfirm__kotak" role="dialog" aria-modal="true"><h3>Cetak atas nama perusahaan</h3><div class="mr-konfirm__isi"><p style="margin:0 0 10px">Pilih perusahaan penerbit. Nomor dokumen dan kop mengikuti pilihan ini.</p><div class="ent-pilih">${kartu('isl', logoI, 'Operasional dan layanan ISL')}${kartu('lpc', logoL, 'Biasanya untuk sewa-menyewa unit')}</div><div class="mr-banner mr-banner--peringatan ent-rek" data-penting ${pilih === 'lpc' && !rekLpclAda() ? '' : 'hidden'}><div>Rekening LPCL belum diisi di Pengaturan. Dokumen memakai rekening ISL.</div></div></div>
-      <div class="mr-konfirm__aksi"><button class="mr-btn" data-x="batal">Batal</button><button class="mr-btn mr-btn--utama" data-x="ok">Lanjut</button></div></div>`;
-    document.body.appendChild(d);
-    d.addEventListener('change', ev => { if (ev.target.name === 'ent-pilih') { pilih = ev.target.value; const w = $('.ent-rek', d); if (w) w.hidden = !(pilih === 'lpc' && !rekLpclAda()); } });
-    const tutup = v => { d.remove(); res(v); };
-    $('[data-x="batal"]', d).onclick = () => tutup(null); $('[data-x="ok"]', d).onclick = () => tutup(pilih); const c = $('input:checked', d); if (c) c.focus();
-  });
 }
 const AQ = {
   perusahaan: 'PT Indo Sukses Logistik',
@@ -1917,7 +1874,7 @@ const RINCIAN_LINI = {
 const rincianLini = lini => RINCIAN_LINI[lini] || (lini ? ['tarif layanan ' + namaLini(lini), 'our ' + namaLini(lini) + ' service rates'] : RINCIAN_UMUM);
 const kalimatBaku = (lini, jenis, b) => { const k = b === 'en' ? 'en' : 'id'; return jenis === 'pembuka' ? KAL_PEMBUKA[k].replace('{rincian}', rincianLini(lini)[k === 'en' ? 1 : 0]) : KAL_PENUTUP[k]; };
 const PENG_AWAL = () => ({
-  kop: { tagline: 'Container Yard, Warehousing, Transportation', alamat: 'Jl. Sulawesi No.01, Tanjung Priok, Jakarta Utara, DKI Jakarta', telp: '(62) 21-22495947', email: 'market@indosukseslogistik.com', web: '', npwp: '' },
+  kop: { ...KOP_AWAL },
   penandatangan: { nama: 'Ega Mulya Pamungkas', jabatan: { id: 'Marketing', en: 'Marketing' } },
   nomor: { reset: 'bulanan', digit: 3, prefix: 'ISL', format: '{prefix}/{jenis}/{YY}{MM}/{seq}', seri: [{ kode: 'QL-ISL', jenis: 'QL', nama: 'Umum', awal: 0 }] },
   tindakLanjutHari: 3,
@@ -3189,299 +3146,6 @@ Repo.simpanPengaturan = async function (baru) {
 /* data dimuat dari Firestore oleh app-boot.js */
 
 /* =============================== E. DOKUMEN: TAMPILAN HALAMAN A4 + PDF =============================== */
-const DOC_CSS = `
-.isl-page{width:794px;height:1123px;background:#fff;position:relative;overflow:hidden;font-family:ISLInt,Arial,sans-serif;color:#1e2833;font-size:11.6px;line-height:1.55;padding:46px 54px 0;box-sizing:border-box;text-align:left}
-.isl-page *{box-sizing:border-box}
-.isl-top,.isl-bot{position:absolute;left:0;right:0;height:7px;background:#2B7BBF;z-index:3}.isl-top{top:0}.isl-bot{bottom:0}
-.isl-top:after{content:"";position:absolute;left:0;top:0;height:7px;width:150px;background:#F2994A}
-.isl-body{height:1003px;overflow:hidden;position:relative}
-.isl-foot{position:absolute;left:54px;right:54px;bottom:30px;display:flex;justify-content:space-between;font-size:9px;color:#7a8794;border-top:1px solid #dfe4ea;padding-top:6px}
-.isl-wm{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-28deg);font-size:120px;font-family:ISLPJS,Arial;font-weight:800;color:rgba(16,35,63,.05);letter-spacing:12px;pointer-events:none;white-space:nowrap;z-index:5}
-/* Kop surat (desain A "rapi sejajar", dipilih 3 Nov 2026, menggantikan desain B): logo, garis pemisah vertikal bergradasi, lalu teks usaha sejajar tengah dengan logo; garis gradasi biru-oranye memisahkan kop dari judul. Berlaku untuk semua quotation. */
-/* KOP DIKUNCI (3 Nov 2026): tinggi kop, ukuran logo, dan jarak ke garis TETAP di semua kerapatan (d0/d1/d2), tema, dan panjang isi deskripsi.
-   Posisi garis di bawah kop selalu sama: padding atas halaman 40px + kop 90px + jarak 12px. Hanya jarak SESUDAH garis yang boleh mengikuti kerapatan.
-   Bila deskripsi terlalu panjang, tulisannya yang diperkecil (lihat kunciKop), bukan kop yang membesar. */
-.isl-kopA{display:flex;align-items:center;gap:16px;height:90px;min-height:90px;max-height:90px;overflow:hidden;box-sizing:border-box}.isl-kopA .lg{height:72px;width:auto;flex:none}
-.isl-kopA .dv{width:2px;align-self:stretch;margin:8px 0;border-radius:2px;background:linear-gradient(#1E8FC0,#F89000);flex:none}
-.isl-kopA .ki{font-size:9.6px;line-height:1.6;color:#4a5866;max-width:330px;min-width:0;transform-origin:left center}.isl-kopA .ki>span{display:block}
-.isl-kopA .ki b{display:block;font-family:ISLPJS,Arial;font-weight:700;font-size:14px;letter-spacing:1.2px;color:#0E5A82;margin-bottom:1px}
-.isl-kopA .ki .tg{font-style:italic;font-weight:700;color:#E07F00;margin-bottom:2px}
-.isl-kopA .kk{display:grid;grid-template-columns:auto auto;justify-content:start;column-gap:18px;row-gap:2px;margin-top:4px;font-size:9.2px;line-height:1.4}
-.isl-kopA .kk .it{display:flex;align-items:flex-start;gap:5px;min-width:0}.isl-kopA .kk .it>span{white-space:nowrap}.isl-kopA .kk .it.al{grid-column:1/-1}.isl-kopA .kk .it.al>span{white-space:normal}
-.isl-kopA .kk svg{width:10.5px;height:10.5px;flex:none;margin-top:1.5px;fill:none;stroke:#1E8FC0;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-
-.isl-kopA-garis{height:2px;border-radius:2px;background:linear-gradient(90deg,#1E8FC0,#5FB9E2 62%,#F89000);margin:12px 0 20px}
-.isl-page.d1 .isl-kopA-garis{margin-bottom:14px}.isl-page.d2 .isl-kopA-garis{margin-bottom:8px}
-
-
-.isl-kop2{display:flex;align-items:center;gap:12px;padding:0 0 8px;border-bottom:2px solid #2B7BBF;margin-bottom:12px;height:46px;min-height:46px;max-height:46px;overflow:hidden;box-sizing:border-box}
-.isl-kop2 .lg2{height:28px;width:auto;flex:none}.isl-kop2 .k2{min-width:0}.isl-kop2 .k2>b,.isl-kop2 .k2>span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.isl-kop2 .k2{flex:1;text-align:right;font-size:10px;color:#4a5866;line-height:1.45}.isl-kop2 .k2 b{font-family:ISLPJS,Arial;font-weight:700;color:#10233F;font-size:10.5px}
-.isl-hd{display:flex;justify-content:space-between;align-items:flex-end;border-top:1px solid #dfe4ea;border-bottom:1px solid #dfe4ea;padding:16px 0 14px;margin:6px 0 18px}
-.isl-hd h1{margin:0;font-family:ISLPJS,Arial;font-weight:800;font-size:25px;letter-spacing:-.3px;color:#10233F;line-height:1}
-.isl-hd .s{font-size:9.5px;letter-spacing:2px;text-transform:uppercase;color:#F2994A;font-weight:700;margin-top:6px}
-.isl-hd .n{text-align:right}.isl-hd .n small{display:block;font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:#7a8794;font-weight:700}.isl-hd .n b{font-family:ISLPJS,Arial;font-size:13px;color:#10233F;font-weight:700}.isl-hd .n span{display:block;color:#4a5866;margin-top:3px}
-.isl-two{display:block;margin-bottom:16px}
-.isl-two .l{font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:#7a8794;font-weight:700;margin-bottom:3px}.isl-two b{font-family:ISLPJS,Arial;font-weight:700;color:#10233F;font-size:12px}.isl-two .up b{font-family:ISLInt,Arial;font-size:11.6px}
-.isl-two__pr{display:flex;gap:12px;align-items:baseline;margin:-4px -4px 9px;padding:6px 10px;background:#fff;border-radius:7px}.isl-two__pr .l{margin:0;white-space:nowrap}
-.isl-two__al{font-size:11px;line-height:1.4;margin-top:1px}
-.isl-two__meta{display:flex;flex-wrap:wrap;gap:4px 28px;margin-top:6px;font-size:10.8px}.isl-two__meta .l{display:inline;margin:0 7px 0 0}.isl-two__meta b{font-family:ISLInt,Arial;font-size:11.4px}.isl-two__meta small{font-size:10.8px}
-.isl-p{text-align:justify;margin:0 0 12px}
-table.isl-t{width:100%;border-collapse:collapse;font-size:10.6px;margin-top:4px;table-layout:fixed}
-.isl-t th{background:#DCEAF7;color:#10233F;font-family:ISLPJS,Arial;font-weight:700;font-size:9.4px;letter-spacing:.5px;text-transform:uppercase;padding:8px;text-align:left;border:1px solid #fff;border-bottom:2px solid #2B7BBF}
-.isl-t td{padding:6px 8px;border-bottom:1px solid #DDE6EF;vertical-align:middle;word-wrap:break-word}
-.isl-t tbody tr:not(.bag):not(.sub):not(.tot):not(.terb):nth-child(even) td{background:#F6FAFD}
-.isl-t .r{text-align:right;white-space:nowrap}.isl-t .c{text-align:center}
-/* "Rp" ikut font dan warna angkanya (em bawaan browser miring); hanya untuk baris yang ditandai rpSama */
-.isl-page .isl-t em.rp.rp--sama{font:inherit;color:inherit;margin-right:3px}
-.isl-t tr.bag td{background:#EAF2FA;font-family:ISLPJS,Arial;font-weight:700;font-size:9.6px;letter-spacing:.6px;color:#10233F;border-left:3px solid #F2994A}
-.isl-t tr.sub td{font-family:ISLPJS,Arial;font-weight:700;font-size:10px;color:#10233F;background:#F1F7FC}
-.isl-t tr.tot td{background:#FDEBD3;color:#10233F;font-family:ISLPJS,Arial;font-weight:800;font-size:11.6px;padding:9px 8px;border:none;border-top:2px solid #F2994A}
-.isl-t tr.terb td{border:none;padding:8px 0 0;font-size:10px;color:#5b6977;font-style:italic}
-.isl-t .ket{font-size:9.6px;color:#6b7886}
-.isl-cc tbody tr td{background:none !important;border-bottom:1px solid #E7ECF2}
-.isl-page .isl-t.isl-cc th{font-size:12.5px !important;font-weight:800 !important;letter-spacing:.4px;padding:10px 8px}
-.isl-page table.isl-t.isl-dep th{font-size:12.5px !important;font-weight:800 !important;text-transform:none;letter-spacing:.3px;padding:10px 8px}
-.isl-page table.isl-t.isl-dep td{font-size:11px}
-/* Depo dan Trucking Trailer desain C: kartu per grup dengan kepala berwarna, baris dipisah garis putus-putus, harga tebal */
-.isl-page table.isl-t.isl-dep, .isl-page table.isl-t.isl-trl{border:1px solid #d9e0e8;border-radius:10px;overflow:hidden;border-collapse:separate;border-spacing:0}
-.isl-page table.isl-t.isl-dep caption, .isl-page table.isl-t.isl-trl caption{background:linear-gradient(90deg,#2b6cb0,#4f9fd8);color:#fff;text-align:left;padding:8px 12px;font-size:12.5px;font-weight:700;caption-side:top}
-.isl-page table.isl-t.isl-dep thead th, .isl-page table.isl-t.isl-trl thead th{background:#f3f7fb;color:#44556b;padding:7px 12px}
-.isl-page table.isl-t.isl-dep caption .isl-fl-sub, .isl-page table.isl-t.isl-trl caption .isl-fl-sub{color:#eaf3fb;font-weight:500;opacity:.92;margin-left:8px}
-.isl-page table.isl-t.isl-dep tbody td, .isl-page table.isl-t.isl-trl tbody td{border-bottom:1px dashed #dfe5ec;padding:8px 12px;color:#0f2238;background:#fff}
-.isl-page table.isl-t.isl-dep tbody tr:last-child td, .isl-page table.isl-t.isl-trl tbody tr:last-child td{border-bottom:0}
-.isl-page table.isl-t.isl-dep td.r, .isl-page table.isl-t.isl-trl td.r, .isl-page table.isl-t.isl-dep td.c, .isl-page table.isl-t.isl-trl td.c{font-weight:700;font-size:11.5px}
-.isl-cc td.cc-no{text-align:center;font-weight:700;color:#C86A12;width:34px}
-.isl-cc tr.cc-induk td.cc-uraian{font-weight:700;color:#10233F}
-.isl-cc tr.cc-anak td.cc-uraian{padding-left:22px;color:#33414f}
-.isl-cc tbody tr.cc-induk:not(:first-child) td{border-top:2px solid #F2994A}
-.isl-cc tbody tr:last-child td{border-bottom:2px solid #F2994A}
-.isl-mx caption{caption-side:top;text-align:left;font-family:ISLPJS,Arial;font-weight:800;font-size:11.5px;color:#10233F;padding:0 0 5px}
-.isl-mx th .su{display:block;font-weight:500;text-transform:none;letter-spacing:0;font-size:8.6px;color:#4a5866}
-.isl-mx td.c{text-align:center}
-.isl-t tr.terb td{background:transparent !important}
-.isl-sat{display:block;font-size:8.5px;color:#9ca3af;margin-top:1px;font-weight:400}
-.isl-page table.isl-t.isl-d3{margin-top:0;margin-bottom:0}
-.isl-page table.isl-t.isl-d3 caption{background:#f3f7fb;color:#44556b;font-size:9.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;padding:5px 8px;text-align:left;border-top:1px solid #dde6ef;border-bottom:1px solid #dde6ef}
-.isl-page table.isl-t.isl-d3 td{padding:7px 8px;font-size:11px}
-.isl-page table.isl-t.isl-d3 tbody td.r{font-weight:700;white-space:normal}
-.isl-page table.isl-t.isl-d3 tbody tr:not(.bag):nth-child(even) td{background:#f8fafc}
-.isl-page table.isl-t.isl-d3.isl-d3--fcl:not(.isl-mx):not(.isl-kisi) thead th{background:#f8fafc;color:#44556b;font-size:9px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;padding:5px 8px;border:0;border-top:1px solid #dde6ef;border-bottom:1px solid #dde6ef}
-.isl-page table.isl-t.isl-d3--fcl tbody td:not(:first-child){text-align:right}
-.isl-h4{margin:16px 0 4px;font-family:ISLPJS,Arial;font-weight:800;font-size:12.5px;color:#10233F;display:flex;align-items:center;gap:10px}.isl-h4:after{content:"";flex:1;height:1px;background:#dfe4ea}
-.isl-gt{font-family:ISLPJS,Arial;font-weight:700;font-size:10.4px;color:#10233F;margin:8px 0 2px}
-.isl-ti{display:flex;gap:6px;font-size:10.8px;text-align:justify;margin-bottom:2px;padding-left:2px}.isl-ti .n{flex:none;width:20px}.isl-sub{display:block;padding-left:14px;text-indent:0}
-.isl-ttd{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:28px}.isl-ttd .col{text-align:center}
-.isl-ttd .lbl{height:38px;line-height:1.45}.isl-ttd .lbl b{font-family:ISLPJS,Arial;font-weight:700;color:#10233F}
-.isl-ttd .sg{height:132px;display:flex;align-items:center;justify-content:center;margin:2px 0 4px;position:relative}
-/* TTD 100% di bawah, cap opasitas 30% menumpuk di atasnya (efek timbul); keduanya tepat di tengah kolom */
-.isl-ttd .sg img{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:auto}
-.isl-ttd .sg .cap{height:104px;opacity:.3;z-index:2}
-/* nama, jabatan, dan tanggal customer dibuat pudar supaya tulisan pena tidak bertabrakan dengan cetakan */
-.isl-ttd .col:last-child .rA,.isl-ttd .col:last-child .rB,.isl-ttd .col:last-child .rC{opacity:.45}.isl-ttd .sg .tt{height:68px;z-index:1}
-.isl-ttd .sg.kos{border:1px dashed #b4bfca;border-radius:4px;align-items:flex-end;padding-bottom:6px;font-size:9px;color:#8a97a4}
-.isl-ttd .rA{height:26px;margin:0 22px;border-bottom:1.5px solid #10233F;font-family:ISLPJS,Arial;font-weight:700;color:#10233F;line-height:22px}
-.isl-ttd .rB{height:20px;font-size:10.5px;color:#4a5866;line-height:20px;margin-top:2px}
-.isl-ttd .rC{height:24px;line-height:24px;margin-top:6px;font-size:11px;color:#3b4856}
-.isl-ttd .rC i{display:inline-block;width:120px;border-bottom:1px solid #10233F;margin-left:6px;height:14px;vertical-align:baseline}
-/* Tanggal ringkas (3 Nov 2026): tanggal tanda tangan ISL dihapus; isian tanggal customer sejajar dengan keterangan nama jelas */
-.isl-ttd .rBt{display:flex;justify-content:space-between;align-items:baseline;margin:2px 22px 0;text-align:left}.isl-ttd .rBt .tgl{color:#3b4856;white-space:nowrap}.isl-ttd .rBt .tgl i{display:inline-block;width:72px;border-bottom:1px solid #10233F;margin-left:6px;height:11px;vertical-align:baseline}
-.isl-note{margin:34px 0 0;text-align:left;font-family:ISLPop,Arial;font-style:italic;font-weight:300;font-size:9px;line-height:1.5;color:#7a8794}.isl-note b{font-weight:500}
-.isl-page.d1{font-size:11px;line-height:1.5}
-.isl-page.d1 .isl-hd{margin:4px 0 12px;padding:11px 0 10px}.isl-page.d1 .isl-hd h1{font-size:22px}.isl-page.d1 .isl-two{margin-bottom:11px}.isl-page.d1 .isl-two__pr{margin-bottom:7px;padding:4px 10px}.isl-page.d1 .isl-p{margin-bottom:8px}
-.isl-page.d1 table.isl-t{font-size:10.2px}.isl-page.d1 .isl-t th{padding:6px 7px}.isl-page.d1 .isl-t td{padding:4px 7px}.isl-page.d1 .isl-t tr.tot td{padding:7px}.isl-page.d1 .isl-t tr.terb td{padding-top:5px}
-.isl-page.d1 .isl-h4{margin:10px 0 3px}.isl-page.d1 .isl-gt{margin:5px 0 1px}.isl-page.d1 .isl-ti{font-size:10.3px;margin-bottom:1px}
-.isl-page.d1 .isl-ttd{margin-top:14px}.isl-page.d1 .isl-ttd .lbl{height:34px;line-height:1.35}.isl-page.d1 .isl-ttd .sg{height:112px}.isl-page.d1 .isl-ttd .sg .cap{height:90px}.isl-page.d1 .isl-ttd .sg .tt{height:58px}.isl-page.d1 .isl-ttd .rA{height:22px;line-height:20px}.isl-page.d1 .isl-ttd .rB{height:18px;line-height:18px}.isl-page.d1 .isl-ttd .rC{height:22px;line-height:22px;margin-top:4px}.isl-page.d1 .isl-note{margin-top:16px}
-.isl-page.d2{font-size:10.6px;line-height:1.45}
-.isl-page.d2 .isl-hd{margin:2px 0 8px;padding:8px 0 7px}.isl-page.d2 .isl-hd h1{font-size:19px}.isl-page.d2 .isl-hd .s{margin-top:3px}.isl-page.d2 .isl-two{margin-bottom:7px}.isl-page.d2 .isl-two__pr{margin-bottom:5px;padding:3px 10px}.isl-page.d2 .isl-two__meta{margin-top:3px}.isl-page.d2 .isl-p{margin-bottom:6px}
-.isl-page.d2 table.isl-t{font-size:10px}.isl-page.d2 .isl-t th{padding:5px 6px}.isl-page.d2 .isl-t td{padding:3px 6px}.isl-page.d2 .isl-t tr.tot td{padding:5px 6px}.isl-page.d2 .isl-t tr.terb td{padding-top:3px;font-size:9.4px}
-.isl-page.d2 .isl-h4{margin:7px 0 2px;font-size:11.5px}.isl-page.d2 .isl-gt{margin:3px 0 1px;font-size:9.8px}.isl-page.d2 .isl-ti{font-size:10px;margin-bottom:0}
-.isl-page.d2 .isl-ttd{margin-top:8px;gap:30px}.isl-page.d2 .isl-ttd .lbl{height:30px;line-height:1.3}.isl-page.d2 .isl-ttd .sg{height:96px;margin:0}.isl-page.d2 .isl-ttd .sg .cap{height:76px}.isl-page.d2 .isl-ttd .sg .tt{height:50px}.isl-page.d2 .isl-ttd .rA{height:20px;line-height:18px}.isl-page.d2 .isl-ttd .rB{height:16px;line-height:16px;font-size:10px}.isl-page.d2 .isl-ttd .rC{height:18px;line-height:18px;margin-top:2px;font-size:10.4px}.isl-page.d2 .isl-note{margin-top:8px;font-size:8.6px}
-
-.isl-t th{background:#EEF3F8;color:#1B3556;font-size:8.2px;letter-spacing:.7px;padding:4px 8px;line-height:1.25;border:0;border-top:1.5px solid #2B7BBF;border-bottom:1px solid #C5D3E2}
-.isl-mx thead tr:nth-child(2) th{border-top:0;padding:3px 8px;background:#F5F8FC;color:#3C5575}
-.isl-t td{padding:5px 8px;font-size:10.2px;border-bottom:1px solid #E7EDF3}
-.isl-t tbody tr:not(.bag):not(.sub):not(.tot):not(.terb):nth-child(even) td{background:transparent}
-.isl-t tr.bag td{background:transparent;border-left:0;border-bottom:1px solid #C5D3E2;padding:8px 8px 3px;font-size:8.8px;letter-spacing:.9px;color:#2B7BBF;font-weight:800}
-.isl-t tr.sub td{background:#F7FAFD;font-size:9.6px;padding:4px 8px}
-.isl-t tr.tot td{background:#FDEBD3;font-size:10.8px;padding:6px 8px;border-top:1.5px solid #F2994A}
-.isl-mx caption{font-size:10.5px;padding:0 0 4px}.isl-mx th .su{font-size:7.8px}
-.isl-page.d1 .isl-t th{padding:3px 7px}.isl-page.d1 .isl-t td{padding:3.5px 7px}.isl-page.d2 .isl-t th{padding:3px 6px}.isl-page.d2 .isl-t td{padding:2.5px 6px}
-.isl-page.d1 .isl-t tr.bag td{padding:6px 7px 2px}.isl-page.d2 .isl-t tr.bag td{padding:4px 6px 2px}
-
-/* ================= TEMA GRAFIS (tema-a Gelombang, tema-b Diagonal, tema-c Lingkaran lembut) ================= */
-.isl-page[class*="tema-"] .isl-top,.isl-page[class*="tema-"] .isl-bot{display:none}
-.isl-page[class*="tema-"]::before{content:"";position:absolute;left:0;top:0;width:794px;height:1123px;background-repeat:no-repeat;background-size:794px 1123px;pointer-events:none}
-.tema-b::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20794%201123'%20width='794'%20height='1123'%3E%3Cdefs%3E%3ClinearGradient%20id='s'%20x1='0'%20y1='0'%20x2='0'%20y2='1'%3E%3Cstop%20offset='0'%20stop-color='%231E8FC0'/%3E%3Cstop%20offset='.7'%20stop-color='%235FB9E2'/%3E%3Cstop%20offset='1'%20stop-color='%23F89000'/%3E%3C/linearGradient%3E%3ClinearGradient%20id='d'%20x1='0'%20y1='0'%20x2='1'%20y2='0'%3E%3Cstop%20offset='0'%20stop-color='%232FA3D6'/%3E%3Cstop%20offset='1'%20stop-color='%231E8FC0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20x='0'%20y='0'%20width='12'%20height='1123'%20fill='url(%23s)'/%3E%3Cpolygon%20points='604,0%20794,0%20794,132%20556,132'%20fill='url(%23d)'/%3E%3Cpolygon%20points='566,0%20590,0%20542,132%20518,132'%20fill='%23F89000'/%3E%3Cpolygon%20points='620,0%20634,0%20586,132%20572,132'%20fill='%239FD3EE'%20opacity='.7'/%3E%3Cpolygon%20points='12,1123%20360,1123%20380,1101%2012,1101'%20fill='url(%23d)'/%3E%3Cpolygon%20points='380,1101%20360,1123%20382,1123%20402,1101'%20fill='%23F89000'/%3E%3C/svg%3E")}.tema-b.isl-lanjut::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20794%201123'%20width='794'%20height='1123'%3E%3Cdefs%3E%3ClinearGradient%20id='s'%20x1='0'%20y1='0'%20x2='0'%20y2='1'%3E%3Cstop%20offset='0'%20stop-color='%231E8FC0'/%3E%3Cstop%20offset='.7'%20stop-color='%235FB9E2'/%3E%3Cstop%20offset='1'%20stop-color='%23F89000'/%3E%3C/linearGradient%3E%3ClinearGradient%20id='d'%20x1='0'%20y1='0'%20x2='1'%20y2='0'%3E%3Cstop%20offset='0'%20stop-color='%232FA3D6'/%3E%3Cstop%20offset='1'%20stop-color='%231E8FC0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20x='0'%20y='0'%20width='12'%20height='1123'%20fill='url(%23s)'/%3E%3Cpolygon%20points='694,0%20794,0%20794,40%20682,40'%20fill='url(%23d)'/%3E%3Cpolygon%20points='668,0%20684,0%20672,40%20656,40'%20fill='%23F89000'/%3E%3Cpolygon%20points='12,1123%20360,1123%20380,1101%2012,1101'%20fill='url(%23d)'/%3E%3Cpolygon%20points='380,1101%20360,1123%20382,1123%20402,1101'%20fill='%23F89000'/%3E%3C/svg%3E")}
-/* ---- A: Gelombang Langit ---- */
-/* ---- B: Diagonal Dinamis ---- */
-.isl-page.tema-b{padding-left:62px;padding-top:40px} .isl-page.tema-b .isl-foot{left:62px;border-top:1.5px solid #F89000;bottom:34px;color:#4a5866}
-.isl-page.tema-b .isl-kop2{border-bottom:2px solid #F89000;margin-bottom:14px;padding-right:110px}
-.isl-page[class*="tema-"]{padding-top:40px}
-.isl-page.tema-b .isl-hd{border:0;padding:0;margin:0 0 20px;position:relative;padding-left:16px} .isl-page.tema-b .isl-hd::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:3px;background:linear-gradient(#1E8FC0,#F89000)}
-.isl-page.tema-b .isl-hd h1{color:#0E5A82;font-size:28px;text-transform:uppercase;letter-spacing:.5px} .isl-page.tema-b .isl-hd .s{color:#E07F00}
-.isl-page.tema-b .isl-hd .n b{background:#F89000;color:#fff;border-radius:6px;padding:4px 12px;display:inline-block}
-.isl-page.tema-b .isl-two{background:#EEF8FD;border-radius:10px;padding:12px 16px;border-left:5px solid #1E8FC0} .isl-page.tema-b .isl-two .l{color:#1E8FC0}
-.isl-page.tema-b .isl-t th{background:#1E8FC0;color:#fff;border:0;border-top:0;border-bottom:3px solid #F89000} .isl-page.tema-b .isl-mx thead tr:nth-child(2) th{background:#3AA6D6;color:#fff;border-bottom:3px solid #F89000}
-.isl-page.tema-b .isl-mx thead tr:first-child th[rowspan]{border-bottom:3px solid #F89000} .isl-page.tema-b .isl-mx th .su{color:#EAF6FC}
-.isl-page.tema-b .isl-t tr.bag td{background:#FFF1DC;color:#B96500;border-left:4px solid #F89000;border-bottom:0} .isl-page.tema-b .isl-t tbody tr:not(.bag):not(.sub):not(.tot):not(.terb):nth-child(even) td{background:#F3FAFE}
-.isl-page.tema-b .isl-t tr.tot td{background:#F89000;color:#fff;border-top:0} .isl-page.tema-b .isl-t tr.sub td{background:#E4F3FB;color:#0E5A82} .isl-page.tema-b .isl-mx caption{color:#0E5A82}
-.isl-page.tema-b .isl-h4{color:#0E5A82;border-left:5px solid #F89000;padding-left:10px} .isl-page.tema-b .isl-gt{color:#1E8FC0}
-/* ---- C: Lingkaran Lembut ---- */
-
-table.isl-t.isl-kisi{border-collapse:collapse;margin-left:-1px}.isl-kisi th,.isl-kisi td{border:1px solid #2b3a4d !important}
-.isl-kisi thead th{background:#BFD6EE !important;color:#0B2545 !important;text-align:center;border-bottom:1px solid #2b3a4d !important}
-.isl-kisi thead tr:nth-child(2) th{background:#D3E3F4 !important;color:#0B2545 !important}
-.isl-kisi td.c,.isl-kisi td:first-child{text-align:center}
-.isl-kisi tr.terb td{border:0 !important;border-top:1px solid #2b3a4d !important;text-align:left !important;background:none !important;padding-left:2px}
-/* ---- D: tabel proporsional (v2): baris nyaman, header lembut, tidak terbelah di pergantian halaman ---- */
-.isl-t tr,.isl-fas .fk{break-inside:avoid;page-break-inside:avoid}
-.isl-page .isl-t th{line-height:1.3;vertical-align:middle;padding:8px 9px}
-.isl-page .isl-t td{line-height:1.42;padding:6.5px 9px}
-.isl-page .isl-t td.r{font-variant-numeric:tabular-nums;white-space:nowrap}
-.isl-page.tema-b .isl-t th{background:#E8F3FA;color:#0E5A82;border:0;border-bottom:2px solid #1E8FC0;letter-spacing:.5px}
-.isl-page.tema-b .isl-mx thead tr:nth-child(2) th{background:#F2F8FC;color:#0E5A82;border-bottom:2px solid #1E8FC0}
-.isl-page.tema-b .isl-t tr.bag td{background:#F5FAFD;color:#0E5A82;border-left:3px solid #1E8FC0;border-bottom:1px solid #D6E6F1}
-.isl-page.tema-b .isl-t tbody tr:not(.bag):not(.sub):not(.tot):not(.terb):nth-child(even) td{background:#FAFCFE}
-.isl-page.tema-b .isl-t tr.sub td{background:#F0F7FB;color:#0E5A82}
-.isl-page.tema-b .isl-t tr.tot td{background:#0E5A82;color:#fff;padding-top:9px;padding-bottom:9px}
-.isl-u th.c,.isl-u td.c{text-align:center}.isl-u th.r{text-align:right}.isl-u td.ket{font-size:10px;color:#5b6977}
-.isl-u .ket{font-size:9.8px;color:#6b7886;margin-top:1px}
-.isl-page.d1 .isl-t td{padding:5px 8px}.isl-page.d2 .isl-t td{padding:4px 7px}
-.isl-kurs{margin:2px 0 8px;font-size:10px;font-weight:700;color:#0E5A82;background:#F5FAFD;border:1px solid #D6E6F1;border-radius:6px;padding:5px 10px;display:inline-block}
-.isl-fas{margin:2px 0 12px}.isl-fas .fh,.isl-fx .fh{font-family:ISLPJS,Arial;font-weight:800;font-size:9px;letter-spacing:.9px;text-transform:uppercase;color:#1E8FC0;margin:0 0 6px}
-.isl-fas .fg{display:flex;flex-wrap:wrap;gap:8px}.isl-fas .fk{flex:1 1 150px;min-width:140px;background:#F5FAFD;border:1px solid #D6E6F1;border-left:3px solid #1E8FC0;border-radius:6px;padding:8px 11px}
-.isl-fas .fk small{display:block;font-size:9px;letter-spacing:.6px;text-transform:uppercase;color:#5b6977;font-weight:700}.isl-fas .fk b{display:block;font-family:ISLPJS,Arial;font-weight:800;font-size:17px;color:#10233F;line-height:1.25}
-.isl-fas .fk span{display:block;font-size:10px;color:#0E5A82;font-weight:600}.isl-fas .fk em{display:block;font-size:9.6px;color:#6b7886;font-style:normal;margin-top:2px}
-.isl-fx{display:flex;gap:22px;margin:12px 0 4px}.isl-fx>div{flex:1}.isl-fx ul{margin:0;padding-left:16px}.isl-fx li{margin:1px 0}.isl-fx p{margin:0}
-
-/* ---- v5: tabel gaya Kartu Bersih + grafis header kanan rata tepi (desain saja). Tabel matriks (isl-mx) dan kisi (isl-kisi) tidak ikut. ---- */
-.isl-page.tema-b::before{width:100%;height:100%;background-size:100% 100%;background-position:0 0}
-.isl-page.tema-b table.isl-t:not(.isl-mx):not(.isl-kisi){background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 12px rgba(16,35,63,.07);border-collapse:separate;border-spacing:0}
-.isl-page.tema-b table.isl-t:not(.isl-mx):not(.isl-kisi) th{background:#4C9BD6;color:#fff;border:0}
-.isl-page.tema-b table.isl-t:not(.isl-mx):not(.isl-kisi) tr.bag td{background:#F0F6FC;color:#2B7BBF;font-weight:700;border-left:0;border-bottom:0}
-.isl-page.tema-b table.isl-t:not(.isl-mx):not(.isl-kisi) tbody tr:not(.bag):not(.sub):not(.tot):not(.terb):nth-child(even) td{background:#fff}
-.isl-page.tema-b table.isl-t:not(.isl-mx):not(.isl-kisi) td{border-color:#eef2f7}
-.isl-flinfo{display:grid;grid-template-columns:1fr 1fr;gap:4px 28px;margin:-6px 0 14px;font-size:11px}
-.isl-flinfo div{display:flex;gap:8px;align-items:baseline}.isl-flinfo span{font-size:9px;letter-spacing:1.2px;text-transform:uppercase;color:#7a8794;font-weight:700;min-width:84px}.isl-flinfo b{font-family:ISLPJS,Arial;color:#10233F;font-size:11.4px}
-table.isl-fl{margin-top:12px}
-.isl-page table.isl-t.isl-fl th, .isl-page table.isl-t.isl-fl td{border:1px solid #B7C6D6}
-.isl-page table.isl-t.isl-fl td{vertical-align:middle}
-.isl-page table.isl-t.isl-fl tbody td.ind{font-size:9px;font-weight:400;color:#4b5a69}
-.isl-fl caption{caption-side:top;text-align:left;font-family:ISLPJS,Arial;font-weight:800;font-size:11.5px;color:#10233F;padding:0 0 6px;background:transparent}
-.isl-fl caption .isl-fl-sub{font-family:ISLInt,Arial;font-weight:400;font-size:9.6px;color:#6b7886;margin-left:8px;letter-spacing:0}
-.isl-kv td{padding:5px 8px}.isl-kv td.k{color:#5b6977;font-weight:600;background:#F6FAFD !important}
-.isl-kv .lnk{color:#2B7BBF;word-break:break-all}
-.isl-gal{margin-top:10px}.isl-gal__cap{font-family:ISLPJS,Arial;font-weight:800;font-size:11.5px;color:#10233F;padding:0 0 6px}
-.isl-gal__r{display:flex;gap:8px}.isl-gal__r figure{margin:0;flex:0 0 calc((100% - 16px) / 3);max-width:calc((100% - 16px) / 3)}
-.isl-gal__i{height:128px;border-radius:6px;overflow:hidden;background:#EAF2FA}.isl-gal__i img{width:100%;height:100%;object-fit:cover;display:block}
-.isl-gal figcaption{font-size:9.4px;color:#5b6977;padding:3px 2px 0;line-height:1.3}
-.isl-flcat{font-size:10px;color:#5b6977;font-style:italic;margin:8px 0 0}
-.isl-jalur{display:block;font-family:ISLPJS,Arial;font-weight:800;font-size:10px;padding:5px 10px;margin:10px 0 5px;border-radius:3px;text-transform:uppercase;letter-spacing:.6px;color:#fff;background:linear-gradient(90deg,#0d5c3a,#1a7a4e)}
-.isl-jalur--merah{background:linear-gradient(90deg,#7a1010,#b02020)}
-/* ---- Paket ukuran C (disepakati 3 Nov 2026): font tabel lebih besar, jarak baris rapat. Berlaku untuk semua quotation; d1 dan d2 tetap cadangan yang lebih padat. ---- */
-.isl-page.d0{font-size:11.8px;line-height:1.5}
-.isl-page.d0 .isl-hd{margin:6px 0 14px}.isl-page.d0 .isl-two{margin-bottom:12px}.isl-page.d0 .isl-p{margin-bottom:12px}
-.isl-page.d0 .isl-two b{font-size:12.5px}.isl-page.d0 .isl-two .up b{font-size:11.8px}
-.isl-page.d0 table.isl-t{font-size:11.4px}
-.isl-page.d0 .isl-t th{font-size:9.8px;padding:6px 9px;line-height:1.3}
-.isl-page.d0 .isl-t td{font-size:11.4px;padding:4px 9px;line-height:1.3}
-.isl-page.d0 .isl-t tr.bag td{font-size:10px;padding:5px 9px 3px}
-.isl-page.d0 .isl-t tr.sub td{font-size:10.4px;padding:4px 9px}
-.isl-page.d0 .isl-t tr.tot td{font-size:11.8px;padding:6px 9px}
-.isl-page.d0 .isl-t tr.terb td{font-size:10.4px}
-.isl-page.d0 .isl-t .ket,.isl-page.d0 .isl-u td.ket{font-size:10px}
-.isl-page.d0 .isl-sat{font-size:8.8px}
-.isl-page.d0 .isl-t.isl-cc th,.isl-page.d0 table.isl-t.isl-dep th,.isl-page.d0 table.isl-t.isl-trl th{padding:7px 9px}
-.isl-page.d0 table.isl-t.isl-d3 td{font-size:11.4px;padding:4px 9px}
-.isl-page.d0 table.isl-t.isl-dep tbody td,.isl-page.d0 table.isl-t.isl-trl tbody td{font-size:11.4px;padding:5px 12px}
-.isl-page.d0 table.isl-t.isl-dep td.r,.isl-page.d0 table.isl-t.isl-trl td.r,.isl-page.d0 table.isl-t.isl-dep td.c,.isl-page.d0 table.isl-t.isl-trl td.c{font-size:11.8px}
-.isl-page.d0 .isl-ti{font-size:11px}.isl-page.d0 .isl-gt{font-size:10.8px}
-.isl-page.d1 .isl-t td{padding:4px 8px}
-.isl-page.d1 table.isl-t.isl-dep tbody td,.isl-page.d1 table.isl-t.isl-trl tbody td{font-size:10.6px;padding:4px 12px}.isl-page.d2 table.isl-t.isl-dep tbody td,.isl-page.d2 table.isl-t.isl-trl tbody td{font-size:10.2px;padding:3px 10px}
-.isl-page.d1 table.isl-t.isl-d3 td{font-size:10.4px;padding:4px 8px}.isl-page.d2 table.isl-t.isl-d3 td{font-size:10px;padding:3px 7px}
-
-/* ---- Desain C "Kartu ringan" (3 Nov 2026) untuk Depo dan Trailer. Hanya kelas isl-kartu; dokumen terbit lama tetap memakai gaya isl-dep/isl-trl di atas. ----
-   Satu kelompok = satu kartu putih bersudut membulat; judul kolom sekali per halaman; kolom 20 ft dan 40 ft diberi warna; satuan/keterangan sub-baris. */
-.isl-page.tema-b table.isl-t.isl-kartu:not(.isl-mx):not(.isl-kisi){background:none;border-radius:0;box-shadow:none;overflow:visible;border-collapse:separate;border-spacing:0;border:0;margin-top:0;margin-bottom:11px;table-layout:fixed}
-.isl-page.tema-b table.isl-t.isl-kartu caption{display:table-caption;caption-side:top;text-align:left;padding:0 0 5px;background:none;color:#10233F;font-family:ISLPJS,Arial;white-space:nowrap}
-.isl-kartu caption .bd{display:inline-block;width:21px;height:21px;line-height:21px;border-radius:50%;background:#F2994A;color:#fff;font-style:normal;font-weight:800;font-size:10.5px;text-align:center;vertical-align:middle;margin-right:8px}
-.isl-kartu caption b{font-weight:800;font-size:12px;vertical-align:middle}
-.isl-kartu caption small{font-family:ISLInt,Arial;font-weight:500;font-size:9.4px;color:#7a8794;margin-left:8px;vertical-align:middle}
-.isl-page.tema-b table.isl-t.isl-kartu:not(.isl-mx):not(.isl-kisi) thead th{background:none;color:#7a8794;border:0;font-size:8.6px;letter-spacing:1.2px;text-transform:uppercase;font-weight:700;padding:0 14px 5px}
-.isl-page.tema-b table.isl-t.isl-kartu:not(.isl-mx):not(.isl-kisi) td{padding:4px 14px;line-height:1.25;border:0;border-bottom:1px solid #eef2f7;background:#fff;color:#10233F;vertical-align:middle;font-size:11px}
-.isl-page.tema-b table.isl-t.isl-kartu:not(.isl-mx):not(.isl-kisi) td:first-child{border-left:1px solid #dde6ef}
-.isl-page.tema-b table.isl-t.isl-kartu:not(.isl-mx):not(.isl-kisi) td:last-child{border-right:1px solid #dde6ef}
-.isl-page.tema-b table.isl-t.isl-kartu:not(.isl-mx):not(.isl-kisi) tbody tr:first-child td{border-top:1px solid #dde6ef}
-.isl-page.tema-b table.isl-t.isl-kartu:not(.isl-mx):not(.isl-kisi) tbody tr:last-child td{border-bottom:1px solid #dde6ef}
-.isl-kartu tbody tr:first-child td:first-child{border-top-left-radius:10px}.isl-kartu tbody tr:first-child td:last-child{border-top-right-radius:10px}
-.isl-kartu tbody tr:last-child td:first-child{border-bottom-left-radius:10px}.isl-kartu tbody tr:last-child td:last-child{border-bottom-right-radius:10px}
-.isl-kartu td:first-child b{display:block;font-weight:700;font-size:11.2px}
-.isl-kartu td .isl-sat{font-size:9px;color:#8a97a5;margin-top:0;font-weight:400}
-.isl-page.tema-b table.isl-t.isl-kartu td.r{text-align:right;white-space:nowrap;font-weight:800;font-size:12px;font-variant-numeric:tabular-nums}
-.isl-kartu td.r .rp{font-style:normal;font-weight:500;font-size:8.6px;color:#8a97a5;margin-right:4px}
-.isl-page.tema-b table.isl-t.isl-kartu:not(.isl-mx):not(.isl-kisi) tbody tr td:nth-child(2){background:#F3F8FD !important}
-.isl-page.tema-b table.isl-t.isl-kartu:not(.isl-mx):not(.isl-kisi) tbody tr td:nth-child(3){background:#E8F2FB !important}
-.isl-page.d1 .isl-kartu td{padding-top:3px !important;padding-bottom:3px !important}.isl-page.d2 .isl-kartu td{padding-top:2px !important;padding-bottom:2px !important}
-.isl-page.d2 table.isl-t.isl-kartu{margin-bottom:8px}.isl-page.d2 .isl-kartu td .isl-sat{font-size:8.6px}
-/* Kartu ringan untuk Customs Clearance (4 Nov 2026): pita jalur tipis + kartu per sub-kelompok, judul dan kolom harga ada di kepala kartu. Dokumen CC lama tetap isl-d3. */
-.isl-page .isl-jalur.isl-jalur--kartu{display:flex;align-items:baseline;gap:8px;margin:12px 0 7px;padding:5px 12px;border-radius:8px;border-left:4px solid;text-transform:none;letter-spacing:0;font-size:12px}
-.isl-jalur--kartu b{font-weight:800}.isl-jalur--kartu small{font-family:ISLInt,Arial;font-weight:500;font-size:9.4px;color:#6b7a90}
-.isl-page .isl-jalur--k-hijau{background:#E6F4EC;border-left-color:#1A7A4D;color:#145C3A}.isl-page .isl-jalur--k-merah{background:#FBE9E7;border-left-color:#B3261E;color:#8C1D17}
-.isl-page .isl-jalur--k-biru{background:#E8F2FB;border-left-color:#2B7BBF;color:#14507F}.isl-page .isl-jalur--k-oranye{background:#FDF0E3;border-left-color:#F2994A;color:#9A4F0B}
-.isl-page .isl-jalur--k-isl{background:linear-gradient(90deg,#1E8FC0,#3AA6D6);border-left-color:#F89000;color:#fff}.isl-jalur--k-isl small{color:#EAF6FC}
-/* Trailer: beberapa buntut dalam satu sel tarif (lencana berwarna; Rangka bawaan tanpa lencana) */
-.isl-kartu .ln{display:flex;justify-content:flex-end;align-items:center;gap:8px;padding:1px 0}.isl-kartu .ln+.ln{border-top:1px dashed #D5DEE8;margin-top:1px;padding-top:2px}
-.isl-kartu .pl{font-family:ISLPJS,Arial;font-weight:800;font-size:7.6px;letter-spacing:.6px;text-transform:uppercase;padding:2px 7px;border-radius:9px;color:#56657A;background:#EDF0F4}
-.isl-kartu .pl--oranye{color:#B9640E;background:#FDEBD7}.isl-kartu .pl--hijau{color:#1A7A4D;background:#E3F3EA}
-.isl-page.tema-b table.isl-t.isl-kartu--cc:not(.isl-mx):not(.isl-kisi) thead th{background:#F5F8FB;color:#44566C;font-weight:800;padding:5px 14px;border-top:1px solid #DDE6EF;border-bottom:1px solid #E6EEF6;text-align:right;white-space:nowrap}
-.isl-page.tema-b table.isl-t.isl-kartu--cc:not(.isl-mx):not(.isl-kisi) thead th:first-child{text-align:left;border-left:1px solid #DDE6EF;border-top-left-radius:10px}
-.isl-page.tema-b table.isl-t.isl-kartu--cc:not(.isl-mx):not(.isl-kisi) thead th:last-child{border-right:1px solid #DDE6EF;border-top-right-radius:10px}
-.isl-kartu--cc thead .isl-fl-sub{font-weight:500;text-transform:none;letter-spacing:0;color:#7A8794}
-.isl-page.tema-b table.isl-t.isl-kartu--cc:not(.isl-mx):not(.isl-kisi) tbody tr:first-child td{border-top:0}
-.isl-kartu--cc tbody tr:first-child td:first-child,.isl-kartu--cc tbody tr:first-child td:last-child{border-top-left-radius:0;border-top-right-radius:0}
-/* Open Yard (desain B, 23 Nov 2026): kartu tarif sewa dan layanan tambahan, harga di kolom kanan, baris total biru muda, ketentuan sewa sebagai chip, lampiran denah satu halaman. */
-.isl-page.tema-b table.isl-t.isl-kartu--oy:not(.isl-mx):not(.isl-kisi) tbody tr td:nth-child(n){background:#fff !important}
-.isl-page.tema-b table.isl-t.isl-kartu--oy:not(.isl-mx):not(.isl-kisi) tbody tr.tot td:nth-child(n){background:#E8F2FB !important;border-top:1px solid #CFE0F0;font-weight:800;font-size:11px;text-align:left !important}
-.isl-page.tema-b table.isl-t.isl-kartu--oy:not(.isl-mx):not(.isl-kisi) tbody tr.tot td.r{text-align:right !important;font-size:13px;color:#10233F}
-.isl-page.tema-b table.isl-t.isl-kartu--oy3:not(.isl-mx):not(.isl-kisi) thead th:nth-child(2){text-align:left}
-.isl-oychip{display:flex;flex-wrap:wrap;gap:7px;margin:2px 0 12px}.isl-oychip span{background:#F3F8FD;border:1px solid #DDE6EF;border-radius:20px;padding:4px 11px;font-size:10px;color:#44566C}.isl-oychip b{color:#10233F;font-weight:700}
-.isl-lamp{display:flex;flex-direction:column;height:940px}.isl-lamp__i{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;border:1px solid #DDE6EF;border-radius:10px;overflow:hidden;background:#fff}.isl-lamp__i img{max-width:100%;max-height:100%;object-fit:contain}.isl-lamp__k{font-size:10px;color:#6b7a90;padding-top:6px}
-/* Kartu ringan Trucking Distribusi (4 Nov 2026, desain C): pita pick up di dalam kartu (biru, oranye bila semua Express), kolom Layanan berlabel, kolom kelas berselang-seling. */
-.isl-page.tema-b table.isl-t.isl-kartu--dst:not(.isl-mx):not(.isl-kisi) thead th{text-align:right}
-.isl-page.tema-b table.isl-t.isl-kartu--dst:not(.isl-mx):not(.isl-kisi) thead th:first-child{text-align:left}.isl-page.tema-b table.isl-t.isl-kartu--dst:not(.isl-mx):not(.isl-kisi) thead th.c{text-align:center}
-.isl-kartu--dst tbody td{border-radius:0 !important}
-.isl-page.tema-b table.isl-t.isl-kartu--dst:not(.isl-mx):not(.isl-kisi) tbody tr td{border-top:0;border-bottom:1px solid #eef2f7}
-.isl-page.tema-b table.isl-t.isl-kartu--dst:not(.isl-mx):not(.isl-kisi) tbody tr.gf td{border-top:1px solid #dde6ef}.isl-page.tema-b table.isl-t.isl-kartu--dst:not(.isl-mx):not(.isl-kisi) tbody tr.gl td{border-bottom:1px solid #dde6ef}
-.isl-kartu--dst tbody tr.gf td:first-child{border-top-left-radius:10px !important}.isl-kartu--dst tbody tr.gf td:last-child{border-top-right-radius:10px !important}
-.isl-kartu--dst tbody tr.gl td:first-child{border-bottom-left-radius:10px !important}.isl-kartu--dst tbody tr.gl td:last-child{border-bottom-right-radius:10px !important}
-.isl-page.tema-b table.isl-t.isl-kartu--dst:not(.isl-mx):not(.isl-kisi) tbody tr td:nth-child(2){background:#fff !important;text-align:center}
-.isl-page.tema-b table.isl-t.isl-kartu--dst:not(.isl-mx):not(.isl-kisi) tbody tr td:nth-child(n+3):nth-child(odd){background:#F3F8FD !important}
-.isl-page.tema-b table.isl-t.isl-kartu--dst:not(.isl-mx):not(.isl-kisi) tbody tr td:nth-child(n+3):nth-child(even){background:#E8F2FB !important}
-.isl-page.tema-b table.isl-t.isl-kartu--dst:not(.isl-mx):not(.isl-kisi) tbody tr.bag td{background:#EEF5FC !important;color:#1c4a78;font-family:ISLPJS,Arial;font-weight:800;font-size:9.6px;letter-spacing:0;text-transform:uppercase;padding:5px 12px;border:0;border-top:7px solid #fff;border-radius:0 6px 6px 0 !important;box-shadow:inset 4px 0 0 #3C8DD0;background-clip:padding-box}
-.isl-page.tema-b table.isl-t.isl-kartu--dst:not(.isl-mx):not(.isl-kisi) tbody tr.bag:first-child td{border-top:0}
-.isl-page.tema-b table.isl-t.isl-kartu--dst:not(.isl-mx):not(.isl-kisi) tbody tr.bag--oranye td{background:#FEF3E7 !important;color:#9a5410;box-shadow:inset 4px 0 0 #F2994A}
-.isl-chip{display:inline-block;font-family:ISLInt,Arial;font-size:8.4px;font-weight:700;padding:1px 8px;border-radius:9px;letter-spacing:.2px}
-.isl-chip--rg{background:#E8F2FB;color:#1c5f9a}.isl-chip--ex{background:#FDEBD8;color:#b55d0e}.isl-chip--ok{background:#E6F4EC;color:#145C3A}
-.isl-chip--cap{margin-left:10px;vertical-align:middle}
-.isl-chip--t{margin-right:6px;text-transform:uppercase;font-size:7.6px;letter-spacing:.6px;font-weight:800;vertical-align:middle}.isl-chip--t+b{display:inline!important}
-.isl-chip--dry{background:#EDF0F4;color:#56657A}.isl-chip--cool{background:#E3F3EA;color:#1A7A4D}.isl-chip--chiller{background:#E1F0FA;color:#1E6E9E}.isl-chip--frozen{background:#EEE7FA;color:#5B3FA8}
-/* 6 sampai 7 kolom kelas (varian long dipilih): angka dan awalan Rp diperkecil supaya tidak terpotong */
-.isl-page.tema-b table.isl-t.isl-kartu--rapat:not(.isl-mx):not(.isl-kisi) td.r{font-size:9.6px;padding-left:1px;padding-right:5px}.isl-kartu--rapat td.r .rp{font-size:7px;margin-right:2px}.isl-page.tema-b table.isl-t.isl-kartu--rapat:not(.isl-mx):not(.isl-kisi) thead th{padding:0 5px 5px 0;letter-spacing:.3px;font-size:7.8px;white-space:normal}.isl-page.tema-b table.isl-t.isl-kartu--rapat:not(.isl-mx):not(.isl-kisi) thead th:first-child{padding-left:14px}.isl-kartu--rapat thead .isl-hsub{font-size:7px !important;white-space:normal !important;line-height:1.15}
-.isl-kartu--dst thead .isl-hsub{display:block;text-transform:none;letter-spacing:0;font-weight:500;font-size:7.8px;color:#8a97a5;margin-top:1px;white-space:nowrap}
-.isl-page.d1 .isl-kartu--dst tbody tr.bag td{padding-top:3px;padding-bottom:3px}.isl-page.d2 .isl-kartu--dst tbody tr.bag td{padding-top:2px;padding-bottom:2px;border-top-width:5px}
-`;
-/* kop LPCL lebih pendek (logo melebar, 50 px) dan nama di kop tidak berubah ukuran */
-const DOC_CSS_LPC = `.isl-page.lpc .isl-kopA .lg{height:50px}.isl-page.lpc .isl-kop2 .lg2{height:26px}.isl-page.lpc .isl-kopA .ki b{font-size:12px;letter-spacing:.7px}.isl-page.lpc .isl-kopA{gap:12px}.isl-page.lpc .isl-kopA .kk{column-gap:10px}`;
-function pasangCssDok(ent) {
-  if (!document.getElementById('isl-doc-css')) { const s = document.createElement('style'); s.id = 'isl-doc-css'; s.textContent = DOC_CSS; document.head.appendChild(s); }
-  if (entDari(ent) === 'lpc' && !document.getElementById('isl-doc-css-lpc')) { const s = document.createElement('style'); s.id = 'isl-doc-css-lpc'; s.textContent = cssLpc(DOC_CSS) + DOC_CSS_LPC; document.head.appendChild(s); }
-}
-let fontSiap = false;
-async function siapkanFont() {
-  if (fontSiap || !document.fonts) return; fontSiap = true;
-  try { await Promise.all(['600 12px ISLPJS', '700 12px ISLPJS', '800 12px ISLPJS', '400 12px ISLInt', '500 12px ISLInt', '600 12px ISLInt', '700 12px ISLInt', 'italic 300 12px ISLPop', 'italic 500 12px ISLPop'].map(f => document.fonts.load(f))); await document.fonts.ready; } catch { }
-}
-const htmlEl = h => { const d = document.createElement('div'); d.innerHTML = h.trim(); return d.firstElementChild; };
 const htmlTr = h => { const t = document.createElement('tbody'); t.innerHTML = h.trim(); return t.firstElementChild; };
 
 /* Pengaman tabel lanjutan: bila sebuah grup rowspan (mis. kolom No) terpotong di pergantian halaman, baris di halaman berikutnya kehilangan sel itu dan seluruh kolomnya bergeser.
@@ -3498,13 +3162,6 @@ function perbaikiRowspan(tabel) {
   });
 }
 
-/* Kop surat quotation (logo, nama, deskripsi berikon, garis). Dipakai dokumen quotation dan dokumen lain (MOM). */
-const KOP_IKON = { pin: '<path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z"/><circle cx="12" cy="10" r="2.6"/>', tel: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/>', mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>', web: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>', npwp: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h4M7 14h6M15 10h2"/>' };
-const kopItem = (k, v, kelas = '') => String(v || '').trim() ? `<span class="it${kelas}"><svg viewBox="0 0 24 24" aria-hidden="true">${KOP_IKON[k]}</svg><span>${esc(String(v).trim())}</span></span>` : '';
-const kopSuratHtml = (kop, logo, ent = 'isl') => {
-  const kopRinci = kopItem('pin', kop.alamat, ' al') + kopItem('tel', kop.telp) + kopItem('mail', kop.email) + kopItem('web', kop.web) + kopItem('npwp', kop.npwp);
-  return `<div class="isl-kopA"><img class="lg" src="${logo}" alt=""><span class="dv"></span><div class="ki"><b>${ent === 'lpc' ? ENTITAS.lpc.kop : 'PT INDO SUKSES LOGISTIK'}</b>${kop.tagline ? `<span class="tg">${esc(kop.tagline)}</span>` : ''}<div class="kk">${kopRinci}</div></div></div><div class="isl-kopA-garis"></div>`;
-};
 async function renderDok(m, aset, o = {}) {
   const ent = entDari(m.entitas); pasangCssDok(ent); await siapkanFont(); aset = { ...aset, logo: await logoEntitas(ent, aset.logo) };
   const L = LBL[m.bahasa], proj = m.tipe === 'project', uni = m.uni, subOn = m.subTampil !== false, kop = m.kop;
@@ -3738,7 +3395,6 @@ async function renderDokFit(m, aset, o = {}) {
   }
   return best;
 }
-const tungguGambar = async host => { await Promise.all([...host.querySelectorAll('img')].map(i => i.decode ? i.decode().catch(() => { }) : Promise.resolve())); };
 
 function taruhPratinjau(wadah, r) {
   wadah.innerHTML = ''; const k = Math.max(0.35, Math.min(1, (wadah.clientWidth - 4) / 794));
@@ -8645,38 +8301,7 @@ window.__islBeranda = {
   }
 };
 
-/* ---------- dokumen umum bergaya quotation untuk modul lain (MOM di Legal): blok HTML mengalir ke halaman A4 berkop ---------- */
-async function renderDokUmum(blok, { judul, lanjut, footer, hal, watermark = '', entitas = 'isl' }) {
-  const ent = entDari(entitas); pasangCssDok(ent); await siapkanFont();
-  const aset = asetSekarang(); aset.logo = await logoEntitas(ent, aset.logo); const host = document.createElement('div'); host.className = 'isl-host'; host.style.cssText = 'position:absolute;left:-12000px;top:0;width:794px;pointer-events:none'; document.body.appendChild(host);
-  const pages = []; let body = null;
-  const baru = () => {
-    const pg = htmlEl(`<div class="isl-page d0 tema-b${ent === 'lpc' ? ' lpc' : ''}${pages.length ? ' isl-lanjut' : ''}"><div class="isl-top"></div><div class="isl-wm">${esc(watermark)}</div><div class="isl-body"></div><div class="isl-foot"></div><div class="isl-bot"></div></div>`);
-    host.appendChild(pg); pages.push(pg); body = pg.querySelector('.isl-body');
-    body.insertAdjacentHTML('beforeend', pages.length === 1 ? kopSuratHtml(PENG.kop, aset.logo, ent) : `<div class="isl-kop2"><img class="lg2" src="${aset.logo}" alt=""><div class="k2"><b>${esc(judul)}</b><span>${esc(lanjut)}</span></div></div>`);
-    if (pages.length === 1) { const kop = body.querySelector('.isl-kopA'), ki = kop.querySelector('.ki'), ruang = kop.clientHeight - 4, h = ki.offsetHeight; if (h > ruang && h > 0) ki.style.transform = `scale(${Math.max(0.62, ruang / h).toFixed(3)})`; }
-  };
-  const lewat = () => { const last = body.lastElementChild; return !!last && last.getBoundingClientRect().bottom > body.getBoundingClientRect().bottom + 0.5; };
-  baru();
-  blok.forEach(h => {
-    const n = htmlEl(h); body.appendChild(n);
-    if (lewat() && body.children.length > (pages.length > 1 ? 1 : 0)) { n.remove(); baru(); body.appendChild(n); }
-  });
-  pages.forEach((pg, i) => { pg.querySelector('.isl-foot').innerHTML = `<span>${esc(footer)}</span><span>${esc(hal(i + 1, pages.length))}</span>`; });
-  await tungguGambar(host);
-  return { host, pages, n: pages.length };
-}
-/* jsPDF dari halaman hasil renderDokUmum (tangkapan seperti PDF quotation) */
-async function pdfDariHalaman(pages) {
-  const { jsPDF } = window.jspdf || {}; if (!jsPDF || !window.html2canvas) throw new Error('Pustaka PDF tidak termuat.');
-  const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'p', compress: true });
-  for (let i = 0; i < pages.length; i++) {
-    const cv = await window.html2canvas(pages[i], { scale: 2.2, backgroundColor: '#ffffff', logging: false, useCORS: true, windowWidth: 794, scrollX: 0, scrollY: 0 });
-    if (i) pdf.addPage('a4', 'p'); pdf.addImage(cv.toDataURL('image/jpeg', 0.93), 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
-  }
-  return pdf;
-}
-window.__islDok = { pilihEntitas, bolehLpcl, peng: () => PENG, namaEntitas: e => ENTITAS[entDari(e)].nama, render: renderDokUmum, pdf: pdfDariHalaman, ttdSaya: () => ttdPenerbit() || '', cap: () => PENG.aset.cap || '', namaSaya: () => (window.__ISL && window.__ISL.nama) || '', kopTersedia: () => !!PENG && !!PENG.kop };
+window.__islDok = window.ISLDokInti.buat({ peng: () => PENG, ttd: () => ttdPenerbit() || '', cap: () => PENG.aset.cap || '', nama: () => (window.__ISL && window.__ISL.nama) || '', bolehLpcl, logo: ASET_LOGO });
 
 /* ---------- buka sumber masalah dari pemberitahuan (lonceng / Beranda) ---------- */
 setInterval(() => { if (layarSisa() <= 0) document.querySelectorAll('.qt-tl').forEach(b => { if (!b.classList.contains('nf-hilang')) { b.classList.add('nf-hilang'); setTimeout(() => b.remove(), 300); } }); }, 3000);

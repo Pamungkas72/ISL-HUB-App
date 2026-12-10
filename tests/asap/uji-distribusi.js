@@ -19,7 +19,7 @@ async function siapkan(browser) {
     window.__islMR = { tarif: [t('v1', 500000, 'CDE'), t('v2', 520000, 'CDE')], vendor: [{ id: 'v1', nama: 'Vendor Satu' }, { id: 'v2', nama: 'Vendor Dua' }], lini: [{ id: 'distribusi_kecil', nama: 'Trucking Distribusi' }], satuan: [], ref: { zona: [{ id: 'z-cik', nama: 'Cikarang' }] }, user: { email: profil.email } };
     window.__ISL_DATA = { customers: [{ id: 'c1', nama: 'PT Sinar Makmur Abadi', status: 'aktif', kontak: [], legalitas: [], alamat: 'Jakarta' }], rates: [], paket: [], orders: [], counters: [], layanan: [], quotations: [], templates: [], riwayat: [], pengaturan: null };
   });
-  for (const f of ['js/harga-standar.js', 'js/logo.js', 'js/formulir-lini.js', 'js/sales.js', 'js/app-core.js']) await p.addScriptTag({ content: fs.readFileSync(R + f, 'utf8') });
+  for (const f of ['js/harga-standar.js', 'js/logo.js', 'js/formulir-lini.js', 'js/sales.js', 'js/dok-inti.js', 'js/app-core.js']) await p.addScriptTag({ content: fs.readFileSync(R + f, 'utf8') });
   await p.waitForTimeout(400);
   return { p, err };
 }

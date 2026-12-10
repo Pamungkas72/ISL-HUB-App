@@ -34,6 +34,7 @@ import { namaDari, padaNamaAkun } from "./nama-akun.js";
 import * as IG from "./daily-job-ingatkan.js";
 import { htmlDana, klikDana, segarkanDana, ajukanDariJob } from "./daily-job-dana.js";
 import * as KU from "./daily-job-kirim-ui.js";
+import { bukaBast } from "./daily-job-bast.js";
 import * as CT from "./daily-job-catat.js";
 import { htmlKategoriBiaya, pasangKategoriBiaya } from "./daily-job-biaya-ui.js";
 import { UBAH_TR, pasangTr, ANTRE, alasanTr, cocokAntre, chipJenis, armadaTr, chipSt, tandaTr, rute, htmlTabelTracking, htmlPerformaTracking, bagStatusTr, bacaDok, ubahDok, langkahTracking, polaTitik, pasangRute, sinkronRute, rinciDariForm, catatRuteBaru, aturChipTracking, ubahTitik, ubahJumlah, ubahRute, pilihRute, ruteBaru } from "./daily-job-tr-ui.js";
@@ -505,6 +506,8 @@ function judulKelompok() {
 
 /** Potongan state yang dibutuhkan tab Dana (daily-job-dana.js). */
 const ctxDana = () => ({ u: S.u, kelola: S.kelola, lihatSaja: S.lihatSaja, kelId: S.kelAktif, kel: kelById(S.kelAktif), jobs: S.jobs.filter((j) => j.kelompokId === S.kelAktif && !j.arsip), armada: S.armada.filter((a) => a.kelompokId === S.kelAktif && a.aktif !== false), rekVendor: S.rekVendor, hp: layarHp(), render });
+const ctxBast = () => ({ u: S.u, kelId: S.kelAktif, kel: kelById(S.kelAktif), kelola: S.kelola, lihatSaja: S.lihatSaja, hp: layarHp(), armada: () => S.armada.filter((a) => a.kelompokId === S.kelAktif && a.aktif !== false), tambahArmada: (a) => { S.armada.push(a); S.armada.sort((x, y) => String(x.plat).localeCompare(String(y.plat))); }, panggil, render });
+KU.HOOK.bast = (job) => bukaBast(ctxBast(), { plat: job && job.rinci ? job.rinci.plat : "" }); /* BAST & inspeksi unit (docs/kesepakatan/tracking-inspeksi-bast.md) */
 KU.HOOK.ajukan = (job) => ajukanDariJob(ctxDana(), job); /* ubin Ajukan dana/biaya di Tracking membuka form Dana */
 function render() {
   const el = $("#dj-root"); if (!el) return;
@@ -1045,6 +1048,7 @@ document.addEventListener("click", async (ev) => {
   if (a === "t-dok-tambah" || a === "t-dok-hapus") return ubahDok(a, t);
   if (a === "arm-sub") { S.subArm = v; return render(); }
   if (a === "pdz-sub") { S.subPdz = v; return render(); }
+  if (a === "bast-arm") { const k = armadaId(id); return bukaBast(ctxBast(), { plat: k ? k.plat : "" }); }
   if (a === "arm-baru" || a === "arm-ubah") return formKendaraan(a === "arm-ubah" ? armadaId(id) : null);
   if (a === "arm-simpan") return simpanKendaraan(id);
   if (a === "arm-hapus") return hapusKendaraan(id);
