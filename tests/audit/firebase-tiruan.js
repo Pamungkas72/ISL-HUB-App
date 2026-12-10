@@ -19,7 +19,8 @@ export const collection = (db, ...p) => ({ type: 'col', kol: p.join('/') });
 export const doc = (a, ...p) => a && a.type === 'col' ? { type: 'doc', kol: a.kol, id: p[0] || ('x' + Math.random().toString(36).slice(2, 9)) } : { type: 'doc', kol: p.slice(0, -1).join('/'), id: p[p.length - 1] };
 export const where = (f, op, v) => ({ t: 'where', f, op, v }); export const orderBy = () => ({ t: 'order' }); export const limit = n => ({ t: 'limit', n });
 export const query = (c, ...k) => ({ ...c, filt: k });
-export const getDocs = async q => snapKol(q.kol, q.filt);
+const tunda = async kol => { const t = window.__FS_TUNDA; if (!t || t.kecuali.test(kol)) return; if (t.ms) await new Promise(r => setTimeout(r, t.ms)); if (t.gagal) throw Object.assign(new Error('jaringan'), { code: 'unavailable' }); }; // uji pemuatan lambat/gagal: window.__FS_TUNDA = { ms, gagal, kecuali: /regex/ }
+export const getDocs = async q => { await tunda(q.kol); return snapKol(q.kol, q.filt); };
 export const getCountFromServer = async q => ({ data: () => ({ count: snapKol(q.kol, q.filt).size }) });
 export const getDoc = async r => snapDoc(r.kol, r.id, (S()[r.kol] || {})[r.id]); export const getDocFromServer = getDoc;
 export const arrayUnion = (...v) => ({ __au: v });

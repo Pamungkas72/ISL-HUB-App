@@ -60,8 +60,15 @@ function pintasan(peran) {
   return `<section class="bd-kartu"><h3>Pintasan</h3><div class="bd-pin">${d.map((x) => `<a href="app.html${x[2]}" class="${x[3] ? "is-utama" : ""}"><svg viewBox="0 0 24 24">${ikon(x[0])}</svg>${x[1]}</a>`).join("")}</div></section>`;
 }
 
+/* Kartu penjualan sebelum data Quotation siap: kerangka berukuran sama (kelas dm-* di tambahan.css); galat bila gagal muat. */
+const sk = (l, t) => `<span class="dm-sk" style="width:${l}%;height:${t}px"></span>`;
+function kerangkaJual() {
+  if (window.__islDataGalat) return `<div class="mr-galat" role="alert">Data quotation belum termuat. Periksa koneksi lalu coba lagi.</div><p><button type="button" class="mr-btn mr-btn--utama" data-bd="ulang">Coba lagi</button></p>`;
+  const k = `<div class="bd-kpi bd-kpi--muat">${sk(55, 22)}${sk(80, 12)}${sk(45, 11)}</div>`;
+  return `<div class="dm-redup" role="status">Memuat data penjualan…</div><div class="bd-kpis">${k.repeat(4)}</div><section class="bd-kartu bd-rev bd-rev--muat">${sk(30, 14)}${sk(90, 12)}${sk(70, 12)}</section><section class="bd-kartu bd-lini--muat">${sk(30, 14)}${sk(80, 12)}${sk(70, 12)}</section>`;
+}
 function gambar() {
-  const pr = window.__ISL || {}, peran = pr.master ? "master" : pr.admin ? "admin" : pr.sales ? "sales" : "lihat", punyaRev = peran !== "lihat" && !!window.__islBeranda;
+  const pr = window.__ISL || {}, peran = pr.master ? "master" : pr.admin ? "admin" : pr.sales ? "sales" : "lihat", punyaRev = peran !== "lihat" && !!window.__islBeranda && !!window.__islDataSiap, muatJual = peran !== "lihat" && !punyaRev;
   const r = punyaRev ? window.__islBeranda.ringkas(St.per) : null, mendesak = St.notif.filter((i) => i.level === "bahaya").length, aksi = St.notif.filter((i) => i.level === "warn").length;
   const nama = (St.nama || "").split(/\s+/)[0], dj = St.dj || [], djTot = dj.reduce((a, k) => ({ b: a.b + k.backlog, t: a.t + k.terlambat, s: a.s + k.selesai, p: a.p + k.tepat }), { b: 0, t: 0, s: 0, p: 0 });
   const first = St.notif.find((i) => i.level === "bahaya") || St.notif[0];
@@ -73,7 +80,7 @@ function gambar() {
     ? kpi("Quotation saya", r.aktif, `${r.draf} draf`, "", ...q("#quotation/status/draf", r.draf ? `Lanjutkan ${r.draf} draf` : "Lihat quotation")) + kpi("Menunggu respons", r.menunggu, "status terkirim", r.menunggu ? "dn" : "", ...q("#quotation/status/terkirim", lq(r.menunggu, "Lihat # quotation"))) + kpi("Disetujui", r.setuju, `${r.tolak} ditolak`, "up", ...q("#quotation/status/disetujui", "Lihat yang menang")) + (kDJ || kpi("Order dari QT", r.order, "periode ini", "", ...lap))
     : (r.margin !== null ? kpi("Margin rata-rata", `${r.margin.toFixed(0)}%`, "dari modal", "", ...lap) : kpi("Order", r.order, "periode ini", "", ...lap)) + kpi("Quotation menang", `${r.setuju} / ${r.setuju + r.tolak}`, r.setuju + r.tolak ? `Win rate ${Math.round((r.setuju / (r.setuju + r.tolak)) * 100)}%` : "belum ada", "up", ...q("#quotation/status/disetujui", "Lihat yang menang")) + (kDJ || kpi("Menunggu respons", r.menunggu, "status terkirim", r.menunggu ? "dn" : "", ...q("#quotation/status/terkirim", lq(r.menunggu, "Lihat # quotation"))) + kpi("Quotation aktif", r.aktif, `${r.draf} draf`, "", ...q("#quotation/status/draf", r.draf ? `Lanjutkan ${r.draf} draf` : "Lihat quotation")))) : "";
   root.innerHTML = `<div class="bd-top"><div><h1>${sapa()}${nama ? ", " + esc(nama) : ""}</h1><small>${tanggal()}</small></div></div>${hero}
-    ${r ? `<div class="bd-kpis">${kpis}</div>${blokRevenue(r, peran)}${blokLini(r)}` : ""}${blokDJ()}
+    ${r ? `<div class="bd-kpis">${kpis}</div>${blokRevenue(r, peran)}${blokLini(r)}` : muatJual ? kerangkaJual() : ""}${blokDJ()}
     <div class="bd-dua"><div>${blokTugas()}</div><div class="bd-kol">${pintasan(peran)}</div></div>`;
 }
 
@@ -95,11 +102,14 @@ export async function mulaiBeranda(u, profil) {
     root.dataset.pasang = "1";
     root.addEventListener("click", async (e) => {
       const t = e.target.closest("[data-bd-per],[data-bd],[data-bd-buka]"); if (!t) return;
-      if (t.dataset.bdPer) { St.per = t.dataset.bdPer; gambar(); }
+      if (t.dataset.bd === "ulang") { if (window.__islCobaLagi) window.__islCobaLagi(); }
+      else if (t.dataset.bdPer) { St.per = t.dataset.bdPer; gambar(); }
       else if (t.dataset.bd === "target") { St.ubahTarget = true; gambar(); }
       else if (t.dataset.bd === "batal") { St.ubahTarget = false; gambar(); }
       else if (t.dataset.bdBuka) { const i = St.notif.find((x) => x.id === t.dataset.bdBuka); if (i) bukaTujuan(i.tujuan); }
     });
+    // data Quotation tiba / gagal / dimuat ulang / diperbarui dari server: gambar ulang kartu bila Beranda sedang tampil
+    ["isl:data-siap", "isl:data-galat", "isl:data-memuat", "isl:data-segar"].forEach((n) => window.addEventListener(n, () => { if (window.__rute === "beranda" && !root.classList.contains("hidden")) gambar(); }));
     root.addEventListener("submit", async (e) => {
       if (!e.target.matches("[data-bd-form]")) return; e.preventDefault();
       const n = Number(String(new FormData(e.target).get("t")).replace(/\D/g, ""));

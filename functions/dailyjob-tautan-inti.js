@@ -5,7 +5,11 @@ const SLA = require("./dailyjob-sla-inti");
 const MAKS_FOTO_DOK = 10, HARI = 864e5, MIN_POSISI_MS = 5 * 60 * 1000, MAKS_FOTO = 1024 * 1024, WIB_MS = 7 * 36e5;
 const BATAS = { ip: 300, token: 120, unggah: 20 }; // permintaan per 10 menit; unggah foto lebih ketat
 const EXT = { "image/jpeg": "jpg", "image/png": "png" }, MAGIC = { "image/jpeg": [0xff, 0xd8, 0xff], "image/png": [0x89, 0x50, 0x4e, 0x47] };
+<<<<<<< HEAD
 const JENIS_NOMOR = ["DIS", "TRL", "BA", "BAST", "BASTL", "SJ", "SJL", "DO", "DOL", "BAF", "BAFL"], LANGKAH = ["tiba", "mulai", "selesai"], KEMASAN = ["Karton", "Dus", "Koli", "Palet", "Sak", "Drum", "Lainnya"], PANTAU_HARI = 30;
+=======
+const JENIS_NOMOR = ["DIS", "TRL", "BA", "BAST", "BASTL", "SJ", "SJL", "DO", "DOL"], LANGKAH = ["tiba", "mulai", "selesai"], KEMASAN = ["Karton", "Dus", "Koli", "Palet", "Sak", "Drum", "Lainnya"], PANTAU_HARI = 30;
+>>>>>>> origin/main
 const HOST_LIVE = ["maps.app.goo.gl", "maps.google.com"], HOST_GOOGLE = ["www.google.com", "google.com"]; // google.com hanya jalur /maps
 
 const angka = (v) => { const n = typeof v === "number" ? v : Number(String(v == null ? "" : v).replace(/[^\d.-]/g, "")); return Number.isFinite(n) ? n : 0; };
@@ -77,8 +81,13 @@ const bolehKelola = (uid, kel, anggota) => !!uid && !!kel && ((anggota && (!(kel
 const yymmWib = (ms) => { const d = new Date(ms + WIB_MS).toISOString(); return d.slice(2, 4) + d.slice(5, 7); };
 const stempelWib = (ms) => new Date(ms + WIB_MS).toISOString().slice(0, 16); // "YYYY-MM-DDTHH:mm" seperti langkah lain
 /** "ISL-DIS-2612-0001"; BA memakai ISL-BA-... */
+<<<<<<< HEAD
 // BAST, Surat Jalan (SJ), Delivery Order (DO), BA formal (BAF → ISL/BA/YYMM/0001): akhiran L (BASTL, SJL, DOL, BAFL) = entitas LPCL: LPCL/BAST/YYMM/0001. Jenis lain (termasuk BA lama) tetap ISL-JENIS-YYMM-0001.
 const nomorDok = (jenis, yymm, n) => { const u = String(n).padStart(4, "0"), m = /^(BAST|SJ|DO|BA)(F?)(L?)$/.exec(jenis); return m && (m[1] !== "BA" || m[2]) ? `${m[3] ? "LPCL" : "ISL"}/${m[1]}/${yymm}/${u}` : `ISL-${jenis}-${yymm}-${u}`; };
+=======
+// BAST, Surat Jalan (SJ), Delivery Order (DO): ISL/BAST/YYMM/0001; akhiran L (BASTL, SJL, DOL) = entitas LPCL: LPCL/BAST/YYMM/0001. Jenis lain tetap ISL-JENIS-YYMM-0001.
+const nomorDok = (jenis, yymm, n) => { const u = String(n).padStart(4, "0"), m = /^(BAST|SJ|DO)(L?)$/.exec(jenis); return m ? `${m[2] ? "LPCL" : "ISL"}/${m[1]}/${yymm}/${u}` : `ISL-${jenis}-${yymm}-${u}`; };
+>>>>>>> origin/main
 
 /** Batas per permintaan: [kunci, batas] untuk IP dan token (unggah foto/POD/kendala punya hitungan sendiri). */
 const daftarBatas = (hash, token, ip, unggah) => [[`djip_${hash(ip)}`, BATAS.ip], [`djtk_${hash(token)}`, BATAS.token], ...(unggah ? [[`djup_${hash(token)}`, BATAS.unggah]] : [])];
