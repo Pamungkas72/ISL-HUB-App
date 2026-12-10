@@ -8388,7 +8388,7 @@ window.__islSeedJikaPerlu = () => { if (window.ISLFL && masterSaja() && window.I
 if (window.__islSegar !== false) window.__islSeedJikaPerlu();
 
 /* TTD/cap versi lama (Storage rahasia/) dipindah ke dokumen pengaturan sekali, supaya PDF akun sales ikut memuat cap */
-if (window.__islAsetMigrasi && masterSaja()) Repo.simpanPengaturan(PENG).then(() => console.info('TTD dan cap dipindah ke dokumen pengaturan.')).catch(er => console.warn('Pemindahan TTD/cap belum berhasil:', er && er.message));
+window.__islMigrasiAset = () => { if (window.__islAsetMigrasi && masterSaja()) Repo.simpanPengaturan(PENG).then(() => console.info('TTD dan cap dipindah ke dokumen pengaturan.')).catch(er => console.warn('Pemindahan TTD/cap belum berhasil:', er && er.message)); };
 
 /* R-02: pembersihan otomatis quotation Ditolak/Tidak dipakai yang sudah lewat 30 hari (hanya akun yang boleh menulis) */
 

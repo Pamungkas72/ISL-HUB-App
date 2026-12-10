@@ -3552,6 +3552,18 @@ body:has(.mr-lokbar) #mr-isi { padding-bottom: 130px; }
 .bs-g > *, .bs-cols > * { min-width: 0; }
 .bs-bar .bs-btn { white-space: nowrap; font-size: 14px; }
 
+/* Kerangka "Memuat data…" (Beranda dan rute yang butuh data Quotation/Master Rate); hanya variabel tema */
+.dm-sk { display: block; border-radius: 8px; background: color-mix(in srgb, var(--border) 75%, var(--surface)); margin-bottom: 8px; }
+.dm-sk:last-child { margin-bottom: 0; }
+.dm-kartu { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg, 12px); padding: 14px; height: 84px; box-sizing: border-box; margin-bottom: 10px; display: flex; flex-direction: column; justify-content: center; }
+.dm-redup { color: var(--muted); font-size: 12.5px; margin: 2px 2px 8px; }
+#bd-root .bd-kpi--muat { min-height: 104px; box-sizing: border-box; }
+#bd-root .bd-kpi--muat .dm-sk { margin-bottom: 8px; }
+#bd-root .bd-rev--muat { min-height: 104px; box-sizing: border-box; }
+#bd-root .bd-lini--muat { min-height: 120px; box-sizing: border-box; }
+@media (prefers-reduced-motion: no-preference) { .dm-sk { animation: dm-denyut 1.4s ease-in-out infinite; } }
+@keyframes dm-denyut { 50% { opacity: .55; } }
+
 /* ===== Surat Jalan / Delivery Order (sj-): memakai ulang bs- ===== */
 .sj-rows { display: grid; gap: 12px; }
 .sj-row { border: 1px solid var(--border); border-radius: var(--radius, 10px); background: var(--bg); padding: 12px; display: grid; gap: 8px; }
