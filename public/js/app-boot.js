@@ -63,9 +63,9 @@ function bangunMR({ mr, ref }, user) {
   };
 }
 /* Setelah salinan lokal dipakai: ambil data terbaru dari server, lalu ganti isi layar dan buka simpan. */
-async function segarkanDiBelakang(kunci, ambilServer, user) {
+async function segarkanDiBelakang(kunci, serverP, user) {
   try {
-    const d = await ambilServer();
+    const d = await serverP;
     window.__islMR = bangunMR(d, user);
     window.__ISL_DATA = d.fase2;
     window.__islMuatCU(d.fase2);
@@ -73,9 +73,11 @@ async function segarkanDiBelakang(kunci, ambilServer, user) {
     simpanSalinan(kunci, d);
     window.__islSegar = true;
     if (window.__islSeedJikaPerlu) window.__islSeedJikaPerlu();
+    if (window.__islMigrasiAset) window.__islMigrasiAset(); // jalur salinan: migrasi TTD/cap setelah data server tiba
     const rapi = window.__islSegarkan ? window.__islSegarkan() : false;
     if (rapi) { bannerSinkron("Data terbaru dimuat", "ok"); setTimeout(() => { const el = document.getElementById("sinkron-banner"); if (el) el.hidden = true; }, 2500); }
     else bannerSinkron("Ada data terbaru. Selesaikan draf, lalu muat ulang halaman.", "info");
+    window.dispatchEvent(new Event("isl:data-segar")); // Beranda menggambar ulang kartu dari data terbaru
   } catch (e) {
     console.error("Gagal memperbarui data dari server:", e);
     bannerSinkron("Gagal memperbarui dari server. Simpan diblokir sampai muat ulang halaman.", "gagal");
@@ -174,14 +176,32 @@ watchAuthState(
         bannerSinkron("Sebagian data tidak bisa dibaca akun ini. Beri tahu pemilik bila ada yang kurang.", "info", 10);
       };
       const salinan = await ambilSalinan(kunci);
-      if (salinan) { pasangData(salinan); window.__islSegar = false; bannerSinkron("Menampilkan data tersimpan. Memperbarui dari server…", "info", 10); }
-      else { const d = await ambilServer(); pasangData(d); simpanSalinan(kunci, d); }
-      tampilkanTidakTerbaca();
-      MRDB.muatPolaSk().then((p) => { window.__islSkPola = p; }).catch(() => {});
-      // 3. tampilan
+      window.__islSegar = false; window.__islDataSiap = false; window.__islDataGalat = false; // simpan tertahan sampai data server tiba; app-core membaca ini saat dimuat
       if (window.ISLCadangan && master) window.ISLCadangan.daftarSumber("fase2", () => (window.__ISL_REG ? window.__ISL_REG.ambil() : null));
-      for (const src of SKRIP_BESAR) await pasangSkrip(src);
-      if (salinan) segarkanDiBelakang(kunci, ambilServer, user);
+      const sinyal = (n) => window.dispatchEvent(new Event(n));
+      const batas = (p) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("Waktu habis memuat data")), 20000))]);
+      let nSkrip = 0, skripP = null; // skrip dijalankan berurutan; yang sudah terpasang tidak diulang saat "Coba lagi"
+      const muatSkrip = () => skripP || (skripP = (async () => { while (nSkrip < SKRIP_BESAR.length) { await pasangSkrip(SKRIP_BESAR[nSkrip]); nSkrip++; } })().catch((e) => { skripP = null; throw e; }));
+      const terapkan = (d) => { pasangData(d); window.__islMuatCU(d.fase2); window.__islMuatQT(d.fase2); }; // app-core dimuat sebelum data ada, jadi dipanggil eksplisit
+      const tandaiSiap = () => { window.__islDataSiap = true; window.__islDataGalat = false; MRDB.muatPolaSk().then((p) => { window.__islSkPola = p; }).catch(() => {}); sinyal("isl:data-siap"); };
+      /* Data dan skrip besar diambil bersamaan; rute tidak menunggu (kerangka tampil sampai isl:data-siap). */
+      const siapkan = async () => {
+        window.__islDataGalat = false; sinyal("isl:data-memuat");
+        const serverP = batas(ambilServer()); serverP.catch(() => {});
+        try {
+          if (salinan) {
+            await muatSkrip(); terapkan(salinan); bannerSinkron("Menampilkan data tersimpan. Memperbarui dari server…", "info", 10); tampilkanTidakTerbaca(); tandaiSiap();
+            segarkanDiBelakang(kunci, serverP, user);
+          } else {
+            const [d] = await Promise.all([serverP, muatSkrip()]);
+            terapkan(d); simpanSalinan(kunci, d); window.__islSegar = true;
+            if (window.__islSeedJikaPerlu) window.__islSeedJikaPerlu();
+            if (window.__islMigrasiAset) window.__islMigrasiAset();
+            tampilkanTidakTerbaca(); tandaiSiap();
+          }
+        } catch (e) { console.error("Data belum termuat:", e); window.__islDataGalat = true; sinyal("isl:data-galat"); }
+      };
+      window.__islCobaLagi = siapkan;
       /* Halaman yang dulu berdiri sendiri (Beranda, Master Rate, Pengaturan) sekarang rute di dalam shell ini.
          Pindah menu tidak lagi memuat ulang halaman, sehingga tidak ada layar kosong dan jeda besar. */
       const MODUL = {
@@ -193,6 +213,27 @@ watchAuthState(
         pengaturan: { kontainer: "st-root", muat: () => import("./pengaturan.js"), mulai: "mulaiPengaturan", judul: "Pengaturan" },
       };
       const KONTAINER_CUSTOMER = ["cu-root", "qt-root", "lp-root", "lr-root", "pf-root"];
+      /* Kerangka "Memuat data…" untuk rute yang butuh data Master Rate/Quotation sebelum data siap. */
+      const dm = document.createElement("div"); dm.id = "dm-root"; dm.className = "app-content mr hidden"; document.getElementById("bd-root").after(dm);
+      const butuhData = (id) => id === "master-rate" || !MODUL[id];
+      const JUDUL_DATA = { customer: "Customer", quotation: "Quotation", laporan: "Laporan Order dan Laba", rekap: "Lembar Rekap", performa: "Dashboard Performa", "master-rate": "Master Rate" };
+      const gambarMuat = () => {
+        if (dm.classList.contains("hidden")) return;
+        const kartu = '<div class="dm-kartu"><span class="dm-sk" style="width:55%;height:14px"></span><span class="dm-sk" style="width:80%;height:12px"></span><span class="dm-sk" style="width:35%;height:12px"></span></div>'.repeat(5);
+        dm.innerHTML = window.__islDataGalat
+          ? '<div class="mr-galat" role="alert">Data quotation belum termuat. Periksa koneksi lalu coba lagi.</div><p><button type="button" class="mr-btn mr-btn--utama" data-dm="ulang">Coba lagi</button></p>'
+          : `<div class="dm-redup" role="status">${dm.dataset.teks}</div>${kartu}`;
+      };
+      dm.addEventListener("click", (e) => { if (e.target.closest("[data-dm=ulang]") && window.__islCobaLagi) { window.__islCobaLagi(); gambarMuat(); } });
+      const tampilMuat = (id, teks) => {
+        window.__rute = id;
+        [...KONTAINER_CUSTOMER, ...Object.values(MODUL).map((x) => x.kontainer)].forEach((k) => document.getElementById(k)?.classList.add("hidden"));
+        dm.dataset.teks = teks; dm.classList.remove("hidden"); gambarMuat();
+        const h = document.querySelector(".app-topbar h1"); if (h) h.textContent = JUDUL_DATA[id] || "Customer";
+        document.title = (JUDUL_DATA[id] || "Customer") + " — ISL HUB"; renderNav(id === "quotation" || id === "performa" || id === "master-rate" ? id : "customer");
+      };
+      ["isl:data-memuat", "isl:data-galat"].forEach((n) => window.addEventListener(n, gambarMuat));
+      window.addEventListener("isl:data-siap", () => { if (butuhData(location.hash.slice(1).split("/")[0])) rute(); });
       const tampilModul = (id) => {
         const m = MODUL[id];
         window.__rute = id;
@@ -204,23 +245,26 @@ watchAuthState(
         m.muat().then((mod) => mod[m.mulai](user, profil)).catch((err) => { console.error(err); toast("Halaman belum bisa dibuka. Muat ulang aplikasi.", "bahaya"); });
       };
       const rute = () => {
+        dm.classList.add("hidden");
         const id = location.hash.slice(1).split("/")[0]; // "#master-rate/tarif-vendor": bagian setelah "/" dibaca halaman itu sendiri
         if (MODUL[id]) {
           if (sales && id !== "beranda" && id !== "dailyjob" && id !== "pengaturan" && id !== "legal") { location.hash = "#quotation"; return; } // akun sales tidak punya menu ini
           if (id === "legal" && !kelola && !sales) { location.hash = "#beranda"; return; } // Legal: master, admin, dan sales (MOM)
           if (id === "pemberitahuan" && !kelola) { location.hash = "#beranda"; return; } // halaman penuh hanya untuk master dan admin
+          if (id === "master-rate" && !window.__islDataSiap) return tampilMuat(id, "Memuat data…");
           return tampilModul(id);
         }
         Object.values(MODUL).forEach((x) => document.getElementById(x.kontainer)?.classList.add("hidden"));
         /* Dashboard Performa untuk pemilik, admin, dan sales. */
         const sisa = sisaHash(); // dibaca sebelum __pindahHalaman merapikan hash
         const ok = RUTE.includes(id) && id !== "performa" && (id !== "laporan" || kelola || sales); // Dashboard Performa ditutup (19 Nov 2026); kode dan data tetap ada. Laporan: master, admin, sales
+        if (!window.__islDataSiap) return tampilMuat(ok ? id : "customer", id === "quotation" ? "Memuat data quotation…" : "Memuat data…");
         window.__rute = ok ? id : "customer";
         window.__pindahHalaman(ok ? id : "customer");
         if (ok && window.__islDeepLink) window.__islDeepLink(id, sisa); // sisa hash: saringan atau form baru
       };
       import("./daily-job.js").then((m) => m.pasangPengingat(user, profil)).catch(() => {}); // pengingat catat job 09.00, 14.00, 17.00
-      window.addEventListener("hashchange", rute); rute();
+      window.addEventListener("hashchange", rute); rute(); siapkan(); // rute tampil dulu (kerangka), data menyusul
     } catch (e) {
       console.error(e);
       /* Akun yang belum diizinkan aturan server (mis. aturan admin belum di-deploy) dijelaskan dengan bahasa biasa. */
