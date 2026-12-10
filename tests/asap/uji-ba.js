@@ -108,8 +108,8 @@ const toastTeks = (p) => p.evaluate(() => [...document.querySelectorAll('.mr-toa
         cek(`${id}: foto maksimal 12 (tombol tambah hilang)`, !(await p.$('[data-ba="fadd"]')) && /12\/12/.test(await p.evaluate(() => document.querySelector('.ba-gal').previousElementSibling.textContent)));
       }
       const inf = await bukaPratinjau(p, bar);
-      cek(`${id}: pratinjau kop penuh + judul jenis + bagian + 2 kotak TTD`, inf.kop && /KECELAKAAN/.test(inf.judul) && /Kondisi unit/.test(inf.teks) && /K1 \(lampiran\)/.test(inf.teks) && /Tindak lanjut/.test(inf.teks) && inf.ttd === 2, JSON.stringify({ ...inf, teks: '' }));
-      cek(`${id}: bagian tersembunyi tidak dicetak; "Lainnya" tercetak manual; titik koordinat tercetak`, !/Pihak lain yang terlibat/.test(inf.teks) && /Tabrakan beruntun/.test(inf.teks) && /Titik -6\.2/.test(inf.teks));
+      cek(`${id}: pratinjau kop penuh + judul jenis + bagian + 2 kotak TTD`, inf.kop && /KECELAKAAN/.test(inf.judul) && /Kondisi unit/i.test(inf.teks) && /K1 \(lampiran\)/.test(inf.teks) && /Tindak lanjut/i.test(inf.teks) && inf.ttd === 2, JSON.stringify({ ...inf, teks: '' }));
+      cek(`${id}: bagian tersembunyi tidak dicetak; "Lainnya" tercetak manual; titik koordinat tercetak`, !/Pihak lain yang terlibat/i.test(inf.teks) && /Tabrakan beruntun/.test(inf.teks) && /Titik -6\.2/.test(inf.teks));
       cek(`${id}: tidak ada blok terpotong antar halaman (${inf.n} hal.)${utama ? '; 12 foto -> >= 2 halaman' : ''}`, inf.terpotong === 0 && (!utama || inf.n >= 2), JSON.stringify({ n: inf.n, t: inf.terpotong }));
       await ss('3-pratinjau'); if (utama) { await p.evaluate(() => document.querySelector('#ba-pvc').scrollTo(0, 99999)); await tunggu(p, 200); await ss('3b-pratinjau-akhir'); }
       await klik(p, '[data-ba="pvx"]');

@@ -3589,3 +3589,4 @@ body:has(.mr-lokbar) #mr-isi { padding-bottom: 130px; }
 .ba-ji { display: grid; gap: 2px; text-align: left; min-height: 56px; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius, 8px); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; min-width: 0; }
 .dk-ba { width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid var(--border); color: var(--text); font: inherit; cursor: pointer; min-height: 44px; }
 .ba-kol .bs-chp, .ba-kol .bs-sm { min-height: 44px; }
+.ba-sec > .bs-cat, .ba-sec > p.bs-cat { margin: 0; }

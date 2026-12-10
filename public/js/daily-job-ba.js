@@ -68,7 +68,7 @@ function fld(p, l, o = {}) {
   const v = getPath(X.f, p) ?? "", off = kunci() ? " disabled" : "";
   if (o.opts) {
     const sel = `<select data-b="${p}"${off}><option value=""${v ? "" : " selected"}>Pilih…</option>${o.opts.map((x) => `<option${v === x ? " selected" : ""}>${e(x)}</option>`).join("")}</select>`;
-    return `<div class="bs-f"><label><span>${e(l)}</span>${sel}</label>${v === "Lainnya" ? `<label class="ba-lain"><span>${e(l)} lainnya (ketik)</span><input data-b="${p}_lain" value="${e(getPath(X.f, p + "_lain") || "")}"${off}></label>` : ""}</div>`;
+    return `<label class="bs-f"><span>${e(l)}</span>${sel}</label>${v === "Lainnya" ? `<label class="bs-f ba-lebar"><span>${e(l)} lainnya (ketik)</span><input data-b="${p}_lain" value="${e(getPath(X.f, p + "_lain") || "")}"${off}></label>` : ""}`;
   }
   if (o.ta) return `<label class="bs-f"><span>${e(l)}</span><textarea data-b="${p}" rows="${o.ta}"${off}${o.ph ? ` placeholder="${e(o.ph)}"` : ""}>${e(v)}</textarea></label>`;
   return `<label class="bs-f"><span>${e(l)}</span><input data-b="${p}" value="${e(v)}"${off}${o.ph ? ` placeholder="${e(o.ph)}"` : ""}${o.up ? ' autocapitalize="characters"' : ""}></label>`;

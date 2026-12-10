@@ -12,7 +12,7 @@ const CSS = `
 .isl-page{--baa:#0E5A82;--bab:#F89000;--bal:#E3E8EF}.isl-page.lpc{--baa:#74013C;--bab:#D8012D}
 .isl-page .ba-jdl{text-align:center;margin:4px 0 8px}.isl-page .ba-jdl h1{font-size:16px;margin:0;letter-spacing:.06em;color:var(--baa)}.isl-page .ba-jdl div{color:#5F6E80;font-size:10.5px;margin-top:2px}
 .isl-page .ba-sub{font-weight:700;font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--bab);margin:10px 0 5px;border-bottom:1px solid var(--bal);padding-bottom:3px}
-.isl-page .ba-kv{display:grid;grid-template-columns:1fr 1fr;border:1px solid #C9D3DF;border-radius:6px;overflow:hidden;margin:0}.isl-page .ba-kv>div{padding:5px 10px;border-bottom:1px solid var(--bal);border-left:1px solid var(--bal);min-width:0}.isl-page .ba-kv>div:nth-child(odd){border-left:0}.isl-page .ba-kv>div.w2{grid-column:1/-1;border-left:0}
+.isl-page .ba-kv{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#DDE3EA;border:1px solid #C9D3DF;border-radius:6px;overflow:hidden;margin:0}.isl-page .ba-kv>div{background:#fff;padding:5px 10px;min-width:0}.isl-page .ba-kv>div.w2{grid-column:1/-1}
 .isl-page .ba-kv dt{font-size:7.5px;letter-spacing:.07em;text-transform:uppercase;color:#5F6E80;margin-bottom:1px}.isl-page .ba-kv dd{margin:0;font-size:10px;font-weight:700;color:#1B2B3A;overflow-wrap:anywhere}.isl-page .ba-kv dd small{font-weight:400;color:#5F6E80;margin-left:6px}
 .isl-page .ba-tr{display:grid;gap:0;font-size:9.5px;border-left:1px solid #DDE3EA;border-right:1px solid #DDE3EA;border-bottom:1px solid #DDE3EA}.isl-page .ba-tr>span{padding:3px 6px;border-left:1px solid #DDE3EA;overflow-wrap:anywhere}.isl-page .ba-tr>span:first-child{border-left:0}
 .isl-page .ba-tr.h{background:#F3F6FA;color:var(--baa);font-weight:700;font-size:9px;border-top:1px solid #DDE3EA}
@@ -27,10 +27,12 @@ const pasangCss = () => { if (document.getElementById("ba-css")) return; const s
 const kvHtml = (f, s) => {
   const d = f.d[s.id] || {}, it = s.kv.filter(([k]) => !segSkip(s, k, d)).map(([k, l]) => {
     let v = s.id === "kirim" ? String((f.kirim || {})[k] || "").trim() : nilai(d, k);
-    const kk = k === "lokasi" ? koord(d.lokasi_k) : ""; if (k === "lokasi" && kk) v = (v ? v + " " : "") + `<small>Titik ${e(kk)}</small>`; else v = e(v);
+    const kk = k === "lokasi" ? koord(d.lokasi_k) : ""; v = e(v) + (kk ? (v ? " " : "") + `<small>Titik ${e(kk)}</small>` : "");
     if (!v && (k === "lp" || s.id === "lp")) v = "Menyusul";
-    return v ? [l, v, /lokasi|det|rute|kont|unit|cust/.test(k) ? "w2" : ""] : null;
+    return v ? [l, v, /^(lokasi|det|rute|kont|unit)$/.test(k) ? "w2" : ""] : null;
   }).filter(Boolean);
+  // kolom ganjil sebelum item lebar (atau di ujung) dilebarkan agar tidak ada sel kosong
+  let kol = 0; it.forEach((x, i) => { if (x[2]) { if (kol === 1) it[i - 1][2] = "w2"; kol = 0; } else kol ^= 1; }); if (kol === 1 && it.length) it[it.length - 1][2] = "w2";
   return it.length ? `<dl class="ba-kv">${it.map(([l, v, c]) => `<div class="${c}"><dt>${e(l)}</dt><dd>${v}</dd></div>`).join("")}</dl>` : "";
 };
 /** Blok HTML dokumen (urut). d = { f, ent, no, tgl, ttd, cap, namaPembuat }. */
