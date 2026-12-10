@@ -67,6 +67,7 @@ const req = (uid, data, extra = {}) => ({ auth: uid ? { uid, token: { email: `${
   eq("yymm WIB melewati tengah malam UTC", [I.yymmWib(Date.UTC(2026, 11, 5)), I.yymmWib(Date.UTC(2026, 11, 31, 18)), I.yymmWib(Date.UTC(2026, 0, 31, 17, 30))], ["2612", "2701", "2602"]);
   eq("format nomor", [I.nomorDok("DIS", "2612", 1), I.nomorDok("TRL", "2612", 21), I.nomorDok("BA", "2701", 12345)], ["ISL-DIS-2612-0001", "ISL-TRL-2612-0021", "ISL-BA-2701-12345"]);
 eq("nomor BAST ISL dan LPCL terpisah formatnya", [I.nomorDok("BAST", "2612", 1), I.nomorDok("BASTL", "2612", 12), I.JENIS_NOMOR.includes("BAST"), I.JENIS_NOMOR.includes("BASTL")], ["ISL/BAST/2612/0001", "LPCL/BAST/2612/0012", true, true]);
+eq("nomor Surat Jalan dan Delivery Order ISL dan LPCL", [I.nomorDok("SJ", "2612", 3), I.nomorDok("SJL", "2612", 4), I.nomorDok("DO", "2612", 5), I.nomorDok("DOL", "2612", 6), ["SJ", "SJL", "DO", "DOL"].every((j) => I.JENIS_NOMOR.includes(j))], ["ISL/SJ/2612/0003", "LPCL/SJ/2612/0004", "ISL/DO/2612/0005", "LPCL/DO/2612/0006", true]);
   // foto, koordinat, langkah, posisi
   const jpg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2]).toString("base64"), png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 1]).toString("base64");
   eq("foto jpeg/png sah", [I.periksaFoto("image/jpeg", jpg).ok, I.periksaFoto("image/png", png).ok], [true, true]);
