@@ -180,6 +180,7 @@ watchAuthState(
       await pasangSkrip("js/formulir-lini.js");
       await pasangSkrip("js/pembuat-format.js");
       await pasangSkrip("js/sales.js");
+      await pasangSkrip("js/dok-inti.js");
       await pasangSkrip("js/app-core.js");
       if (salinan) segarkanDiBelakang(kunci, ambilServer, user);
       /* Halaman yang dulu berdiri sendiri (Beranda, Master Rate, Pengaturan) sekarang rute di dalam shell ini.

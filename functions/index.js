@@ -79,6 +79,7 @@ exports.notifDanaDJ = require("./dailyjob-dana").notifDanaDJ; // push pengajuan 
 Object.assign(exports, require("./dailyjob-akun"));
 exports.cariLogin = require("./login-cari").cariLogin;
 exports.cekUsernameDj = require("./login-cari").cekUsernameDj;
+exports.cerminKopDokumen = require("./dok-kop").cerminKopDokumen; // cermin kop dan cap ke dok_kop/umum untuk akun Daily Job saja
 exports.cekUsernameDaftar = require("./username-akun").cekUsernameDaftar;
 exports.aturUsernameSaya = require("./username-akun").aturUsernameSaya;
 exports.emailCustomerDailyJob = require("./dailyjob-email").emailCustomerDailyJob;

@@ -13,6 +13,7 @@ import { tautanBagi } from "./tautan-pendek.js";
 import { bukaBagikan } from "./dok-bagikan.js";
 import * as B from "./daily-job-bast-hitung.js";
 import { pdfBast, renderBast, tampilanDari } from "./daily-job-bast-pdf.js";
+import { siapkanDokumen } from "./daily-job-bast-dok.js";
 
 const X = { c: null, view: "daftar", daftar: [], muat: false, galat: "", cari: "", f: null, kotor: false, menu: "", amenu: "", banSel: null, sibuk: new Set(), kirim: false, petaOn: false, petaObj: null, tambahItem: "", renItem: "", renArea: "", tambahArea: false, ttdm: false, pv: false, y: 0 };
 const U = () => window.__ISL || {};
@@ -189,10 +190,11 @@ async function keluarForm() {
 }
 const pilihEnt = async (awal) => { const D = window.__islDok; return D && D.pilihEntitas ? D.pilihEntitas(awal || "isl", true) : awal || "isl"; }; // pemilik memilih ISL atau LPCL tiap terbit
 const adaDokumen = () => !!(window.__islDok && window.__islDok.render);
+const siapDok = async () => { try { await (X.dok || (X.dok = siapkanDokumen(X.c.u))); } catch (err) { X.dok = null; console.error(err); } return adaDokumen(); }; // akun Daily Job saja: inti dokumen dimuat sendiri
 const tampil = (f) => tampilanDari(f, { ent: f.ent || "isl", no: f.status === "terbit" ? f.no : "DRAF (belum terbit)", tgl: B.ms(f.terbit) || Date.now() });
 
 async function pratinjau() {
-  const f = X.f; if (!adaDokumen()) return toast("Pratinjau PDF memerlukan modul dokumen yang belum termuat di akun ini.", "bahaya");
+  const f = X.f; if (!(await siapDok())) return toast("Pratinjau PDF memerlukan modul dokumen yang belum termuat di akun ini.", "bahaya");
   if (!f.ent) { const ent = await pilihEnt("isl"); if (!ent) return; f.ent = ent; }
   toast("Menyiapkan pratinjau…", "ok", { durasi: 2500 });
   try {
@@ -223,7 +225,7 @@ async function sinkronArmada(f) {
 }
 async function terbitkan() {
   const f = X.f; if (X.kirim || f.status !== "draf") return;
-  if (!adaDokumen()) return toast("Penerbitan PDF memerlukan modul dokumen yang belum termuat di akun ini. Simpan draf, lalu terbitkan lewat akun admin.", "bahaya");
+  if (!(await siapDok())) return toast("Penerbitan PDF memerlukan modul dokumen yang belum termuat di akun ini. Simpan draf, lalu terbitkan lewat akun admin.", "bahaya");
   const m = B.cekTerbit(f, !!B.cariArmada(X.c.armada(), f.np));
   if (m.length) { f.areas.forEach((a) => { if (a.items.some((i) => !i.na && (!i.s || ((i.s === "r" || i.s === "t") && (!i.note.trim() || !i.foto))))) a.open = true; }); gambar(); return toast(`<b>BAST belum bisa diterbitkan. Lengkapi dulu:</b><ul class="bs-ul">${m.map((x) => `<li>${e(x)}</li>`).join("")}</ul>`, "bahaya"); }
   const ent = await pilihEnt(f.ent || "isl"); if (!ent) return; f.ent = ent;
@@ -239,7 +241,7 @@ async function terbitkan() {
   X.kirim = false; gambar();
 }
 async function ulangPdf(id) {
-  const r = X.daftar.find((d) => d.id === id); if (!r || X.kirim) return; if (!adaDokumen()) return toast("Pembuatan PDF memerlukan modul dokumen yang belum termuat di akun ini.", "bahaya");
+  const r = X.daftar.find((d) => d.id === id); if (!r || X.kirim) return; if (!(await siapDok())) return toast("Pembuatan PDF memerlukan modul dokumen yang belum termuat di akun ini.", "bahaya");
   const f = B.dariDok(id, r); f.dibuat = B.ms(r.dibuat); f.terbit = B.ms(r.terbit) || Date.now(); X.f = f; X.kirim = true; toast("Membuat ulang PDF…", "ok", { durasi: 2500 });
   try { await isiUrl(f); await selesaikanPdf(f); gambar(); } catch (err) { console.error(err); toast("PDF belum terbentuk: " + e(err.message || err), "bahaya"); }
   X.f = null; X.kirim = false; gambar();
@@ -353,6 +355,6 @@ export async function bukaBast(c, opsi = {}) {
   const r = document.createElement("div"); r.id = ROOT; r.className = "bs"; r.setAttribute("role", "region"); r.setAttribute("aria-label", "BAST dan inspeksi");
   document.body.appendChild(r); document.querySelector(".app-shell")?.classList.add("bs-sembunyi"); document.body.classList.add("bs-buka"); window.scrollTo(0, 0);
   document.addEventListener("click", klik); document.addEventListener("input", ketik); document.addEventListener("change", ubah); document.addEventListener("keydown", masuk); window.addEventListener("hashchange", tutup);
-  gambar(); await muat();
+  gambar(); siapDok().then(() => { if (X.view === "form") gambar(); }); await muat();
   if (opsi.plat && !c.lihatSaja) { const a = B.cariArmada(c.armada(), opsi.plat); bukaFormBaru({ np: B.normNopol(opsi.plat), ...(a ? { milik: a.milik || "Internal", vendor: a.vendor || "", unit: B.unitDariNama(a.jenisArmada) || "cdd" } : {}) }); }
 }

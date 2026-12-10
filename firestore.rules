@@ -565,6 +565,11 @@ service cloud.firestore {
           : ((isKelola() || djAnggota(resource.data.get('kelompokId', null))) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pdf', 'token', 'diubah']) && dokSah(request.resource.data)));
       allow delete: if isMaster();
     }
+    // Cermin kop dan cap dokumen (Cloud Function dari qt_pengaturan/utama): dibaca akun aktif mana pun agar Ops Daily Job bisa mencetak BAST berkop; tidak ditulis klien.
+    match /dok_kop/{id} {
+      allow read: if aktifDJ();
+      allow write: if false;
+    }
     // Tautan publik BAST /b/<token>: satu dokumen per token, dibaca per token (tanpa daftar), berlaku sampai berlakuSampai (ms) atau dicabut.
     match /dj_dok_bagi/{token} {
       allow get: if resource.data.aktif == true && resource.data.berlakuSampai > request.time.toMillis();

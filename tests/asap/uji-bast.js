@@ -9,14 +9,16 @@ const GB = (process.argv.find((a) => a.startsWith('--gambar=')) || '').slice(9);
 let gagal = 0; const cek = (n, ok, cat = '') => { if (!ok) gagal++; console.log(ok ? 'LULUS' : 'GAGAL', n, ok ? '' : '- ' + cat); };
 const hari = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 const DATA = () => ({ ...JSON.parse(JSON.stringify(awal)), dj_armada: { a1: { kelompokId: 'k1', plat: 'B 9104 XY', jenisArmada: 'CDD', bak: 'Box', milik: 'Internal', aktif: true, kir: hari(100), stnk: hari(400), pajak: hari(100), servis: { odo: 9580 } } }, dj_kelompok: { k1: { nama: 'Tracking', profil: 'tracking', kepala: [], adminKel: ['u-adm'] } }, dj_job: {} });
+// akun Daily Job saja (peran dj, Ops Tracking): tanpa app-core, kop dari dok_kop/umum
+const DATA_DJ = () => { const d = DATA(); d.pengguna = { ...d.pengguna, 'u-ops': { email: 'ops@dj.isl-hub.app', nama: 'Ops Satu', username: 'ops', status: 'aktif', peran: 'dj', kelompokDJ: 'k1' } }; d.dok_kop = { umum: { kop: { tagline: 'Kop Uji dok_kop', alamat: 'Jl. Uji No. 1', telp: '(021) 000', email: 'uji@isl.test', web: '', npwp: '' }, cap: null, logo: null } }; return d; };
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAFUlEQVR42mP8z8BQz0AEYBxVSF+FABJADveWkH6oAAAAAElFTkSuQmCC', 'base64');
 const tunggu = (p, ms = 300) => p.waitForTimeout(ms), klik = (p, s) => p.evaluate((x) => { const e = document.querySelector(x); if (e) { e.click(); return true; } return false; }, s);
 const luapan = (p) => p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
-async function buka(b, { tema, layar }) {
+async function buka(b, { tema, layar, dj }) {
   const hp = layar === 'hp', c = await b.newContext({ viewport: hp ? { width: 390, height: 844 } : { width: 1280, height: 800 }, isMobile: hp, hasTouch: hp, colorScheme: tema === 'gelap' ? 'dark' : 'light', permissions: ['geolocation'], geolocation: { latitude: -6.2, longitude: 106.8 } }), p = await c.newPage(), galat = [];
   p.on('pageerror', (e) => galat.push(e.message.slice(0, 200))); p.on('dialog', (d) => d.accept());
-  await pasang(p, PUBLIK, { awal: DATA(), email: 'codcodan1@gmail.com' });
+  await pasang(p, PUBLIK, dj ? { awal: DATA_DJ(), email: 'ops@dj.isl-hub.app', nama: 'Ops Satu' } : { awal: DATA(), email: 'codcodan1@gmail.com' });
   await p.addInitScript((t) => { try { localStorage.setItem('isl-tema', t); } catch (e) {} window.__FN = { djNomor: (d) => ({ nomor: 'ISL-' + d.jenis + '-2612-0001' }) }; window.open = () => null; }, tema === 'gelap' ? 'dark' : 'light');
   await p.goto('http://isl.test/app.html#dailyjob'); await p.waitForSelector('#dj-root .dk-hp, #dj-root .dk-tugas', { timeout: 12000 }).catch(() => {});
   await p.evaluate(() => { document.getElementById('dj-ingat')?.remove(); document.querySelectorAll('.ip-lapis').forEach((x) => x.remove()); }); await tunggu(p, 800);
@@ -26,8 +28,9 @@ const pilihFile = async (p, selektor) => { const [fc] = await Promise.all([p.wai
 
 (async () => {
   const b = await chromium.launch();
-  for (const tema of ['terang', 'gelap']) for (const layar of ['hp', 'desktop']) {
-    const id = `${layar}-${tema}`, hp = layar === 'hp', { c, p, galat } = await buka(b, { tema, layar }), ss = async (n, penuh = false) => { if (GB) await p.screenshot({ path: `${GB}/bast-${id}-${n}.png`, fullPage: penuh }); };
+  const kombinasi = [...['terang', 'gelap'].flatMap((tema) => ['hp', 'desktop'].map((layar) => ({ tema, layar }))), { tema: 'terang', layar: 'hp', dj: true }, { tema: 'terang', layar: 'desktop', dj: true }];
+  for (const { tema, layar, dj } of kombinasi) {
+    const id = `${dj ? 'dj-' : ''}${layar}-${tema}`, hp = layar === 'hp', { c, p, galat } = await buka(b, { tema, layar, dj }), ss = async (n, penuh = false) => { if (GB) await p.screenshot({ path: `${GB}/bast-${id}-${n}.png`, fullPage: penuh }); };
     try {
       cek(`${id}: pintu masuk BAST di Beranda`, await klik(p, '[data-dk="hook"][data-v="bast"]'));
       await p.waitForSelector('#bs-layar .bs-pad', { timeout: 5000 }); await tunggu(p, 500);
@@ -58,6 +61,10 @@ const pilihFile = async (p, selektor) => { const [fc] = await Promise.all([p.wai
       await klik(p, hp ? '.bs-bar [data-bs="pv"]' : '.bs-aksi-dt [data-bs="pv"]'); await p.waitForSelector('.mr-konfirm [data-x="ok"]', { timeout: 5000 }).catch(() => {}); await klik(p, '.mr-konfirm [data-x="ok"]');
       await p.waitForSelector('#bs-pv .bs-pvp', { timeout: 20000 }).catch(() => {}); await tunggu(p, 600);
       const halaman = await p.evaluate(() => document.querySelectorAll('#bs-pv .bs-pvp').length); cek(`${id}: pratinjau 2 halaman A4`, halaman === 2, halaman); await ss('6-pratinjau');
+      if (dj) {
+        const inf = await p.evaluate(() => ({ core: !!document.querySelector('script[src*="app-core"]'), inti: !!window.ISLDokInti, dok: !!window.__islDok, kop: (document.querySelector('#bs-pv .isl-kopA .tg') || {}).textContent || '' }));
+        cek(`${id}: akun dj memakai dok-inti tanpa app-core, kop dari dok_kop`, !inf.core && inf.inti && inf.dok && inf.kop === 'Kop Uji dok_kop', JSON.stringify(inf));
+      }
       await p.evaluate(() => { const c = document.getElementById('bs-pvc'); if (c) c.scrollTop = c.scrollHeight; }); await tunggu(p, 300); await ss('7-pratinjau-hal2');
       await klik(p, '[data-bs="pvx"]');
       // terbit

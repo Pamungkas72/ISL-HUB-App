@@ -359,6 +359,13 @@ describe("Daily Job: BAST (dj_dok) dan tautan publik (dj_dok_bagi)", () => {
 
 describe("Daily Job: akun anggota tim (peran dj) hanya Daily Job", () => {
   const ang = () => ctx("uid-anggota", "anggota@dj.isl-hub.app"), anon = () => env.unauthenticatedContext().firestore();
+  it("anggota dj membaca kop dokumen (dok_kop) tetapi tidak menulisnya", async () => {
+    await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), "dok_kop/umum"), { kop: { tagline: "x" }, cap: null, logo: null }));
+    await assertSucceeds(getDoc(doc(ang(), "dok_kop/umum")));
+    await assertFails(setDoc(doc(ang(), "dok_kop/umum"), { kop: {} }));
+    await assertFails(setDoc(doc(master(), "dok_kop/umum"), { kop: {} }));
+  });
+  it("tanpa login tidak membaca dok_kop", () => assertFails(getDoc(doc(anon(), "dok_kop/umum"))));
   it("anggota membaca job kelompoknya", () => assertSucceeds(getDoc(doc(ang(), "dj_job/j-k1"))));
   it("anggota membuat dan menilai: komentar boleh, penilaian tidak", async () => { await assertSucceeds(setDoc(doc(ang(), "dj_job/j-akt/aktivitas/ag1"), { uid: "uid-anggota", oleh: "Anggota", peran: "anggota", jenis: "komentar", teks: "ok", nilai: "", waktu: 1 })); await assertFails(setDoc(doc(ang(), "dj_job/j-akt/aktivitas/ag2"), { uid: "uid-anggota", oleh: "Anggota", peran: "anggota", jenis: "komentar", teks: "ok", nilai: "setuju", waktu: 1 })); });
   it("anggota membaca daftar kelompok", () => assertSucceeds(getDoc(doc(ang(), "dj_kelompok/k1"))));
