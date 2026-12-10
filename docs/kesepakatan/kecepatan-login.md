@@ -1,5 +1,5 @@
 # Kesepakatan: kecepatan login (opsi A, B, D)
-Status: **tahap 2–3** (ringkasan disetujui 10 Des 2026; gambar + tabel logika menunggu persetujuan). Data acuan: `docs/audit-kecepatan.md` (1.689 dok / 1,16 MB tiap login).
+Status: **disetujui pemilik 10 Des 2026 ("Sepakat, bangun")**. Bangun A → D → B, satu PR per opsi.
 
 ## Ringkasan pemahaman
 1. **Tujuan**: login → Beranda terasa instan; buka ulang aplikasi tidak mengunduh ulang data yang tidak berubah.
@@ -18,6 +18,7 @@ Status: **tahap 2–3** (ringkasan disetujui 10 Des 2026; gambar + tabel logika 
 - Ringkasan tahap 1 **sesuai**.
 - D = **ringkasan quotation di daftar + isi lengkap saat dibuka/dicetak + batas 12 bulan** untuk masa depan.
 - Urutan bangun **A → D → B**.
+- Tahap 4: gambar alur + tabel logika **disetujui** ("Sepakat, bangun").
 
 ## Gambar alur (tahap 2)
 `gambar/login-<n>-*-{hp,desktop}.png` (+ `-hp-en.png` untuk teks baru): 1 Beranda memuat · 2 Beranda siap · 3 Quotation memuat · 4 Quotation gagal · 5 buka quotation (isi memuat) · 6 quotation > 12 bulan · 7 banner sinkron.
