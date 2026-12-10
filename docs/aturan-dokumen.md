@@ -33,7 +33,8 @@ Satu daftar untuk semua dokumen yang dicetak/diunduh sistem. Sumber: CLAUDE.md (
 | Laporan Daily Job (3 lini) | `daily-job-pdf*.js` | Diperbaiki: logo asli (bukan teks "ISL HUB"), bingkai, kaki seragam |
 | Laporan master/uang jalan | `laporan-pdf.js`, `uang-jalan-pdf.js` | Diperbaiki: logo, bingkai, kaki seragam |
 | Ekspor sales, master rute | `sales.js`, `master-rute-harga.js` | Diperbaiki: aksen + kaki seragam lewat `PdfAksen` |
-| BAST, SJ, BA, Tally | prototipe | Belum dibangun; mengikuti prototipe |
+| BAST, SJ/DO, BA | `daily-job-bast*.js`, `daily-job-sj*.js`, `daily-job-ba*.js` | Dibangun 10 Des 2026 (PR 178, 180, BA); dokumen English menyusul |
+| Tally | prototipe | Belum dibangun |
 
 Bantuan bersama: `public/js/pdf-aksen.js` (`PdfAksen.logo/gradien/selesai`) untuk PDF jsPDF; `alirHalaman` (app-core.js) untuk PDF HTML.
 
