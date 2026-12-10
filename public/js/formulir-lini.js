@@ -59,26 +59,43 @@ const targetLini = k => { try { const t = C().targetLini ? C().targetLini(k) : n
 /* modal referensi dari Master Rate: yang tertinggi di antara tarif aktif yang cocok (nama layanan, ukuran) */
 /* nama layanan cocok bila sama, saling diawali, atau semua kata penting salah satunya ada di yang lain ("Storage Container Dry" ~ "Storage Dry 20ft") */
 const kataNama = s => normT(s).split(' ').filter(w => w && !['container', 'kontainer', 'cont', 'ft', 'feet', '20', '40', '20ft', '40ft'].includes(w));
-const namaCocok = (a, b) => {
-  const x = normT(a), y = normT(b); if (!x || !y) return false;
+const cocokN = (x, kx, y, ky) => {
+  if (!x || !y) return false;
   if (x === y || x.startsWith(y + ' ') || y.startsWith(x + ' ')) return true;
-  const kx = kataNama(a), ky = kataNama(b); if (!kx.length || !ky.length) return false;
+  if (!kx.length || !ky.length) return false;
   return kx.every(w => ky.includes(w)) || ky.every(w => kx.includes(w));
 };
 /* ukuran dibandingkan lewat angkanya ("20ft", "20 ft", "20'" sama); bila tarif tidak punya dimensi ukuran, dibaca dari namanya */
 const angkaUkuran = s => { const m = String(s || '').match(/\b(20|40|45)\b/) || String(s || '').match(/(20|40|45)/); return m ? m[1] : ''; };
 /* label pencocokan tarif: nama layanan + nama zona/lokasi dari dimensi (Trailer menyimpan tujuan sebagai id zona) */
+/* Peta id lokasi -> nama dibuat sekali per data referensi, bukan per tarif per ketukan (form Depo terasa delay saat mengetik). */
+const PETA_REF = new WeakMap(), NORM_TARIF = new WeakMap();
+function petaRef(mr) {
+  const ref = (mr && mr.ref) || {}; let m = PETA_REF.get(ref);
+  if (!m) { m = new Map(); [...(ref.zona || []), ...(ref.lokasiDistribusi || []), ...(ref.depo || []), ...(ref.warehouse || []), ...(ref.openYard || [])].forEach(z => { if (z && !m.has(z.id)) m.set(z.id, z.nama || ''); }); PETA_REF.set(ref, m); }
+  return m;
+}
 function labelTarif(t, mr) {
-  const ref = (mr && mr.ref) || {}, daftar = [...(ref.zona || []), ...(ref.lokasiDistribusi || []), ...(ref.depo || []), ...(ref.warehouse || []), ...(ref.openYard || [])], d = t.dimensi || {};
-  const nm = id => { const z = id && daftar.find(x => x.id === id); return z ? (z.nama || '') : ''; };
+  const p = petaRef(mr), d = t.dimensi || {}, nm = id => (id && p.get(id)) || '';
   return [t.layananNama || t.layanan, nm(d.tujuan), nm(d.asal), nm(d.lokasi)].filter(Boolean).join(' ');
 }
+/* label tarif yang sudah dinormalisasi, dihitung ulang hanya bila labelnya berubah */
+function normTarif(t, mr) { const l = labelTarif(t, mr); let n = NORM_TARIF.get(t); if (!n || n.l !== l) { n = { l, x: normT(l), k: kataNama(l) }; NORM_TARIF.set(t, n); } return n; }
+/* hasil pencocokan disimpan selama satu putaran kode saja (satu ketukan memanggilnya puluhan kali), lalu dibuang */
+let MEMO_COCOK = null;
 function tarifCocokMR(liniKey, nama, dim = {}) {
+  const kM = liniKey + '|' + nama + '|' + JSON.stringify(dim);
+  if (MEMO_COCOK && MEMO_COCOK.has(kM)) return MEMO_COCOK.get(kM);
+  const h = cocokMRHitung(liniKey, nama, dim);
+  if (!MEMO_COCOK) { MEMO_COCOK = new Map(); Promise.resolve().then(() => { MEMO_COCOK = null; }); }
+  MEMO_COCOK.set(kM, h); return h;
+}
+function cocokMRHitung(liniKey, nama, dim) {
   const mr = C().MR ? C().MR() : null; if (!mr || !mr.tarif) return [];
-  if (!normT(nama)) return [];
+  const y = normT(nama), ky = kataNama(nama); if (!y) return [];
   const vNon = new Set((mr.vendor || []).filter(v => v.aktif === false || v.mitra).map(v => v.id));
   return mr.tarif.filter(t => t.liniBisnisId === liniKey && t.aktif !== false && !vNon.has(t.vendorId) && (t.mataUang || 'IDR') === 'IDR' && (!C().tarifBerlaku || C().tarifBerlaku(t))).filter(t => {
-    if (!namaCocok(labelTarif(t, mr), nama)) return false;
+    const n = normTarif(t, mr); if (!cocokN(n.x, n.k, y, ky)) return false;
     return Object.entries(dim).every(([k, v]) => {
       if (!ada(v)) return true;
       if (k === 'ukuran') { const u = angkaUkuran(v), tu = t.dimensi && t.dimensi.ukuran !== undefined ? angkaUkuran(t.dimensi.ukuran) : angkaUkuran(t.layananNama || t.layanan); return !u || !tu || u === tu; }

@@ -47,6 +47,9 @@ function tampilGalat(pesan) {
   const r = document.querySelector(".app-main");
   r.innerHTML = `<div style="padding:40px;max-width:640px"><h2 style="margin:0 0 8px">Halaman belum bisa dimuat</h2><p style="color:#5b6977;line-height:1.6">${pesan}</p><p><button class="mr-btn mr-btn--utama" onclick="location.reload()">Muat ulang</button> <a class="mr-btn" href="dashboard.html">Ke Beranda</a></p></div>`;
 }
+/* Skrip besar mulai diunduh sejak awal, bersamaan dengan data; dijalankan berurutan setelah data siap (pasangSkrip). */
+const SKRIP_BESAR = ["js/logo.js", "js/formulir-lini.js", "js/pembuat-format.js", "js/sales.js", "js/app-core.js"];
+function pramuatSkrip() { SKRIP_BESAR.forEach((src) => { const l = document.createElement("link"); l.rel = "preload"; l.as = "script"; l.href = src; document.head.appendChild(l); }); }
 function pasangSkrip(src) { return new Promise((ok, gagal) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => gagal(new Error("Gagal memuat " + src)); document.body.appendChild(s); }); }
 
 
@@ -103,6 +106,7 @@ watchAuthState(
     document.getElementById("user-email").textContent = labelAkun(user.email, user.displayName, profil); mulaiNamaAkun(user, profil);
     try {
       if (profil && profil.peran === "dj" && profil.status === "aktif" && !adaAksesLain(profil)) return mulaiAnggotaDJ(user, profil); // anggota tim: hanya Daily Job, tanpa memuat data lain
+      pramuatSkrip();
       const master = adalahMaster(user.email);
       if (emailMasterBelumDiisi()) console.warn("EMAIL_MASTER belum diisi di config-akses.js: semua akun hanya bisa melihat.");
       const sales = adalahSales(profil);
@@ -176,11 +180,7 @@ watchAuthState(
       MRDB.muatPolaSk().then((p) => { window.__islSkPola = p; }).catch(() => {});
       // 3. tampilan
       if (window.ISLCadangan && master) window.ISLCadangan.daftarSumber("fase2", () => (window.__ISL_REG ? window.__ISL_REG.ambil() : null));
-      await pasangSkrip("js/logo.js");
-      await pasangSkrip("js/formulir-lini.js");
-      await pasangSkrip("js/pembuat-format.js");
-      await pasangSkrip("js/sales.js");
-      await pasangSkrip("js/app-core.js");
+      for (const src of SKRIP_BESAR) await pasangSkrip(src);
       if (salinan) segarkanDiBelakang(kunci, ambilServer, user);
       /* Halaman yang dulu berdiri sendiri (Beranda, Master Rate, Pengaturan) sekarang rute di dalam shell ini.
          Pindah menu tidak lagi memuat ulang halaman, sehingga tidak ada layar kosong dan jeda besar. */
