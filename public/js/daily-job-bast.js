@@ -118,7 +118,10 @@ function htmlTemuan() {
 }
 function htmlTtd() {
   const f = X.f, D = window.__islDok || {}, ada = D.ttdSaya ? D.ttdSaya() : "", cap = D.cap ? D.cap() : "";
-  const wak = `<div class="bs-ts auto" title="Otomatis dari profil akun ${e(U().nama || "")}">${f.pakaiTtd && ada ? `<img class="bs-ttdi" src="${e(ada)}" alt="Tanda tangan wakil perusahaan">` : `<small>${f.pakaiTtd ? "TTD akun belum diunggah (Pengaturan › Profil akun)" : "Tanda tangan manual di kertas"}</small>`}${f.pakaiCap && cap ? `<img class="bs-capi" src="${e(cap)}" alt="Cap perusahaan">` : ""}<small class="bs-tl">Wakil perusahaan · otomatis</small></div>`;
+  const profilOk = f.pakaiTtd && ada, capI = f.pakaiCap && cap ? `<img class="bs-capi" src="${e(cap)}" alt="Cap perusahaan">` : "";
+  const wak = f.ttdWakil || !profilOk
+    ? `<button type="button" class="bs-ts${f.ttdWakil ? " on" : ""}" data-bs="ttdw" aria-label="Tanda tangan wakil perusahaan">${X.sibuk.has("ttdw") ? "Mengunggah…" : f.ttdWakil ? `${thumb(f.ttdWakil, "TTD") || ""}${capI}<small class="bs-tl">Wakil perusahaan · ketuk untuk ulang</small>` : "+ Wakil perusahaan"}</button>`
+    : `<div class="bs-ts auto" title="Otomatis dari profil akun ${e(U().nama || "")}"><img class="bs-ttdi" src="${e(ada)}" alt="Tanda tangan wakil perusahaan">${capI}<small class="bs-tl">Wakil perusahaan · otomatis</small></div>`;
   const pen = `<button type="button" class="bs-ts${f.ttdPenerima ? " on" : ""}" data-bs="ttdp" aria-label="Tanda tangan penerima">${X.sibuk.has("ttd") ? "Mengunggah…" : f.ttdPenerima ? `${thumb(f.ttdPenerima, "TTD") || ""}<small class="bs-tl">${e(B.peranTeks(f))} · ketuk untuk ulang</small>` : "+ " + e(B.peranTeks(f))}</button>`;
   return `<div class="bs-kartu"><div class="bs-lbl">Tanda tangan · ketuk untuk menandatangani</div><div class="bs-ttds">${wak}${pen}</div><div class="bs-tpk">TTD dan cap perusahaan dari profil akun; entitas (ISL/LPCL) dipilih saat terbit: <button type="button" class="bs-chp${f.pakaiTtd ? " on" : ""}" data-bs="tpk" data-x="pakaiTtd">Pakai TTD</button><button type="button" class="bs-chp${f.pakaiCap ? " on" : ""}" data-bs="tpk" data-x="pakaiCap">Pakai cap</button></div></div>`;
 }
@@ -226,7 +229,7 @@ async function sinkronArmada(f) {
 async function terbitkan() {
   const f = X.f; if (X.kirim || f.status !== "draf") return;
   if (!(await siapDok())) return toast("Penerbitan PDF memerlukan modul dokumen yang belum termuat di akun ini. Simpan draf, lalu terbitkan lewat akun admin.", "bahaya");
-  const m = B.cekTerbit(f, !!B.cariArmada(X.c.armada(), f.np));
+  const m = B.cekTerbit(f, !!B.cariArmada(X.c.armada(), f.np), !!(f.pakaiTtd && window.__islDok && window.__islDok.ttdSaya && window.__islDok.ttdSaya()));
   if (m.length) { f.areas.forEach((a) => { if (a.items.some((i) => !i.na && (!i.s || ((i.s === "r" || i.s === "t") && (!i.note.trim() || !i.foto))))) a.open = true; }); gambar(); return toast(`<b>BAST belum bisa diterbitkan. Lengkapi dulu:</b><ul class="bs-ul">${m.map((x) => `<li>${e(x)}</li>`).join("")}</ul>`, "bahaya"); }
   const ent = await pilihEnt(f.ent || "isl"); if (!ent) return; f.ent = ent;
   X.kirim = true; gambar();
@@ -252,9 +255,10 @@ async function bagiDok(id) {
 }
 
 /* tanda tangan penerima di kanvas */
-function bukaTtd() {
-  const l = document.createElement("div"); l.className = "bs-pv"; l.id = "bs-ttdm"; l.dataset.noI18n = "";
-  l.innerHTML = `<div class="bs-pvk bs-ttdk"><div class="bs-pvh"><b data-i18n="1">Tanda tangan ${e(B.peranTeks(X.f))}</b></div><div class="bs-cvw"><canvas id="bs-cv" aria-label="Area tanda tangan"></canvas><span class="bs-cvt">Tanda tangan di sini</span></div><div class="bs-pvh"><button type="button" class="bs-btn" data-bs="ttdx">Batal</button><button type="button" class="bs-btn" data-bs="ttdc">Hapus</button><button type="button" class="bs-btn bs-btn--a" data-bs="ttds">Simpan</button></div></div>`;
+function bukaTtd(t) {
+  const wakil = !!(t && t.dataset && t.dataset.bs === "ttdw");
+  const l = document.createElement("div"); l.className = "bs-pv"; l.id = "bs-ttdm"; l.dataset.noI18n = ""; l.dataset.untuk = wakil ? "wakil" : "penerima";
+  l.innerHTML = `<div class="bs-pvk bs-ttdk"><div class="bs-pvh"><b data-i18n="1">Tanda tangan ${wakil ? "wakil perusahaan" : e(B.peranTeks(X.f))}</b></div><div class="bs-cvw"><canvas id="bs-cv" aria-label="Area tanda tangan"></canvas><span class="bs-cvt">Tanda tangan di sini</span></div><div class="bs-pvh"><button type="button" class="bs-btn" data-bs="ttdx">Batal</button><button type="button" class="bs-btn" data-bs="ttdc">Hapus</button><button type="button" class="bs-btn bs-btn--a" data-bs="ttds">Simpan</button></div></div>`;
   document.body.appendChild(l);
   const cv = l.querySelector("#bs-cv"), w = cv.parentElement.clientWidth, h = 220, dpr = window.devicePixelRatio || 1; cv.width = w * dpr; cv.height = h * dpr; cv.style.height = h + "px";
   const g = cv.getContext("2d"); g.scale(dpr, dpr); g.lineWidth = 2.4; g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = "#0A2A4A";
@@ -267,11 +271,11 @@ function bukaTtd() {
 async function simpanTtd() {
   const cv = document.getElementById("bs-cv"); if (!cv) return;
   if (!cv._ada) return toast("Tanda tangan masih kosong. Goreskan tanda tangan di kotak.", "bahaya");
-  const blob = await new Promise((ok) => cv.toBlob(ok, "image/png")); document.getElementById("bs-ttdm")?.remove();
-  X.sibuk.add("ttd"); gambar();
-  try { const path = `dailyjob/${X.f.kelompokId}/dok/${X.f.id}/ttd-penerima-${Date.now()}.png`; X.f.ttdPenerima = { path, url: await unggahBlob(path, blob, "image/png") }; X.kotor = true; }
+  const blob = await new Promise((ok) => cv.toBlob(ok, "image/png")), wakil = document.getElementById("bs-ttdm")?.dataset.untuk === "wakil", kunci = wakil ? "ttdw" : "ttd"; document.getElementById("bs-ttdm")?.remove();
+  X.sibuk.add(kunci); gambar();
+  try { const path = wakil ? `dailyjob/${X.f.kelompokId}/dok/${X.f.id}/ttd-wakil.png` : `dailyjob/${X.f.kelompokId}/dok/${X.f.id}/ttd-penerima-${Date.now()}.png`, url = await unggahBlob(path, blob, "image/png"); X.f[wakil ? "ttdWakil" : "ttdPenerima"] = { path, url: wakil ? url + (url.includes("?") ? "&" : "?") + "v=" + Date.now() : url }; X.kotor = true; }
   catch (err) { console.error(err); toast("Tanda tangan belum terunggah: " + e(err.message || err), "bahaya"); }
-  X.sibuk.delete("ttd"); gambar();
+  X.sibuk.delete(kunci); gambar();
 }
 
 const undo = (pesan, fn) => toast(pesan, "ok", { durasi: 9000, aksi: { teks: "Urungkan", fn: () => { fn(); gambar(); } } });
@@ -308,7 +312,7 @@ const AKSI = {
   tmf: (t) => { const k = +t.dataset.x, tm = X.f.temuan[k]; return pasangFoto("t-" + tm.id, (x) => { tm.foto = x; }); },
   tmdel: (t) => { const k = +t.dataset.x, [x] = X.f.temuan.splice(k, 1); X.kotor = true; undo("Temuan dihapus.", () => X.f.temuan.splice(k, 0, x)); gambar(); },
   tpk: (t) => { const k = t.dataset.x; X.f[k] = !X.f[k]; X.kotor = true; gambar(); },
-  ttdp: bukaTtd, ttdx: () => document.getElementById("bs-ttdm")?.remove(),
+  ttdp: bukaTtd, ttdw: bukaTtd, ttdx: () => document.getElementById("bs-ttdm")?.remove(),
   ttdc: () => { const cv = document.getElementById("bs-cv"); if (cv) { cv.getContext("2d").clearRect(0, 0, cv.width, cv.height); cv._ada = false; document.querySelector(".bs-cvt").hidden = false; } }, ttds: simpanTtd,
 };
 function klik(ev) {

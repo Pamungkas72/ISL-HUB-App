@@ -52,6 +52,13 @@ const pilihFile = async (p, selektor) => { const [fc] = await Promise.all([p.wai
       for (let i = 0; i < nBan; i++) { await klik(p, `[data-bs="ban"][data-x="${i}"]`); await tunggu(p, 60); await klik(p, i === 1 ? '[data-bs="banv"][data-v="25"]' : '[data-bs="banv"][data-v="75"]'); await tunggu(p, 60); }
       await klik(p, '[data-bs="banok"]'); await tunggu(p, 100);
       for (const k of ['depan', 'kanan', 'belakang', 'kiri']) await pilihFile(p, `[data-bs="foto"][data-x="${k}"]`);
+      if (await p.$('[data-bs="ttdw"]')) { // tanpa TTD profil: wakil perusahaan menandatangani di kanvas
+        cek(`${id}: kotak TTD wakil bisa diketuk (tanpa TTD profil)`, true);
+        await klik(p, '[data-bs="ttdw"]'); await p.waitForSelector('#bs-cv'); const bw = await p.locator('#bs-cv').boundingBox();
+        await p.mouse.move(bw.x + 40, bw.y + 80); await p.mouse.down(); await p.mouse.move(bw.x + 110, bw.y + 30, { steps: 6 }); await p.mouse.move(bw.x + 190, bw.y + 130, { steps: 6 }); await p.mouse.up();
+        await klik(p, '[data-bs="ttds"]'); await tunggu(p, 1000);
+        cek(`${id}: TTD wakil tersimpan di draf`, await p.evaluate(() => !!document.querySelector('[data-bs="ttdw"] img')));
+      }
       await klik(p, '[data-bs="ttdp"]'); await p.waitForSelector('#bs-cv'); const bb = await p.locator('#bs-cv').boundingBox();
       await p.mouse.move(bb.x + 30, bb.y + 90); await p.mouse.down(); await p.mouse.move(bb.x + 120, bb.y + 40, { steps: 6 }); await p.mouse.move(bb.x + 200, bb.y + 120, { steps: 6 }); await p.mouse.up(); await ss('4-ttd');
       await klik(p, '[data-bs="ttds"]'); await tunggu(p, 1200);
@@ -63,6 +70,7 @@ const pilihFile = async (p, selektor) => { const [fc] = await Promise.all([p.wai
       const halaman = await p.evaluate(() => document.querySelectorAll('#bs-pv .bs-pvp').length); cek(`${id}: pratinjau 2 halaman A4`, halaman === 2, halaman); await ss('6-pratinjau');
       if (dj) {
         const inf = await p.evaluate(() => ({ core: !!document.querySelector('script[src*="app-core"]'), inti: !!window.ISLDokInti, dok: !!window.__islDok, kop: (document.querySelector('#bs-pv .isl-kopA .tg') || {}).textContent || '' }));
+        if (dj) cek(`${id}: pratinjau memuat TTD wakil kanvas`, await p.evaluate(() => !!document.querySelector('#bs-pv .bsd-tt > div:first-child img.ttd')));
         cek(`${id}: akun dj memakai dok-inti tanpa app-core, kop dari dok_kop`, !inf.core && inf.inti && inf.dok && inf.kop === 'Kop Uji dok_kop', JSON.stringify(inf));
       }
       await p.evaluate(() => { const c = document.getElementById('bs-pvc'); if (c) c.scrollTop = c.scrollHeight; }); await tunggu(p, 300); await ss('7-pratinjau-hal2');

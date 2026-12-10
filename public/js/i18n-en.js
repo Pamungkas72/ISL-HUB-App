@@ -101,6 +101,8 @@
     "Pakai TTD": "Use signature",
     "Pakai cap": "Use stamp",
     "Tanda tangan wakil perusahaan": "Company representative signature",
+    "+ Wakil perusahaan": "+ Company representative",
+    "Wakil perusahaan · ketuk untuk ulang": "Company representative · tap to redo",
     "Wakil perusahaan · otomatis": "Company representative · automatic",
     "TTD akun belum diunggah (Pengaturan › Profil akun)": "Account signature not uploaded (Settings › Account profile)",
     "Tanda tangan manual di kertas": "Manual signature on paper",

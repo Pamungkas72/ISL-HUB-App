@@ -46,7 +46,7 @@ export function dokBaru(kelompokId, awal = {}) {
     jenis: "Serah unit", np: "", unit, milik: "Internal", vendor: "", pelihara: true,
     pihak: { peran: "Driver", peranLain: "", nama: "", kontak: "" }, odo: "", bbm: "3/4", lok: "", lokK: null,
     areas: buatAreas(unit), ban: Array(nT(unit)).fill(""), foto: { depan: null, kanan: null, belakang: null, kiri: null }, temuan: [],
-    pakaiTtd: true, pakaiCap: true, ttdPenerima: null, ...awal,
+    pakaiTtd: true, pakaiCap: true, ttdPenerima: null, ttdWakil: null, ...awal,
   };
 }
 
@@ -91,7 +91,7 @@ export function daftarTemuan(f) {
 }
 
 /** Daftar kekurangan sebelum Terbitkan; kosong = boleh terbit. armadaAda: nopol sudah ada di Armada. */
-export function cekTerbit(f, armadaAda) {
+export function cekTerbit(f, armadaAda, adaTtdProfil = false) {
   const m = [];
   f.areas.forEach((a) => {
     const aktif = a.items.filter((i) => !i.na), k = aktif.filter((i) => !i.s).length;
@@ -104,6 +104,7 @@ export function cekTerbit(f, armadaAda) {
   const mf = SISI.filter(([k]) => !f.foto[k]).map(([, l]) => l); if (mf.length) m.push("Foto belum ada: " + mf.join(", "));
   const tk = (f.temuan || []).filter((t) => !t.ket.trim() || !t.foto).length; if (tk) m.push(`${tk} temuan belum lengkap (foto dan keterangan)`);
   const kb = f.ban.filter((v) => v === "").length; if (kb) m.push(`${kb} ban belum diisi persen kondisinya`);
+  if (!f.ttdWakil && !adaTtdProfil) m.push("Tanda tangan wakil perusahaan belum ada");
   if (!f.ttdPenerima) m.push(`Tanda tangan ${peranTeks(f).toLowerCase()} belum ada`);
   return m;
 }
@@ -118,7 +119,7 @@ export function keData(f) {
     areas: f.areas.map((a) => ({ n: a.n, items: a.items.map((i) => ({ n: i.n, s: i.s, na: !!i.na, note: i.note, foto: simpanMeta(i.foto) })) })),
     ban: f.ban.slice(), foto: Object.fromEntries(SISI.map(([k]) => [k, simpanMeta(f.foto[k])])),
     temuan: (f.temuan || []).map((t) => ({ jenis: t.jenis, lok: t.lok, ket: t.ket, foto: simpanMeta(t.foto) })),
-    pakaiTtd: !!f.pakaiTtd, pakaiCap: !!f.pakaiCap, ttdPenerima: fotoPath(f.ttdPenerima), fotoMeta: meta,
+    pakaiTtd: !!f.pakaiTtd, pakaiCap: !!f.pakaiCap, ttdPenerima: fotoPath(f.ttdPenerima), ttdWakil: fotoPath(f.ttdWakil), fotoMeta: meta,
   };
   return data;
 }
@@ -132,12 +133,12 @@ export function dariDok(id, d) {
     pihak: { peran: "Driver", peranLain: "", nama: "", kontak: "", ...(x.pihak || {}) }, odo: x.odo || "", bbm: x.bbm || "3/4", lok: x.lok || "", lokK: x.lokK || null,
     areas: areas.length ? areas : buatAreas(unit), ban: Array.isArray(x.ban) && x.ban.length ? x.ban : Array(nT(unit)).fill(""),
     foto: Object.fromEntries(SISI.map(([k]) => [k, F((x.foto || {})[k])])), temuan: (x.temuan || []).map((t) => ({ id: idBaru("t"), jenis: t.jenis || "Rusak", lok: t.lok || UMUM, ket: t.ket || "", foto: F(t.foto) })),
-    pakaiTtd: x.pakaiTtd !== false, pakaiCap: x.pakaiCap !== false, ttdPenerima: F(x.ttdPenerima),
+    pakaiTtd: x.pakaiTtd !== false, pakaiCap: x.pakaiCap !== false, ttdPenerima: F(x.ttdPenerima), ttdWakil: F(x.ttdWakil),
   };
 }
 /** Semua foto dalam formulir (untuk memuat url). */
 export function semuaFoto(f) {
-  return [...f.areas.flatMap((a) => a.items.map((i) => i.foto)), ...SISI.map(([k]) => f.foto[k]), ...(f.temuan || []).map((t) => t.foto), f.ttdPenerima].filter(Boolean);
+  return [...f.areas.flatMap((a) => a.items.map((i) => i.foto)), ...SISI.map(([k]) => f.foto[k]), ...(f.temuan || []).map((t) => t.foto), f.ttdPenerima, f.ttdWakil].filter(Boolean);
 }
 /** Waktu ms dari Timestamp Firestore, ISO, atau angka. */
 export const ms = (v) => (v && typeof v.toMillis === "function" ? v.toMillis() : typeof v === "number" ? v : typeof v === "string" ? Date.parse(v) || 0 : v && v.seconds ? v.seconds * 1000 : 0);
