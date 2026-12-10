@@ -351,15 +351,15 @@ const kopSuratHtml = (kop, logo, ent = 'isl') => {
 };
 const tungguGambar = async host => { await Promise.all([...host.querySelectorAll('img')].map(i => i.decode ? i.decode().catch(() => { }) : Promise.resolve())); };
 /* ---------- dokumen umum bergaya quotation untuk modul lain (MOM di Legal): blok HTML mengalir ke halaman A4 berkop ---------- */
-async function renderDokUmum(blok, { judul, lanjut, footer, hal, watermark = '', entitas = 'isl' }, { kop: kopSrc, aset: asetSrc }) {
+async function renderDokUmum(blok, { judul, lanjut, footer, hal, watermark = '', entitas = 'isl', aksen = false }, { kop: kopSrc, aset: asetSrc }) {
   const ent = entDari(entitas); pasangCssDok(ent); await siapkanFont();
   const aset = { ...asetSrc }; aset.logo = await logoEntitas(ent, aset.logo); const host = document.createElement('div'); host.className = 'isl-host'; host.style.cssText = 'position:absolute;left:-12000px;top:0;width:794px;pointer-events:none'; document.body.appendChild(host);
   const pages = []; let body = null;
   const baru = () => {
-    const pg = htmlEl(`<div class="isl-page d0 tema-b${ent === 'lpc' ? ' lpc' : ''}${pages.length ? ' isl-lanjut' : ''}"><div class="isl-top"></div><div class="isl-wm">${esc(watermark)}</div><div class="isl-body"></div><div class="isl-foot"></div><div class="isl-bot"></div></div>`);
+    const pg = htmlEl(`<div class="isl-page d0 tema-b${ent === 'lpc' ? ' lpc' : ''}${aksen ? ' aksen' : ''}${pages.length ? ' isl-lanjut' : ''}"><div class="isl-top"></div><div class="isl-wm">${esc(watermark)}</div><div class="isl-body"></div><div class="isl-foot"></div><div class="isl-bot"></div></div>`);
     host.appendChild(pg); pages.push(pg); body = pg.querySelector('.isl-body');
-    body.insertAdjacentHTML('beforeend', pages.length === 1 ? kopSuratHtml(kopSrc, aset.logo, ent) : `<div class="isl-kop2"><img class="lg2" src="${aset.logo}" alt=""><div class="k2"><b>${esc(judul)}</b><span>${esc(lanjut)}</span></div></div>`);
-    if (pages.length === 1) { const kop = body.querySelector('.isl-kopA'), ki = kop.querySelector('.ki'), ruang = kop.clientHeight - 4, h = ki.offsetHeight; if (h > ruang && h > 0) ki.style.transform = `scale(${Math.max(0.62, ruang / h).toFixed(3)})`; }
+    if (!(aksen && pages.length === 1)) body.insertAdjacentHTML('beforeend', pages.length === 1 ? kopSuratHtml(kopSrc, aset.logo, ent) : `<div class="isl-kop2"><img class="lg2" src="${aset.logo}" alt=""><div class="k2"><b>${esc(judul)}</b><span>${esc(lanjut)}</span></div></div>`);
+    if (pages.length === 1 && !aksen) { const kop = body.querySelector('.isl-kopA'), ki = kop.querySelector('.ki'), ruang = kop.clientHeight - 4, h = ki.offsetHeight; if (h > ruang && h > 0) ki.style.transform = `scale(${Math.max(0.62, ruang / h).toFixed(3)})`; }
   };
   const lewat = () => { const last = body.lastElementChild; return !!last && last.getBoundingClientRect().bottom > body.getBoundingClientRect().bottom + 0.5; };
   baru();
@@ -367,7 +367,7 @@ async function renderDokUmum(blok, { judul, lanjut, footer, hal, watermark = '',
     const n = htmlEl(h);
     if (n.classList.contains('isl-hal-baru') && body.children.length > 1) baru(); /* blok bertanda memulai halaman baru (mis. lampiran foto BAST) */
     body.appendChild(n);
-    if (lewat() && body.children.length > (pages.length > 1 ? 1 : 0)) { n.remove(); baru(); body.appendChild(n); }
+    if (lewat() && body.children.length > (pages.length > 1 || aksen ? 1 : 0)) { n.remove(); baru(); body.appendChild(n); }
   });
   pages.forEach((pg, i) => { pg.querySelector('.isl-foot').innerHTML = `<span>${esc(footer)}</span><span>${esc(hal(i + 1, pages.length))}</span>`; });
   await tungguGambar(host);
