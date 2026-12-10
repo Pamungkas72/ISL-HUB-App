@@ -18,6 +18,7 @@ Satu daftar untuk semua dokumen yang dicetak/diunduh sistem. Sumber: CLAUDE.md (
 | 12 | **Salinan (SJ/DO)** | Kertas karbon 2–5 rangkap (A4, continuous form 9,5" × 11", kustom) dengan strip warna + label rangkap di kaki, atau HVS A4 dibagi 2 (A5) dengan label "Salinan n · <label>" dan garis potong. Label bisa diubah. |
 | 13 | **Foto** | Lampiran foto di halaman tersendiri (BAST hal 2): foto bertanda (T-n / sisi), cap waktu + koordinat, keterangan. |
 | 14 | **Tabel** | Judul kolom rata tengah; kolom nomor sempit, kolom keterangan lebar; baris tetap satu tinggi. |
+| 15 | **Bagikan & cetak** | Setiap dokumen terbit langsung siap dibagikan dan dicetak di HP/desktop: tautan pendek (`tautanBagi()`, mis. `/b/<token>`), Salin, WhatsApp, Bagikan file PDF (HP lewat Web Share file), Email (desktop), Unduh PDF, Cetak. Desktop WhatsApp hanya tautan; file lewat Unduh PDF. |
 
 ## Hasil audit aplikasi (7 Des 2026)
 
