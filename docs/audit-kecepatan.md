@@ -19,3 +19,19 @@
 | B | Cache persisten Firestore (`persistentLocalCache`) + sinkron hanya dokumen berubah (`diperbaruiPada >` waktu sinkron terakhir) | unduh ulang ±0 bila data tidak berubah; biaya baca turun | besar |
 | C | Build `esbuild` (bundle + minify) + nama berkas ber-hash + cache `immutable` | unduhan skrip ±1/3, tanpa validasi berantai | sedang |
 | D | Batasi riwayat/quotation lama (mis. 12 bulan terakhir, sisanya saat dicari) | data login lebih kecil seiring waktu | kecil–sedang |
+
+## Volume data asli (dihitung 10 Des 2026, kunci service account)
+Dibaca penuh tiap login: **1.689 dokumen, ±1,16 MB JSON** (sebelum gzip).
+
+| Kelompok (dimuat saat login) | Dokumen | Ukuran | Terbesar |
+|---|---|---|---|
+| Master Rate | 1.271 | 490 KB | `master_tarif` 625 dok / 391 KB, `master_modal` 554 / 72 KB |
+| Quotation/Customer | 196 | 661 KB | `qt_quotations` **25 dok / 473 KB** (`dokumenModel` 214 KB, `baris` 103 KB, `tncCc` 48 KB), `qt_pengaturan` 1 dok / 116 KB (`aset` 81 KB: logo/TTD/cap) |
+| Referensi lokasi | 222 | 36 KB | `distribusi_kecil_lokasi` 123, `trucking_trailer_zona` 79 |
+
+Tidak dimuat saat login (sudah sesuai kebutuhan): `dj_arsip` 7.613, `master_tarif_riwayat` 1.585, `dj_job` 154, `cache_rute`, `uj_*`, `lg_*`.
+
+Temuan:
+- **Beranda butuh data Quotation** (`__islBeranda.ringkas`: omzet, order, quotation aktif dari `qt_quotations`/`qt_orders`). Opsi A = Beranda tampil dulu, kartu omzet menyusul.
+- **Opsi D seperti ditulis (12 bulan) belum berdampak**: semua 25 quotation dibuat < 12 bulan. Beban ada di **isi per dokumen** (±19 KB/quotation, model dokumen ikut tersimpan), bukan jumlahnya.
+- Jumlah dokumen didominasi Master Rate (75%), ukuran didominasi Quotation (57%).
