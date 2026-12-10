@@ -549,17 +549,10 @@ service cloud.firestore {
       allow delete: if kelola('dj') && (isKelola() || djAnggota(resource.data.get('kelompokId', null)));
     }
 
-<<<<<<< HEAD
     // BAST dan inspeksi unit, Surat Jalan/Delivery Order, Berita Acara (Tracking, jenis bast | sj | ba): draf bisa diubah pembuat/kepala/pengelola; setelah terbit terkunci kecuali lampiran pdf, token, diubah. Hapus hanya master.
     match /dj_dok/{id} {
       function dokKeys(d) { return d.keys().hasOnly(['kelompokId', 'jenis', 'sub', 'status', 'ent', 'no', 'np', 'unit', 'data', 'dibuatOleh', 'namaOleh', 'dibuat', 'diubah', 'terbit', 'pdf', 'token']); }
       function dokSah(d) { return dokKeys(d) && d.get('jenis', '') in ['bast', 'sj', 'ba'] && d.get('status', '') in ['draf', 'terbit'] && d.get('ent', '') in ['isl', 'lpc', '']
-=======
-    // BAST dan inspeksi unit, Surat Jalan/Delivery Order (Tracking, jenis bast | sj): draf bisa diubah pembuat/kepala/pengelola; setelah terbit terkunci kecuali lampiran pdf, token, diubah. Hapus hanya master.
-    match /dj_dok/{id} {
-      function dokKeys(d) { return d.keys().hasOnly(['kelompokId', 'jenis', 'sub', 'status', 'ent', 'no', 'np', 'unit', 'data', 'dibuatOleh', 'namaOleh', 'dibuat', 'diubah', 'terbit', 'pdf', 'token']); }
-      function dokSah(d) { return dokKeys(d) && d.get('jenis', '') in ['bast', 'sj'] && d.get('status', '') in ['draf', 'terbit'] && d.get('ent', '') in ['isl', 'lpc', '']
->>>>>>> origin/main
         && d.get('sub', '') is string && d.get('sub', '').size() <= 40 && d.get('no', '') is string && d.get('no', '').size() <= 40 && d.get('np', '') is string && d.get('np', '').size() <= 60
         && d.get('unit', '') is string && d.get('unit', '').size() <= 20 && d.get('data', {}) is map && d.get('pdf', '') is string && d.get('pdf', '').size() <= 400 && d.get('token', '') is string && d.get('token', '').size() <= 40
         && (d.get('status', '') == 'draf' || d.get('no', '') != ''); }

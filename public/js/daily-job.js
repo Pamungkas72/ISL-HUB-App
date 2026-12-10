@@ -36,10 +36,7 @@ import { htmlDana, klikDana, segarkanDana, ajukanDariJob } from "./daily-job-dan
 import * as KU from "./daily-job-kirim-ui.js";
 import { bukaBast } from "./daily-job-bast.js";
 import { bukaSj } from "./daily-job-sj.js";
-<<<<<<< HEAD
 import { bukaBa } from "./daily-job-ba.js";
-=======
->>>>>>> origin/main
 import * as CT from "./daily-job-catat.js";
 import { htmlKategoriBiaya, pasangKategoriBiaya } from "./daily-job-biaya-ui.js";
 import { UBAH_TR, pasangTr, ANTRE, alasanTr, cocokAntre, chipJenis, armadaTr, chipSt, tandaTr, rute, htmlTabelTracking, htmlPerformaTracking, bagStatusTr, bacaDok, ubahDok, langkahTracking, polaTitik, pasangRute, sinkronRute, rinciDariForm, catatRuteBaru, aturChipTracking, ubahTitik, ubahJumlah, ubahRute, pilihRute, ruteBaru } from "./daily-job-tr-ui.js";
@@ -514,11 +511,8 @@ const ctxDana = () => ({ u: S.u, kelola: S.kelola, lihatSaja: S.lihatSaja, kelId
 const ctxBast = () => ({ u: S.u, kelId: S.kelAktif, kel: kelById(S.kelAktif), kelola: S.kelola, lihatSaja: S.lihatSaja, hp: layarHp(), armada: () => S.armada.filter((a) => a.kelompokId === S.kelAktif && a.aktif !== false), tambahArmada: (a) => { S.armada.push(a); S.armada.sort((x, y) => String(x.plat).localeCompare(String(y.plat))); }, panggil, render });
 KU.HOOK.bast = (job) => bukaBast(ctxBast(), { plat: job && job.rinci ? job.rinci.plat : "" }); /* BAST & inspeksi unit (docs/kesepakatan/tracking-inspeksi-bast.md) */
 KU.HOOK.sj = (job) => bukaSj(ctxBast(), { job }); /* Surat jalan / Delivery Order terisi dari job (docs/kesepakatan/tracking-inspeksi-bast.md) */
-<<<<<<< HEAD
 const ctxBa = () => { const kel = kelById(S.kelAktif); return { ...ctxBast(), bolehAtur: !!(S.kelola || ((kel && kel.kepala) || []).includes(S.u.uid)), jobs: () => S.jobs.filter((j) => j.kelompokId === S.kelAktif && j.status !== "batal").sort((a, b) => String(b.tglMasuk || "").localeCompare(String(a.tglMasuk || ""))) }; };
 KU.HOOK.ba = (job, id) => bukaBa(ctxBa(), { job: id ? null : job, id }); /* Berita acara kejadian: dari Beranda/detail job (docs/kesepakatan/tracking-inspeksi-bast.md); id = BA yang langsung dibuka */
-=======
->>>>>>> origin/main
 KU.HOOK.ajukan = (job) => ajukanDariJob(ctxDana(), job); /* ubin Ajukan dana/biaya di Tracking membuka form Dana */
 function render() {
   const el = $("#dj-root"); if (!el) return;
