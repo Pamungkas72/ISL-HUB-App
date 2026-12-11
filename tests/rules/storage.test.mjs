@@ -145,5 +145,8 @@ describe("Storage Biaya sistem: bukti top up", () => {
     await assertFails(uploadBytes(ref(adm(), "biaya_topup/uid-adm/besar.jpg"), new Uint8Array(5 * 1024 * 1024 + 1), gbr));
     await assertFails(uploadBytes(ref(adm(), "biaya_topup/uid-adm/lama.pdf"), kecil, pdf));
     await assertFails(uploadBytes(ref(adm(), "biaya_topup/uid-adm/x.exe"), kecil, gbr));
+    await assertFails(uploadBytes(ref(adm(), "biaya_topup/uid-adm/palsu.pdf"), kecil, gbr)); // tipe tidak cocok ekstensi
+    await assertFails(uploadBytes(ref(adm(), "biaya_topup/uid-adm/palsu.jpg"), kecil, pdf));
+    await assertFails(uploadBytes(ref(adm(), "biaya_topup/uid-adm/palsu.png"), kecil, gbr));
   });
 });

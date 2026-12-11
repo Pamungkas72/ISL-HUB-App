@@ -33,8 +33,8 @@ async function pemanggilKelola(db, req) {
 /** Penerima notifikasi: master + admin aktif. */
 async function penerima(db) {
   const [a, m] = await Promise.all([db.collection("pengguna").where("peran", "==", "admin").get(), db.collection("pengguna").where("email", "==", EMAIL_MASTER).get()]);
-  const dok = [...a.docs, ...m.docs].filter((d) => d.get("status") === "aktif");
-  return { uids: [...new Set([...dok.map((d) => d.id), ...m.docs.map((d) => d.id)])], // master selalu menerima push, apa pun statusnya emails: [...new Set([EMAIL_MASTER, ...dok.map((d) => String(d.get("email") || "").toLowerCase()).filter(Boolean)])] };
+  const dok = [...a.docs, ...m.docs].filter((d) => d.get("status") === "aktif"); // master selalu menerima push, apa pun statusnya
+  return { uids: [...new Set([...dok.map((d) => d.id), ...m.docs.map((d) => d.id)])], emails: [...new Set([EMAIL_MASTER, ...dok.map((d) => String(d.get("email") || "").toLowerCase()).filter(Boolean)])] };
 }
 async function kirimPush(db, uids, m) {
   try {

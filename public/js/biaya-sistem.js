@@ -102,9 +102,9 @@ function gambarGrafik() {
   }
   const topup = (TOP || []).filter((t) => t.tgl >= pts[0].tgl && t.tgl <= pts[akhir].tgl).sort((a, b) => (a.tgl < b.tgl ? -1 : 1));
   topup.forEach((t) => {
-    const i = Math.max(0, pts.findIndex((p) => p.tgl >= t.tgl)), px = x(i), py = y(pts[i].saldo), lb = "▲ top up", a = px - 6, b = px - 6 + lebar(lb), lolos = bebas(a, b) && px + 40 < W && py > T + 18;
-    if (lolos) kotak.push([a, b]);
-    o += lbl(lolos ? lb : "▲", lolos ? a + 6 : px, py - 8, lolos ? "start" : "middle", "bs-g-top");
+    const i = Math.max(0, pts.findIndex((p) => p.tgl >= t.tgl)), px = x(i), py = y(pts[i].saldo), lb = "▲ top up", a = px - 6, b = a + lebar(lb);
+    const penuh = bebas(a, b) && px + 40 < W && py > T + 18, kecil = !penuh && bebas(px - 5, px + 5);
+    if (penuh) { kotak.push([a, b]); o += lbl(lb, a + 6, py - 8, "start", "bs-g-top"); } else if (kecil) { kotak.push([px - 5, px + 5]); o += lbl("▲", px, py - 8, "middle", "bs-g-top"); }
   });
   o += `<circle cx="${xT.toFixed(1)}" cy="${yT.toFixed(1)}" r="5" class="bs-g-dot"/>${lbl(teksHari, kiri ? xT - 10 : xT + 10, Math.max(12, yT - 10), kiri ? "end" : "start", "bs-g-hari")}`;
   if (!sempit) [0, 14, 28].filter((i) => i < akhir).forEach((i) => { const t = tglTeks(pts[i].tgl, { tahun: false }), px = x(i); if (bebas(px - 20, px + 20) || i === 0) o += lbl(t, px, H - 6, "middle"); });

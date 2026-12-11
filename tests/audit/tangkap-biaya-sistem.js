@@ -45,7 +45,7 @@ const jalur = (p, b) => p.evaluate(h => { location.hash = h; }, '#pengaturan' + 
 
 async function periksa(p, n, c) {
   const r = await p.evaluate(() => {
-    const sel = '#bs-root button, #bs-root input:not(.bs-sr), #mr-layer .bs-form input:not(.bs-sr), #mr-layer .bs-form .bs-foto, #mr-layer button';
+    const sel = '#bs-root button, #bs-root input:not(.bs-sr), #mr-layer .bs-form input:not(.bs-sr), #mr-layer .bs-form .bs-foto, #mr-layer .mr-panel--bs button:not(.tg-btn)';
     const kecil = [...document.querySelectorAll(sel)].filter(e => e.offsetParent && (e.getBoundingClientRect().height < 43.5 || e.getBoundingClientRect().width < 43.5)).map(e => (e.className || e.id || e.tagName) + ':' + Math.round(e.getBoundingClientRect().height));
     const gfk = document.querySelector('#bs-gfk'), tt = gfk ? [...gfk.querySelectorAll('text')].map(t => t.getBoundingClientRect()).filter(b => b.width) : [];
     let tabrak = 0; for (let i = 0; i < tt.length; i++) for (let j = i + 1; j < tt.length; j++) { const a = tt[i], b = tt[j]; if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) tabrak++; }

@@ -7,7 +7,8 @@
 .bs .bs-kecil { font-size: 12.5px; padding: 0 12px; }
 
 /* banner status: dasar .mr-banner, warna per keadaan */
-.bs-ban { margin: 0; }
+.bs-ban { margin: 0; flex-direction: row; align-items: flex-start; }
+.bs-ban > div { min-width: 0; }
 .bs-ban--ok { background: var(--mr-ok-bg); color: var(--mr-ok); border-color: var(--mr-ok); }
 .bs-ban--warn { background: var(--mr-warn-bg); color: var(--mr-warn); border-color: var(--mr-warn-garis); }
 .bs-ban--bahaya { background: var(--mr-bahaya-bg); color: var(--mr-bahaya); border-color: var(--mr-bahaya-garis); }
@@ -58,6 +59,7 @@
 
 /* dialog catat top up / saldo awal: tengah di desktop, lembar bawah di HP */
 .mr-panel--bs { top: 50%; left: 50%; right: auto; bottom: auto; transform: translate(-50%, -50%); width: min(440px, 92%); max-height: 90vh; border-radius: 14px; animation: none; overflow: hidden; }
+.mr-panel--bs .mr-ikonbtn { width: 44px; height: 44px; margin: -8px -8px 0 0; }
 .bs-form { display: flex; flex-direction: column; gap: 14px; }
 .bs-form .mr-f input { min-height: 44px; font-size: 16px; }
 .bs-err { font-style: normal; font-size: 12.5px; font-weight: 600; color: var(--mr-bahaya); }
