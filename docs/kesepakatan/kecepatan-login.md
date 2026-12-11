@@ -65,4 +65,4 @@ Catatan teknis D: SDK Firestore web tidak bisa membaca sebagian field, jadi ring
 - **Salinan** > 7 hari, versi format beda, atau gagal delta → baca penuh seperti sekarang. Satu kunci salinan (`app:`) dipakai juga Master Rate. Keluar akun = salinan dihapus (sudah).
 - Koleksi tanpa penanda di kode (`depo_lokasi`, `warehouse_fasilitas` hanya-baca; `trucking_trailer_zona`, `distribusi_kecil_lokasi` hanya-buat): ikut cek jumlah; buat baru menyertakan penanda.
 
-- **B** sedang dibangun (11 Des 2026): sempat terhenti batas pemakaian; kerja setengah jadi disimpan di `docs/kesepakatan/wip/opsi-b.patch`. Langkah berikut: selesaikan app-store (verifikasi abaikan diubahServer, delta), app-boot, uji `uji-sinkron-delta.js`, tinjauan Opus, PR.
+- **B** selesai dan ter-deploy (PR #192, 11 Des 2026): sinkron delta `diubahServer` + cek jumlah per koleksi, salinan 7 hari, masa transisi baca penuh s/d 14 Des 2026, nilai penanda dikunci `request.time` di aturan. qt_ringkas produksi masih 0: terisi saat master/admin login berikutnya.
