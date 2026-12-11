@@ -4100,6 +4100,14 @@
     "Isi tanggal saldo.": "Enter the balance date.",
     "Top up tersimpan. Status saldo dihitung ulang.": "Top-up saved. Balance status recalculated.",
     "Saldo awal tersimpan.": "Starting balance saved.",
+    "Data biaya belum bisa dimuat. Muat ulang halaman.": "Cost data could not be loaded. Reload the page.",
+    "Top up belum tersimpan.": "Top-up not saved.",
+    "Saldo belum tersimpan.": "Balance not saved.",
+    "Data tidak valid. Periksa nominal dan tanggal.": "Invalid data. Check the amount and date.",
+    "Akun ini tidak boleh mengubah biaya sistem.": "This account may not change system costs.",
+    "Sesi berakhir. Masuk ulang lalu coba lagi.": "Session expired. Sign in again and retry.",
+    "Bukti belum bisa diunggah. Periksa koneksi lalu coba lagi.": "The proof could not be uploaded. Check your connection and try again.",
+    "Belum tersambung ke server. Coba lagi.": "Could not reach the server. Try again.",
     /* /K-BIAYA */
 /*K-AKHIR*/
   });
@@ -4108,6 +4116,9 @@
   var unitBiaya = function (t) { return t.replace(/ jt$/, "M").replace(/ rb$/, "K").replace(",", "."); };
   var p = [
     /* K-BIAYA-POLA */
+    [/^(\d+)rb$/, "$1K"],
+    [/^([\d,]+)jt$/, function (m) { return m[1].replace(",", ".") + "M"; }],
+    [/^= (Rp .+)$/, "= $1"],
     [/^Perkiraan habis (.+) \((\d+) hari lagi\)\.$/, function (m) { return "Estimated to run out " + bulanBiaya(m[1]) + " (" + m[2] + " days left)."; }],
     [/^Saldo diperkirakan habis (.+) \((\d+) hari lagi\)\.$/, function (m) { return "Balance estimated to run out " + bulanBiaya(m[1]) + " (" + m[2] + " days left)."; }],
     [/^Bahaya: saldo tinggal (.+), habis ±(.+) \((\d+) hari lagi\)\.$/, function (m) { return "Danger: only " + m[1] + " left, running out ±" + bulanBiaya(m[2]) + " (" + m[3] + " days left)."; }],
@@ -4126,8 +4137,6 @@
     [/^(.+) panggilan$/, function (m) { return unitBiaya(m[1]) + " calls"; }],
     [/^(.+) GB tersimpan$/, function (m) { return m[1].replace(",", ".") + " GB stored"; }],
     [/^(.+) GB transfer$/, function (m) { return m[1].replace(",", ".") + " GB transferred"; }],
-    [/^Top up belum tersimpan\. (.+)$/, "Top-up not saved. $1"],
-    [/^Saldo belum tersimpan\. (.+)$/, "Balance not saved. $1"],
     /* /K-BIAYA-POLA */
     /* K-ABSEN-ADMIN-POLA */
     [/^(Sen|Sel|Rab|Kam|Jum|Sab|Min),? (\d+) (\w+)(?: (\d{4}))?$/, function (m) { var B = { Mei: "May", Agu: "Aug", Agt: "Aug", Okt: "Oct", Des: "Dec" }, D = { Sen: "Mon", Sel: "Tue", Rab: "Wed", Kam: "Thu", Jum: "Fri", Sab: "Sat", Min: "Sun" }; return D[m[1]] + ", " + m[2] + " " + (B[m[3]] || m[3]) + (m[4] ? " " + m[4] : ""); }],

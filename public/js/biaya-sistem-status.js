@@ -6,7 +6,7 @@ import { doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.13.0/fire
 
 const BLN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 const TELAT_MS = 48 * 3600e3, AMAN_KEMBALI_MS = 24 * 3600e3;
-let ringkas = null, mulaiSudah = false;
+let ringkas = null, mulaiSudah = false, galat = false, berhenti = null;
 const pendengar = new Set();
 
 /** Waktu (ms) dari Timestamp Firestore, angka ms, atau string tanggal; null bila kosong. */
@@ -25,6 +25,7 @@ export const terlambat = (r, now = Date.now()) => { const t = r && ms(r.budgetDi
 export const hariTeks = (r) => (r && r.hariHabis !== null && r.hariHabis !== undefined && r.hariHabis <= 90 ? r.hariHabis : null); // null = "> 90 hari"
 
 export const ringkasBiaya = () => ringkas;
+export const galatBiaya = () => galat;
 export const peringatan = () => { const s = statusDari(ringkas); return s === "waspada" || s === "bahaya" ? s : ""; };
 
 /** Item lonceng (notifikasi.js): peringatan saldo, atau info "kembali aman" 24 jam setelah status turun. */
@@ -35,11 +36,11 @@ export function itemLonceng(now = Date.now()) {
     const tgl0 = r.tglHabis ? tglTeks(r.tglHabis, { tahun: false }) : "", tgl = en ? tgl0.replace(/\b(Mei|Agu|Okt|Des)\b/, (b) => ({ Mei: "May", Agu: "Aug", Okt: "Oct", Des: "Dec" }[b])) : tgl0;
     const ket = hari !== null ? (en ? `Estimated empty ${tgl} (${hari} days left), balance ${rupiah(r.sisa)}. Tap to open System costs.` : `Perkiraan habis ${tgl} (${hari} hari lagi), sisa ${rupiah(r.sisa)}. Ketuk untuk membuka Biaya sistem.`)
       : (en ? `Balance ${rupiah(r.sisa)}, below 10% of the reference. Tap to open System costs.` : `Sisa ${rupiah(r.sisa)}, di bawah 10% saldo acuan. Ketuk untuk membuka Biaya sistem.`);
-    return [{ id: "biaya", jenis: "halaman", grup: "sistem", level: s === "bahaya" ? "bahaya" : "warn", judul: en ? `Google Cloud balance: ${s === "bahaya" ? "Danger" : "Warning"}` : `Saldo Google Cloud: ${s === "bahaya" ? "Bahaya" : "Waspada"}`, ket, tujuan, aksi: en ? "Open System costs" : "Buka Biaya sistem" }];
+    return [{ id: "biayasistem:" + s, jenis: "halaman", grup: "sistem", level: s === "bahaya" ? "bahaya" : "warn", judul: en ? `Google Cloud balance: ${s === "bahaya" ? "Danger" : "Warning"}` : `Saldo Google Cloud: ${s === "bahaya" ? "Bahaya" : "Waspada"}`, ket, tujuan, aksi: en ? "Open System costs" : "Buka Biaya sistem" }];
   }
   const pada = ms(r.statusTerkirimPada);
   if (s === "aman" && r.statusTerkirim === "aman" && pada !== null && now - pada < AMAN_KEMBALI_MS)
-    return [{ id: "biaya", jenis: "halaman", grup: "sistem", level: "info", judul: en ? "Google Cloud balance is safe again" : "Saldo Google Cloud kembali aman", ket: en ? `Balance ${rupiah(r.sisa)}. Tap to open System costs.` : `Sisa ${rupiah(r.sisa)}. Ketuk untuk membuka Biaya sistem.`, tujuan, aksi: en ? "Open System costs" : "Buka Biaya sistem" }];
+    return [{ id: "biayasistem:" + s, jenis: "halaman", grup: "sistem", level: "info", judul: en ? "Google Cloud balance is safe again" : "Saldo Google Cloud kembali aman", ket: en ? `Balance ${rupiah(r.sisa)}. Tap to open System costs.` : `Sisa ${rupiah(r.sisa)}. Ketuk untuk membuka Biaya sistem.`, tujuan, aksi: en ? "Open System costs" : "Buka Biaya sistem" }];
   return [];
 };
 
@@ -56,14 +57,15 @@ export function tandaiNav() {
 export const dengarBiaya = (fn) => { pendengar.add(fn); if (ringkas !== null) fn(ringkas); return () => pendengar.delete(fn); };
 const kelola = (u) => !!u && !!(window.__ISL_KELOLA ?? adalahMaster(u.email));
 
-/** Mulai langganan (sekali). Hanya master dan admin; dicoba ulang sampai login dan peran siap. */
+/** Mulai langganan (sekali). Hanya master dan admin; dicoba ulang sampai login dan peran siap. Berhenti dan mulai bersih bila sesi berakhir. */
 export function pantauBiaya(n = 0) {
-  if (mulaiSudah) return;
   const u = auth.currentUser;
+  if (mulaiSudah && !u) { if (berhenti) berhenti(); berhenti = null; mulaiSudah = false; ringkas = null; galat = false; tandaiNav(); }
+  if (mulaiSudah) return;
   if (!u || !kelola(u)) { if (n < 60 && (!u || window.__ISL_KELOLA === undefined)) setTimeout(() => pantauBiaya(n + 1), 500); return; }
   mulaiSudah = true;
-  onSnapshot(doc(db, "biaya_sistem", "ringkas"), (s) => {
-    ringkas = s.exists() ? s.data() : {};
+  berhenti = onSnapshot(doc(db, "biaya_sistem", "ringkas"), (s) => {
+    galat = false; ringkas = s.exists() ? s.data() : {};
     tandaiNav(); pendengar.forEach((fn) => fn(ringkas));
-  }, (er) => console.warn("Biaya sistem:", er && er.code));
+  }, (er) => { console.warn("Biaya sistem:", er && er.code); galat = true; pendengar.forEach((fn) => fn(ringkas)); });
 }

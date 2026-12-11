@@ -6,11 +6,11 @@ import { ikon } from "./ikon.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-functions.js";
 import { getStorage, ref as sRef, uploadBytes } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-storage.js";
 import { collection, query, orderBy, onSnapshot } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
-import { dengarBiaya, pantauBiaya, ms, rupiah, tglTeks, statusDari, terlambat, hariTeks } from "./biaya-sistem-status.js";
+import { dengarBiaya, pantauBiaya, galatBiaya, ms, rupiah, tglTeks, statusDari, terlambat, hariTeks } from "./biaya-sistem-status.js";
 
 const MIN_TOPUP = 10000, MAKS_BUKTI = 5 * 1048576;
 const BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
-let R = null, TOP = null, root = null, ro = null, langgananTop = false;
+let R = null, TOP = null, galatTop = false, root = null, ro = null, langgananTop = false;
 const hariIniWib = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
 const hp = () => matchMedia("(max-width: 760px)").matches;
 const fn = (n) => httpsCallable(getFunctions(app, "asia-southeast2"), n);
@@ -60,6 +60,7 @@ function riwayat() {
 }
 
 function html() {
+  if (galatBiaya() || galatTop) return `<div class="mr-galat" role="alert">Data biaya belum bisa dimuat. Muat ulang halaman.</div>`;
   if (R === null) return `<div class="st-stat">Memuat…</div>`;
   const s = statusDari(R), judul = `<section class="st-kartu bx-kartu"><h3>Biaya sistem</h3><p>Pemakaian dan sisa saldo backend (Firebase / Google Cloud). Hanya master dan admin.</p></section>`;
   if (s === "kosong") return `<div class="bx-col">${judul}<section class="st-kartu bx-kartu bx-kosong"><span class="bx-kosong__ik" aria-hidden="true"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18v12H3zM3 7l3-3h12l3 3M16 13h2"/></svg></span><h3>Saldo belum diatur</h3><p>Isi saldo prabayar saat ini dari Google Cloud Console › Billing › Overview. Setelah itu sisa saldo dan perkiraan habis dihitung otomatis dari biaya harian.</p><button type="button" class="mr-btn mr-btn--utama" data-bx="saldo">Isi saldo awal</button></section>
@@ -118,19 +119,22 @@ function pasangGrafik() {
 
 /* ---------- dialog ---------- */
 const kepala = (judul) => `<header class="mr-panel__kepala"><div><h2>${judul}</h2></div><button type="button" class="mr-ikonbtn" data-aksi="tutup-layer" aria-label="Tutup">${ikon("tutup", 18)}</button></header>`;
-const angkaDari = (v) => { const d = String(v || "").replace(/\D/g, ""); return d ? Number(d) : NaN; };
-function galat(t) { const g = $("#bx-err"); if (g) { g.textContent = t; g.hidden = !t; } const i = $("#bx-nom"); if (i) i.setAttribute("aria-invalid", t ? "true" : "false"); }
+/** Angka bulat dari ketikan bebas: desimal (",89" atau ".00") dibuang dulu, baru pemisah ribuan dan huruf. */
+const angkaDari = (v) => { let t = String(v || "").replace(/[^\d.,]/g, ""); t = t.replace(/[.,]\d{1,2}$/, ""); const d = t.replace(/\D/g, ""); return d ? Number(d) : NaN; };
+const PESAN = { "invalid-argument": "Data tidak valid. Periksa nominal dan tanggal.", "permission-denied": "Akun ini tidak boleh mengubah biaya sistem.", unauthenticated: "Sesi berakhir. Masuk ulang lalu coba lagi." };
+const sebab = (er) => { const k = String((er && er.code) || ""), x = k.replace(/^functions\//, ""); return PESAN[x] || (k.startsWith("storage/") ? "Bukti belum bisa diunggah. Periksa koneksi lalu coba lagi." : "Belum tersambung ke server. Coba lagi."); };
+function galat(t, sebabTeks) { const g = $("#bx-err"); if (g) { g.innerHTML = t ? `<span>${e(t)}</span>${sebabTeks ? ` <span>${e(sebabTeks)}</span>` : ""}` : ""; g.hidden = !t; } const i = $("#bx-nom"); if (i) i.setAttribute("aria-invalid", t ? "true" : "false"); }
 function dialogTopup() {
   bukaLayer(`${kepala("Catat top up")}<form class="mr-panel__isi bx-form" id="bx-form" novalidate><p class="mr-sub">Catat setelah top up berhasil di Google Cloud Console. Aplikasi tidak memproses pembayaran.</p>
     <label class="mr-f"><span>Tanggal top up</span><input id="bx-tgl" type="date" value="${hariIniWib()}" max="${hariIniWib()}"></label>
-    <label class="mr-f"><span>Nominal (Rp)</span><input id="bx-nom" inputmode="numeric" autocomplete="off" placeholder="mis. 200000"><em class="bx-err" id="bx-err" role="alert" hidden></em></label>
+    <label class="mr-f"><span>Nominal (Rp)</span><input id="bx-nom" inputmode="numeric" autocomplete="off" placeholder="mis. 200000"><small class="mr-sub" id="bx-prev" aria-live="polite"></small><em class="bx-err" id="bx-err" role="alert" hidden></em></label>
     <div class="mr-f"><span>Foto bukti (opsional)</span><input type="file" id="bx-bukti" class="bx-sr" accept="image/jpeg,image/png,image/webp,application/pdf"><label for="bx-bukti" class="bx-foto" id="bx-foto">Pilih foto atau PDF bukti transfer</label></div></form>
     <footer class="mr-panel__kaki"><button type="button" class="mr-btn" data-aksi="tutup-layer">Batal</button><button type="button" class="mr-btn mr-btn--utama" data-bx="simpan-topup">Simpan top up</button></footer>`, { lebar: "bx" });
   pasangEnter();
 }
 function dialogSaldo() {
   bukaLayer(`${kepala("Saldo awal")}<form class="mr-panel__isi bx-form" id="bx-form" novalidate><p class="mr-sub">Salin angka "Saldo" dari Google Cloud Console › Billing › Overview. Mulai tanggal ini, sisa saldo = saldo awal + top up − biaya harian.</p>
-    <label class="mr-f"><span>Saldo saat ini (Rp)</span><input id="bx-nom" inputmode="numeric" autocomplete="off" value="${R && R.saldoAwal != null ? Math.round(R.saldoAwal) : ""}"><em class="bx-err" id="bx-err" role="alert" hidden></em></label>
+    <label class="mr-f"><span>Saldo saat ini (Rp)</span><input id="bx-nom" inputmode="numeric" autocomplete="off" value="${R && R.saldoAwal != null ? Math.round(R.saldoAwal) : ""}"><small class="mr-sub" id="bx-prev" aria-live="polite"></small><em class="bx-err" id="bx-err" role="alert" hidden></em></label>
     <label class="mr-f"><span>Per tanggal</span><input id="bx-tgl" type="date" value="${(R && R.saldoAwalTgl) || hariIniWib()}" max="${hariIniWib()}"></label>
     <p class="mr-sub">Mengubah saldo awal menghitung ulang sisa saldo. Perubahan dicatat di riwayat dengan nama Anda.</p></form>
     <footer class="mr-panel__kaki"><button type="button" class="mr-btn" data-aksi="tutup-layer">Batal</button><button type="button" class="mr-btn mr-btn--utama" data-bx="simpan-saldo">Simpan saldo</button></footer>`, { lebar: "bx" });
@@ -150,7 +154,7 @@ async function simpanTopup(btn) {
     if (f) { const ext = f.type === "application/pdf" ? "pdf" : f.type.split("/")[1].replace("jpeg", "jpg"); bukti = `biaya_topup/${auth.currentUser.uid}/${Date.now()}.${ext}`; await uploadBytes(sRef(getStorage(app), bukti), f, { contentType: f.type }); }
     await fn("biayaCatatTopup")({ tgl, nominal, ...(bukti ? { bukti } : {}) });
     tutupLayer(); toast("Top up tersimpan. Status saldo dihitung ulang.");
-  } catch (er) { galat(`Top up belum tersimpan. ${er.message || er.code || ""}`.trim()); btn.disabled = false; btn.textContent = "Simpan top up"; }
+  } catch (er) { galat("Top up belum tersimpan.", sebab(er)); btn.disabled = false; btn.textContent = "Simpan top up"; }
   sibuk = false;
 }
 async function simpanSaldo(btn) {
@@ -159,7 +163,7 @@ async function simpanSaldo(btn) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(tgl)) return galat("Isi tanggal saldo.");
   galat(""); sibuk = true; btn.disabled = true; btn.textContent = "Menyimpan…";
   try { await fn("biayaAturSaldo")({ nominal, tgl }); tutupLayer(); toast("Saldo awal tersimpan."); }
-  catch (er) { galat(`Saldo belum tersimpan. ${er.message || er.code || ""}`.trim()); btn.disabled = false; btn.textContent = "Simpan saldo"; }
+  catch (er) { galat("Saldo belum tersimpan.", sebab(er)); btn.disabled = false; btn.textContent = "Simpan saldo"; }
   sibuk = false;
 }
 document.addEventListener("click", (ev) => {
@@ -168,6 +172,7 @@ document.addEventListener("click", (ev) => {
   if (a === "topup") dialogTopup(); else if (a === "saldo") dialogSaldo();
   else if (a === "simpan-topup") simpanTopup(t); else if (a === "simpan-saldo") simpanSaldo(t);
 });
+document.addEventListener("input", (ev) => { if (ev.target.id === "bx-nom") { const n = angkaDari(ev.target.value), p = $("#bx-prev"); if (p) p.textContent = Number.isFinite(n) ? "= " + rupiah(n) : ""; } });
 document.addEventListener("change", (ev) => { if (ev.target.id === "bx-bukti") { const f = ev.target.files[0], l = $("#bx-foto"); if (l) l.textContent = f ? f.name : "Pilih foto atau PDF bukti transfer"; } });
 document.addEventListener("submit", (ev) => { if (ev.target.id === "bx-form") { ev.preventDefault(); const b = $('[data-bx^="simpan-"]'); if (b) b.click(); } });
 
@@ -177,7 +182,7 @@ const segar = () => { if (root && root.isConnected) { root.innerHTML = html(); p
 export function isiBiaya(el) {
   root = el; pantauBiaya(); segar();
   if (!langgananTop) {
-    langgananTop = true; dengarBiaya((r) => { R = r; segar(); });
-    onSnapshot(query(collection(db, "biaya_topup"), orderBy("tgl", "desc")), (s) => { TOP = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (a.tgl === b.tgl ? (ms(b.dibuat) || 0) - (ms(a.dibuat) || 0) : a.tgl < b.tgl ? 1 : -1)); segar(); }, (er) => { console.warn("Riwayat top up:", er && er.code); TOP = []; segar(); });
+    langgananTop = true; dengarBiaya((r) => { R = r; segar(); }); if (galatBiaya()) segar();
+    onSnapshot(query(collection(db, "biaya_topup"), orderBy("tgl", "desc")), (s) => { TOP = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (a.tgl === b.tgl ? (ms(b.dibuat) || 0) - (ms(a.dibuat) || 0) : a.tgl < b.tgl ? 1 : -1)); segar(); }, (er) => { console.warn("Riwayat top up:", er && er.code); galatTop = true; segar(); });
   }
 }

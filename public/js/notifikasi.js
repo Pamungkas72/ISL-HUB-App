@@ -275,7 +275,7 @@ export const tersembunyi = () => terakhir.semua.filter(sembunyi);
 
 let terakhir = { semua: [], t: new Set() };
 // Biaya sistem: item lonceng mengikuti langganan ringkasan saldo tanpa memuat ulang semua sumber lain.
-const segarBiaya = () => { terakhir.semua = [...terakhir.semua.filter((i) => i.id !== "biaya"), ...(kelola() ? itemBiayaSistem() : [])]; perbaruiLencana(); gambarPanel(); document.dispatchEvent(new CustomEvent("islhub:notif")); };
+const segarBiaya = () => { terakhir.semua = [...terakhir.semua.filter((i) => !String(i.id).startsWith("biayasistem:")), ...(kelola() ? itemBiayaSistem() : [])]; perbaruiLencana(); gambarPanel(); document.dispatchEvent(new CustomEvent("islhub:notif")); };
 // Kategori tampilan (halaman Pemberitahuan). Item boleh membawa `grup` sendiri.
 export const GRUP = [["tarif", "Master Rate · Tarif"], ["vendor", "Master Rate · Vendor"], ["lokasi", "Master Rate · Lokasi"], ["quotation", "Quotation"], ["legal", "Legal"], ["sistem", "Sistem"]];
 const GRUP_JENIS = { quotation: "quotation", riwayat: "quotation", tarif: "tarif", vendor: "vendor", lokasi: "lokasi" };

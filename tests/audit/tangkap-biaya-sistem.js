@@ -8,7 +8,7 @@ const { pasang } = require('./firebase-tiruan.js');
 const { awal: dasar } = require('./data-contoh.js');
 const PUBLIK = path.join(__dirname, '..', '..', 'public') + path.sep;
 const argv = process.argv.slice(2), EN = argv.includes('--en'), SARING = (argv.find(a => a.startsWith('--keadaan=')) || '').slice(10);
-const OUT = process.env.AUDIT_OUT || '/tmp/claude-0/s/623565462828/scratchpad/tangkap-biaya/'; fs.mkdirSync(OUT, { recursive: true });
+const OUT = process.env.AUDIT_OUT || path.join(require('os').tmpdir(), 'tangkap-biaya') + path.sep; fs.mkdirSync(OUT, { recursive: true });
 const tunggu = (p, ms = 400) => p.waitForTimeout(ms);
 const SEKARANG = '2026-12-11T01:30:00Z', NOW = Date.parse(SEKARANG);
 
@@ -89,11 +89,11 @@ async function jalankan(browser, layar, tema, k) {
       const hrs = k === 'waspada' || k === 'bahaya' || k === 'telat';
       cek(`[${layar}/${tema}/${k}] lencana "!" di menu Pengaturan ${hrs ? 'ada' : 'tidak ada'}`, hrs ? lenc.includes(k === 'bahaya' ? 'bahaya' : 'waspada') : !lenc, lenc);
       await p.evaluate(() => document.querySelector('#btn-lonceng').click()); await tunggu(p, 1200);
-      const lon = await p.evaluate(() => { const b = document.querySelector('[data-nf-buka="biaya"]'); return b ? b.closest('.nf-i').className + ' | ' + b.innerText.replace(/\s+/g, ' ') : ''; });
+      const lon = await p.evaluate(() => { const b = document.querySelector('[data-nf-buka^="biayasistem:"]'); return b ? b.closest('.nf-i').className + ' | ' + b.innerText.replace(/\s+/g, ' ') : ''; });
       cek(`[${layar}/${tema}/${k}] item lonceng ${hrs ? 'ada' : 'tidak ada'}`, hrs ? /Saldo Google Cloud: (Waspada|Bahaya)/.test(lon) && lon.includes(k === 'bahaya' ? 'nf-i--bahaya' : 'nf-i--warn') : (k === 'aman' ? /kembali aman/.test(lon) && lon.includes('nf-i--info') : !lon), lon);
       if (hrs && tema === 'terang') {
         await foto(p, `2-lonceng-${k}`, c);
-        await p.evaluate(() => document.querySelector('[data-nf-buka="biaya"]').click()); await tunggu(p, 1500);
+        await p.evaluate(() => document.querySelector('[data-nf-buka^="biayasistem:"]').click()); await tunggu(p, 1500);
         cek(`[${layar}/${k}] ketuk item lonceng membuka Biaya sistem`, await p.evaluate(() => !!document.querySelector('#bx-root .bx-kpis')));
       } else await p.evaluate(() => document.querySelector('#btn-lonceng').click());
     }
@@ -108,6 +108,7 @@ async function jalankan(browser, layar, tema, k) {
     cek(`[${layar}/${tema}] galat tepat di bawah kolom nominal`, await p.evaluate(() => { const g = document.querySelector('#bx-err'), i = document.querySelector('#bx-nom'); return !!g && g.getBoundingClientRect().top >= i.getBoundingClientRect().bottom - 1; }));
     cek(`[${layar}/${tema}] tanpa panggilan callable`, (await p.evaluate(() => (window.__PANGGILAN || []).length)) === 0);
     await foto(p, '3b-topup-galat', c);
+    await p.fill('#bx-nom', 'IDR 1,234,567.00'); cek(`[${layar}/${tema}] pratinjau nominal "= Rp 1.234.567" (desimal dibuang)`, /Rp 1\.234\.567$/.test(await p.evaluate(() => document.querySelector('#bx-prev').textContent)));
     await p.fill('#bx-nom', '9000'); await klik(p, '[data-bx="simpan-topup"]'); await tunggu(p, 200);
     cek(`[${layar}/${tema}] nominal < 10.000 ditolak`, await p.evaluate(() => !document.querySelector('#bx-err').hidden) && (await p.evaluate(() => (window.__PANGGILAN || []).length)) === 0);
     if (tema === 'terang') {
@@ -143,7 +144,7 @@ async function peranLain(browser) {
     const r = await p.evaluate(() => ({ menu: !!document.querySelector('[data-st="bag"][data-v="biaya"]'), root: !!document.querySelector('#bx-root'), lenc: !!document.querySelector('.bx-lencana'), hash: location.hash }));
     cek(`[${layar}] peran lain: tanpa menu/bagian/lencana Biaya sistem`, !r.menu && !r.root && !r.lenc, JSON.stringify(r));
     await p.evaluate(() => document.querySelector('#btn-lonceng').click()); await tunggu(p, 1200);
-    cek(`[${layar}] peran lain: tanpa item lonceng biaya`, await p.evaluate(() => !document.querySelector('[data-nf-buka="biaya"]')));
+    cek(`[${layar}] peran lain: tanpa item lonceng biaya`, await p.evaluate(() => !document.querySelector('[data-nf-buka^="biayasistem:"]')));
     await ctx.close();
   }
 }

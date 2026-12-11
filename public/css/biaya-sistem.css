@@ -71,8 +71,8 @@
 /* lencana "!" di menu Pengaturan (nav) dan baris Biaya sistem */
 .app-nav a.nav-item { position: relative; }
 .bx-lencana { position: absolute; top: 2px; right: 6px; min-width: 16px; height: 16px; border-radius: 8px; font: 700 11px/16px var(--font-body, system-ui); font-style: normal; text-align: center; color: #fff; pointer-events: none; }
-.bx-lencana--waspada { background: var(--mr-warn); } .bx-lencana--bahaya { background: var(--mr-bahaya); }
-.cu-jml.bx-jml--waspada { background: var(--mr-warn); border-color: transparent; color: #fff; font-weight: 700; }
+.bx-lencana--waspada { background: var(--mr-warn); color: var(--surface); } .bx-lencana--bahaya { background: var(--mr-bahaya); }
+.cu-jml.bx-jml--waspada { background: var(--mr-warn); border-color: transparent; color: var(--surface); font-weight: 700; }
 .cu-jml.bx-jml--bahaya { background: var(--mr-bahaya); border-color: transparent; color: #fff; font-weight: 700; }
 
 @media (max-width: 760px) {
