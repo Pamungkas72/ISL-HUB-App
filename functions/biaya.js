@@ -5,11 +5,15 @@ const { onMessagePublished } = require("firebase-functions/v2/pubsub");
 const { defineSecret } = require("firebase-functions/params");
 const admin = require("firebase-admin");
 require("./admin-ns");
-const { tokenTerbaru, TOKEN_MATI } = require("./dailyjob");
+const { FieldPath } = require("firebase-admin/firestore");
+const { getStorage } = require("firebase-admin/storage");
+const { getApp } = require("firebase-admin/app");
+const { TOKEN_MATI } = require("./dailyjob");
 const I = require("./biaya-inti");
 const { tanggalWib, tambahHari } = require("./absensi-inti");
 
 const RESEND_API_KEY = defineSecret("RESEND_API_KEY");
+const BATAS_SESI_DETIK = 87000; // 24 jam 10 menit, sama dengan sesiBerlaku() di rules
 const EMAIL_MASTER = "codcodan1@gmail.com", REGION = "asia-southeast2", URL_APP = "https://system-marketing-bd-isl-2026.web.app/app.html#pengaturan/biaya";
 const opsi = { region: REGION, maxInstances: 1, secrets: [RESEND_API_KEY] };
 const jadwal = (schedule) => ({ schedule, timeZone: "Asia/Jakarta", region: REGION, maxInstances: 1, secrets: [RESEND_API_KEY] });
@@ -19,7 +23,7 @@ const input = (fn) => { try { return fn(); } catch (e) { throw e instanceof I.Ga
 
 /** Pemanggil callable: master (email) atau admin aktif; selain itu permission-denied. */
 async function pemanggilKelola(db, req) {
-  if (!req.auth) throw new HttpsError("unauthenticated", "Masuk dulu.");
+  if (!req.auth || Date.now() / 1000 - req.auth.token.auth_time > BATAS_SESI_DETIK) throw new HttpsError("unauthenticated", "Masuk dulu.");
   const uid = req.auth.uid, master = String(req.auth.token.email || "").toLowerCase() === EMAIL_MASTER;
   const p = await db.doc(`pengguna/${uid}`).get();
   if (!master && !(p.exists && p.get("status") === "aktif" && p.get("peran") === "admin")) throw new HttpsError("permission-denied", "Hanya master dan admin.");
@@ -30,7 +34,7 @@ async function pemanggilKelola(db, req) {
 async function penerima(db) {
   const [a, m] = await Promise.all([db.collection("pengguna").where("peran", "==", "admin").get(), db.collection("pengguna").where("email", "==", EMAIL_MASTER).get()]);
   const dok = [...a.docs, ...m.docs].filter((d) => d.get("status") === "aktif");
-  return { uids: [...new Set(dok.map((d) => d.id))], emails: [...new Set([EMAIL_MASTER, ...dok.map((d) => String(d.get("email") || "").toLowerCase()).filter(Boolean)])] };
+  return { uids: [...new Set([...dok.map((d) => d.id), ...m.docs.map((d) => d.id)])], // master selalu menerima push, apa pun statusnya emails: [...new Set([EMAIL_MASTER, ...dok.map((d) => String(d.get("email") || "").toLowerCase()).filter(Boolean)])] };
 }
 async function kirimPush(db, uids, m) {
   try {
@@ -58,22 +62,22 @@ async function beritahu(db, jenis, r) {
 }
 
 const ref = (db, p) => db.doc(`biaya_sistem/${p}`);
-/** Baca dasar dalam transaksi: kumulatif, ringkas, harian 14 hari terakhir, semua top up. */
+/** Baca dasar dalam transaksi: kumulatif, ringkas, harian 49 hari terakhir (grafik 42 + rata 7), semua top up. */
 async function muat(db, t, hariIni) {
   const [kum, ring, har, top] = await Promise.all([t.get(ref(db, "kumulatif")), t.get(ref(db, "ringkas")),
-    t.get(db.collection("biaya_harian").where(admin.firestore.FieldPath.documentId(), ">=", tambahHari(hariIni, -14))), t.get(db.collection("biaya_topup"))]);
+    t.get(db.collection("biaya_harian").where(FieldPath.documentId(), ">=", tambahHari(hariIni, -(I.GRAFIK_HARI + 7)))), t.get(db.collection("biaya_topup"))]);
   const harian = {}; har.docs.forEach((d) => { harian[d.id] = d.get("total") || 0; });
   return { kum: kum.exists ? kum.data() : { bulan: null, biayaBulanTerakhir: 0, total: 0 }, ring: ring.exists ? ring.data() : {}, harian, topups: top.docs.map((d) => ({ tgl: d.get("tgl"), nominal: d.get("nominal"), dibuat: d.get("dibuat") || 0 })) };
 }
 /** Hitung ulang ringkas dan keputusan notifikasi, tulis ke biaya_sistem/ringkas. Mengembalikan keputusan untuk dikirim setelah transaksi. */
 function tulisRingkas(db, t, { kum, ring, harian, topups }, { hariIni, nowMs, harianCek, awal: awalBaru, mataUang, budgetDiterima }) {
   const awal = awalBaru || { saldoAwal: ring.saldoAwal ?? null, saldoAwalTgl: ring.saldoAwalTgl, saldoAwalOleh: ring.saldoAwalOleh, totalAwal: kum.totalAwal || 0 };
-  const r = I.hitungRingkas({ awal, total: kum.total, harian, topups, biayaBulan: kum.biayaBulanTerakhir, hariIni });
-  const k = I.keputusanNotif({ status: r.status, statusTerkirim: ring.statusTerkirim, statusTerkirimPada: ring.statusTerkirimPada, nowMs, harian: harianCek });
+  const r = I.hitungRingkas({ awal, total: kum.total, harian, topups, biayaBulan: kum.biayaBulanTerakhir, hariIni, sebelum: ring.status });
+  const k = I.keputusanNotif({ status: r.status, statusTerkirim: ring.statusTerkirim, statusTerkirimPada: ring.statusTerkirimPada, terkirimPerStatus: ring.terkirimPerStatus, nowMs, harian: harianCek });
   const mu = mataUang || ring.mataUang || "IDR", pem = ring.pemakaian || {};
   const data = { ...r, bulan: kum.bulan, mataUang: mu, pemakaian: pem, porsi: I.porsiLayanan(pem, r.biayaBulan, mu), grafik: I.grafikSaldo({ awal, harian, topups, hariIni }), topupTerakhir: I.topupTerakhir(topups) };
   if (budgetDiterima) data.budgetDiterima = budgetDiterima;
-  if (k.statusBaru) { data.statusTerkirim = k.statusBaru; if (k.kirim) data.statusTerkirimPada = nowMs; }
+  if (k.statusBaru) { data.statusTerkirim = k.statusBaru; if (k.kirim) { data.statusTerkirimPada = nowMs; data.terkirimPerStatus = { [r.status]: nowMs }; } }
   t.set(ref(db, "ringkas"), data, { merge: true });
   return { ...k, ringkas: r };
 }
@@ -82,13 +86,13 @@ function tulisRingkas(db, t, { kum, ring, harian, topups }, { hariIni, nowMs, ha
 const biayaBudget = onMessagePublished({ topic: "biaya-budget", region: REGION, maxInstances: 1, secrets: [RESEND_API_KEY] }, async (ev) => {
   const db = admin.firestore(), nowMs = Date.now(), hariIni = tanggalWib(nowMs);
   let payload; try { payload = ev.data.message.json; } catch (e) { console.error("payload Budget bukan JSON"); return; }
-  try { I.deltaBiaya(payload, { bulan: null }); } catch (e) { console.error(e.message); return; } // payload rusak: jangan diulang Pub/Sub
+  try { I.deltaBiaya(payload, {}); } catch (e) { console.error(e.message); return; } // payload rusak: jangan diulang Pub/Sub
   const hasil = await db.runTransaction(async (t) => {
-    const s = await muat(db, t, hariIni), dl = I.deltaBiaya(payload, s.kum); // hitung terhadap kumulatif tersimpan agar pesan ulang tidak dobel
-    const kum = { ...s.kum, bulan: dl.bulan, biayaBulanTerakhir: dl.biayaBulan, total: (s.kum.total || 0) + dl.delta };
-    s.harian[hariIni] = kum.total;
+    const s = await muat(db, t, hariIni), dl = I.deltaBiaya(payload, s.kum); // biaya per bulan hanya naik: pesan ulang/terlambat tidak dobel
+    const kum = { ...s.kum, bulan: dl.bulanKini, biayaBulanTerakhir: dl.biayaBulanKini, perBulan: dl.perBulan, total: (s.kum.total || 0) + dl.delta };
+    if (dl.awal) { s.harian = I.sebarAwal(dl.biayaBulan, dl.bulan, hariIni); for (const [tgl, total] of Object.entries(s.harian)) t.set(db.doc(`biaya_harian/${tgl}`), { total }); } // pesan pertama: sebar rata agar rata 7 hari tidak melonjak
+    else { s.harian[hariIni] = kum.total; t.set(db.doc(`biaya_harian/${hariIni}`), { total: kum.total }); }
     t.set(ref(db, "kumulatif"), kum, { merge: true });
-    t.set(db.doc(`biaya_harian/${hariIni}`), { total: kum.total });
     return tulisRingkas(db, t, { ...s, kum }, { hariIni, nowMs, mataUang: dl.mataUang, budgetDiterima: nowMs });
   });
   if (hasil.kirim) await beritahu(db, hasil.jenis, hasil.ringkas);
@@ -105,8 +109,8 @@ async function ambilMetrik(proyek, token, tipe, mode, awal, akhir) {
 }
 /** Pemakaian bulan berjalan dari Cloud Monitoring tiap 6 jam; metrik yang gagal dilewati. */
 const biayaPemakaian = onSchedule({ ...jadwal("every 6 hours"), secrets: [] }, async () => {
-  const db = admin.firestore(), nowMs = Date.now(), proyek = process.env.GCLOUD_PROJECT || admin.app().options.projectId;
-  let token; try { token = (await admin.app().options.credential.getAccessToken()).access_token; } catch (e) { console.error("token Monitoring gagal", e.message); return; }
+  const db = admin.firestore(), nowMs = Date.now(), proyek = process.env.GCLOUD_PROJECT || getApp().options.projectId;
+  let token; try { token = (await getApp().options.credential.getAccessToken()).access_token; } catch (e) { console.error("token Monitoring gagal", e.message); return; }
   const awal = Date.parse(tanggalWib(nowMs).slice(0, 7) + "-01T00:00:00+07:00"), rencana = [
     ["firestore.baca", MET.baca, "total", 1], ["firestore.tulis", MET.tulis, "total", 1], ["firestore.hapus", MET.hapus, "total", 1],
     ["fungsi.panggilan", MET.panggilan, "total", 1], ["storage.gb", MET.storage, "terakhir", 1 / GB], ["hosting.gb", MET.hosting, "total", 1 / GB]];
@@ -141,7 +145,7 @@ const biayaAturSaldo = onCall(opsi, async (req) => {
 /** Catat top up (nominal >= Rp 10.000; bukti opsional di Storage milik pemanggil). */
 const biayaCatatTopup = onCall(opsi, async (req) => {
   const db = admin.firestore(), p = await pemanggilKelola(db, req), nowMs = Date.now(), hariIni = tanggalWib(nowMs), d = input(() => I.validasiTopup(req.data, p.uid, nowMs));
-  if (d.bukti && !(await admin.storage().bucket().file(d.bukti).exists())[0]) throw new HttpsError("invalid-argument", "Bukti tidak ditemukan.");
+  if (d.bukti && !(await getStorage().bucket().file(d.bukti).exists())[0]) throw new HttpsError("invalid-argument", "Bukti tidak ditemukan.");
   const id = db.collection("biaya_topup").doc().id;
   const hasil = await db.runTransaction(async (t) => {
     const s = await muat(db, t, hariIni), baru = { tgl: d.tgl, nominal: d.nominal, bukti: d.bukti, oleh: p.uid, olehNama: p.nama, dibuat: nowMs };

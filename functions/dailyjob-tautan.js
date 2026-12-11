@@ -1,6 +1,7 @@
 // Daily Job Tracking: tautan driver/pantau tanpa login (djTautan, djDriver, djPantau) dan penomoran dokumen (djNomor). Logika murni: dailyjob-tautan-inti.js.
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const admin = require("firebase-admin");
+const { getStorage } = require("firebase-admin/storage");
 require("./admin-ns");
 const crypto = require("crypto");
 const I = require("./dailyjob-tautan-inti");
@@ -71,7 +72,7 @@ async function bukaTautan(req, jenis, unggah) {
 const simpanFoto = async (job, jobId, now, mime, b64) => {
   const f = I.periksaFoto(mime, b64); if (!f.ok) throw new HttpsError("invalid-argument", f.alasan);
   const path = `dailyjob/${job.kelompokId}/driver/${jobId}/${now}_${crypto.randomBytes(4).toString("hex")}.${f.ext}`;
-  await admin.storage().bucket().file(path).save(f.buf, { contentType: mime, resumable: false });
+  await getStorage().bucket().file(path).save(f.buf, { contentType: mime, resumable: false });
   return path;
 };
 const rinciOf = (job) => job.rinci || {};
