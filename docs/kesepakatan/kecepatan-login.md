@@ -52,3 +52,8 @@ Catatan teknis D: SDK Firestore web tidak bisa membaca sebagian field, jadi ring
 - **Lonceng** (`notifikasi.js`, `muatSemua hanyaBaca`) ikut membaca ringkas.
 - **Aturan**: `qt_ringkas` baca = aturan baca `qt_quotations`; tulis klien hanya bila `getAfter(qt_quotations/id)` sah untuk akun itu; uji di `tests/rules/aturan.test.mjs`. Cadangan (`cadangan.js`) tidak menyimpan ringkas (turunan).
 - **Isi awal**: `scripts/isi-qt-ringkas.js` (admin SDK) dijalankan sesi sebelum merge dan sekali lagi setelah deploy.
+
+## Progres (11 Des 2026)
+- **A** selesai (#179). **D** selesai (#184) + isi awal lewat fungsi `isiRingkasQt` (dipanggil otomatis klien master/admin bila jumlah ringkas ≠ quotation; kunci service account sesi hanya bisa baca).
+- Catatan peninjau (tidak memblokir): batch sales > ±19 quotation sekaligus bisa kena batas akses dokumen aturan; quotation lama bisa hilang dari daftar (bukan dari server) setelah simpan gagal sampai muat ulang; cadangan lokal master kini hanya memuat quotation yang sudah dibuka (cadangan server tetap lengkap).
+- Berikutnya: **B** (cache persisten + sinkron dokumen berubah).

@@ -108,6 +108,14 @@ async function bacaKoleksiPemilik(nama, uid) {
 let qtBatas = null, qtLamaDimuat = false, petaModalQt = new Map(); // qtBatas terisi = ringkas dimuat terbatas tanggal
 export const statusQtLama = () => ({ dibatasi: !!qtBatas, sudahMuat: qtLamaDimuat });
 const tandaiRingkas = (docs) => docs.map((d) => ({ ...bersihkanDokumen(d), _ringkas: true }));
+/* Ringkas belum lengkap: minta server mengisi sekali per sesi (master/admin), login berikutnya memakai ringkas. */
+let ringkasDiminta = false;
+function isiRingkasServer() {
+  if (ringkasDiminta) return; ringkasDiminta = true;
+  import("https://www.gstatic.com/firebasejs/10.13.0/firebase-functions.js")
+    .then(({ getFunctions, httpsCallable }) => httpsCallable(getFunctions(app, "asia-southeast2"), "isiRingkasQt")())
+    .then((r) => console.info("Ringkas quotation diisi server:", r.data)).catch((e) => console.warn("Isi ringkas quotation belum berhasil:", e && e.message));
+}
 /* null = ringkas belum bisa dipercaya (ditolak, gagal, atau jumlahnya beda): pemanggil membaca penuh seperti dulu */
 async function bacaQtRingkas(milik, uid, simpanKeadaan) {
   const sar = (kol) => (milik ? query(collection(db, kol), where("pemilikUid", "==", uid)) : collection(db, kol));
@@ -117,7 +125,7 @@ async function bacaQtRingkas(milik, uid, simpanKeadaan) {
   let snap, dibatasi = true;
   try { snap = await dengBatas(getDocs(query(collection(db, "qt_ringkas"), ...pil, where("urutTgl", ">=", batas))), "Baca qt_ringkas"); }
   catch (e) { if (!(e && e.code === "failed-precondition")) throw e; dibatasi = false; snap = await dengBatas(getDocs(sar("qt_ringkas")), "Baca qt_ringkas"); } // indeks belum ada: tanpa saringan tanggal
-  if (!(await sama)) return null;
+  if (!(await sama)) { if (!milik && (MODE.master || MODE.admin)) isiRingkasServer(); return null; }
   if (simpanKeadaan) { qtBatas = dibatasi ? batas : null; qtLamaDimuat = false; }
   return tandaiRingkas(snap.docs);
 }
