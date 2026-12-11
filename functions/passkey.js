@@ -7,7 +7,7 @@ const { hitungBatas, ipDari } = require("./login-cari");
 const { originDiizinkan, bolehKelolaLain } = require("./passkey-util");
 
 const MAKS_PASSKEY = 5, KADALUWARSA_MS = 5 * 60 * 1000, BATAS_IP = 20, JENDELA_IP_MS = 10 * 60 * 1000;
-const opsi = { region: "asia-southeast2" };
+const opsi = { region: "asia-southeast2", maxInstances: 2 }; // kecil: kuota CPU region project hampir habis
 const hash = (s) => crypto.createHash("sha256").update(String(s)).digest("hex").slice(0, 32);
 
 const asalDari = (req) => {
