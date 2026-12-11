@@ -1,5 +1,5 @@
 // Salinan public/js/qt-ringkas.js (logika identik, dijaga uji kesamaan tests/unit/uji-qt-ringkas.js); ubah keduanya bersama.
-const KOLOM_BESAR = ["dokumenModel", "tncCc", "tncDiperiksa", "formLini", "_dok", "_dokFinal"];
+const KOLOM_BESAR = ["dokumenModel", "tncCc", "tncDiperiksa", "formLini", "pembukaTeks", "penutupTeks", "pembukaEn", "penutupEn", "_dok", "_dokFinal"];
 const KUNCI_BARIS = ["liniKey", "liniNama", "item", "jual", "qty", "satuan", "jenis"];
 
 // Tanggal ISO (YYYY-MM-DD) dari string, Timestamp {toDate()} atau {seconds}; null bila tidak terbaca.

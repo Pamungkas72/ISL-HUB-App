@@ -1,14 +1,15 @@
 // Isi awal qt_ringkas dari qt_quotations (admin SDK). Pakai: node scripts/isi-qt-ringkas.js <kunci.json> [--kering]; atau env FIREBASE_SA_B64.
 const fs = require("fs");
-const admin = require("firebase-admin");
+const { initializeApp, cert } = require("firebase-admin/app"); // API modular: berlaku di firebase-admin lama dan baru
+const { getFirestore, FieldValue } = require("firebase-admin/firestore");
 const { ringkasQt } = require("../functions/qt-ringkas");
 
 const kering = process.argv.includes("--kering");
 const jalur = process.argv.slice(2).find((a) => !a.startsWith("--"));
 const kunci = jalur ? JSON.parse(fs.readFileSync(jalur, "utf8")) : process.env.FIREBASE_SA_B64 ? JSON.parse(Buffer.from(process.env.FIREBASE_SA_B64, "base64").toString("utf8")) : null;
 if (!kunci) { console.error("Beri path JSON service account atau env FIREBASE_SA_B64."); process.exit(1); }
-admin.initializeApp({ credential: admin.credential.cert(kunci) });
-const db = admin.firestore();
+initializeApp({ credential: cert(kunci) });
+const db = getFirestore();
 const kb = (o) => Buffer.byteLength(JSON.stringify(o)) / 1024;
 
 (async () => {
@@ -20,7 +21,7 @@ const kb = (o) => Buffer.byteLength(JSON.stringify(o)) / 1024;
   for (const d of qs.docs) {
     const r = ringkasQt(d.data());
     kbQt += kb(d.data()); kbRingkas += kb(r);
-    if (!kering) batch.set(db.doc("qt_ringkas/" + d.id), { ...r, diubahServer: admin.firestore.FieldValue.serverTimestamp() });
+    if (!kering) batch.set(db.doc("qt_ringkas/" + d.id), { ...r, diubahServer: FieldValue.serverTimestamp() });
     ditulis++; if (++n >= 400) await lunas();
   }
   for (const d of rs.docs) if (!ids.has(d.id)) { if (!kering) batch.delete(d.ref); dihapus++; if (++n >= 400) await lunas(); }
