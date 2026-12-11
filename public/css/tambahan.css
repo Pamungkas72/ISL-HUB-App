@@ -3687,3 +3687,10 @@ body:has(.mr-lokbar) #mr-isi { padding-bottom: 130px; }
 .kb-donut text { fill: var(--muted); font-size: 12px; } .kb-donut text.big { fill: var(--text); font-size: 24px; font-weight: 800; }
 .kb-hb { grid-template-columns: minmax(0, 46%) minmax(0, 1fr) 32px; }
 .kb-job__f { gap: 12px; } .kb-job .kb-chip { min-width: 0; }
+
+/* Pengaturan: daftar perangkat login biometrik (satu baris, dipotong "…") */
+.bio-dev { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--border); }
+.bio-dev:first-of-type { border-top: 0; }
+.bio-dev__t { flex: 1; min-width: 0; }
+.bio-dev__t b, .bio-dev__t span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bio-dev__t span { color: var(--muted); font-size: 12.5px; }

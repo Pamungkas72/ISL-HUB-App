@@ -3,6 +3,7 @@ import { usernameValid } from "./daily-job-hitung.js";
 import { muatProfil } from "./akses.js";
 import { auth } from "./firebase-config.js";
 import { catatAktif } from "./sesi.js";
+import * as PK from "./passkey.js";
 import { WA_ADMIN_TAMPILAN, linkWaAdmin, pesanDaftarSales, normalisasiWa } from "./kontak-admin.js";
 
 const form = document.getElementById("login-form");
@@ -114,11 +115,13 @@ form.addEventListener("submit", async (e) => {
   const password = document.getElementById("password").value;
 
   try {
+    PK.tandaiLoginSandi(); // sebelum masuk: watchAuthState bisa mengalihkan halaman lebih dulu
     await loginIdentitas(email, password);
     catatAktif();
     try { sessionStorage.removeItem("islhub-tutup"); sessionStorage.removeItem("islhub-notif-cache"); sessionStorage.setItem("islhub-login", String(Date.now())); } catch (e) {}
     window.location.href = "app.html#beranda";
   } catch (err) {
+    try { sessionStorage.removeItem("islhub-tawar-pk"); } catch (_) {}
     errorBox.textContent = mapAuthError(err.code);
     errorBox.classList.remove("hidden");
     btnSubmit.disabled = false;
@@ -180,3 +183,17 @@ for (const id of ["password", "df-pass"]) {
   btn.addEventListener("click", () => { set(inp.type === "password"); inp.focus(); });
   wrap.append(inp, btn);
 }
+
+/* Masuk biometrik: ikon tampil hanya bila perangkat mendukung dan sudah diaktifkan di perangkat ini. */
+const btnBio = document.getElementById("btn-bio");
+const namaMasuk = () => PK.layarHp() ? "Masuk dengan sidik jari / Face ID" : "Masuk dengan Windows Hello / Touch ID";
+PK.didukung().then((ok) => {
+  if (!ok || !PK.adaPenanda()) return;
+  const t = namaMasuk(); btnBio.title = t; btnBio.setAttribute("aria-label", t); btnBio.classList.remove("hidden");
+});
+btnBio.addEventListener("click", async () => {
+  errorBox.classList.add("hidden"); btnBio.disabled = true;
+  try { await PK.masuk(); catatAktif(); try { sessionStorage.removeItem("islhub-tutup"); sessionStorage.removeItem("islhub-notif-cache"); sessionStorage.setItem("islhub-login", String(Date.now())); } catch (_) {} } // pindah halaman dilakukan watchAuthState
+  catch (err) { errorBox.textContent = PK.pesanGalatMasuk(err); errorBox.classList.remove("hidden"); if (err && err.code === "passkey-dicabut") btnBio.classList.add("hidden"); }
+  btnBio.disabled = false;
+});
