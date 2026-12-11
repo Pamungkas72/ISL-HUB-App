@@ -13,16 +13,16 @@ const APP = `export const initializeApp = c => ({ c });`;
 const FS = `
 const S = () => (window.__FS = window.__FS || JSON.parse(JSON.stringify(window.__FS_AWAL || {})));
 const snapDoc = (kol, id, d) => ({ id, ref: { type: 'doc', kol, id }, exists: () => d !== undefined, data: () => (d === undefined ? undefined : JSON.parse(JSON.stringify(d))) });
-const snapKol = (kol, filt) => { const o = S()[kol] || {}; let ids = Object.keys(o); (filt || []).forEach(f => { if (f.t === 'where') ids = ids.filter(i => f.op === '==' ? o[i][f.f] === f.v : f.op === 'in' ? (f.v || []).includes(o[i][f.f]) : true); if (f.t === 'limit') ids = ids.slice(0, f.n); }); const docs = ids.map(i => snapDoc(kol, i, o[i])); return { docs, size: docs.length, empty: !docs.length, forEach: fn => docs.forEach(fn), docChanges: () => [] }; };
+const snapKol = (kol, filt) => { const o = S()[kol] || {}; let ids = Object.keys(o); (filt || []).forEach(f => { if (f.t === 'where') ids = ids.filter(i => f.op === '==' ? o[i][f.f] === f.v : f.op === 'in' ? (f.v || []).includes(o[i][f.f]) : f.op === '>=' ? o[i][f.f] >= f.v : f.op === '<' ? o[i][f.f] < f.v : true); if (f.t === 'limit') ids = ids.slice(0, f.n); }); const docs = ids.map(i => snapDoc(kol, i, o[i])); return { docs, size: docs.length, empty: !docs.length, forEach: fn => docs.forEach(fn), docChanges: () => [] }; };
 export const getFirestore = () => ({});
 export const collection = (db, ...p) => ({ type: 'col', kol: p.join('/') });
 export const doc = (a, ...p) => a && a.type === 'col' ? { type: 'doc', kol: a.kol, id: p[0] || ('x' + Math.random().toString(36).slice(2, 9)) } : { type: 'doc', kol: p.slice(0, -1).join('/'), id: p[p.length - 1] };
 export const where = (f, op, v) => ({ t: 'where', f, op, v }); export const orderBy = () => ({ t: 'order' }); export const limit = n => ({ t: 'limit', n });
 export const query = (c, ...k) => ({ ...c, filt: k });
 const tunda = async kol => { const t = window.__FS_TUNDA; if (!t || t.kecuali.test(kol)) return; if (t.ms) await new Promise(r => setTimeout(r, t.ms)); if (t.gagal) throw Object.assign(new Error('jaringan'), { code: 'unavailable' }); }; // uji pemuatan lambat/gagal: window.__FS_TUNDA = { ms, gagal, kecuali: /regex/ }
-export const getDocs = async q => { await tunda(q.kol); return snapKol(q.kol, q.filt); };
+export const getDocs = async q => { (window.__FS_LOG = window.__FS_LOG || []).push(q.kol); await tunda(q.kol); return snapKol(q.kol, q.filt); }; // __FS_LOG: urutan koleksi yang dibaca (uji)
 export const getCountFromServer = async q => ({ data: () => ({ count: snapKol(q.kol, q.filt).size }) });
-export const getDoc = async r => snapDoc(r.kol, r.id, (S()[r.kol] || {})[r.id]); export const getDocFromServer = getDoc;
+export const getDoc = async r => { if (window.__FS_TUNDA_DOK && r.kol === 'qt_quotations') await new Promise(z => setTimeout(z, window.__FS_TUNDA_DOK)); return snapDoc(r.kol, r.id, (S()[r.kol] || {})[r.id]); }; export const getDocFromServer = getDoc; // __FS_TUNDA_DOK (ms): tunda baca isi lengkap quotation (uji kerangka pemuatan)
 export const arrayUnion = (...v) => ({ __au: v });
 const au = (lama, d) => Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v && v.__au ? [...(lama[k] || []), ...v.__au.filter(x => !(lama[k] || []).some(y => JSON.stringify(y) === JSON.stringify(x)))] : v]));
 export const setDoc = async (r, d, o) => { const s = S(); s[r.kol] = s[r.kol] || {}; const l = s[r.kol][r.id] || {}; const dm = (a, b) => { const r = { ...a }; Object.entries(b).forEach(([k, v]) => { if (v === undefined) delete r[k]; else r[k] = v && typeof v === 'object' && !Array.isArray(v) && !v.__au ? dm(a[k] || {}, v) : v; }); return r; }; s[r.kol][r.id] = o && o.merge ? dm(l, au(l, d)) : au({}, d); };

@@ -151,7 +151,7 @@ watchAuthState(
       };
       window.__ISL = {
         email: user.email, master, kelola, admin, hariIni, uid: user.uid, sales, peran: (profil && profil.peran) || (master ? "master" : "lihat"), nama: (profil && profil.nama) || user.displayName || "", telepon: (profil && profil.telepon) || "", ttdSales: (profil && profil.ttd) || "", kodeSales: (profil && profil.kodeSales) || "",
-        tulis: store.tulis, unggahBlob: store.unggahBlob, diagnosa: store.diagnosa, buatLini: MRDB.buatJikaBelumAda, simpanMarkupLini: MRDB.simpanMarkupLini,
+        tulis: store.tulis, muatLengkapQt: store.muatLengkap, muatQtLama: store.muatQtLama, statusQtLama: store.statusQtLama, unggahBlob: store.unggahBlob, diagnosa: store.diagnosa, buatLini: MRDB.buatJikaBelumAda, simpanMarkupLini: MRDB.simpanMarkupLini,
         tarifTambah, modalKeMR,
         navAktif: (id) => renderNav(id === "quotation" || id === "customer" || id === "performa" ? id : "customer"),
       };
