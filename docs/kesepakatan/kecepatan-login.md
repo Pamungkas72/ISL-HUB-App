@@ -42,3 +42,13 @@ Status: **disetujui pemilik 10 Des 2026 ("Sepakat, bangun")**. Bangun A → D �
 | `cu_customers` tanpa waktu ubah | Migrasi sekali: isi `diubahPada` = sekarang; semua tulis berikutnya wajib mengisi |
 
 Catatan teknis D: SDK Firestore web tidak bisa membaca sebagian field, jadi ringkasan perlu **koleksi terpisah `qt_ringkas`** (aturan akses sama dengan `qt_quotations`; diisi sekali dari 25 quotation yang ada). Perkiraan muatan login turun ±473 KB → ±40 KB untuk quotation.
+
+## Rancangan teknis D (11 Des 2026, setelah pemetaan kode)
+- **Bentuk `qt_ringkas/{id}`** = dokumen `qt_quotations` tanpa `dokumenModel`, `tncCc`, `tncDiperiksa`, `formLini`, `_dok`, `_dokFinal`; `baris` diganti baris ramping (urutan/indeks sama: `liniKey, liniNama, item, jual, qty, satuan, jenis`); tambahan `adaDokumenModel`, `jumlahBaris`, `urutTgl` (tanggalTerbit‖dikirim‖dibuat, ISO). Modal tidak pernah ada (sudah dipisah ke `qt_quotations_modal`; master menyuntik modal ke ringkas lewat jalur indeks yang sama).
+- **Penulisan**: (1) klien menulis ringkas di batch yang sama dengan quotation (`hitungPerubahan`), hapus ikut hapus; (2) **Cloud Function `cerminRingkasQt`** (onDocumentWritten `qt_quotations`) sebagai cadangan untuk penulis di luar `tulis()` (`pembersihan-qt.js`) dan tab lama yang terbuka saat deploy. Fungsi turunan satu sumber: `functions/qt-ringkas.js` + salinan klien `public/js/qt-ringkas.js`, dijaga uji kesamaan.
+- **Pengaman data**: quotation di memori bertanda `_ringkas` **tidak boleh ditulis** (`tulis()` menolak); setiap aksi ubah/buka/cetak/duplikat/revisi memanggil `Repo.muatLengkap(id)` dulu, lalu baseline `terakhir` diganti dokumen lengkap supaya diff hanya menulis perubahan nyata.
+- **Cadangan bila ringkas belum siap**: baca `qt_ringkas` ditolak/gagal, atau jumlahnya ≠ hitungan `qt_quotations` (`getCountFromServer`, murah) → baca penuh `qt_quotations` seperti sekarang.
+- **12 bulan**: login memuat ringkas `urutTgl >= 12 bulan lalu` (sales + `pemilikUid` → indeks komposit di `firestore.indexes.json`; indeks belum ada → tanpa saringan tanggal). Tombol "Tampilkan quotation lebih dari 12 bulan" dan pencarian memuat sisanya.
+- **Lonceng** (`notifikasi.js`, `muatSemua hanyaBaca`) ikut membaca ringkas.
+- **Aturan**: `qt_ringkas` baca = aturan baca `qt_quotations`; tulis klien hanya bila `getAfter(qt_quotations/id)` sah untuk akun itu; uji di `tests/rules/aturan.test.mjs`. Cadangan (`cadangan.js`) tidak menyimpan ringkas (turunan).
+- **Isi awal**: `scripts/isi-qt-ringkas.js` (admin SDK) dijalankan sesi sebelum merge dan sekali lagi setelah deploy.

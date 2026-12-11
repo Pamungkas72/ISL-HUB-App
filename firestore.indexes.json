@@ -1,5 +1,20 @@
 {
-  "indexes": [],
+  "indexes": [
+    {
+      "collectionGroup": "qt_ringkas",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "pemilikUid",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "urutTgl",
+          "order": "ASCENDING"
+        }
+      ]
+    }
+  ],
   "fieldOverrides": [
     {
       "collectionGroup": "mr_jarak",

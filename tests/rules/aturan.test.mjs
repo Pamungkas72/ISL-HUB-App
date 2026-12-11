@@ -4,7 +4,7 @@
 import { describe, it, before, after } from "node:test";
 import { readFileSync } from "node:fs";
 import { initializeTestEnvironment, assertSucceeds, assertFails } from "@firebase/rules-unit-testing";
-import { doc, setDoc, getDoc, getDocs, collection, updateDoc, deleteDoc, deleteField, serverTimestamp } from "firebase/firestore";
+import { doc, setDoc, getDoc, getDocs, collection, updateDoc, deleteDoc, deleteField, serverTimestamp, writeBatch } from "firebase/firestore";
 
 const RULES = process.env.ISL_RULES || new URL("../../firestore.rules", import.meta.url);
 const MASTER = "codcodan1@gmail.com";
@@ -68,6 +68,10 @@ before(async () => {
     await isi("qt_quotations/h-tdk-dipakai", { pemilikUid: "uid-sales", status: "tidak_dipakai", nomor: "004/QL", customerId: "c1", baris: [] });
     await isi("qt_quotations/h-ditolak-master", { pemilikUid: "uid-sales", status: "ditolak", nomor: "005/QL", customerId: "c1", baris: [] });
     await isi("qt_quotations/h-terkirim-sales", { pemilikUid: "uid-sales", status: "terkirim", nomor: "006/QL", customerId: "c1", baris: [], dokumenModel: { nomor: "006/QL" } });
+    await isi("qt_ringkas/q-sales", { pemilikUid: "uid-sales", status: "disetujui", baris: [] });
+    await isi("qt_quotations/r-draf-sales", { pemilikUid: "uid-sales", status: "draf", customerId: "c1", baris: [] });
+    await isi("qt_ringkas/r-draf-sales", { pemilikUid: "uid-sales", status: "draf", baris: [] });
+    await isi("qt_ringkas/q-admin", { pemilikUid: "uid-admin", status: "disetujui", baris: [] });
     await isi("qt_templates/h-tpl-admin", { pemilikUid: "uid-admin", nama: "Template admin hapus" });
     await isi("qt_templates/h-tpl-sales", { pemilikUid: "uid-sales", nama: "Template sales hapus" });
     await isi("qt_riwayat/h-rw-admin", { pemilikUid: "uid-admin", nomor: "R1", customerNama: "PT Uji" });
@@ -1085,4 +1089,57 @@ describe("Daily Job Tracking: aturan baru", () => {
     await assertSucceeds(getDoc(doc(kep(), "notif_pengaturan/kt")));
     await assertFails(setDoc(doc(kep(), "notif_pengaturan/baru"), { sakelar: {} }));
   });
+});
+
+describe("Ringkas quotation: baca seperti quotation, tulis hanya bersama quotation dalam batch", () => {
+  it("sales membaca ringkas miliknya", () => assertSucceeds(getDoc(doc(sales(), "qt_ringkas/q-sales"))));
+  it("sales tidak membaca ringkas milik orang lain", () => assertFails(getDoc(doc(sales(), "qt_ringkas/q-admin"))));
+  it("akun tanpa akses qt tidak membaca ringkas", () => assertFails(getDoc(doc(djpolos(), "qt_ringkas/q-sales"))));
+  it("sales menulis ringkas tanpa quotation dalam batch ditolak", () => assertFails(setDoc(doc(sales(), "qt_ringkas/baru-x"), { pemilikUid: "uid-sales", status: "draf", baris: [] })));
+  it("sales menulis ringkas bersama quotation miliknya diterima", async () => {
+    const db = sales(), b = writeBatch(db), d = { pemilikUid: "uid-sales", status: "draf", customerId: "c1", baris: [] };
+    b.set(doc(db, "qt_quotations/baru-s"), d); b.set(doc(db, "qt_ringkas/baru-s"), d);
+    await assertSucceeds(b.commit());
+  });
+  it("sales tidak menulis ringkas dengan pemilik orang lain", async () => {
+    const db = sales(), b = writeBatch(db);
+    b.set(doc(db, "qt_quotations/baru-s2"), { pemilikUid: "uid-sales", status: "draf", baris: [] }); b.set(doc(db, "qt_ringkas/baru-s2"), { pemilikUid: "uid-admin", status: "draf", baris: [] });
+    await assertFails(b.commit());
+  });
+  it("staf menulis ringkas bersama quotation diterima", async () => {
+    const db = admin(), b = writeBatch(db), d = { pemilikUid: "uid-admin", status: "draf", customerId: "c1", baris: [] };
+    b.set(doc(db, "qt_quotations/baru-a"), d); b.set(doc(db, "qt_ringkas/baru-a"), d);
+    await assertSucceeds(b.commit());
+  });
+  it("akun tanpa akses qt menulis ringkas bersama quotation ditolak", async () => {
+    const db = djpolos(), b = writeBatch(db), d = { pemilikUid: "uid-djpolos", status: "draf", baris: [] };
+    b.set(doc(db, "qt_quotations/baru-p"), d); b.set(doc(db, "qt_ringkas/baru-p"), d);
+    await assertFails(b.commit());
+  });
+  it("sales menghapus ringkas bersama quotation drafnya diterima; tanpa itu ditolak", async () => {
+    await assertFails(deleteDoc(doc(sales(), "qt_ringkas/q-sales")));
+    const db = sales(), b = writeBatch(db);
+    b.delete(doc(db, "qt_quotations/r-draf-sales")); b.delete(doc(db, "qt_ringkas/r-draf-sales"));
+    await assertSucceeds(b.commit());
+  });
+  it("sales mengubah status ringkas berbeda dari quotation ditolak", async () => {
+    const db = sales(), b = writeBatch(db);
+    b.set(doc(db, "qt_quotations/baru-s3"), { pemilikUid: "uid-sales", status: "draf", baris: [] }); b.set(doc(db, "qt_ringkas/baru-s3"), { pemilikUid: "uid-sales", status: "disetujui", baris: [] });
+    await assertFails(b.commit());
+  });
+  it("sales menghapus draf bersama ringkas yang tidak ada diterima", async () => {
+    await isi0("qt_quotations/r-draf-sales2", { pemilikUid: "uid-sales", status: "draf", customerId: "c1", baris: [] });
+    const db = sales(), b = writeBatch(db);
+    b.delete(doc(db, "qt_quotations/r-draf-sales2")); b.delete(doc(db, "qt_ringkas/r-draf-sales2"));
+    await assertSucceeds(b.commit());
+  });
+  const isi0 = (path, data) => env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), path), data));
+  const massal = async (db, uid, n) => {
+    const b = writeBatch(db);
+    for (let i = 0; i < n; i++) { const d = { pemilikUid: uid, status: "draf", customerId: "c1", baris: [] }; b.set(doc(db, "qt_quotations/m" + uid + i), d); b.set(doc(db, "qt_ringkas/m" + uid + i), d); }
+    return b.commit();
+  };
+  it("staf menulis batch 25 quotation + ringkas diterima", () => assertSucceeds(massal(admin(), "uid-admin", 25)));
+  it("sales menulis batch 25 quotation + ringkas diterima", () => assertSucceeds(massal(sales(), "uid-sales", 25)));
+  it("sales menulis batch 10 quotation + ringkas diterima", () => assertSucceeds(massal(sales(), "uid-sales", 10)));
 });

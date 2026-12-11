@@ -189,7 +189,9 @@ export async function analisaPemulihan(obj, onProgress) {
     try { (await getDocs(collection(db, k))).docs.forEach((d) => { server[d.id] = bersih(d.data()); }); } catch (e) { ringkas.push({ koleksi: k, galat: e.code || e.message }); continue; }
     const r = { koleksi: k, baru: 0, beda: 0, sama: 0, lewat: 0, catatan: [] };
     for (const d of obj.koleksi[k] || []) {
-      if (!d || !d.id) continue; const { id, ...isi } = d; let lokal = bersih(isi); Object.keys(lokal).forEach((x) => { if (x.startsWith("_")) delete lokal[x]; });
+      if (!d || !d.id) continue;
+      if (k === "qt_quotations" && (d._ringkas || "adaDokumenModel" in d)) { r.lewat++; r.catatan.push(`${d.nomor || d.id}: salinan ringkas, tidak dipulihkan (isi lengkap tetap di server)`); continue; } // ringkas tidak boleh menimpa isi lengkap
+      const { id, ...isi } = d; let lokal = bersih(isi); Object.keys(lokal).forEach((x) => { if (x.startsWith("_")) delete lokal[x]; });
       const s = server[id]; lokal = isiMarker(lokal, s);
       if (!s) { rencana.push({ k, id, data: lokal, jenis: "baru" }); r.baru++; continue; }
       if (stabil(s) === stabil(lokal)) { r.sama++; continue; }
