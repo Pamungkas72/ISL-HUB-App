@@ -355,10 +355,16 @@ service cloud.firestore {
     // Baca = aturan baca qt_quotations; tulis hanya bila akun itu boleh menulis quotation yang sama dalam batch.
     match /qt_ringkas/{id} {
       allow read: if baca('qt') && (isMaster() || isAdmin() || isLihat() || (isSales() && milikSaya(resource.data)));
-      allow create, update: if kelola('qt') && existsAfter(/databases/$(database)/documents/qt_quotations/$(id))
-        && (isStaf() || (isSales() && milikSaya(request.resource.data)
-            && getAfter(/databases/$(database)/documents/qt_quotations/$(id)).data.pemilikUid == request.auth.uid));
-      allow delete: if kelola('qt') && (isStaf()
+      // Staf tanpa getAfter (hemat batas akses dokumen per batch); ringkas salah dari staf hanya kosmetik dan diperbaiki fungsi cermin.
+      // Sales: pemilik, nomor, dan status ringkas wajib sama dengan quotation dalam batch (tidak bisa memalsukan ringkas).
+      function ringkasSalesSah() {
+        let q = getAfter(/databases/$(database)/documents/qt_quotations/$(id)).data;
+        let r = request.resource.data;
+        return isSales() && milikSaya(r) && q.pemilikUid == request.auth.uid
+          && r.get('nomor', null) == q.get('nomor', null) && r.get('status', null) == q.get('status', null);
+      }
+      allow create, update: if kelola('qt') && (isStaf() || ringkasSalesSah());
+      allow delete: if kelola('qt') && (isStaf() || resource == null
         || (isSales() && milikSaya(resource.data) && !existsAfter(/databases/$(database)/documents/qt_quotations/$(id))));
     }
     // Sales mengajukan hapus quotation terbit; master menyetujui.

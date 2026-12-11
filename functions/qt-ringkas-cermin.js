@@ -5,13 +5,16 @@ const { isDeepStrictEqual } = require("util");
 require("./admin-ns");
 const { ringkasQt } = require("./qt-ringkas");
 
+// Baca ulang quotation terkini di transaksi (bukan snapshot event) supaya event terlambat/tidak berurutan tidak menimpa dengan versi lama atau membuat ringkas yatim.
 exports.cerminRingkasQt = onDocumentWritten({ document: "qt_quotations/{id}", region: "asia-southeast2" }, async (ev) => {
-  const ref = admin.firestore().doc("qt_ringkas/" + ev.params.id);
-  const sesudah = ev.data && ev.data.after && ev.data.after.exists ? ev.data.after.data() : null;
-  if (!sesudah) { await ref.delete(); return null; }
-  const baru = ringkasQt(sesudah);
-  const lama = await ref.get();
-  if (lama.exists) { const { diubahServer, ...isi } = lama.data(); if (isDeepStrictEqual(isi, baru)) return null; } // hindari tulis sia-sia
-  await ref.set({ ...baru, diubahServer: admin.firestore.FieldValue.serverTimestamp() });
+  const db = admin.firestore();
+  const qRef = db.doc("qt_quotations/" + ev.params.id), rRef = db.doc("qt_ringkas/" + ev.params.id);
+  await db.runTransaction(async (t) => {
+    const [q, r] = await Promise.all([t.get(qRef), t.get(rRef)]);
+    if (!q.exists) { if (r.exists) t.delete(rRef); return; }
+    const baru = ringkasQt(q.data());
+    if (r.exists) { const { diubahServer, ...isi } = r.data(); if (isDeepStrictEqual(isi, baru)) return; } // hindari tulis sia-sia
+    t.set(rRef, { ...baru, diubahServer: admin.firestore.FieldValue.serverTimestamp() });
+  });
   return null;
 });

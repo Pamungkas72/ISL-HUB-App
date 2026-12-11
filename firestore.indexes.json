@@ -13,20 +13,6 @@
           "order": "ASCENDING"
         }
       ]
-    },
-    {
-      "collectionGroup": "qt_ringkas",
-      "queryScope": "COLLECTION",
-      "fields": [
-        {
-          "fieldPath": "pemilikUid",
-          "order": "ASCENDING"
-        },
-        {
-          "fieldPath": "urutTgl",
-          "order": "DESCENDING"
-        }
-      ]
     }
   ],
   "fieldOverrides": [

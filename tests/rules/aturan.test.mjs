@@ -1069,4 +1069,24 @@ describe("Ringkas quotation: baca seperti quotation, tulis hanya bersama quotati
     b.delete(doc(db, "qt_quotations/r-draf-sales")); b.delete(doc(db, "qt_ringkas/r-draf-sales"));
     await assertSucceeds(b.commit());
   });
+  it("sales mengubah status ringkas berbeda dari quotation ditolak", async () => {
+    const db = sales(), b = writeBatch(db);
+    b.set(doc(db, "qt_quotations/baru-s3"), { pemilikUid: "uid-sales", status: "draf", baris: [] }); b.set(doc(db, "qt_ringkas/baru-s3"), { pemilikUid: "uid-sales", status: "disetujui", baris: [] });
+    await assertFails(b.commit());
+  });
+  it("sales menghapus draf bersama ringkas yang tidak ada diterima", async () => {
+    await isi0("qt_quotations/r-draf-sales2", { pemilikUid: "uid-sales", status: "draf", customerId: "c1", baris: [] });
+    const db = sales(), b = writeBatch(db);
+    b.delete(doc(db, "qt_quotations/r-draf-sales2")); b.delete(doc(db, "qt_ringkas/r-draf-sales2"));
+    await assertSucceeds(b.commit());
+  });
+  const isi0 = (path, data) => env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), path), data));
+  const massal = async (db, uid, n) => {
+    const b = writeBatch(db);
+    for (let i = 0; i < n; i++) { const d = { pemilikUid: uid, status: "draf", customerId: "c1", baris: [] }; b.set(doc(db, "qt_quotations/m" + uid + i), d); b.set(doc(db, "qt_ringkas/m" + uid + i), d); }
+    return b.commit();
+  };
+  it("staf menulis batch 25 quotation + ringkas diterima", () => assertSucceeds(massal(admin(), "uid-admin", 25)));
+  it("sales menulis batch 25 quotation + ringkas diterima", () => assertSucceeds(massal(sales(), "uid-sales", 25)));
+  it("sales menulis batch 10 quotation + ringkas diterima", () => assertSucceeds(massal(sales(), "uid-sales", 10)));
 });
