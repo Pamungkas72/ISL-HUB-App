@@ -12,7 +12,7 @@ import { collection, getDocs, query, where } from "https://www.gstatic.com/fireb
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const rp = (n) => (n >= 1e9 ? `Rp ${(n / 1e9).toFixed(2).replace(".", ",")} M` : n >= 1e6 ? `Rp ${Math.round(n / 1e6).toLocaleString("id-ID")} jt` : `Rp ${Math.round(n).toLocaleString("id-ID")}`);
 const PER = [["bulan", "Bulan ini", "Revenue bulan ini"], ["3bulan", "3 bulan", "Revenue 3 bulan terakhir"], ["tahun", "Tahun ini", "Revenue tahun ini"]];
-const St = { per: "bulan", ubahTarget: false, notif: [], dj: null, navItems: semuaNav, nama: "", peran: "" };
+const St = { per: "bulan", ubahTarget: false, notif: [], dj: null, abs: null, navItems: semuaNav, nama: "", peran: "" };
 let root = null, user = null;
 
 const singkat = (t) => (String(t).length > 40 ? String(t).slice(0, 39).trimEnd() + "…" : String(t));
@@ -67,6 +67,17 @@ function kerangkaJual() {
   const k = `<div class="bd-kpi bd-kpi--muat">${sk(55, 22)}${sk(80, 12)}${sk(45, 11)}</div>`;
   return `<div class="dm-redup" role="status">Memuat data penjualan…</div><div class="bd-kpis">${k.repeat(4)}</div><section class="bd-kartu bd-rev bd-rev--muat">${sk(30, 14)}${sk(90, 12)}${sk(70, 12)}</section><section class="bd-kartu bd-lini--muat">${sk(30, 14)}${sk(80, 12)}${sk(70, 12)}</section>`;
 }
+/* Kartu Absen hari ini (semua akun aktif); data dari absensi-karyawan.js, dimuat belakangan. */
+function blokAbsen() {
+  const a = St.abs; if (!a) return "";
+  const [lab, jenis] = a.dibatalkan ? ["Dinas ditolak", "bahaya"] : a.libur ? ["Libur", "netral"] : !a.masuk ? ["Belum absen", "warn"] : a.pulang ? ["Lengkap", "ok"] : a.status === "terlambat" ? ["Terlambat", "warn"] : a.status === "dinas" ? ["Dinas luar", "info"] : ["Sudah masuk", "ok"];
+  const utama = a.libur || (a.masuk && a.pulang) ? "" : `<a class="abs-btn abs-btn--utama" href="app.html#absen">${a.dibatalkan ? "Absen ulang" : !a.masuk ? "Absen masuk" : "Absen pulang"}</a>`;
+  const info = a.dinas ? `<span>Dinas luar hari ini</span> · <span>${esc(a.dinas)}</span>` : a.libur ? `<span>Hari ini bukan hari kerja jadwal Anda</span>` : "";
+  return `<section class="bd-kartu abs-bd"><h3>Absen hari ini<span class="abs-chip abs-chip--${jenis}">${lab}</span></h3>
+    <div class="abs-bd__tengah"><div class="abs-bd__g"><div><small>Masuk</small><b>${esc(a.masuk || "–")}</b></div><div><small>Pulang</small><b>${esc(a.pulang || "–")}</b></div></div>
+    <small class="abs-bd__info"><span>Jadwal</span> ${esc(a.tpl.nama)} ${esc(String(a.tpl.mulai).replace(":", "."))}–${esc(String(a.tpl.selesai).replace(":", "."))} · <span>toleransi ${a.toleransi} menit</span></small><small class="abs-bd__info">${info}</small></div>
+    <div class="abs-bd__aksi">${utama}<a class="abs-btn abs-btn--garis" href="app.html#absen/saya">Kehadiran saya</a></div></section>`;
+}
 function gambar() {
   const pr = window.__ISL || {}, peran = pr.master ? "master" : pr.admin ? "admin" : pr.sales ? "sales" : "lihat", punyaRev = peran !== "lihat" && !!window.__islBeranda && !!window.__islDataSiap, muatJual = peran !== "lihat" && !punyaRev;
   const r = punyaRev ? window.__islBeranda.ringkas(St.per) : null, mendesak = St.notif.filter((i) => i.level === "bahaya").length, aksi = St.notif.filter((i) => i.level === "warn").length;
@@ -79,7 +90,7 @@ function gambar() {
   const kpis = r ? (peran === "sales"
     ? kpi("Quotation saya", r.aktif, `${r.draf} draf`, "", ...q("#quotation/status/draf", r.draf ? `Lanjutkan ${r.draf} draf` : "Lihat quotation")) + kpi("Menunggu respons", r.menunggu, "status terkirim", r.menunggu ? "dn" : "", ...q("#quotation/status/terkirim", lq(r.menunggu, "Lihat # quotation"))) + kpi("Disetujui", r.setuju, `${r.tolak} ditolak`, "up", ...q("#quotation/status/disetujui", "Lihat yang menang")) + (kDJ || kpi("Order dari QT", r.order, "periode ini", "", ...lap))
     : (r.margin !== null ? kpi("Margin rata-rata", `${r.margin.toFixed(0)}%`, "dari modal", "", ...lap) : kpi("Order", r.order, "periode ini", "", ...lap)) + kpi("Quotation menang", `${r.setuju} / ${r.setuju + r.tolak}`, r.setuju + r.tolak ? `Win rate ${Math.round((r.setuju / (r.setuju + r.tolak)) * 100)}%` : "belum ada", "up", ...q("#quotation/status/disetujui", "Lihat yang menang")) + (kDJ || kpi("Menunggu respons", r.menunggu, "status terkirim", r.menunggu ? "dn" : "", ...q("#quotation/status/terkirim", lq(r.menunggu, "Lihat # quotation"))) + kpi("Quotation aktif", r.aktif, `${r.draf} draf`, "", ...q("#quotation/status/draf", r.draf ? `Lanjutkan ${r.draf} draf` : "Lihat quotation")))) : "";
-  root.innerHTML = `<div class="bd-top"><div><h1>${sapa()}${nama ? ", " + esc(nama) : ""}</h1><small>${tanggal()}</small></div></div>${hero}
+  root.innerHTML = `<div class="bd-top"><div><h1>${sapa()}${nama ? ", " + esc(nama) : ""}</h1><small>${tanggal()}</small></div></div>${hero}${blokAbsen()}
     ${r ? `<div class="bd-kpis">${kpis}</div>${blokRevenue(r, peran)}${blokLini(r)}` : muatJual ? kerangkaJual() : ""}${blokDJ()}
     <div class="bd-dua"><div>${blokTugas()}</div><div class="bd-kol">${pintasan(peran)}</div></div>`;
 }
@@ -119,4 +130,5 @@ export async function mulaiBeranda(u, profil) {
   delete root.dataset.sudahMasuk; renderNav("beranda"); gambar(); // buka ulang Beranda: kartu muncul berurutan lagi
   try { await muatUlang(false); St.notif = semuaItem(); gambar(); } catch (e) { console.warn("Pemberitahuan Beranda belum termuat:", e); }
   try { St.dj = await muatDJ(profil, !!window.__ISL_KELOLA); gambar(); } catch (e) { console.warn("Daily Job Beranda belum termuat:", e); }
+  try { St.abs = await (await import("./absensi-karyawan.js")).ringkasHariIni(u.uid); gambar(); } catch (e) { console.warn("Absen hari ini belum termuat:", e); }
 }

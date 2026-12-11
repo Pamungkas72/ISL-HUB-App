@@ -41,3 +41,11 @@
 .bio-ik:disabled { opacity: .6; cursor: default; }
 .bio-ik.hidden { display: none; }
 @media (prefers-reduced-motion: reduce) { .bio-ik { transition: none; } }
+
+/* tombol "Absen hari ini" di bawah tombol Masuk (kaca, selalu di atas foto; sama dengan .bio-ik) */
+.login-absen { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 46px; margin-top: 10px; padding: 0 14px; border-radius: 10px; border: 1.5px solid rgba(255, 255, 255, .55); background: rgba(255, 255, 255, .14); color: #fff; font: 600 14px/1 inherit; font-family: inherit; cursor: pointer; transition: background-color .2s, transform .2s; }
+.login-absen:hover { background: rgba(255, 255, 255, .24); }
+.login-absen:active { transform: scale(.98); }
+.login-absen:focus-visible { outline: 2px solid #ffd08a; outline-offset: 2px; }
+.login-absen:disabled { opacity: .6; cursor: default; }
+@media (prefers-reduced-motion: reduce) { .login-absen { transition: none; } }

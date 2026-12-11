@@ -9,7 +9,7 @@ export const AKSES_KOSONG = { mr: 0, qt: 0, cu: 0, dj: 0, lg: 0 };
 export const presetById = (id) => semuaPreset().find((p) => p.id === id) || null;
 const urut = (l) => l.sort((a, b) => String(a.nama).localeCompare(String(b.nama), "id"));
 /* Divisi awal; Marketing/BD dan Tracking sudah ada sebagai kelompok Daily Job. presetId kosong = hak akun tidak diubah (mis. Sales). */
-const DIVISI_AWAL = [["Sales", ""], ["Finance", "finance"], ["Legal", "legal"], ["Operasional / CS", "ops"]];
+const DIVISI_AWAL = [["Sales", ""], ["Finance", "finance"], ["Legal", "legal"], ["Operasional / CS", "ops"], ["HRD", "hrd"]];
 
 export async function muatDivisi() { return urut((await getDocs(collection(db, "divisi"))).docs.map((d) => ({ id: d.id, ...d.data() }))); }
 /** Isi divisi bawaan sekali saja (penanda sistem/divisi_awal), supaya divisi yang sengaja dihapus tidak muncul lagi. */
