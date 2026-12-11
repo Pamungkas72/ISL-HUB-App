@@ -30,6 +30,7 @@ import { isiIntegrasi } from "./pengaturan-integrasi.js";
 import { isiTtd } from "./pengaturan-ttd.js";
 import { mulaiNamaAkun } from "./nama-akun.js";
 import * as PK from "./passkey.js";
+import * as CP from "./cari-pengaturan.js";
 
 const S = { pk: { daftar: null, didukung: null, sibuk: false, galat: false }, uid: "", peranLihat: "sales", bag: "", sales: false, akun: [], log: [], akunMuat: false, modal: null, preset: [], cari: "", filter: "semua", pilih: null, tab: "anggota", masuk: null, email: "", master: false, admin: false, kelola: false, lokal: [], progres: "", sibuk: false, analisa: null, berkas: null };
 pasangPeran({ akun: () => S.akun, master: () => S.master, render: () => render() }); // editor peran (peran-akses.js)
@@ -67,15 +68,15 @@ const peranSaya = () => {
   return (j ? j + " · " : "") + dasar + (bisaBuat(p) && p.peran !== "sales" ? " + membuat quotation" : "");
 };
 const bhs = window.ISLBahasa ? window.ISLBahasa.baca() : "id";
-  const kUmum = `<section class="st-kartu"><h3 data-no-i18n>Bahasa tampilan / Display language</h3><p>Berlaku untuk akun Anda di semua perangkat. Dokumen quotation tetap mengikuti bahasa dokumennya.</p>
+  const kUmum = `<section class="st-kartu" id="st-bhs"><h3 data-no-i18n>Bahasa tampilan / Display language</h3><p>Berlaku untuk akun Anda di semua perangkat. Dokumen quotation tetap mengikuti bahasa dokumennya.</p>
       <div class="st-pil" role="group" aria-label="Bahasa" data-no-i18n>${[["id", "Indonesia"], ["en", "English"]].map(([k, l]) => `<button type="button" data-bhs="${k}" class="${bhs === k ? "is-aktif" : ""}">${l}</button>`).join("")}</div>
     </section>
 
-    <section class="st-kartu"><h3>Tampilan</h3><p>Berlaku di semua halaman pada perangkat ini.</p>
+    <section class="st-kartu" id="st-tema"><h3>Tampilan</h3><p>Berlaku di semua halaman pada perangkat ini.</p>
       <div class="st-pil" role="group" aria-label="Tema">${[["otomatis", "Ikut perangkat"], ["terang", "Terang"], ["gelap", "Gelap"]].map(([k, l]) => `<button type="button" data-tema="${k}" class="${tema === k ? "is-aktif" : ""}">${l}</button>`).join("")}</div>
     </section>
 
-    <section class="st-kartu"><h3>Akun saya</h3><p>Masuk sebagai <b>${e(S.email)}</b>.</p>
+    <section class="st-kartu" id="st-akun"><h3>Akun saya</h3><p>Masuk sebagai <b>${e(S.email)}</b>.</p>
       <div class="st-stat">Peran: <span class="st-badge ${S.kelola ? "st-badge--ok" : ""}">${e(peranSaya())}</span></div>
       ${S.master || S.admin ? "" : `<div class="st-stat">Akses: <span class="mr-sub">${e(ringkasAkses(S.profil))}</span></div>`}
       <div class="st-baris"><label for="st-user" class="mr-sub">Username</label><input id="st-user" value="${e((S.profil || {}).username || "")}" maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="mis. budi.santoso" style="flex:1;min-width:140px;max-width:260px"><button class="mr-btn" data-st="username-saya">Simpan username</button></div>
@@ -86,10 +87,10 @@ const bhs = window.ISLBahasa ? window.ISLBahasa.baca() : "id";
     ${htmlBiometrik()}`;
   const kAkses = S.kelola ? htmlAkun() : "";
   const kSistem = `${htmlModal()}
-    <section class="st-kartu" style="grid-column:1/-1"><h3>Pembersihan quotation</h3><p>Quotation diabaikan atau lewat masa. Perubahan di sini hanya mengubah status atau menghapus; isi quotation yang sudah terbit tidak diubah.</p><div id="st-bersih"></div></section>
-    ${S.master ? `<section class="st-kartu" style="grid-column:1/-1"><h3>Akun anggota lama (username)</h3><p>Akun yang dulu dibuat dengan username tidak dipakai lagi: semua anggota mendaftar dengan email. Tombol ini menonaktifkan akun-akun itu (data dan job tetap tersimpan); anggota lalu mendaftar ulang dan dikelompokkan di Akun dan akses.</p><div class="st-baris"><button class="mr-btn mr-btn--bahaya" data-st="nonaktif-username">Nonaktifkan akun username lama</button></div></section>` : ""}
+    <section class="st-kartu" id="st-bersih-q" style="grid-column:1/-1"><h3>Pembersihan quotation</h3><p>Quotation diabaikan atau lewat masa. Perubahan di sini hanya mengubah status atau menghapus; isi quotation yang sudah terbit tidak diubah.</p><div id="st-bersih"></div></section>
+    ${S.master ? `<section class="st-kartu" id="st-user-lama" style="grid-column:1/-1"><h3>Akun anggota lama (username)</h3><p>Akun yang dulu dibuat dengan username tidak dipakai lagi: semua anggota mendaftar dengan email. Tombol ini menonaktifkan akun-akun itu (data dan job tetap tersimpan); anggota lalu mendaftar ulang dan dikelompokkan di Akun dan akses.</p><div class="st-baris"><button class="mr-btn mr-btn--bahaya" data-st="nonaktif-username">Nonaktifkan akun username lama</button></div></section>` : ""}
     ${S.master ? htmlCekFirebase() : ""}`;
-  const kCad = `<section class="st-kartu" style="grid-column:1/-1"><h3>Cadangan data</h3>
+  const kCad = `<section class="st-kartu" id="st-cad" style="grid-column:1/-1"><h3>Cadangan data</h3>
       <p>Cadangan otomatis disimpan <b>di browser PC ini</b>, bukan di Firebase, jadi tidak memakai kuota atau memori Firebase. Dibuat 45 detik setelah perubahan terakhir, dilewati kalau isinya sama, dikompres, dan hanya 8 terakhir per bagian yang disimpan.</p>
       ${basi ? `<div class="mr-banner mr-banner--peringatan"><div><b>Saatnya unduh cadangan ke PC.</b> ${lama} Cadangan di browser bisa hilang kalau data browser dibersihkan, jadi simpan juga filenya.</div></div>` : `<div class="st-stat">${lama}</div>`}
       <div class="st-baris">
@@ -105,12 +106,12 @@ const bhs = window.ISLBahasa ? window.ISLBahasa.baca() : "id";
       <div class="st-baris"><button class="mr-btn mr-btn--hapus" data-st="hapus-lokal" ${S.lokal.length ? "" : "disabled"}>Kosongkan cadangan browser</button></div>
     </section>
 
-    <section class="st-kartu" style="grid-column:1/-1"><h3>Pulihkan dari file cadangan</h3>
+    <section class="st-kartu" id="st-pulih" style="grid-column:1/-1"><h3>Pulihkan dari file cadangan</h3>
       <p>Hanya akun master. Pilih file cadangan (.json), lihat dulu ringkasan perubahannya, baru konfirmasi. Tidak ada data yang dihapus: pemulihan hanya menambah dokumen yang hilang dan mengembalikan dokumen yang berubah. Quotation yang sudah terbit dan penghitung nomor tetap dilindungi aturan server.</p>
       <div class="st-baris"><input type="file" id="st-file" accept="application/json,.json" ${S.master ? "" : "disabled"}><span class="mr-sub">${S.master ? "" : (S.kelola ? "Hanya pemilik yang bisa memulihkan cadangan." : "Akun ini hanya bisa melihat.")}</span></div>
       <div id="st-hasil-pulih"></div>
     </section>
-    ${S.master ? `<section class="st-kartu" style="grid-column:1/-1"><h3>Riwayat koreksi rate</h3><p>Teks koreksi rate yang tersimpan sebelum perbaikan ini memuat nilai modal dan bisa dibaca akun sales. Tombol ini menghapus baris Modal dari teks koreksi lama. Nilai rate, dokumen, dan tanggal tidak berubah.</p><div class="st-baris"><button class="mr-btn" data-st="bersih-koreksi">Bersihkan nilai modal dari riwayat koreksi</button></div><div class="st-stat" id="st-bersih-koreksi"></div></section>` : ""}`;
+    ${S.master ? `<section class="st-kartu" id="st-koreksi" style="grid-column:1/-1"><h3>Riwayat koreksi rate</h3><p>Teks koreksi rate yang tersimpan sebelum perbaikan ini memuat nilai modal dan bisa dibaca akun sales. Tombol ini menghapus baris Modal dari teks koreksi lama. Nilai rate, dokumen, dan tanggal tidak berubah.</p><div class="st-baris"><button class="mr-btn" data-st="bersih-koreksi">Bersihkan nilai modal dari riwayat koreksi</button></div><div class="st-stat" id="st-bersih-koreksi"></div></section>` : ""}`;
   const n = window.ISLSales ? window.ISLSales.jumlahMenunggu() : 0, jmlAj = S.kelola ? n : (window.ISLSales ? window.ISLSales.jumlahMenunggu() : 0);
   const BAG = [
     { id: "umum", label: "Tampilan dan akun", ket: "Tema, peran akun", ikon: "umum", isi: kUmum },
@@ -127,8 +128,12 @@ const bhs = window.ISLBahasa ? window.ISLBahasa.baca() : "id";
   const hp = matchMedia("(max-width: 760px)").matches, aktif = BAG.find((x) => x.id === S.bag) || (hp ? null : BAG[0]);
   const lencana = (x) => (x.badge ? `<span class="cu-jml">${x.badge}</span>` : "");
   const baris = (x, kls) => `<button type="button" class="${kls}${aktif && aktif.id === x.id ? " is-aktif" : ""}" data-st="bag" data-v="${x.id}"><span class="st-bag__ik">${IKON_BAG[x.ikon]}</span><span class="st-bag__t"><b>${x.label}</b>${hp ? `<small>${x.ket}</small>` : ""}</span>${lencana(x)}<span class="st-bag__p">›</span></button>`;
-  $("#st-root").innerHTML = `<div class="st-judul-hp">${hp && aktif ? `<button type="button" class="mr-link" data-st="bag-kembali">‹ Pengaturan</button>` : ""}</div>` + (hp ? (aktif ? `<div class="st-grid">${aktif.isi}</div>` : `<div class="st-daftar">${BAG.map((x) => baris(x, "st-bag")).join("")}</div>`)
-    : `<div class="st-dua"><nav class="st-menu" aria-label="Bagian pengaturan">${BAG.map((x) => baris(x, "st-bag")).join("")}</nav><div class="st-isi"><div class="st-grid" style="grid-template-columns:1fr">${aktif.isi}</div></div></div>`);
+  S.bagLihat = BAG; S.menuHtml = `<${hp ? "div" : "nav"} class="${hp ? "st-daftar" : "st-menu"}" aria-label="Bagian pengaturan">${BAG.map((x) => baris(x, "st-bag")).join("")}</${hp ? "div" : "nav"}>`;
+  const menu = `<div class="st-kiri">${CP.htmlKolom(S.q || "")}<div id="st-cari-isi">${isiMenu()}</div></div>`;
+  const fokus = document.activeElement && document.activeElement.id === "st-cari"; // render ulang (data async) jangan memutus ketikan
+  $("#st-root").innerHTML = `<div class="st-judul-hp">${hp && aktif ? `<button type="button" class="mr-link" data-st="bag-kembali">‹ Pengaturan</button>` : ""}</div>` + (hp ? (aktif ? `<div class="st-grid">${aktif.isi}</div>` : menu)
+    : `<div class="st-dua">${menu}<div class="st-isi"><div class="st-grid" style="grid-template-columns:1fr">${aktif.isi}</div></div></div>`);
+  if (fokus && $("#st-cari")) { const i = $("#st-cari"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
   if (S.kelola && document.getElementById("ad-root")) isiAkunDivisi(document.getElementById("ad-root"));
   if (S.kelola && document.getElementById("nt-root")) isiNotifikasi(document.getElementById("nt-root"));
   if (S.master && document.getElementById("in-root")) isiIntegrasi(document.getElementById("in-root"), { nama: namaAkun(S.email, S.profil && S.profil.nama) }); // nama akun, tidak pernah email
@@ -145,7 +150,7 @@ function htmlModal() {
   const info = (x) => S.master ? `<b>Modal belum dipisah.</b> ${x.tarif} tarif dan ${x.fase2} dokumen quotation/rate masih menyimpan modal di dokumen biasa. Pisahkan dulu sebelum menyetujui akun sales. Prosesnya sekali jalan, otomatis, dan bisa diulang.`
     : x.tarif > 0 ? `<b>Modal Master Rate belum dipisah.</b> ${x.tarif} tarif masih menyimpan modal di dokumen biasa. Admin bisa memisahkannya sekarang. Modal quotation dan rate hanya bisa dipisah pemilik, dan akun sales baru bisa disetujui setelah itu.`
     : `<b>Menunggu pemilik.</b> Modal quotation dan rate hanya bisa dipisah dan diperiksa pemilik. Akun sales baru bisa disetujui setelah pemilik memastikan semuanya terpisah.`;
-  return `<section class="st-kartu" style="grid-column:1/-1"><h3>Keamanan modal</h3><p>Sales hanya melihat quotation miliknya, tanpa modal. Modal disimpan terpisah di koleksi khusus master.</p>
+  return `<section class="st-kartu" id="st-modal" style="grid-column:1/-1"><h3>Keamanan modal</h3><p>Sales hanya melihat quotation miliknya, tanpa modal. Modal disimpan terpisah di koleksi khusus master.</p>
     ${m == null ? `<div class="st-stat">Memeriksa keamanan modal…</div>` : m.siap ? `<div class="st-stat"><span class="st-badge st-badge--ok">Modal sudah dipisah</span> Modal hanya tersimpan di koleksi khusus master.</div>`
       : `<div class="mr-banner mr-banner--peringatan"><div>${info(m)}${S.master || m.tarif > 0 ? `<div class="st-baris" style="margin-top:8px"><button class="mr-btn mr-btn--utama" data-st="modal-pisah" ${S.sibuk ? "disabled" : ""}>Pisahkan modal sekarang</button></div>` : ""}<div class="st-stat" id="st-modal-prog"></div></div></div>`}</section>`;
 }
@@ -153,7 +158,7 @@ function htmlModal() {
 /* ---------- cek koneksi dan aturan Firebase (master dan admin) ---------- */
 function htmlCekFirebase() {
   const hasil = (S.diag || []).map((h) => `<div class="st-stat" style="display:flex;gap:8px;align-items:center"><span class="${h.ok ? "st-badge st-badge--ok" : "st-badge"}">${h.ok ? "OK" : "GAGAL"}</span><span>${e(h.nama)}</span>${h.info ? `<span class="mr-sub">${e(h.info)}</span>` : ""}</div>`).join("");
-  return `<section class="st-kartu" style="grid-column:1/-1"><h3>Cek koneksi dan aturan Firebase</h3>
+  return `<section class="st-kartu" id="st-firebase" style="grid-column:1/-1"><h3>Cek koneksi dan aturan Firebase</h3>
     <p>Kalau penyimpanan gagal, jalankan cek ini. Aplikasi mencoba menulis dan menghapus dokumen uji, lalu menunjukkan bagian mana yang ditolak.</p>
     <div class="st-baris"><button class="mr-btn" data-st="cek-firebase" ${S.diagJalan ? "disabled" : ""}>${S.diagJalan ? "Memeriksa…" : "Jalankan cek"}</button></div>
     <div id="st-diag">${hasil}</div></section>`;
@@ -249,8 +254,18 @@ document.addEventListener("change", (ev) => {
   }
   if (t.dataset && t.dataset.akun === "peran") { const p = t.closest(".ak-tunggu"), k = p && p.querySelector('[data-ak="prev"]'); if (k) k.textContent = kodeUnit(peranDasar(t.value), kodeTerpakai()); }
 });
+const isiMenu = () => (S.q || "").trim() ? CP.htmlHasil(S.q.trim(), S.bagLihat, IKON_BAG) : S.menuHtml;
+/* Ketik di kolom cari: ganti isi menu saja supaya fokus kolom tidak hilang */
+const aturCari = (q) => { S.q = q; const isi = $("#st-cari-isi"), x = document.querySelector(".st-cari-x"); if (isi) isi.innerHTML = isiMenu(); if (x) x.hidden = !q; };
+const bukaHasil = (bag, id) => { S.bag = bag; S.q = ""; render(); CP.sorot(id); };
+document.addEventListener("keydown", (ev) => {
+  if (ev.target.id !== "st-cari") return;
+  if (ev.key === "Escape") { ev.target.value = ""; aturCari(""); }
+  if (ev.key === "Enter") { const b = document.querySelector(".st-cari-h"); if (b) bukaHasil(b.dataset.v, b.dataset.k); }
+});
 document.addEventListener("ak-buka-tambah", () => dialogTambah());
 document.addEventListener("input", (ev) => {
+  if (ev.target && ev.target.id === "st-cari") return aturCari(ev.target.value);
   if (ev.target && ev.target.id === "ak-cari") { S.cari = ev.target.value; const p = ev.target.selectionStart; render(); const el = $("#ak-cari"); if (el) { el.focus(); el.setSelectionRange(p, p); } }
 });
 function dialogTambah() {
@@ -426,6 +441,8 @@ document.addEventListener("click", async (ev) => {
   if (t.dataset.bhs) return window.ISLBahasa.set(t.dataset.bhs);
   if (t.dataset.tema) { window.ISLTema.set(t.dataset.tema); render(); return; }
   if (t.dataset.st === "bag") { S.bag = t.dataset.v; render(); return window.scrollTo({ top: 0 }); }
+  if (t.dataset.st === "cari-buka") return bukaHasil(t.dataset.v, t.dataset.k);
+  if (t.dataset.st === "cari-hapus") { aturCari(""); const i = $("#st-cari"); if (i) { i.value = ""; i.focus(); } return; }
   if (t.dataset.st === "bag-kembali") { S.bag = ""; render(); return window.scrollTo({ top: 0 }); }
   const a = t.dataset.st;
   if (a === "nonaktif-username" && S.master) { t.disabled = true;
