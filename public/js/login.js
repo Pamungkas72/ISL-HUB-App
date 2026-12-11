@@ -8,12 +8,14 @@ import { WA_ADMIN_TAMPILAN, linkWaAdmin, pesanDaftarSales, normalisasiWa } from 
 
 const form = document.getElementById("login-form");
 const errorBox = document.getElementById("login-error");
-const btnSubmit = document.getElementById("btn-submit");
+const btnSubmit = document.getElementById("btn-submit"), btnAbsen = document.getElementById("btn-absen");
 
 // Kalau sudah login, langsung lempar ke dashboard.
+const K_ABSEN = "islhub-absen"; // tombol "Absen hari ini": setelah masuk, buka layar absen, bukan Beranda
+const tujuanMasuk = () => { try { if (sessionStorage.getItem(K_ABSEN) === "1") { sessionStorage.removeItem(K_ABSEN); return "app.html#absen"; } } catch (_) { /* tanpa penyimpanan: ke Beranda */ } return "app.html#beranda"; };
 let sedangDaftar = false; // selama mendaftar, jangan pindah halaman sebelum nama akun selesai disimpan
 watchAuthState(
-  () => { if (!sedangDaftar) window.location.href = "app.html#beranda"; },
+  () => { if (!sedangDaftar) window.location.href = tujuanMasuk(); },
   () => {},
   { tanpaGerbang: true }
 );
@@ -108,7 +110,8 @@ lupaSandi.addEventListener("click", async (e) => {
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
   errorBox.classList.add("hidden");
-  btnSubmit.disabled = true;
+  try { if (e.submitter && e.submitter.id === "btn-absen") sessionStorage.setItem(K_ABSEN, "1"); else sessionStorage.removeItem(K_ABSEN); } catch (_) { /* abaikan */ }
+  btnSubmit.disabled = true; btnAbsen.disabled = true;
   btnSubmit.textContent = "Memproses...";
 
   const email = document.getElementById("email").value.trim();
@@ -119,9 +122,10 @@ form.addEventListener("submit", async (e) => {
     await loginIdentitas(email, password);
     catatAktif();
     try { sessionStorage.removeItem("islhub-tutup"); sessionStorage.removeItem("islhub-notif-cache"); sessionStorage.setItem("islhub-login", String(Date.now())); } catch (e) {}
-    window.location.href = "app.html#beranda";
+    window.location.href = tujuanMasuk();
   } catch (err) {
     try { sessionStorage.removeItem("islhub-tawar-pk"); } catch (_) {}
+    btnAbsen.disabled = false;
     errorBox.textContent = mapAuthError(err.code);
     errorBox.classList.remove("hidden");
     btnSubmit.disabled = false;

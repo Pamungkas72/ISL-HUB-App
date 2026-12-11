@@ -35,7 +35,7 @@ service cloud.firestore {
     }
     // Akun yang boleh MEMBACA: master, atau akun yang sudah disetujui master.
     function aktif() {
-      return isMaster() || (profilAda() && profil().status == 'aktif' && (profil().get('peran', null) != 'dj' || djLain()));
+      return isMaster() || (profilAda() && profil().status == 'aktif' && (!(profil().get('peran', null) in ['dj', 'hrd']) || djLain()));
     }
     // Izin per modul yang diatur master/admin (pengguna.akses) berlaku penuh, tidak terkunci peran dasar (25 Nov 2026).
     // jelas(m): nilai yang DITETAPKAN untuk modul m (-1 = tidak ditetapkan). bisaBuat: Quotation atau Customer ditetapkan Kelola = boleh membuat dan mengubah miliknya sendiri (seperti Sales).
@@ -61,6 +61,11 @@ service cloud.firestore {
     function isAdmin() {
       return !isMaster() && profilAda() && profil().status == 'aktif' && profil().peran == 'admin';
     }
+    // HRD: pengurus absensi (peran 'hrd', diberi master). Tidak termasuk aktif(): hanya modul Absensi kecuali akses modul lain diberikan eksplisit.
+    function isHrd() {
+      return profilAda() && profil().status == 'aktif' && profil().get('peran', null) == 'hrd';
+    }
+    function pengurusAbsen() { return isMaster() || isAdmin() || isHrd(); }
     function isKelola() {
       return isMaster() || isAdmin();
     }
@@ -471,7 +476,7 @@ service cloud.firestore {
     // ---------------- Akun, peran, dan performa sales (v8) ----------------
     // Akun baru membuat dokumennya sendiri dengan status 'menunggu'. Hanya master yang bisa menyetujui dan menetapkan peran.
     match /pengguna/{uid} {
-      allow read: if isKelola() || (sesiBerlaku() && request.auth.uid == uid);
+      allow read: if isKelola() || (sesiBerlaku() && request.auth.uid == uid); // HRD memakai callable absensiKaryawan, bukan baca koleksi ini
       allow create: if (sesiBerlaku() && request.auth.uid == uid
           && request.resource.data.email == request.auth.token.email.lower()
           && request.resource.data.status == 'menunggu' && request.resource.data.peran == null
@@ -480,7 +485,7 @@ service cloud.firestore {
           && request.resource.data.peranDiminta == 'sales')
         // Tambah akun manual oleh master (Pengaturan > Akun): profil langsung aktif untuk akun login yang dibuat master.
         || ((isMaster() || (isAdmin() && request.resource.data.peran in ['sales', 'lihat'])) && uid != request.auth.uid
-          && request.resource.data.status == 'aktif' && request.resource.data.peran in ['sales', 'admin', 'lihat']
+          && request.resource.data.status == 'aktif' && request.resource.data.peran in ['sales', 'admin', 'lihat', 'hrd']
           && request.resource.data.keys().hasOnly(['email', 'nama', 'peranDiminta', 'peran', 'status', 'dibuat', 'disetujuiPada', 'kodeSales', 'targetBulanan', 'dibuatOleh', 'telepon'])
           && request.resource.data.get('telepon', '') is string && request.resource.data.get('telepon', '').size() <= 15);
       allow update: if isMaster()
@@ -632,6 +637,58 @@ service cloud.firestore {
       allow update: if kelola('dj') && (isKelola() || djAnggota(resource.data.get('kelompokId', null))) && request.resource.data.get('kelompokId', null) == resource.data.get('kelompokId', null)
         && request.resource.data.keys().hasOnly(['dokId', 'kelompokId', 'judul', 'no', 'ent', 'pdfUrl', 'dibuatOleh', 'aktif', 'berlakuSampai', 'diubah']);
       allow delete: if kelola('dj') && (isKelola() || djAnggota(resource.data.get('kelompokId', null)) || resource.data.get('dibuatOleh', null) == request.auth.uid);
+    }
+
+    // ---------------- Absensi (11 Des 2026) ----------------
+    // absensi dan absensi_dinas hanya ditulis Cloud Function (Admin SDK); klien hanya membaca miliknya, pengurus (master, admin, HRD) membaca semua.
+    function strOk(v, maks) { return v is string && v.size() > 0 && v.size() <= maks; }
+    function jamOk(v) { return v is string && v.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$'); }
+    match /absensi/{id} {
+      // getDoc dokumen yang belum ada: resource null, jadi pemilik dicek dari awalan id {uid}_ (query where uid memakai resource).
+      allow read: if aktifDJ() && (pengurusAbsen() || (resource == null ? id.matches('^' + request.auth.uid + '_.*') : resource.data.uid == request.auth.uid));
+      allow write: if false;
+    }
+    match /absensi_dinas/{id} {
+      allow read: if aktifDJ() && (pengurusAbsen() || (resource != null && resource.data.uid == request.auth.uid));
+      allow write: if false;
+    }
+    match /absensi_zona/{id} {
+      allow read: if aktifDJ();
+      allow create, update: if pengurusAbsen() && request.resource.data.keys().hasOnly(['nama', 'lat', 'lng', 'radius'])
+        && strOk(request.resource.data.nama, 100)
+        && request.resource.data.lat is number && request.resource.data.lat >= -90 && request.resource.data.lat <= 90
+        && request.resource.data.lng is number && request.resource.data.lng >= -180 && request.resource.data.lng <= 180
+        && request.resource.data.radius is number && request.resource.data.radius >= 10 && request.resource.data.radius <= 10000;
+      allow delete: if pengurusAbsen();
+    }
+    match /absensi_template/{id} {
+      allow read: if aktifDJ();
+      allow create, update: if pengurusAbsen() && request.resource.data.keys().hasOnly(['nama', 'mulai', 'selesai', 'hari', 'zonaIds', 'bebasLokasi'])
+        && strOk(request.resource.data.nama, 100) && jamOk(request.resource.data.mulai) && jamOk(request.resource.data.selesai)
+        && request.resource.data.hari is list && request.resource.data.hari.size() >= 1 && request.resource.data.hari.size() <= 7
+        && request.resource.data.zonaIds is list && request.resource.data.zonaIds.size() <= 30
+        && (request.resource.data.bebasLokasi == true || request.resource.data.zonaIds.size() >= 1)
+        && request.resource.data.bebasLokasi is bool;
+      allow delete: if pengurusAbsen() && id != 'kantor';
+    }
+    match /absensi_penugasan/{uid} {
+      allow read: if aktifDJ() && (uid == request.auth.uid || pengurusAbsen());
+      allow create, update: if pengurusAbsen() && request.resource.data.keys().hasOnly(['templateId', 'diubah', 'diubahOleh']) && strOk(request.resource.data.templateId, 60);
+      allow delete: if pengurusAbsen();
+    }
+    match /pengaturan/{id} {
+      allow read: if aktifDJ();
+      allow create, update: if pengurusAbsen() && id == 'absensi' && request.resource.data.keys().hasOnly(['toleransi', 'diubah', 'diubahOleh'])
+        && request.resource.data.toleransi is number && request.resource.data.toleransi >= 0 && request.resource.data.toleransi <= 120;
+      allow delete: if false;
+    }
+    // Token push absensi: tiap perangkat milik akun aktif mana pun mendaftarkan tokennya (pola dj_token); server membaca lewat Admin SDK.
+    match /absensi_token/{id} {
+      allow read, delete: if sesiBerlaku() && resource.data.uid == request.auth.uid;
+      allow create: if aktifDJ() && request.resource.data.uid == request.auth.uid && id.matches(request.auth.uid + '_.*')
+        && request.resource.data.keys().hasOnly(['uid', 'token', 'agen', 'diubah']) && request.resource.data.token is string && request.resource.data.token.size() <= 400;
+      allow update: if aktifDJ() && resource.data.uid == request.auth.uid && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'token', 'agen', 'diubah']) && request.resource.data.token is string && request.resource.data.token.size() <= 400;
     }
 
     // Token notifikasi push Daily Job: tiap perangkat mendaftarkan tokennya sendiri; hanya server (Cloud Function) yang membaca semuanya.

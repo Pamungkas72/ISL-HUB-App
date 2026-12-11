@@ -188,7 +188,7 @@ const opsiPeran = (v, dis = "") => { const o = (k, l, ket) => `<option value="${
 const dikunci = (a) => !S.master && (a.peran === "admin" || a.peran === "master");
 const kunciModal = () => (S.modal && S.modal.siap ? "" : " aria-disabled=\"true\" style=\"opacity:.55\" title=\"Terkunci: pisahkan modal dulu\"");
 const cocokAkun = (a) => { const q = S.cari.trim().toLowerCase(); if (q && !`${a.nama || ""} ${a.email || ""}`.toLowerCase().includes(q)) return false; const f = S.filter; return f === "semua" || (f === "nonaktif" ? a.status === "nonaktif" : a.peran === f); };
-const FILTER = [["semua", "Semua"], ["sales", "Sales"], ["admin", "Admin"], ["lihat", "Lihat saja"], ["nonaktif", "Nonaktif"]];
+const FILTER = [["semua", "Semua"], ["sales", "Sales"], ["admin", "Admin"], ["hrd", "HRD"], ["lihat", "Lihat saja"], ["nonaktif", "Nonaktif"]];
 
 function kartuMenunggu(a) {
   const p = "belum"; // akun baru disetujui tanpa hak apa pun sampai dikelompokkan atau diberi akses

@@ -35,6 +35,7 @@ const IKON_HP = {
   quotation: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
   customer: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5a3.2 3.2 0 0 1 0 6M18 14c2 .6 3 2.6 3 6"/>',
   dailyjob: '<rect x="8" y="3" width="8" height="4" rx="1"/><path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2m1 9 2 2 4-4"/>',
+  absensi: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   pengaturan: '<path d="M4 6h8M18 6h2M4 12h2M12 12h8M4 18h10"/><circle cx="15" cy="6" r="2.2"/><circle cx="9" cy="12" r="2.2"/><circle cx="17" cy="18" r="2.2"/>',
 };
 const ikonGanda = (item) => `<svg class="ik-d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${item.icon}</svg>` +
@@ -61,6 +62,8 @@ function pasangTombolAtas() {
   pasangLonceng(kanan);
   const bhs = window.ISLBahasa ? window.ISLBahasa.baca() : "id"; // tombol cepat bahasa: hanya desktop (CSS), di kiri lonceng
   kanan.insertAdjacentHTML("afterbegin", `<button type="button" class="tb-btn tb-btn--bahasa" id="btn-bahasa" title="${bhs === "en" ? "Display language: English (click for Indonesia)" : "Bahasa tampilan: Indonesia (klik untuk English)"}" aria-label="${bhs === "en" ? "Display language" : "Bahasa tampilan"}">🌐 ${bhs.toUpperCase()}</button>`);
+  // anggota Daily Job (peran dj) tidak punya menu Beranda/Absen: tombol Absen hari ini di bilah atas, ikon saja di HP
+  if (window.__ISL && window.__ISL.peran === "dj") kanan.insertAdjacentHTML("afterbegin", `<a class="tb-btn tb-btn--absen" href="#absen" id="btn-absen-dj" title="Absen hari ini" aria-label="Absen hari ini">${svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>')}<span>Absen hari ini</span></a>`);
   kanan.querySelector("#btn-bahasa").addEventListener("click", () => { if (window.ISLBahasa) window.ISLBahasa.set(bhs === "en" ? "id" : "en"); });
   kanan.querySelector("#btn-tema").addEventListener("click", () => { if (window.ISLTema) { window.ISLTema.berikut(); pasangTombolAtas(); } });
   kanan.querySelector("#btn-logout-atas").addEventListener("click", keluar);

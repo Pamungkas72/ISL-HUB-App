@@ -10,7 +10,7 @@ import { adalahMaster, NAMA_MASTER } from "./config-akses.js";
 import { navItems, SEMBUNYI_PERAN } from "./nav-config.js";
 import { WA_ADMIN_TAMPILAN, linkWaAdmin, pesanDaftarSales } from "./kontak-admin.js";
 
-export const PERAN = { master: "Master", admin: "Admin", sales: "Sales", lihat: "Lihat saja", dj: "Anggota Daily Job" };
+export const PERAN = { master: "Master", admin: "Admin", sales: "Sales", lihat: "Lihat saja", dj: "Anggota Daily Job", hrd: "HRD" };
 /* Pendaftaran mandiri hanya untuk sales. Admin dibuat master (Pengaturan > Akun). */
 export const PERAN_DIMINTA = { sales: "Sales" };
 
@@ -26,7 +26,7 @@ export function kodeSalesOtomatis(nama, terpakai = []) {
   return "";
 }
 /* Kode unit otomatis: AWALAN-urutan per kelompok (SLS-01, ADM-01). Urutan naik terus dan tidak memakai ulang nomor akun yang dihapus. */
-export const AWALAN = { sales: "SLS", admin: "ADM", lihat: "LHT" };
+export const AWALAN = { sales: "SLS", admin: "ADM", lihat: "LHT", hrd: "HRD" };
 export function kodeUnit(peran, terpakai = []) {
   const aw = AWALAN[peran]; if (!aw) return "";
   const maks = terpakai.reduce((m, k) => { const x = String(k || "").match(new RegExp(`^${aw}-(\\d+)$`)); return x ? Math.max(m, +x[1]) : m; }, 0);
@@ -139,10 +139,11 @@ export const AWAL_PERAN = {
   sales: { mr: 0, qt: 2, cu: 2, dj: 2, lg: 2 },
   lihat: { mr: 1, qt: 1, cu: 1, dj: 2, lg: 0 },
   dj: { mr: 0, qt: 0, cu: 0, dj: 2, lg: 0 },
+  hrd: { mr: 0, qt: 0, cu: 0, dj: 0, lg: 0, ab: 2 }, // HRD: hanya Absensi (plus Beranda dan Pengaturan pribadi)
 };
 /* Izin per modul berlaku penuh, tidak lagi terkunci peran dasar (25 Nov 2026). Satu-satunya batas: Master Rate Kelola khusus Admin, karena data tarif
    hanya bisa ditulis admin/master di server. Halaman baru di navigasi awalnya hanya untuk admin (peran lain 0 sampai diaktifkan di Pengaturan). */
-export const batasModul = (peran, m) => (peran === "admin" || peran === "master" ? 2 : m === "mr" ? 1 : 2);
+export const batasModul = (peran, m) => (peran === "admin" || peran === "master" ? 2 : m === "ab" ? (peran === "hrd" ? 2 : 0) : m === "mr" ? 1 : 2); // Absensi (ab) hanya untuk pengurus: master, admin, HRD
 export const awalModul = (peran, m) => { const b = AWAL_PERAN[peran]; return b && m in b ? b[m] : peran === "admin" ? 2 : 0; };
 /** Ringkasan singkat izin satu akun, mis. "Quotation: Kelola · Daily Job: Kelola" (hanya modul yang aktif). Master dan admin: "Semua modul". */
 export function ringkasAkses(p) {
@@ -169,6 +170,7 @@ export const modulDimatikan = (p, m) => !!p && p.peran !== "master" && !!p.akses
 /* ---------- Peran siap pakai (preset): nama + peran dasar + batas hak per modul. Disimpan di pengguna.peran (dasar), pengguna.akses (batas) dan akses.jabatan (nama).
    Hanya MEMBATASI peran dasar, jadi aturan Firestore tidak berubah. Preset buatan sendiri ada di sistem/peran_preset. ---------- */
 export const PRESET_BAWAAN = [
+  { id: "hrd", nama: "HRD", ket: "Mengurus Absensi: persetujuan dinas luar, zona, jadwal, laporan; tanpa modul lain.", peran: "hrd", akses: { mr: 0, qt: 0, cu: 0, dj: 0, lg: 0, ab: 2 } },
   { id: "finance", nama: "Finance", ket: "Melihat quotation dan customer untuk penagihan; tanpa Master Rate (modal) dan Legal.", peran: "lihat", akses: { mr: 0, qt: 1, cu: 1, dj: 0, lg: 0 } },
   { id: "ops", nama: "Operasional / CS", ket: "Melihat quotation dan customer, mengelola Daily Job.", peran: "lihat", akses: { mr: 0, qt: 1, cu: 1, dj: 2, lg: 0 } },
   { id: "spv", nama: "Supervisor Sales", ket: "Mengelola quotation, customer, dan Daily Job; melihat Legal; tanpa Master Rate.", peran: "sales", akses: { mr: 0, qt: 2, cu: 2, dj: 2, lg: 1 } },

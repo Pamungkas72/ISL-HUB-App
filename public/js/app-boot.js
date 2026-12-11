@@ -95,16 +95,26 @@ async function segarkanDiBelakang(kunci, serverP, user) {
 function mulaiAnggotaDJ(user, profil) {
   window.__ISL_KELOLA = false;
   window.__ISL = { email: user.email, uid: user.uid, master: false, kelola: false, admin: false, sales: false, peran: "dj", nama: profil.nama || user.displayName || "" };
-  const tampil = () => {
-    ["mr-root", "mr-kontainer", "nf-halaman", "st-root", "bd-root"].forEach((id) => document.getElementById(id)?.classList.add("hidden"));
-    document.getElementById("dj-root")?.classList.remove("hidden");
-    const h = document.querySelector(".app-topbar h1"); if (h) h.textContent = "Daily Job";
-    document.title = "Daily Job — ISL HUB"; window.__rute = "dailyjob"; renderNav("dailyjob");
-  };
   const diDJ = () => location.hash.split("/")[0] === "#dailyjob"; // "#dailyjob/saring/backlog" dst. tetap dibaca modul
-  window.addEventListener("hashchange", () => { if (!diDJ()) location.hash = "#dailyjob"; else if (location.hash.includes("/")) import("./daily-job.js").then((m) => m.mulaiDailyJob(user, profil)); });
-  if (!diDJ()) location.hash = "#dailyjob";
+  const diAbsen = () => location.hash.split("/")[0] === "#absen"; // semua karyawan absen: #absen, #absen/saya, #absen/ajukan
+  const tampil = () => {
+    const absen = diAbsen();
+    ["mr-root", "mr-kontainer", "nf-halaman", "st-root", "bd-root"].forEach((id) => document.getElementById(id)?.classList.add("hidden"));
+    document.getElementById("dj-root")?.classList.toggle("hidden", absen);
+    document.getElementById("modul-absen")?.classList.toggle("hidden", !absen);
+    const h = document.querySelector(".app-topbar h1"); if (h) h.textContent = absen ? "Absen" : "Daily Job";
+    document.title = (absen ? "Absen" : "Daily Job") + " — ISL HUB"; window.__rute = absen ? "absen" : "dailyjob"; renderNav("dailyjob");
+  };
+  const mulaiAbsen = () => import("./absensi-karyawan.js").then((m) => m.mulaiAbsen(user, profil)).catch((err) => { console.error(err); toast("Absen belum bisa dibuka. Muat ulang aplikasi.", "bahaya"); });
+  window.addEventListener("hashchange", () => {
+    if (diAbsen()) { tampil(); mulaiAbsen(); return; }
+    if (!diDJ()) { location.hash = "#dailyjob"; return; }
+    const dariAbsen = !document.getElementById("modul-absen")?.classList.contains("hidden"); tampil();
+    if (dariAbsen || location.hash.includes("/")) import("./daily-job.js").then((m) => m.mulaiDailyJob(user, profil));
+  });
+  if (!diDJ() && !diAbsen()) location.hash = "#dailyjob";
   tampil();
+  if (diAbsen()) mulaiAbsen();
   import("./daily-job.js").then((m) => { m.mulaiDailyJob(user, profil); m.pasangPengingat(user, profil); }).catch((err) => { console.error(err); toast("Daily Job belum bisa dibuka. Muat ulang aplikasi.", "bahaya"); });
 }
 
@@ -122,6 +132,8 @@ watchAuthState(
       const sales = adalahSales(profil);
       const admin = !!profil && profil.peran === "admin" && profil.status === "aktif";
       const kelola = master || admin; // pemilik atau admin: boleh mengurus Master Rate dan modal tarif
+      const hrd = !!profil && profil.peran === "hrd" && profil.status === "aktif"; // HRD: hanya Beranda, Absensi, Pengaturan pribadi
+      const pengurusAbsensi = master || admin || hrd; // pengurus Absensi (kontrak: absensi-teknis.md)
       window.__ISL_KELOLA = kelola;
       /* Layanan dari halaman Template per lini bisnis masuk ke Master Rate sebagai tarif baru tanpa vendor (belum_ditentukan). */
       const tarifTambah = async ({ lini, layanan, nama, satuanKode, ref, modal }) => {
@@ -220,6 +232,8 @@ watchAuthState(
         pemberitahuan: { kontainer: "nf-halaman", muat: () => import("./pemberitahuan.js"), mulai: "mulaiPemberitahuan", judul: "Pemberitahuan" },
         dailyjob: { kontainer: "dj-root", muat: () => import("./daily-job.js"), mulai: "mulaiDailyJob", judul: "Daily Job" },
         legal: { kontainer: "lg-root", muat: () => import("./legal.js"), mulai: "mulaiLegal", judul: "Legal" },
+        absen: { kontainer: "modul-absen", muat: () => import("./absensi-karyawan.js"), mulai: "mulaiAbsen", judul: "Absen" }, // semua akun aktif; #absen/saya dan #absen/ajukan dibaca modulnya
+        absensi: { kontainer: "modul-absensi", muat: () => import("./absensi-admin.js"), mulai: "mulaiAbsensi", judul: "Absensi" }, // pengurus saja
         pengaturan: { kontainer: "st-root", muat: () => import("./pengaturan.js"), mulai: "mulaiPengaturan", judul: "Pengaturan" },
       };
       const KONTAINER_CUSTOMER = ["cu-root", "qt-root", "lp-root", "lr-root", "pf-root"];
@@ -251,14 +265,16 @@ watchAuthState(
         Object.values(MODUL).forEach((x) => document.getElementById(x.kontainer)?.classList.toggle("hidden", x.kontainer !== m.kontainer));
         const h = document.querySelector(".app-topbar h1"); if (h) h.textContent = m.judul;
         document.title = m.judul + " — ISL HUB";
-        renderNav(id);
+        renderNav(id === "absen" ? "beranda" : id);
         m.muat().then((mod) => mod[m.mulai](user, profil)).catch((err) => { console.error(err); toast("Halaman belum bisa dibuka. Muat ulang aplikasi.", "bahaya"); });
       };
       const rute = () => {
         dm.classList.add("hidden");
         const id = location.hash.slice(1).split("/")[0]; // "#master-rate/tarif-vendor": bagian setelah "/" dibaca halaman itu sendiri
+        if (hrd && !["beranda", "absen", "absensi", "pengaturan"].includes(id)) { location.hash = "#beranda"; return; } // HRD tidak membuka modul lain
+        if (id === "absensi" && !pengurusAbsensi) { location.hash = "#beranda"; return; }
         if (MODUL[id]) {
-          if (sales && id !== "beranda" && id !== "dailyjob" && id !== "pengaturan" && id !== "legal") { location.hash = "#quotation"; return; } // akun sales tidak punya menu ini
+          if (sales && id !== "beranda" && id !== "dailyjob" && id !== "pengaturan" && id !== "legal" && id !== "absen") { location.hash = "#quotation"; return; } // akun sales tidak punya menu ini
           if (id === "legal" && !kelola && !sales) { location.hash = "#beranda"; return; } // Legal: master, admin, dan sales (MOM)
           if (id === "pemberitahuan" && !kelola) { location.hash = "#beranda"; return; } // halaman penuh hanya untuk master dan admin
           if (id === "master-rate" && !window.__islDataSiap) return tampilMuat(id, "Memuat data…");
@@ -274,7 +290,7 @@ watchAuthState(
         if (ok && window.__islDeepLink) window.__islDeepLink(id, sisa); // sisa hash: saringan atau form baru
       };
       import("./daily-job.js").then((m) => m.pasangPengingat(user, profil)).catch(() => {}); // pengingat catat job 09.00, 14.00, 17.00
-      window.addEventListener("hashchange", rute); rute(); siapkan(); // rute tampil dulu (kerangka), data menyusul
+      window.addEventListener("hashchange", rute); rute(); if (!hrd) siapkan(); // rute tampil dulu (kerangka), data menyusul; HRD tidak membaca data Master Rate/Quotation (aturan server menolaknya)
     } catch (e) {
       console.error(e);
       /* Akun yang belum diizinkan aturan server (mis. aturan admin belum di-deploy) dijelaskan dengan bahasa biasa. */

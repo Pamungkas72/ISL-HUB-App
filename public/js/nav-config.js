@@ -24,6 +24,7 @@ const icons = {
   uangjalan: `<path fill-rule="evenodd" d="M3 6h18v12H3z M5.5 8.5v7h13v-7z M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 1 0 0-5z"/>`,
   dailyjob: `<path fill-rule="evenodd" d="M5 3h14a1 1 0 0 1 1 1v17a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z M7 7h2v2H7z M11 7.5h6v1.2h-6z M7 11h2v2H7z M11 11.5h6v1.2h-6z M7 15h2v2H7z M11 15.5h4v1.2h-4z"/>`,
   legal: `<path fill-rule="evenodd" d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z M10.6 15.4 7.8 12.6l1.2-1.2 1.6 1.6 4.4-4.4 1.2 1.2z"/>`,
+  absensi: `<path fill-rule="evenodd" d="M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19z M11 6h2v5.6l3.6 2.1-1 1.7L11 12.8z"/>`,
   logout: `<path d="M9 21H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h4" /><path d="M16 17l5-5-5-5" /><path d="M21 12H9" />`,
 };
 
@@ -78,6 +79,15 @@ export const navItems = [
     status: "active",
   },
   {
+    id: "absensi",
+    modul: "ab",
+    ket: "Kehadiran harian, persetujuan dinas luar, zona dan jadwal, laporan",
+    label: "Absensi",
+    href: "app.html#absensi",
+    icon: icons.absensi,
+    status: "active",
+  },
+  {
     id: "legal",
     modul: "lg",
     ket: "Kontrak dan MOM",
@@ -98,5 +108,5 @@ export const navItems = [
 ];
 
 // Menu yang disembunyikan per peran (aturan sebenarnya ada di firestore.rules; ini hanya merapikan tampilan).
-export const SEMBUNYI_PERAN = { sales: ["master-rate"], lihat: ["performa", "legal"], admin: [], dj: ["beranda", "master-rate", "quotation", "customer", "pengaturan", "performa", "legal"] }; // dj = anggota tim Daily Job: hanya Daily Job
+export const SEMBUNYI_PERAN = { sales: ["master-rate"], lihat: ["performa", "legal"], admin: [], hrd: ["master-rate", "quotation", "customer", "dailyjob", "legal", "performa"], dj: ["beranda", "master-rate", "quotation", "customer", "pengaturan", "performa", "legal"] }; // dj = anggota tim Daily Job: hanya Daily Job
 export const logoutIcon = icons.logout;
