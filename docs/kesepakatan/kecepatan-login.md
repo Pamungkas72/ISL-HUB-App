@@ -64,3 +64,5 @@ Catatan teknis D: SDK Firestore web tidak bisa membaca sebagian field, jadi ring
 - **Buka ulang**: tampil dari salinan → per koleksi kueri `diubahServer > terakhirSinkron` (Timestamp server tertinggi yang pernah dilihat, disimpan terpisah dari salinan) + `getCountFromServer` paralel → gabung → jumlah beda → baca penuh koleksi itu. Sales memakai saringan pemilik yang sama.
 - **Salinan** > 7 hari, versi format beda, atau gagal delta → baca penuh seperti sekarang. Satu kunci salinan (`app:`) dipakai juga Master Rate. Keluar akun = salinan dihapus (sudah).
 - Koleksi tanpa penanda di kode (`depo_lokasi`, `warehouse_fasilitas` hanya-baca; `trucking_trailer_zona`, `distribusi_kecil_lokasi` hanya-buat): ikut cek jumlah; buat baru menyertakan penanda.
+
+- **B** sedang dibangun (11 Des 2026): sempat terhenti batas pemakaian; kerja setengah jadi disimpan di `docs/kesepakatan/wip/opsi-b.patch`. Langkah berikut: selesaikan app-store (verifikasi abaikan diubahServer, delta), app-boot, uji `uji-sinkron-delta.js`, tinjauan Opus, PR.
