@@ -1,5 +1,6 @@
 // Pengaturan Tracking: satu halaman di Daily Job kelompok Tracking (kesepakatan: docs/kesepakatan/tracking-inspeksi-bast.md; prototipe bast-ba-sj.html).
-// Desktop: menu bagian di kiri, isi di kanan. HP: daftar bagian lalu detail (tombol ‹). Hak per peran (Ops lihat, Head operasional, Admin dan Master kritikal, hapus hanya Master): daily-job-atur-hitung.js.
+// Desktop: menu bagian di kiri, isi di kanan. HP: daftar bagian lalu detail (tombol ‹). Hak per peran (Ops lihat; Head dan Admin Tracking mengubah semua kecuali Hak akses; Akun tim Admin dan Master; hapus hanya Master): daily-job-atur-hitung.js.
+// Bagian Akun tim: daily-job-akun-tim.js.
 // Data: dj_atur/{kelompok} (aturan Firestore memeriksa hak per kunci). Dibaca juga oleh BAST (checklist), SJ/DO (kontak), dan tautan bagikan (masa berlaku) lewat muatAtur/aturDari.
 import { e, toast, konfirmasi, angka } from "./ui.js";
 import { db } from "./firebase-config.js";
@@ -7,6 +8,7 @@ import { doc, getDoc, getDocs, setDoc, updateDoc, deleteField, collection, query
 import * as H from "./daily-job-atur-hitung.js";
 import { UN } from "./daily-job-bast-hitung.js";
 import { daftarJenis } from "./daily-job-ba-hitung.js";
+import { htmlAkunTim } from "./daily-job-akun-tim.js";
 
 const CACHE = {}, MUAT = {};
 const X = { c: null, kel: "", sec: "", unit: "cdd", areas: null, isi: {}, kotor: false, sibuk: false, baDaftar: null, galatToast: false };
@@ -25,8 +27,8 @@ const tulis = (o) => setDoc(ref(), { ...o, diubah: serverTimestamp(), diubahOleh
 
 /* ---------- peran ---------- */
 const kelObj = () => X.c.kel || {};
-const peran = () => H.peranAtur({ master: !!(window.__ISL_MASTER || (window.__ISL && window.__ISL.master)), kelola: !!X.c.kelola, kepala: (kelObj().kepala || []).includes(X.c.u.uid), lihatSaja: !!X.c.lihatSaja });
-const PENJELAS = { Ops: "Ops hanya melihat pengaturan, tetapi boleh membuat dan menerbitkan BAST, Inspeksi, BA, dan SJ/DO di lapangan.", Head: "Head mengatur hal operasional kelompok. Hal kritikal terkunci; hapus hanya oleh Master.", Admin: "Admin mengatur semua, termasuk hal kritikal. Hapus hanya oleh Master.", Master: "Master mengatur semua dan satu-satunya yang boleh menghapus." };
+const peran = () => H.peranAtur({ master: !!(window.__ISL_MASTER || (window.__ISL && window.__ISL.master)), kelola: !!X.c.kelola, kepala: (kelObj().kepala || []).includes(X.c.u.uid), adminKel: (kelObj().adminKel || []).includes(X.c.u.uid), lihatSaja: !!X.c.lihatSaja });
+const PENJELAS = { Ops: "Ops hanya melihat pengaturan, tetapi boleh membuat dan menerbitkan BAST, Inspeksi, BA, dan SJ/DO di lapangan.", "Admin Tracking": "Admin Tracking mengatur semua pengaturan kelompok kecuali Hak akses. Akun tim hanya dilihat; hapus hanya oleh Master.", Head: "Head mengatur semua pengaturan kelompok kecuali Hak akses. Akun tim hanya dilihat; hapus hanya oleh Master.", Admin: "Admin mengatur semua, termasuk membuat akun dan mengubah jabatan. Hapus hanya oleh Master.", Master: "Master mengatur semua dan satu-satunya yang boleh menghapus." };
 
 /* ---------- penyusun HTML ---------- */
 const kunciChip = (min) => `<span class="at-kn" title="Hanya ${e(H.labelKunci(min))} yang boleh mengubah">🔒 ${e(H.labelKunci(min))}</span>`;
@@ -63,7 +65,7 @@ function htmlUnit(ok, master) {
 function htmlAkses() {
   const m = H.matriksAkses();
   return `<div class="at-kartu"><div class="at-tw"><table class="at-tbl"><thead><tr><th>Pengaturan</th>${H.PERAN.map((p) => `<th>${p}</th>`).join("")}</tr></thead><tbody>${m.map(([t, r]) => `<tr><td>${e(t)}</td>${H.PERAN.map((p) => `<td>${r[p]}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
-    <p class="at-cat">Kritikal (nomor dokumen, SLA, batas dana, tautan, jenis unit): Admin dan Master. Hapus data apa pun: hanya Master. Dokumen BAST, Inspeksi, BA, dan SJ/DO boleh dibuat semua peran; Ops membuatnya langsung di lapangan.</p></div>`;
+    <p class="at-cat">Head dan Admin Tracking mengubah semua bagian kecuali Hak akses; membuat akun dan mengubah jabatan: Admin dan Master. Hapus data apa pun: hanya Master. Dokumen BAST, Inspeksi, BA, dan SJ/DO boleh dibuat semua peran; Ops membuatnya langsung di lapangan.</p></div>`;
 }
 function htmlInfo(k) { return `<div class="at-kartu">${H.INFO[k].map(([l, v]) => `<div class="at-f"><span class="at-lbl">${e(l)}</span><div class="at-nilai">${e(v)}</div></div>`).join("")}<p class="at-cat">Diatur sistem. Awalan nomor per kelompok belum bisa diubah di sini.</p></div>`; }
 
@@ -71,12 +73,12 @@ function htmlIsi(sec) {
   const [k, t, d, min] = H.bagianDari(sec), p = peran(), ok = H.bisa(p, min), master = p === "Master";
   let isi;
   if (k === "cek") isi = htmlCek(ok, master); else if (k === "ba") isi = htmlBa(ok); else if (k === "unit") isi = htmlUnit(ok, master);
-  else if (k === "akses") isi = htmlAkses(); else if (H.INFO[k]) isi = htmlInfo(k); else isi = htmlField(k, ok, master);
-  const kepala = `<div class="at-kartu at-kep">${X.c.hp ? `<button type="button" class="at-ib" data-at="sec" data-x="" aria-label="Kembali ke daftar pengaturan">‹</button>` : ""}<span class="at-kt"><b>${e(t)}</b><small>${e(d)}</small></span>${ok ? "" : kunciChip(min)}</div>`;
-  return `<div class="at-g">${kepala}${!ok && k !== "akses" && k !== "ba" && !H.INFO[k] ? `<p class="at-cat at-baca">Hanya bisa dilihat. Ubah oleh ${e(H.labelKunci(min))}.</p>` : ""}${isi}</div>`;
+  else if (k === "akses") isi = htmlAkses(); else if (k === "akun") isi = htmlAkunTim(X.c); else if (H.INFO[k]) isi = htmlInfo(k); else isi = htmlField(k, ok, master);
+  const kepala = `<div class="at-kartu at-kep">${X.c.hp ? `<button type="button" class="at-ib" data-at="sec" data-x="" aria-label="Kembali ke daftar pengaturan">‹</button>` : ""}<span class="at-kt"><b>${e(t)}</b><small>${e(d)}</small></span>${ok || k === "akun" ? "" : kunciChip(min)}</div>`;
+  return `<div class="at-g">${kepala}${!ok && k !== "akses" && k !== "ba" && k !== "akun" && !H.INFO[k] ? `<p class="at-cat at-baca">Hanya bisa dilihat. Ubah oleh ${e(H.labelKunci(min))}.</p>` : ""}${isi}</div>`;
 }
 function htmlMenu(sec, p) {
-  return `<div class="at-kartu at-menu">${H.SEC.map(([k, t, d, min]) => `<button type="button" class="at-i${!X.c.hp && sec === k ? " on" : ""}" data-at="sec" data-x="${k}"><span><b>${e(t)}</b><small>${e(d)}</small></span>${H.bisa(p, min) ? "" : "<i>🔒</i>"}${X.c.hp ? "<em>›</em>" : ""}</button>`).join("")}</div>`;
+  return `<div class="at-kartu at-menu">${H.SEC.map(([k, t, d, min]) => `<button type="button" class="at-i${!X.c.hp && sec === k ? " on" : ""}" data-at="sec" data-x="${k}"><span><b>${e(t)}</b><small>${e(d)}</small></span>${H.bisa(p, min) || k === "akun" ? "" : "<i>🔒</i>"}${X.c.hp ? "<em>›</em>" : ""}</button>`).join("")}</div>`;
 }
 
 /** HTML halaman Pengaturan Tracking. c = { u, kelId, kel, kelola, lihatSaja, hp, render, bukaBa }. */

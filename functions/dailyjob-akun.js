@@ -187,9 +187,11 @@ exports.djNamaTim = onCall(OPSI, async (req) => {
 });
 
 exports.djDaftarTim = onCall(OPSI, async (req) => {
-  const c = await pemanggil(req), kelompokId = String((req.data && req.data.kelompokId) || ""); await pastikanKepala(c, kelompokId);
+  const c = await pemanggil(req), kelompokId = String((req.data && req.data.kelompokId) || "");
+  let penuh = true; try { await pastikanKepala(c, kelompokId); } catch (err) { if (c.kelompok !== kelompokId) throw err; penuh = false; } // anggota biasa: daftar Akun tim tanpa kontak
   const s = await db().collection("pengguna").where("kelompokDJ", "==", kelompokId).get();
-  return { anggota: s.docs.map((x) => ({ uid: x.id, nama: x.get("nama") || "", email: x.get("email") || "", username: x.get("username") || "", telepon: x.get("telepon") || "", emailKontak: x.get("emailKontak") || "", status: x.get("status") || "aktif" })).sort((a, b) => a.nama.localeCompare(b.nama, "id")) };
+  const isi = (x) => ({ uid: x.id, nama: x.get("nama") || "", kodeUnit: x.get("kodeUnit") || "", akses: { dj: (x.get("akses") || {}).dj ?? 2 }, status: x.get("status") || "aktif", ...(penuh ? { email: x.get("email") || "", username: x.get("username") || "", telepon: x.get("telepon") || "", emailKontak: x.get("emailKontak") || "" } : {}) });
+  return { anggota: s.docs.map(isi).sort((a, b) => a.nama.localeCompare(b.nama, "id")) };
 });
 
 /** Buat akun anggota tim langsung di satu kelompok Daily Job (email + sandi sementara). Hanya master atau admin. Data { kelompokId, nama, email, telepon?, jabatan: ops|admin|kepala|lihat }. Galat: permission-denied, invalid-argument, not-found, already-exists. */

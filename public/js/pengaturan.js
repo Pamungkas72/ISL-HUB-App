@@ -17,7 +17,8 @@ import "./pemilih.js";
 import { ikon } from "./ikon.js";
 import { aksesPreset, PERAN, STATUS_AKUN, catatLogAkun, muatLogAkun, kodeUnit, adalahSales, ringkasAkses, bisaBuat } from "./akses.js";
 import { usernameValid } from "./daily-job-hitung.js";
-import { linkWa, normalisasiWa, pesanAkunBaru } from "./kontak-admin.js";
+import { normalisasiWa } from "./kontak-admin.js";
+import { dialogAkunBaru } from "./dialog-akun-baru.js";
 import * as MRDB from "./db.js";
 import { hitungModalFase2, pisahkanModalFase2 } from "./app-store.js";
 import { pasangPembersihan } from "./pembersihan-qt.js";
@@ -243,21 +244,6 @@ function dialogTambah() {
     <p class="mr-sub" id="ta-info-staf" style="margin:10px 0 0">Kode unit <span class="ak-kode" id="ta-kode">${e(kodeUnit("sales", kodeTerpakai()))}</span> dibuat otomatis. Akun langsung aktif dengan kata sandi sementara yang tampil sekali untuk disalin atau dikirim lewat WhatsApp.</p></div>
     <div class="mr-konfirm__aksi"><button class="mr-btn" data-x="batal">Batal</button><button class="mr-btn mr-btn--utama" data-st="akun-tambah" id="ta-ok">Buat akun</button></div></div>`;
   document.body.appendChild(lapis); lapis.querySelector('[data-x="batal"]').onclick = () => lapis.remove(); lapis.querySelector("#ta-nama").focus();
-}
-/* Sandi sementara tampil sekali: salin atau kirim lewat WhatsApp. */
-function dialogAkunBaru(d) {
-  return new Promise((selesai) => {
-    const pesan = pesanAkunBaru(d), lapis = document.createElement("div"); lapis.className = "mr-konfirm";
-    lapis.innerHTML = `<div class="mr-konfirm__kotak"><h3>Akun ${e(d.nama)} dibuat</h3><div class="mr-konfirm__isi">
-      <p style="margin:0 0 6px"><b>${e(d.email)}</b>${d.kode ? ` · kode <b>${e(d.kode)}</b>` : ""}</p>
-      <p style="margin:0 0 4px" class="mr-sub">Kata sandi sementara (tampil sekali, tidak bisa dilihat lagi):</p>
-      <input readonly id="db-sandi" value="${e(d.sandi)}" style="width:100%;box-sizing:border-box;font-family:monospace;font-size:18px" aria-label="Kata sandi sementara"></div>
-      <div class="mr-konfirm__aksi"><button class="mr-btn" data-x="salin">Salin pesan</button>${d.telepon ? `<a class="mr-btn mr-btn--utama" href="${e(linkWa(d.telepon, pesan))}" target="_blank" rel="noopener">Kirim via WhatsApp</a>` : ""}<button class="mr-btn" data-x="tutup">Tutup</button></div></div>`;
-    document.body.appendChild(lapis);
-    const q = (x) => lapis.querySelector(x);
-    q('[data-x="salin"]').onclick = async (ev) => { try { await navigator.clipboard.writeText(pesan); ev.target.textContent = "Tersalin"; } catch (_) { q("#db-sandi").select(); ev.target.textContent = "Salin manual"; } };
-    q('[data-x="tutup"]').onclick = () => { lapis.remove(); selesai(); };
-  });
 }
 async function tambahAkunManual() {
   if (!S.master && !S.admin) return;

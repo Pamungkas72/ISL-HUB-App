@@ -9,6 +9,16 @@ eq("peran kepala", H.peranAtur({ kepala: true }), "Head");
 eq("peran anggota = Ops", H.peranAtur({}), "Ops");
 eq("lihat saja selalu Ops", H.peranAtur({ master: true, lihatSaja: true }), "Ops");
 eq("Head tidak boleh bagian Admin", [H.bisa("Head", "Admin"), H.bisa("Head", "Head"), H.bisa("Ops", "Head"), H.bisa("Admin", "Master")], [false, true, false, false]);
+// Admin Tracking (uid eksplisit di adminKel) setara Head untuk Pengaturan Tracking, kecuali Hak akses (Master) dan Akun tim (Admin)
+eq("peran Admin Tracking", H.peranAtur({ adminKel: true }), "Admin Tracking");
+eq("kepala menang atas adminKel", H.peranAtur({ kepala: true, adminKel: true }), "Head");
+eq("admin aplikasi menang atas adminKel", H.peranAtur({ kelola: true, adminKel: true }), "Admin");
+eq("lihat saja tetap Ops walau adminKel", H.peranAtur({ adminKel: true, lihatSaja: true }), "Ops");
+eq("Admin Tracking boleh semua bagian selain akun dan akses", H.SEC.filter((s) => H.bisa("Admin Tracking", s[3])).map((s) => s[0]), ["cek", "ba", "ingat", "unit", "sla", "dana", "kontak", "nomor", "bagi"]);
+eq("Head sama dengan Admin Tracking", H.SEC.filter((s) => H.bisa("Head", s[3])).map((s) => s[0]), H.SEC.filter((s) => H.bisa("Admin Tracking", s[3])).map((s) => s[0]));
+eq("Ops tidak boleh bagian apa pun", H.SEC.filter((s) => H.bisa("Ops", s[3])).length, 0);
+eq("hanya Admin dan Master mengurus Akun tim", [H.bisa("Head", "Admin"), H.bisa("Admin", H.bagianDari("akun")[3]), H.bisa("Master", H.bagianDari("akun")[3])], [false, true, true]);
+eq("label kunci Head menyebut Admin Tracking", H.labelKunci("Head"), "Head, Admin Tracking, Admin, Master");
 // nilai dan periksa
 eq("nilai bawaan batas dana", H.nilai({}, "dana", "batasHead"), 5000000);
 eq("nilai tersimpan", H.nilai({ sla: { jam: 48 } }, "sla", "jam"), 48);
@@ -35,7 +45,8 @@ eq("buatAreas kustom unit lain diabaikan", B.buatAreas("van", { cdd: [{ n: "A", 
 eq("dokBaru memakai checklist kelompok", B.dokBaru("k1", { unit: "cdd" }, { cdd: [{ n: "A", items: ["x"] }] }).areas.map((a) => a.n), ["A"]);
 // matriks
 const m = Object.fromEntries(H.matriksAkses());
-eq("matriks SLA: Head lihat, Admin ubah, Master ubah+hapus", [m["SLA dan target"].Head, m["SLA dan target"].Admin, m["SLA dan target"].Master], ["Lihat", "Ubah", "Ubah · Hapus"]);
+eq("matriks SLA: Ops lihat, Admin Tracking dan Head ubah, Master ubah+hapus", [m["SLA dan target"].Ops, m["SLA dan target"]["Admin Tracking"], m["SLA dan target"].Head, m["SLA dan target"].Master], ["Lihat", "Ubah", "Ubah", "Ubah · Hapus"]);
+eq("matriks Akun tim: hanya Admin dan Master ubah", [m["Akun tim (buat akun, jabatan)"].Head, m["Akun tim (buat akun, jabatan)"]["Admin Tracking"], m["Akun tim (buat akun, jabatan)"].Admin], ["Lihat", "Lihat", "Ubah"]);
 eq("matriks kontak: Head ubah", m["Kontak di dokumen"].Head, "Ubah");
-eq("matriks hak akses: hanya Master ubah", [m["Hak akses"].Admin, m["Hak akses"].Master], ["Lihat", "Ubah"]);
+eq("matriks hak akses: hanya Master ubah", [m["Hak akses"].Head, m["Hak akses"].Admin, m["Hak akses"].Master], ["Lihat", "Lihat", "Ubah"]);
 console.log(gagal ? `\n${gagal} GAGAL` : "\nSemua lulus"); process.exit(gagal ? 1 : 0);
