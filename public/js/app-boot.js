@@ -105,6 +105,7 @@ let mulai = false;
 watchAuthState(
   async (user, profil) => {
     if (mulai) return; mulai = true;
+    setTimeout(() => import("./passkey.js").then((m) => m.tawarkanBila(user)).catch(() => {}), 2500); // tawaran biometrik sekali setelah login sandi
     document.getElementById("user-email").textContent = labelAkun(user.email, user.displayName, profil); mulaiNamaAkun(user, profil);
     try {
       if (profil && profil.peran === "dj" && profil.status === "aktif" && !adaAksesLain(profil)) return mulaiAnggotaDJ(user, profil); // anggota tim: hanya Daily Job, tanpa memuat data lain
