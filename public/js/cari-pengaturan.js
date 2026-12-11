@@ -27,8 +27,8 @@ const INDEKS = [
   ["sistem", "st-user-lama", "Akun anggota lama (username)", "Nonaktifkan akun username lama", "Legacy member accounts (username)", "Deactivate old username accounts", "username lama legacy old nonaktif deactivate"],
   ["sistem", "st-firebase", "Cek koneksi Firebase", "Uji tulis dan aturan Firebase", "Check Firebase connection", "Test writes and Firebase rules", "firebase koneksi connection aturan rules diagnosa diagnose cek check"],
   ["biaya", "", "Biaya sistem", "Sisa saldo dan pemakaian backend Google Cloud", "System costs", "Remaining balance and Google Cloud backend usage", "biaya cost saldo balance firebase google cloud tagihan billing pemakaian usage budget habis"],
-  ["biaya", "bs-grafik", "Catat top up", "Catat isi ulang saldo Google Cloud", "Record top-up", "Record a Google Cloud balance top-up", "top up topup isi saldo catat record prabayar prepaid"],
-  ["biaya", "bs-riwayat", "Saldo awal dan riwayat top up", "Ubah saldo awal, lihat riwayat top up", "Starting balance and top-up history", "Change the starting balance, view top-up history", "saldo awal starting balance riwayat history"],
+  ["biaya", "bx-grafik", "Catat top up", "Catat isi ulang saldo Google Cloud", "Record top-up", "Record a Google Cloud balance top-up", "top up topup isi saldo catat record prabayar prepaid"],
+  ["biaya", "bx-riwayat", "Saldo awal dan riwayat top up", "Ubah saldo awal, lihat riwayat top up", "Starting balance and top-up history", "Change the starting balance, view top-up history", "saldo awal starting balance riwayat history"],
 ];
 const en = () => window.ISLBahasa && window.ISLBahasa.baca() === "en";
 const rapi = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");

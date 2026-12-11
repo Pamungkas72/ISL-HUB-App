@@ -131,7 +131,7 @@ const bhs = window.ISLBahasa ? window.ISLBahasa.baca() : "id";
     ...(S.master ? [{ id: "integrasi", label: "Integrasi", ket: "Kunci Google Maps untuk jarak dan tol", ikon: "int", isi: `<section class="st-kartu" style="grid-column:1/-1"><div id="in-root"></div></section>` }] : []),
     ...(S.master ? [{ id: "ttd", label: "Tanda tangan email", ket: "Nama, kontak, layanan di bawah email otomatis", ikon: "bel", isi: `<section class="st-kartu" style="grid-column:1/-1"><div id="ttd-root"></div></section>` }] : []),
     ...(S.kelola ? [{ id: "sistem", label: "Sistem dan data", ket: "Keamanan modal, pembersihan, cek Firebase", ikon: "cad", isi: kSistem }] : []),
-    ...(S.kelola ? [{ id: "biaya", label: "Biaya sistem", ket: ketBiaya(), ikon: "dompet", ...(peringatanBiaya() ? { badge: "!", badgeKls: `bs-jml--${peringatanBiaya()}` } : {}), isi: `<div id="bs-root" class="bs" style="grid-column:1/-1"></div>` }] : []),
+    ...(S.kelola ? [{ id: "biaya", label: "Biaya sistem", ket: ketBiaya(), ikon: "dompet", ...(peringatanBiaya() ? { badge: "!", badgeKls: `bx-jml--${peringatanBiaya()}` } : {}), isi: `<div id="bx-root" class="bx" style="grid-column:1/-1"></div>` }] : []),
   ];
   const hp = matchMedia("(max-width: 760px)").matches, aktif = BAG.find((x) => x.id === S.bag) || (hp ? null : BAG[0]);
   const lencana = (x) => (x.badge ? `<span class="cu-jml ${x.badgeKls || ""}">${x.badge}</span>` : "");
@@ -144,7 +144,7 @@ const bhs = window.ISLBahasa ? window.ISLBahasa.baca() : "id";
   if (fokus && $("#st-cari")) { const i = $("#st-cari"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
   if (S.kelola && document.getElementById("ad-root")) isiAkunDivisi(document.getElementById("ad-root"));
   if (S.kelola && document.getElementById("nt-root")) isiNotifikasi(document.getElementById("nt-root"));
-  if (S.kelola && document.getElementById("bs-root")) isiBiaya(document.getElementById("bs-root"));
+  if (S.kelola && document.getElementById("bx-root")) isiBiaya(document.getElementById("bx-root"));
   if (S.master && document.getElementById("in-root")) isiIntegrasi(document.getElementById("in-root"), { nama: namaAkun(S.email, S.profil && S.profil.nama) }); // nama akun, tidak pernah email
   if (S.master && document.getElementById("ttd-root")) isiTtd(document.getElementById("ttd-root"));
   if (S.kelola && document.getElementById("st-bersih")) pasangPembersihan(document.getElementById("st-bersih"), { master: S.master });

@@ -32,7 +32,7 @@ export function itemLonceng(now = Date.now()) {
   const r = ringkas, s = statusDari(r); if (!r) return [];
   const tujuan = { jenis: "halaman", hash: "#pengaturan/biaya" }, hari = hariTeks(r), en = !!(window.ISLBahasa && window.ISLBahasa.baca() === "en");
   if (s === "bahaya" || s === "waspada") {
-    const tgl = r.tglHabis ? tglTeks(r.tglHabis, { tahun: false }) : "";
+    const tgl0 = r.tglHabis ? tglTeks(r.tglHabis, { tahun: false }) : "", tgl = en ? tgl0.replace(/\b(Mei|Agu|Okt|Des)\b/, (b) => ({ Mei: "May", Agu: "Aug", Okt: "Oct", Des: "Dec" }[b])) : tgl0;
     const ket = hari !== null ? (en ? `Estimated empty ${tgl} (${hari} days left), balance ${rupiah(r.sisa)}. Tap to open System costs.` : `Perkiraan habis ${tgl} (${hari} hari lagi), sisa ${rupiah(r.sisa)}. Ketuk untuk membuka Biaya sistem.`)
       : (en ? `Balance ${rupiah(r.sisa)}, below 10% of the reference. Tap to open System costs.` : `Sisa ${rupiah(r.sisa)}, di bawah 10% saldo acuan. Ketuk untuk membuka Biaya sistem.`);
     return [{ id: "biaya", jenis: "halaman", grup: "sistem", level: s === "bahaya" ? "bahaya" : "warn", judul: en ? `Google Cloud balance: ${s === "bahaya" ? "Danger" : "Warning"}` : `Saldo Google Cloud: ${s === "bahaya" ? "Bahaya" : "Waspada"}`, ket, tujuan, aksi: en ? "Open System costs" : "Buka Biaya sistem" }];
@@ -46,11 +46,11 @@ export function itemLonceng(now = Date.now()) {
 /** Lencana "!" pada menu Pengaturan (nav.js memanggilnya tiap renderNav dan tiap perubahan status). */
 export function tandaiNav() {
   const a = document.querySelector('#app-nav a.nav-item[href$="#pengaturan"]'); if (!a) return;
-  const s = peringatan(), ada = a.querySelector(".bs-lencana");
+  const s = peringatan(), ada = a.querySelector(".bx-lencana");
   if (!s) { if (ada) ada.remove(); return; }
   const t = s === "bahaya" ? "bahaya" : "waspada", teks = (window.ISLBahasa && window.ISLBahasa.baca() === "en") ? "Check system costs" : "Periksa biaya sistem";
-  if (ada) { ada.className = `bs-lencana bs-lencana--${t}`; return; }
-  a.insertAdjacentHTML("beforeend", `<i class="bs-lencana bs-lencana--${t}" role="img" aria-label="${teks}" title="${teks}">!</i>`);
+  if (ada) { ada.className = `bx-lencana bx-lencana--${t}`; return; }
+  a.insertAdjacentHTML("beforeend", `<i class="bx-lencana bx-lencana--${t}" role="img" aria-label="${teks}" title="${teks}">!</i>`);
 }
 
 export const dengarBiaya = (fn) => { pendengar.add(fn); if (ringkas !== null) fn(ringkas); return () => pendengar.delete(fn); };
