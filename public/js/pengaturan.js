@@ -31,10 +31,12 @@ import { isiTtd } from "./pengaturan-ttd.js";
 import { mulaiNamaAkun } from "./nama-akun.js";
 import * as PK from "./passkey.js";
 import * as CP from "./cari-pengaturan.js";
+import { isiBiaya } from "./biaya-sistem.js";
+import { ringkasBiaya, statusDari as statusBiaya, rupiah as rpBiaya, dengarBiaya, pantauBiaya } from "./biaya-sistem-status.js";
 
 const S = { pk: { daftar: null, didukung: null, sibuk: false, galat: false }, uid: "", peranLihat: "sales", bag: "", sales: false, akun: [], log: [], akunMuat: false, modal: null, preset: [], cari: "", filter: "semua", pilih: null, tab: "anggota", masuk: null, email: "", master: false, admin: false, kelola: false, lokal: [], progres: "", sibuk: false, analisa: null, berkas: null };
 pasangPeran({ akun: () => S.akun, master: () => S.master, render: () => render() }); // editor peran (peran-akses.js)
-const IKON_BAG = { int: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v5M15 3v5M7 8h10v4a5 5 0 0 1-10 0V8ZM12 17v4"/></svg>', umum: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>', profil: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="12" r="2.5"/><path d="M14 10h4M14 14h4"/></svg>', ajuan: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>', cad: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7a8 3 0 0 1 16 0v10a8 3 0 0 1-16 0zM4 12a8 3 0 0 0 16 0"/></svg>', bel: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>', akses: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>' };
+const IKON_BAG = { dompet: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18v12H3zM3 7l3-3h12l3 3M16 13h2"/></svg>', int: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v5M15 3v5M7 8h10v4a5 5 0 0 1-10 0V8ZM12 17v4"/></svg>', umum: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>', profil: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="12" r="2.5"/><path d="M14 10h4M14 14h4"/></svg>', ajuan: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>', cad: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7a8 3 0 0 1 16 0v10a8 3 0 0 1-16 0zM4 12a8 3 0 0 0 16 0"/></svg>', bel: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>', akses: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>' };
 const kb = (n) => (n < 1024 ? n + " B" : n < 1048576 ? (n / 1024).toFixed(1) + " KB" : (n / 1048576).toFixed(2) + " MB");
 const wkt = (t) => new Date(t).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
 const NAMA_BAGIAN = { master: "Master Rate (tarif, vendor, lini, satuan)", fase2: "Customer, Rate, Quotation, Order, Pengaturan dokumen" };
@@ -55,6 +57,11 @@ async function muatBiometrik() {
   const ini = PK.idPerangkatIni(); if (ini && S.pk.daftar && !S.pk.daftar.some((d) => d.id === ini)) PK.hapusPenanda(); // dicabut dari perangkat lain
   render();
 }
+
+/* Biaya sistem: keterangan menu dan lencana "!" (waspada/bahaya) dari ringkasan server. */
+const peringatanBiaya = () => { const s = statusBiaya(ringkasBiaya()); return s === "waspada" || s === "bahaya" ? s : ""; };
+const ketBiaya = () => { const r = ringkasBiaya(), s = statusBiaya(r); return !r ? "Pantau saldo dan pemakaian backend" : s === "kosong" ? "Belum diatur" : `Sisa ${rpBiaya(r.sisa)}`; };
+const sigBiaya = () => { const r = ringkasBiaya(); return `${statusBiaya(r)}|${r && r.sisa}`; };
 
 function render() {
   const tema = window.ISLTema.baca(), umur = C.umurUnduhHari(), auto = C.otomatisAktif();
@@ -124,9 +131,10 @@ const bhs = window.ISLBahasa ? window.ISLBahasa.baca() : "id";
     ...(S.master ? [{ id: "integrasi", label: "Integrasi", ket: "Kunci Google Maps untuk jarak dan tol", ikon: "int", isi: `<section class="st-kartu" style="grid-column:1/-1"><div id="in-root"></div></section>` }] : []),
     ...(S.master ? [{ id: "ttd", label: "Tanda tangan email", ket: "Nama, kontak, layanan di bawah email otomatis", ikon: "bel", isi: `<section class="st-kartu" style="grid-column:1/-1"><div id="ttd-root"></div></section>` }] : []),
     ...(S.kelola ? [{ id: "sistem", label: "Sistem dan data", ket: "Keamanan modal, pembersihan, cek Firebase", ikon: "cad", isi: kSistem }] : []),
+    ...(S.kelola ? [{ id: "biaya", label: "Biaya sistem", ket: ketBiaya(), ikon: "dompet", ...(peringatanBiaya() ? { badge: "!", badgeKls: `bs-jml--${peringatanBiaya()}` } : {}), isi: `<div id="bs-root" class="bs" style="grid-column:1/-1"></div>` }] : []),
   ];
   const hp = matchMedia("(max-width: 760px)").matches, aktif = BAG.find((x) => x.id === S.bag) || (hp ? null : BAG[0]);
-  const lencana = (x) => (x.badge ? `<span class="cu-jml">${x.badge}</span>` : "");
+  const lencana = (x) => (x.badge ? `<span class="cu-jml ${x.badgeKls || ""}">${x.badge}</span>` : "");
   const baris = (x, kls) => `<button type="button" class="${kls}${aktif && aktif.id === x.id ? " is-aktif" : ""}" data-st="bag" data-v="${x.id}"><span class="st-bag__ik">${IKON_BAG[x.ikon]}</span><span class="st-bag__t"><b>${x.label}</b>${hp ? `<small>${x.ket}</small>` : ""}</span>${lencana(x)}<span class="st-bag__p">›</span></button>`;
   S.bagLihat = BAG; S.menuHtml = `<${hp ? "div" : "nav"} class="${hp ? "st-daftar" : "st-menu"}" aria-label="Bagian pengaturan">${BAG.map((x) => baris(x, "st-bag")).join("")}</${hp ? "div" : "nav"}>`;
   const menu = `<div class="st-kiri">${CP.htmlKolom(S.q || "")}<div id="st-cari-isi">${isiMenu()}</div></div>`;
@@ -136,6 +144,7 @@ const bhs = window.ISLBahasa ? window.ISLBahasa.baca() : "id";
   if (fokus && $("#st-cari")) { const i = $("#st-cari"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
   if (S.kelola && document.getElementById("ad-root")) isiAkunDivisi(document.getElementById("ad-root"));
   if (S.kelola && document.getElementById("nt-root")) isiNotifikasi(document.getElementById("nt-root"));
+  if (S.kelola && document.getElementById("bs-root")) isiBiaya(document.getElementById("bs-root"));
   if (S.master && document.getElementById("in-root")) isiIntegrasi(document.getElementById("in-root"), { nama: namaAkun(S.email, S.profil && S.profil.nama) }); // nama akun, tidak pernah email
   if (S.master && document.getElementById("ttd-root")) isiTtd(document.getElementById("ttd-root"));
   if (S.kelola && document.getElementById("st-bersih")) pasangPembersihan(document.getElementById("st-bersih"), { master: S.master });
@@ -569,6 +578,9 @@ export async function mulaiPengaturan(user, profil) {
   S.admin = !!profil && profil.peran === "admin" && profil.status === "aktif";
   S.kelola = S.master || S.admin;
   window.__ISL_KELOLA = S.kelola;
+  if (S.kelola) { pantauBiaya(); if (!S.biayaDengar) { S.biayaDengar = true; S.sigBiaya = sigBiaya(); dengarBiaya(() => { const g = sigBiaya(); if (g !== S.sigBiaya) { S.sigBiaya = g; if (window.__rute === "pengaturan") render(); } }); } } // menu: ket dan lencana ikut status
+  const sub = location.hash.slice(1).split("/")[1]; // #pengaturan/biaya (lonceng) membuka bagian itu; peran tanpa bagian itu jatuh ke bagian pertama
+  if (sub) { S.bag = sub; history.replaceState(null, "", "#pengaturan"); }
   $("#user-email").textContent = labelAkun(user.email, user.displayName, profil); renderNav("pengaturan"); mulaiNamaAkun(user, profil);
   if (window.ISLSales && (S.kelola || S.sales)) { window.ISLSales.saatUbah = render; window.ISLSales.muatAjuan().then(render); } // profil sales dan ajuan hapus pindah ke sini dari Dashboard Performa
   if (!sudahMuat) { sudahMuat = true; muatBiometrik(); await muatLokal(); } else { render(); muatBiometrik(); }

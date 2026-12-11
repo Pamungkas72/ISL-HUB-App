@@ -8,6 +8,7 @@ import { navItems as semuaNav, logoutIcon, SEMBUNYI_PERAN } from "./nav-config.j
 import { logoutUser } from "./auth.js";
 import "./cadangan.js";
 import { pasangLonceng } from "./notifikasi.js";
+import { tandaiNav } from "./biaya-sistem-status.js";
 import { gulirTetap } from "./gulir-tetap.js";
 
 const IKON_TEMA = {
@@ -130,6 +131,7 @@ export function renderNav(activeId) {
 
   document.getElementById("btn-logout").addEventListener("click", keluar);
   pasangTombolAtas();
+  tandaiNav(); // lencana "!" Biaya sistem (master/admin) bertahan setelah menu digambar ulang
   pasangKeyboardHP();
 }
 

@@ -7,12 +7,24 @@ const URUT = { kosong: 0, aman: 1, waspada: 2, bahaya: 3 };
 class GalatInput extends Error {}
 const { tanggalWib, tanggalSah, tambahHari } = A;
 
-/** Delta biaya dari payload Budget terhadap kumulatif; bulan baru mulai dari costAmount, delta negatif dianggap 0. */
+/** Delta biaya dari payload Budget. Biaya per bulan hanya naik (perBulan[bulan] = maks), jadi pesan lama/terlambat/ulang tidak menambah dobel.
+ *  kum.bulan hanya maju; perBulan dipangkas ke 3 bulan terakhir. awal = kumulatif kosong (pesan pertama). */
 function deltaBiaya(payload, kum) {
   const p = payload || {}, biaya = Number(p.costAmount), bulan = String(p.costIntervalStart || "").slice(0, 7);
   if (!Number.isFinite(biaya) || biaya < 0 || !/^\d{4}-\d{2}$/.test(bulan)) throw new GalatInput("Payload Budget tidak valid.");
-  const sama = kum && kum.bulan === bulan, delta = sama ? Math.max(0, biaya - (kum.biayaBulanTerakhir || 0)) : biaya;
-  return { bulan, delta, biayaBulan: biaya, mataUang: p.currencyCode || "IDR", bulanBaru: !sama };
+  const k = kum || {}, per = { ...(k.perBulan || (k.bulan ? { [k.bulan]: k.biayaBulanTerakhir || 0 } : {})) };
+  const lalu = per[bulan] || 0, delta = Math.max(0, biaya - lalu);
+  per[bulan] = Math.max(lalu, biaya);
+  const kunci = Object.keys(per).sort().slice(-3), perBulan = {}; kunci.forEach((x) => { perBulan[x] = per[x]; });
+  const bulanKini = !k.bulan || bulan > k.bulan ? bulan : k.bulan;
+  return { bulan, delta, biayaBulan: per[bulan], perBulan, bulanKini, biayaBulanKini: perBulan[bulanKini] ?? per[bulan], mataUang: p.currencyCode || "IDR", awal: !k.bulan && !k.perBulan };
+}
+/** Pesan pertama: sebar biaya bulan berjalan merata hari 1..hari ini (total kumulatif per hari) agar rata 7 hari tidak melonjak. */
+function sebarAwal(biayaBulan, bulan, hariIni) {
+  if (hariIni.slice(0, 7) !== bulan) return { [hariIni]: biayaBulan };
+  const n = +hariIni.slice(8), h = {};
+  for (let i = 1; i <= n; i++) h[`${bulan}-${String(i).padStart(2, "0")}`] = Math.round(biayaBulan * i / n * 100) / 100;
+  return h;
 }
 
 /** Total kumulatif pada tanggal (entri terakhir <= tgl); 0 bila belum ada. harian: { 'YYYY-MM-DD': total }. */
@@ -35,19 +47,24 @@ function acuanSaldo(saldoAwal, saldoAwalTgl, topups) {
   return t.length ? t[t.length - 1].nominal : saldoAwal;
 }
 /** Status: kosong (saldo awal belum diisi) / aman / waspada (< 14 hari) / bahaya (< 7 hari, sisa < 10% acuan, atau habis). */
-function statusSaldo({ saldoAwal, sisa, hariHabis, acuan }) {
+function statusSaldo({ saldoAwal, sisa, hariHabis, acuan, sebelum }) {
   if (saldoAwal === null || saldoAwal === undefined) return "kosong";
-  if (sisa <= 0 || (hariHabis !== null && hariHabis < BATAS_BAHAYA) || sisa < ACUAN_PERSEN * (acuan || 0)) return "bahaya";
-  if (hariHabis !== null && hariHabis < BATAS_WASPADA) return "waspada";
-  return "aman";
+  let s = "aman";
+  if (sisa <= 0 || (hariHabis !== null && hariHabis < BATAS_BAHAYA) || sisa < ACUAN_PERSEN * (acuan || 0)) s = "bahaya";
+  else if (hariHabis !== null && hariHabis < BATAS_WASPADA) s = "waspada";
+  // histeresis turun: Bahaya->Waspada butuh >= 8 hari dan >= 12% acuan; Waspada->Aman butuh >= 15 hari (cegah ayunan di sekitar batas)
+  if (sebelum === "bahaya" && s !== "bahaya" && !((hariHabis === null || hariHabis >= 8) && sisa >= 0.12 * (acuan || 0))) s = "bahaya";
+  if (s === "aman" && (sebelum === "waspada" || sebelum === "bahaya") && !(hariHabis === null || hariHabis >= 15)) s = "waspada";
+  return s;
 }
 /** Keputusan notifikasi. harian=true hanya dari pengecekan 08.00. jenis: naik | ulang | aman | null; statusBaru = nilai statusTerkirim yang disimpan (null = tidak diubah). */
-function keputusanNotif({ status, statusTerkirim, statusTerkirimPada, nowMs, harian }) {
+function keputusanNotif({ status, statusTerkirim, statusTerkirimPada, terkirimPerStatus, nowMs, harian }) {
   const lalu = statusTerkirim || "aman";
   if (status === "kosong") return { kirim: false, jenis: null, statusBaru: null };
-  if (URUT[status] > URUT[lalu]) return { kirim: true, jenis: "naik", statusBaru: status };
-  if (status === "aman" && lalu !== "aman") return { kirim: true, jenis: "aman", statusBaru: "aman" };
-  if (status === "bahaya" && harian && (!statusTerkirimPada || tanggalWib(statusTerkirimPada) !== tanggalWib(nowMs))) return { kirim: true, jenis: "ulang", statusBaru: "bahaya" };
+  const hariIni = tanggalWib(nowMs), sudah = (terkirimPerStatus || {})[status] && tanggalWib(terkirimPerStatus[status]) === hariIni; // anti-spam: status yang sama maks 1x per hari WIB
+  if (URUT[status] > URUT[lalu]) return sudah ? { kirim: false, jenis: null, statusBaru: status } : { kirim: true, jenis: "naik", statusBaru: status };
+  if (status === "aman" && lalu !== "aman") return sudah ? { kirim: false, jenis: null, statusBaru: status } : { kirim: true, jenis: "aman", statusBaru: "aman" };
+  if (status === "bahaya" && harian && (!statusTerkirimPada || tanggalWib(statusTerkirimPada) !== hariIni)) return { kirim: true, jenis: "ulang", statusBaru: "bahaya" };
   return { kirim: false, jenis: null, statusBaru: status !== statusTerkirim ? status : null }; // turun ke waspada: dicatat tanpa kirim
 }
 
@@ -82,7 +99,7 @@ function jumlahDeret(json, mode) {
 }
 
 /** Ringkas lengkap dari sumber data. awal: {saldoAwal,saldoAwalTgl,saldoAwalOleh,totalAwal}; harian: {tgl:total}; topups: [{tgl,nominal,dibuat}]. */
-function hitungRingkas({ awal, total, harian, topups, biayaBulan, hariIni }) {
+function hitungRingkas({ awal, total, harian, topups, biayaBulan, hariIni, sebelum }) {
   const a = awal || {}, ada = a.saldoAwal !== null && a.saldoAwal !== undefined;
   const sah = (topups || []).filter((x) => !a.saldoAwalTgl || x.tgl >= a.saldoAwalTgl);
   const totalTopup = sah.reduce((s, x) => s + x.nominal, 0), biayaSejakAwal = ada ? Math.max(0, total - (a.totalAwal || 0)) : 0;
@@ -90,7 +107,7 @@ function hitungRingkas({ awal, total, harian, topups, biayaBulan, hariIni }) {
   const { hariHabis, tglHabis } = ada ? prakiraHabis(sisa, rata, hariIni) : { hariHabis: null, tglHabis: null };
   const acuan = ada ? acuanSaldo(a.saldoAwal, a.saldoAwalTgl, sah) : null;
   return { saldoAwal: ada ? a.saldoAwal : null, saldoAwalTgl: a.saldoAwalTgl || null, saldoAwalOleh: a.saldoAwalOleh || null, totalTopup, biayaSejakAwal, sisa, rataHarian: rata, hariHabis, tglHabis, acuan,
-    status: statusSaldo({ saldoAwal: ada ? a.saldoAwal : null, sisa, hariHabis, acuan }), biayaBulan };
+    status: statusSaldo({ saldoAwal: ada ? a.saldoAwal : null, sisa, hariHabis, acuan, sebelum }), biayaBulan };
 }
 /** Saldo akhir tiap hari selama 42 hari terakhir (mulai dari tanggal saldo awal): [{tgl, saldo}]. */
 function grafikSaldo({ awal, harian, topups, hariIni }) {
@@ -107,13 +124,13 @@ function grafikSaldo({ awal, harian, topups, hariIni }) {
 const topupTerakhir = (topups) => [...(topups || [])].sort((a, b) => (a.tgl === b.tgl ? (b.dibuat || 0) - (a.dibuat || 0) : a.tgl < b.tgl ? 1 : -1)).slice(0, 10).map((x) => ({ tgl: x.tgl, nominal: x.nominal }));
 
 const nominalSah = (n, min) => typeof n === "number" && Number.isInteger(n) && n >= min && n <= 1e12;
-/** Tanggal YYYY-MM-DD sah dan tidak lebih dari 1 hari setelah hari ini (WIB). */
+/** Tanggal YYYY-MM-DD sah dan tidak di masa depan (maks hari ini WIB). */
 function cekTgl(tgl, nowMs) {
   if (!tanggalSah(tgl)) throw new GalatInput("Tanggal tidak valid.");
-  if (tgl > tambahHari(tanggalWib(nowMs), 1)) throw new GalatInput("Tanggal tidak boleh di masa depan.");
+  if (tgl > tanggalWib(nowMs)) throw new GalatInput("Tanggal tidak boleh di masa depan.");
   return tgl;
 }
-const BUKTI = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}\.(jpg|jpeg|png|webp|pdf)$/i;
+const BUKTI = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}\.(jpg|jpeg|png|webp|pdf)$/; // huruf kecil, sama dengan storage.rules
 /** Bukti harus path biaya_topup/{uid}/<nama> milik pemanggil. */
 const buktiSah = (p, uid) => { const m = /^biaya_topup\/([^/]+)\/([^/]+)$/.exec(String(p || "")); return !!m && m[1] === uid && BUKTI.test(m[2]) && !m[2].includes(".."); };
 function validasiTopup(d, uid, nowMs) {
@@ -131,4 +148,4 @@ function validasiSaldoAwal(d, nowMs) {
 /** Data Budget terlambat > 48 jam (tampilan banner; tersedia di sini agar diuji). */
 const budgetTerlambat = (diterimaMs, nowMs) => !!diterimaMs && nowMs - diterimaMs > TERLAMBAT_MS;
 
-module.exports = { GalatInput, deltaBiaya, totalPada, rataHarian, prakiraHabis, acuanSaldo, statusSaldo, keputusanNotif, porsiLayanan, jumlahDeret, hitungRingkas, grafikSaldo, topupTerakhir, validasiTopup, validasiSaldoAwal, buktiSah, budgetTerlambat, MIN_TOPUP, GRAFIK_HARI };
+module.exports = { GalatInput, deltaBiaya, sebarAwal, totalPada, rataHarian, prakiraHabis, acuanSaldo, statusSaldo, keputusanNotif, porsiLayanan, jumlahDeret, hitungRingkas, grafikSaldo, topupTerakhir, validasiTopup, validasiSaldoAwal, buktiSah, budgetTerlambat, MIN_TOPUP, GRAFIK_HARI };

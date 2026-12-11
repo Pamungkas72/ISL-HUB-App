@@ -1,0 +1,83 @@
+/* Pengaturan > Biaya sistem (desain B). Warna lewat variabel tema; tombol dan input >= 44px; tanpa overflow di 390px. */
+.bs-col { display: grid; gap: 14px; align-content: start; min-width: 0; }
+.bs-kartu h3 { margin: 0; }
+.bs-kartu > p { margin: 4px 0 0; }
+.bs-baris { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.bs .mr-btn { min-height: 44px; }
+.bs .bs-kecil { font-size: 12.5px; padding: 0 12px; }
+
+/* banner status: dasar .mr-banner, warna per keadaan */
+.bs-ban { margin: 0; }
+.bs-ban--ok { background: var(--mr-ok-bg); color: var(--mr-ok); border-color: var(--mr-ok); }
+.bs-ban--warn { background: var(--mr-warn-bg); color: var(--mr-warn); border-color: var(--mr-warn-garis); }
+.bs-ban--bahaya { background: var(--mr-bahaya-bg); color: var(--mr-bahaya); border-color: var(--mr-bahaya-garis); }
+.bs-ban .mr-ikon, .bs-ban svg { flex: none; margin-top: 2px; }
+
+/* kartu angka seragam: angka, label, masing-masing satu baris */
+.bs-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.bs-kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; height: 78px; display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; }
+.bs-kpi b { font: 700 20px/1.15 var(--font-head, inherit); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bs-kpi span { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bs-kpi i { font-style: normal; }
+.bs-l-p { display: none; }
+.bs-nilai--aman { color: var(--mr-ok); } .bs-nilai--waspada { color: var(--mr-warn); } .bs-nilai--bahaya { color: var(--mr-bahaya); }
+
+/* grafik */
+.bs-fig { position: relative; height: 220px; margin: 8px 0; }
+.bs-fig svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.bs-g-t { font-size: 11px; fill: var(--muted); }
+.bs-g-grid { stroke: var(--border); stroke-width: 1; }
+.bs-g-line { fill: none; stroke: var(--navy); stroke-width: 2.5; stroke-linejoin: round; }
+.bs-g-dot { fill: var(--navy); }
+.bs-g-hari { fill: var(--text); }
+.bs-g-top { fill: var(--mr-ok); }
+.bs-g-proj { fill: none; stroke-width: 2; stroke-dasharray: 5 4; }
+.bs-g-proj--aman, .bs-g-dot--aman { stroke: var(--mr-ok); } .bs-g-proj--waspada, .bs-g-dot--waspada { stroke: var(--mr-warn); } .bs-g-proj--bahaya, .bs-g-dot--bahaya { stroke: var(--mr-bahaya); }
+.bs-g-dot--aman { fill: var(--mr-ok); } .bs-g-dot--waspada { fill: var(--mr-warn); } .bs-g-dot--bahaya { fill: var(--mr-bahaya); }
+.bs-g-dot--aman, .bs-g-dot--waspada, .bs-g-dot--bahaya { stroke: none; }
+.bs-g-habis--aman { fill: var(--mr-ok); } .bs-g-habis--waspada { fill: var(--mr-warn); } .bs-g-habis--bahaya { fill: var(--mr-bahaya); }
+
+/* tabel pemakaian dan riwayat */
+.bs-dua { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.bs-tb { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
+.bs-tb th, .bs-tb td { padding: 10px 6px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+.bs-tb th { color: var(--muted); font-size: 12px; font-weight: 600; }
+.bs-tb td:last-child, .bs-tb th:last-child { text-align: right; white-space: nowrap; }
+.bs-tb .bs-total td { border-bottom: 0; }
+.bs-cat { margin: 8px 0 0; }
+.bs-li { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; }
+.bs-li:last-child { border-bottom: 0; }
+.bs-li small { grid-column: 1 / -1; color: var(--muted); }
+.bs-waktu { margin: 0; }
+
+/* keadaan belum diatur */
+.bs-kosong { text-align: center; padding: 28px 18px; }
+.bs-kosong__ik { color: var(--muted); display: inline-block; }
+.bs-kosong h3 { margin: 8px 0 4px; }
+.bs-kosong p { max-width: 440px; margin: 0 auto 14px; }
+
+/* dialog catat top up / saldo awal: tengah di desktop, lembar bawah di HP */
+.mr-panel--bs { top: 50%; left: 50%; right: auto; bottom: auto; transform: translate(-50%, -50%); width: min(440px, 92%); max-height: 90vh; border-radius: 14px; animation: none; overflow: hidden; }
+.bs-form { display: flex; flex-direction: column; gap: 14px; }
+.bs-form .mr-f input { min-height: 44px; font-size: 16px; }
+.bs-err { font-style: normal; font-size: 12.5px; font-weight: 600; color: var(--mr-bahaya); }
+.bs-err[hidden] { display: none; }
+.bs-foto { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 14px; border: 1px dashed var(--border); border-radius: 10px; color: var(--muted); font-size: 13px; text-align: center; cursor: pointer; overflow-wrap: anywhere; }
+.bs-sr { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
+.bs-sr:focus-visible + .bs-foto { outline: 2px solid var(--navy); outline-offset: 2px; }
+
+/* lencana "!" di menu Pengaturan (nav) dan baris Biaya sistem */
+.app-nav a.nav-item { position: relative; }
+.bs-lencana { position: absolute; top: 2px; right: 6px; min-width: 16px; height: 16px; border-radius: 8px; font: 700 11px/16px var(--font-body, system-ui); font-style: normal; text-align: center; color: #fff; pointer-events: none; }
+.bs-lencana--waspada { background: var(--mr-warn); } .bs-lencana--bahaya { background: var(--mr-bahaya); }
+.cu-jml.bs-jml--waspada { background: var(--mr-warn); border-color: transparent; color: #fff; font-weight: 700; }
+.cu-jml.bs-jml--bahaya { background: var(--mr-bahaya); border-color: transparent; color: #fff; font-weight: 700; }
+
+@media (max-width: 760px) {
+  .bs-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bs-l-d { display: none; } .bs-l-p { display: inline; }
+  .bs-dua { grid-template-columns: minmax(0, 1fr); }
+  .mr-panel--bs { top: auto; left: 0; right: 0; bottom: 0; transform: none; width: 100%; max-height: 88vh; border-radius: 16px 16px 0 0; animation: bs-naik 0.18s ease-out; }
+}
+@keyframes bs-naik { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .mr-panel--bs { animation: none; } }

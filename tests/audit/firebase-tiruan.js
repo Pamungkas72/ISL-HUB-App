@@ -31,7 +31,7 @@ export const updateDoc = async (r, d) => { const s = S(); s[r.kol] = s[r.kol] ||
 export const deleteDoc = async r => { const s = S(); if (s[r.kol]) delete s[r.kol][r.id]; };
 export const deleteField = () => undefined; export const serverTimestamp = () => { const t = Math.max(Date.now(), (window.__FS_TS || 0) + 1); window.__FS_TS = t; return new Date(t).toISOString(); }; // menaik ketat, seperti waktu server
 export class Timestamp { static now() { return new Date().toISOString(); } static fromDate(d) { return d.toISOString(); } static fromMillis(m) { return new Date(m).toISOString(); } }
-export const onSnapshot = (q, cb) => { setTimeout(() => cb(snapKol(q.kol, q.filt)), 0); return () => {}; };
+export const onSnapshot = (q, cb) => { setTimeout(() => cb(q.type === 'doc' ? snapDoc(q.kol, q.id, (S()[q.kol] || {})[q.id]) : snapKol(q.kol, q.filt)), 0); return () => {}; }; // ref dokumen: snapshot dokumen
 export const writeBatch = () => { const ops = []; const b = { set: (r, d, o) => { ops.push(() => setDoc(r, d, o)); return b; }, update: (r, d) => { ops.push(() => updateDoc(r, d)); return b; }, delete: r => { ops.push(() => deleteDoc(r)); return b; }, commit: async () => { for (const f of ops) await f(); } }; return b; };
 export const runTransaction = async (db, fn) => fn({ get: getDoc, set: setDoc, update: updateDoc, delete: deleteDoc });
 `;
