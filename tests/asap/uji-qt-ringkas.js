@@ -77,7 +77,7 @@ const fs = (p) => p.evaluate(() => JSON.parse(JSON.stringify(window.__FS || {}))
       // 4. pengaman: entri ringkas yang diubah langsung ditolak, server utuh
       const tolak = await p.evaluate(async (i) => { const reg = window.__ISL_REG; try { await window.__ISL.tulis(() => { reg.ambil().qt_quotations.find((x) => x.id === i).judul = 'TIMPA'; }, () => true); return 'tidak ditolak'; } catch (e) { return e.message; } }, ids[2]);
       const s4 = await fs(p);
-      cek(`[${w}] simpan entri _ringkas ditolak dengan pesan jelas`, /Isi quotation belum dimuat; buka ulang quotation lalu simpan lagi\./.test(tolak), tolak);
+      cek(`[${w}] simpan entri _ringkas ditolak dengan pesan jelas`, /Isi quotation .+ belum dimuat; buka ulang quotation lalu simpan lagi\./.test(tolak) && /ISL\/QL\//.test(tolak), tolak);
       cek(`[${w}] server tetap utuh setelah penolakan`, JSON.stringify(s4.qt_quotations[ids[2]]) === JSON.stringify(before.qt_quotations[ids[2]]));
       cek(`[${w}] tanpa galat halaman (buka/simpan)`, !galat.length, galat.join('|')); await c.close(); }
   }
@@ -118,6 +118,46 @@ const fs = (p) => p.evaluate(() => JSON.parse(JSON.stringify(window.__FS || {}))
     const id0 = await p.evaluate(() => window.__qt._Repo.semua()[0].id);
     await p.evaluate((i) => window.__qt.buka(i), id0); await p.waitForTimeout(500);
     cek('English: Loading quotation details…', /Loading quotation details…/.test(await p.locator('#qt-root').innerText()));
+    await c.close(); }
+  // 7. perbaikan peninjau: modal lama, pemulihan, penghapusan eksplisit, abaikan, cadangan
+  { const d = JSON.parse(JSON.stringify(dataLama)); d.qt_quotations_modal = { ...(S0.qt_quotations_modal || {}), [idLama]: { nilai: { 'baris|0|modal': 777 } } };
+    const { c, p, galat } = await buka(b, { data: gabung(d), hp: false });
+    cek('modal lama: quotation lama tidak dimuat tetapi modalnya ada di server tiruan', !(await p.evaluate((i) => window.__qt._Repo.semua().some((x) => x.id === i), idLama)) && !!(await fs(p)).qt_quotations_modal[idLama]);
+    await p.evaluate(async (i) => { await window.__qt._Repo.tandai(i, true); }, ids[0]);
+    let sv = await fs(p);
+    cek('modal lama: simpan apa saja tidak menghapus modal dan dokumen quotation >12 bulan', !!sv.qt_quotations_modal[idLama] && !!sv.qt_quotations[idLama] && !!sv.qt_ringkas[idLama]);
+    // pemulihan setelah simpan gagal berbarengan dengan muat lama: entri lama tetap, simpan berikut tidak menghapusnya
+    await p.evaluate(async () => { const t = window.__ISL.tulis(() => {}, () => false).catch(() => 'gagal'); const m = window.__ISL.muatQtLama(window.__qt._Repo.tambahLama); await Promise.all([t, m]); });
+    cek('race: entri lama termuat walau simpan gagal bersamaan', await p.evaluate((i) => window.__qt._Repo.semua().some((x) => x.id === i), idLama));
+    await p.evaluate(async (i) => { await window.__qt._Repo.tandai(i, false); }, ids[0]);
+    sv = await fs(p);
+    cek('race: simpan berikutnya tidak menghapus quotation lama', !!sv.qt_quotations[idLama] && !!sv.qt_ringkas[idLama] && !!sv.qt_quotations_modal[idLama]);
+    // pengaman umum: entri hilang dari memori (bukan lewat hapus eksplisit) tidak pernah dihapus dari server
+    await p.evaluate(() => { const reg = window.__ISL_REG, sn = reg.ambil(); sn.qt_quotations = sn.qt_quotations.filter((x) => x.id !== 'qt-lama-uji'); reg.pulihkan(sn); });
+    await p.evaluate(async (i) => { await window.__qt._Repo.tandai(i, true); }, ids[0]);
+    sv = await fs(p);
+    cek('pengaman: quotation hilang dari memori tidak terhapus di server', !!sv.qt_quotations[idLama] && !!sv.qt_ringkas[idLama] && !!sv.qt_quotations_modal[idLama]);
+    // hapus eksplisit tetap bekerja (draf)
+    const idD = await p.evaluate(async () => { const Q = window.__qt._Q; window.__qt.baru('c1'); const e = Q.edit; window.ISLFL.terapkanAwal(e, 'depo'); e.customerNama = 'PT Sinar Makmur Abadi'; e.customerId = 'c1'; e.judul = 'Draf hapus'; window.ISLFL.sinkron(e); await window.__qt._Repo.simpanDraf(e); const id = e.id; Q.edit = null; Q.kotor = false; return id; });
+    cek('hapus eksplisit: draf tersimpan di qt_quotations dan qt_ringkas', !!(await fs(p)).qt_quotations[idD] && !!(await fs(p)).qt_ringkas[idD]);
+    await p.evaluate(async (i) => { await window.__qt._Repo.hapusDraf(i); }, idD);
+    sv = await fs(p);
+    cek('hapus eksplisit: hapusDraf menghapus quotation dan ringkasnya, yang lain utuh', !sv.qt_quotations[idD] && !sv.qt_ringkas[idD] && !!sv.qt_quotations[idLama]);
+    // abaikan cepat dan massal pada entri ringkas (item {x, rw})
+    const hasil = await p.evaluate(async ([a, b2, c2]) => { const R = window.__qt._Repo; const it = (id) => ({ x: R.baca(id), rw: false });
+      await R.abaikan([it(a)]); const satu = R.baca(a).status; await R.abaikan([it(b2), it(c2)]); return { satu, dua: [R.baca(b2).status, R.baca(c2).status] }; }, ids);
+    sv = await fs(p);
+    cek('abaikan cepat dan massal entri ringkas berhasil', hasil.satu === 'diabaikan' && hasil.dua.every((x) => x === 'diabaikan') && ids.every((i) => sv.qt_quotations[i].status === 'diabaikan' && sv.qt_ringkas[i].status === 'diabaikan' && !!sv.qt_quotations[i].dokumenModel && !!sv.qt_quotations[i].formLini), JSON.stringify(hasil));
+    cek('tanpa galat halaman (perbaikan)', !galat.length, galat.join('|')); await c.close(); }
+  // cadangan lokal: entri ringkas tidak ikut; pemulihan melewati salinan ringkas
+  { const { c, p } = await buka(b, { data: gabung(S0), hp: false });
+    const n0 = await p.evaluate(async () => { await window.ISLCadangan.simpanSekarang('fase2'); return ((await window.ISLCadangan.gabungTerbaru()).koleksi.qt_quotations || []).length; });
+    cek('cadangan lokal: entri ringkas tidak ikut disimpan', n0 === 0, 'n=' + n0);
+    await p.evaluate((i) => window.__qt.buka(i), ids[0]); await p.waitForFunction((i) => !window.__qt._Repo.baca(i)._ringkas, ids[0], { timeout: 5000 });
+    const n1 = await p.evaluate(async () => { await window.ISLCadangan.simpanSekarang('fase2'); return ((await window.ISLCadangan.gabungTerbaru()).koleksi.qt_quotations || []).length; });
+    cek('cadangan lokal: entri yang sudah lengkap ikut disimpan', n1 === 1, 'n=' + n1);
+    const rr = await p.evaluate(async (i) => { const a = await window.ISLCadangan.analisaPemulihan({ format: 'isl-hub-cadangan', versi: 1, koleksi: { qt_quotations: [{ id: i, nomor: 'X', status: 'terkirim', adaDokumenModel: true, jumlahBaris: 1, urutTgl: '2026-01-01', baris: [] }] } }); return { rencana: a.rencana.length, lewat: (a.ringkas.find((r) => r.koleksi === 'qt_quotations') || {}).lewat }; }, ids[1]);
+    cek('pemulihan melewati salinan ringkas (tidak menimpa isi lengkap)', rr.rencana === 0 && rr.lewat === 1, JSON.stringify(rr));
     await c.close(); }
   await b.close(); console.log(gagal ? `${gagal} GAGAL` : 'SEMUA LULUS'); process.exit(gagal ? 1 : 0);
 })();

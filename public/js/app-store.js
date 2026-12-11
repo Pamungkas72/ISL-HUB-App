@@ -77,6 +77,8 @@ function pesanGalat(e) {
 let terakhir = {};            // koleksi -> { id: json stabil terakhir yang terkonfirmasi di server }
 const cacheRahasia = new Map(); // dataURL -> { __rahasia, tipe } (file rahasia yang sudah ada di Storage)
 let antre = Promise.resolve();
+/* id quotation yang sengaja dihapus (Repo.hapusPermanen/hapusDraf/pembersihan): hanya ini yang boleh dihapus dari server; yang sekadar hilang dari memori dilewati */
+export const hapusEksplisit = new Set();
 let perluMuat = false;
 let batchSelesai = 0;   // jumlah batch yang sudah dikonfirmasi server dalam satu simpan  // true = ada tulisan yang mungkin sebagian masuk server; blokir simpan sampai halaman dimuat ulang
 const adalahData = (s) => typeof s === "string" && s.startsWith("data:");
@@ -178,7 +180,7 @@ export async function muatSemua({ master, sales = false, admin = false, uid = ""
 /* Isi lengkap satu quotation (dokumen + modal untuk master/admin); baseline diff diganti dokumen lengkap supaya hanya perubahan nyata yang ditulis. */
 export async function muatLengkap(id) {
   const modal = MODE.master || MODE.admin;
-  const [s, m] = await Promise.all([dengBatas(getDocFromServer(doc(db, "qt_quotations", id)), "Baca quotation"), modal ? getDocFromServer(doc(db, namaModal("qt_quotations"), id)).catch(() => null) : null]);
+  const [s, m] = await Promise.all([dengBatas(getDocFromServer(doc(db, "qt_quotations", id)), "Baca quotation"), modal ? dengBatas(getDocFromServer(doc(db, namaModal("qt_quotations"), id)), "Baca modal quotation") : null]); // modal gagal dibaca = galat, bukan diam (kalau tidak, modal terhapus saat simpan)
   if (!s.exists()) return null;
   const d = bersihkanDokumen(s), { id: _i, ...isi } = d;
   (terakhir.qt_quotations = terakhir.qt_quotations || {})[id] = stabil(isi);
@@ -186,17 +188,21 @@ export async function muatLengkap(id) {
   return d;
 }
 /* Quotation lebih lama dari batas 12 bulan (ringkas saja); sekali per sesi. Yang sudah di memori dilewati, jadi yang tanpa tanggal ikut terbaca. */
-export async function muatQtLama() {
-  if (!qtBatas || qtLamaDimuat) return [];
-  const q = MODE.sales ? query(collection(db, "qt_ringkas"), where("pemilikUid", "==", MODE.uid)) : collection(db, "qt_ringkas");
-  const snap = await dengBatas(getDocs(q), "Baca qt_ringkas"), baru = [];
-  tandaiRingkas(snap.docs).forEach((d) => {
-    if (terakhir.qt_quotations && d.id in terakhir.qt_quotations) return;
-    const { id, ...isi } = d; terakhir.qt_quotations[id] = stabil(isi);
-    if (petaModalQt.has(id)) suntikRahasia(d, petaModalQt.get(id));
-    baru.push(d);
+export function muatQtLama(masuk) {
+  // satu antrean dengan tulis(): entri masuk ke memori (masuk) dan baseline terisi tanpa jeda, jadi pemulihan simpan gagal tidak memisahkan keduanya
+  const kerja = antre.then(async () => {
+    if (!qtBatas || qtLamaDimuat) return;
+    const q = MODE.sales ? query(collection(db, "qt_ringkas"), where("pemilikUid", "==", MODE.uid)) : collection(db, "qt_ringkas");
+    const snap = await dengBatas(getDocs(q), "Baca qt_ringkas"), baru = [], dasar = {};
+    tandaiRingkas(snap.docs).forEach((d) => {
+      if (terakhir.qt_quotations && d.id in terakhir.qt_quotations) return;
+      const { id, ...isi } = d; dasar[id] = stabil(isi);
+      if (petaModalQt.has(id)) suntikRahasia(d, petaModalQt.get(id));
+      baru.push(d);
+    });
+    masuk(baru); Object.assign(terakhir.qt_quotations = terakhir.qt_quotations || {}, dasar); qtLamaDimuat = true;
   });
-  qtLamaDimuat = true; return baru;
+  antre = kerja.catch(() => {}); return kerja;
 }
 
 // ---------- file ----------
@@ -284,7 +290,7 @@ async function hitungPerubahan(reg) {
       const js = stabil(rep);
       const ringkas = kol === "qt_quotations" && d._ringkas;
       if (terakhir[kol][d.id] !== js) {
-        if (ringkas) throw new Error("Isi quotation belum dimuat; buka ulang quotation lalu simpan lagi."); // ringkasan tidak boleh menimpa isi lengkap
+        if (ringkas) throw new Error(`Isi quotation ${d.nomor || d.labelDraf || d.judul || d.id} belum dimuat; buka ulang quotation lalu simpan lagi.`); // ringkasan tidak boleh menimpa isi lengkap
         cekBentuk(kol, d.id, rep); cekUkuran(kol, d.id, rep); tulis.push({ kol, id: d.id, data: rep, js });
         if (kol === "qt_quotations") { const r = ringkasQt(rep); tulis.push({ kol: "qt_ringkas", id: d.id, data: r, js: stabil(r) }); } // satu batch dengan dokumennya
       }
@@ -293,8 +299,13 @@ async function hitungPerubahan(reg) {
         if (nilaiModal) { adaModal.add(d.id); const dm = { nilai: nilaiModal }, jm = stabil(dm); if (terakhir[kolM][d.id] !== jm) tulis.push({ kol: kolM, id: d.id, data: dm, js: jm }); }
       }
     }
-    for (const id of Object.keys(terakhir[kol] || {})) if (!ada.has(id)) { hapus.push({ kol, id }); if (kol === "qt_quotations") hapus.push({ kol: "qt_ringkas", id }); }
-    if (pisah && (MODE.master || MODE.admin)) for (const id of Object.keys(terakhir[kolM] || {})) if (!adaModal.has(id)) hapus.push({ kol: kolM, id });
+    const bolehHapus = (id) => kol !== "qt_quotations" || hapusEksplisit.has(id);
+    for (const id of Object.keys(terakhir[kol] || {})) if (!ada.has(id)) {
+      if (!bolehHapus(id)) { console.warn("Quotation hilang dari memori tetapi tidak dihapus dari server:", id); continue; }
+      hapus.push({ kol, id }); if (kol === "qt_quotations") hapus.push({ kol: "qt_ringkas", id });
+    }
+    // modal quotation hanya dihapus untuk id yang ada di memori (tanpa modal) atau sengaja dihapus; id yang tidak dimuat (>12 bulan) dilewati
+    if (pisah && (MODE.master || MODE.admin)) for (const id of Object.keys(terakhir[kolM] || {})) if (!adaModal.has(id) && (kol !== "qt_quotations" || ada.has(id) || hapusEksplisit.has(id))) hapus.push({ kol: kolM, id });
   }
   return { tulis, hapus, penggantian };
 }

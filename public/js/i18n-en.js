@@ -1513,7 +1513,6 @@
     "Isi quotation gagal dimuat.": "Quotation details failed to load.",
     "Quotation lama gagal dimuat.": "Older quotations failed to load.",
     "Quotation tidak ditemukan di server.": "Quotation not found on the server.",
-    "Isi quotation belum dimuat; buka ulang quotation lalu simpan lagi.": "Quotation details are not loaded yet; reopen the quotation and save again.",
     "Memuat data…": "Loading data…",
     "Data quotation belum termuat. Periksa koneksi lalu coba lagi.": "Quotation data not loaded. Check your connection and try again.",
     "Memuat riwayat…": "Loading history…",
@@ -3659,6 +3658,7 @@
     [/^Surat jalan sudah terbit, tetapi PDF belum terbentuk: (.+)\. Buka daftar dokumen lalu ketuk Buat ulang PDF\.$/, "The delivery note is issued, but the PDF was not created: $1. Open the document list and tap Regenerate PDF."],
     /* /K-SJ-POLA */
     /* /K-BAST-POLA */
+    [/^Isi quotation (.+) belum dimuat; buka ulang quotation lalu simpan lagi\.$/, "Details of quotation $1 are not loaded yet; reopen the quotation and save again."],
     /*POLA-AKHIR*/
   ];
   window.ISLBahasa._mulai({ k: k, p: p });

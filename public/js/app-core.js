@@ -2745,7 +2745,7 @@ async function tulis(komit, verifikasi) {
     S.rates.length = 0; S.rates.push(...snap.rates); S.paket.length = 0; S.paket.push(...snap.paket);
     S.customers.length = 0; S.customers.push(...JSON.parse(snap.custs)); DB.orders = JSON.parse(snap.orders); DB.tmpl = JSON.parse(snap.tmpl);
     const pp = JSON.parse(snap.peng); Object.keys(PENG).forEach(k => delete PENG[k]); Object.assign(PENG, pp); pastikanSyaratCC(true); DB.aset = snap.aset;
-    throw e;
+    pertahankanLengkap(); throw e;
   }
 }
 const taruh = q => { const i = DB.list.findIndex(x => x.id === q.id); const c = clone(q); if (i >= 0) DB.list[i] = c; else DB.list.push(c); };
@@ -3452,7 +3452,7 @@ const lamaBelum = () => { const s = window.__ISL && window.__ISL.statusQtLama &&
 let sedangLama = false;
 function muatLama() {
   if (!lamaBelum() || sedangLama) return; sedangLama = true;
-  window.__ISL.muatQtLama().then(Repo.tambahLama).catch(er => toast(`<b>Quotation lama gagal dimuat.</b> ${esc(er.message)}`, 'bahaya')).finally(() => { sedangLama = false; if (S.halaman === 'quotation' && Q.view === 'list') gambar(); });
+  window.__ISL.muatQtLama(Repo.tambahLama).catch(er => toast(`<b>Quotation lama gagal dimuat.</b> ${esc(er.message)}`, 'bahaya')).finally(() => { sedangLama = false; if (S.halaman === 'quotation' && Q.view === 'list') gambar(); });
 }
 const tombolLama = () => lamaBelum() ? `<button type="button" class="mr-btn" data-qt="muat-lama" style="width:100%;margin-top:12px" ${sedangLama ? 'disabled' : ''}>${sedangLama ? 'Memuat…' : 'Tampilkan quotation lebih dari 12 bulan'}</button>` : '';
 const catatanLama = () => lamaBelum() ? '<div class="mr-sub" style="font-size:12px;margin:6px 4px 10px">Pencarian juga mencari quotation lama</div>' : '';
@@ -3738,9 +3738,11 @@ async function aksiPilihQt() {
     isi: `Quotation dan riwayat PDF yang dipilih dihapus permanen. Nomor yang sudah terbit tetap tercatat terpakai. File PDF di penyimpanan tidak ikut dihapus.${lewati.length ? ` <b>${lewati.length}</b> quotation dilewati karena dilindungi aturan.` : ''}` });
   if (!ok) return;
   const sisId = new Set(hapusSis.map(x => x.id)), rwId = new Set(rw.map(x => x.id));
+  sisId.forEach(id => window.__ISL.hapusQt.add(id));
   try { await tulis(() => { DB.list = DB.list.filter(x => !sisId.has(x.id)); sisId.forEach(id => { delete DB.dok[id]; delete DB.dok[id + '#final']; }); DB.riwayat = (DB.riwayat || []).filter(z => !rwId.has(z.id)); },
     () => semua.every(id => !DB.list.some(x => x.id === id) && !(DB.riwayat || []).some(z => z.id === id))); }
-  catch (er) { return toast(`<b>GAGAL menghapus.</b> ${esc(er.message)}`, 'bahaya'); }
+  catch (er) { sisId.forEach(id => window.__ISL.hapusQt.delete(id)); return toast(`<b>GAGAL menghapus.</b> ${esc(er.message)}`, 'bahaya'); }
+  sisId.forEach(id => window.__ISL.hapusQt.delete(id));
   PILIH_QT.clear(); gambar(); toast(`<b>${semua.length}</b> quotation dihapus permanen dan terverifikasi.${lewati.length ? ` ${lewati.length} dilewati (dilindungi aturan).` : ''}`);
 }
 async function aksiSembunyi(jenis, id, sembunyi) {
@@ -4645,7 +4647,7 @@ document.addEventListener('click', ev => {
 /* kartu info dipakai mode baca dan kerangka pemuatan (hanya field ringkas) */
 function kartuInfoQ(q) {
   const c = cust(q.customerId);
-  return `<section class="mr-kartu cu-kartu"><h3>Informasi penawaran</h3>${CU.dl ? '' : ''}
+  return `<section class="mr-kartu cu-kartu"><h3>Informasi penawaran</h3>
     <dl class="cu-dl">${[['Customer', esc(c ? c.nama : q.customerNama)], ['PIC penerima', esc(q.picNama) + (q.picJabatan ? ' · ' + esc(q.picJabatan) : '')], ['Perihal', esc(q.judul)], 
       ['Penawaran berlaku sampai', tgl(q.berlakuSampai)], ['PPN', esc(AQ.ppn[q.ppn] || '')], ['Dibuat', tgl(q.dibuat)], ['Dikirim', q.dikirim ? tgl(q.dikirim) : '']]
       .map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v || '<span class="cu-kosong">—</span>'}</dd></div>`).join('')}</dl></section>`;
@@ -8397,7 +8399,7 @@ try { const h = sessionStorage.getItem('islhub-buka'); if (h) { const t = JSON.p
 const kloning = x => JSON.parse(JSON.stringify(x));
 function fusi(dasar, simpan) { if (Array.isArray(simpan) || simpan === null || typeof simpan !== 'object' || typeof dasar !== 'object' || dasar === null || Array.isArray(dasar)) return simpan === undefined ? dasar : simpan; const o = { ...dasar }; Object.keys(simpan).forEach(k => { o[k] = fusi(dasar[k], simpan[k]); }); return o; }
 window.__islMuatQT = d => {
-  d = d || {}; DB.list = (d.quotations || []).map(q => { const { _dok, _dokFinal, ...x } = q; if (_dok) DB.dok[x.id] = _dok; if (_dokFinal) DB.dok[x.id + '#final'] = _dokFinal; return x; });
+  d = d || {}; lengkapCache.clear(); DB.list = (d.quotations || []).map(q => { const { _dok, _dokFinal, ...x } = q; if (_dok) DB.dok[x.id] = _dok; if (_dokFinal) DB.dok[x.id + '#final'] = _dokFinal; return x; });
   DB.orders = d.orders || []; DB.tmpl = d.templates || []; DB.urutTahun = {}; DB.urutDraf = 0;
   (d.counters || []).forEach(c => { if (c.id === 'urut_draf') DB.urutDraf = c.nilai; else DB.urutTahun[c.id] = c.nilai; });
   if (window.ISLFL) { window.ISLFL.muatKatalog(d.layanan || []); window.ISLFL.muatFormat(d.formatLini || []); } DB.riwayat = d.riwayat || [];
@@ -8405,7 +8407,7 @@ window.__islMuatQT = d => {
   window.__islPengGlobal = clone(PENG); terapkanPribadi();
 };
 /* Isi lengkap quotation (daftar hanya membawa ringkasan): dimuat sekali, entri DB.list diganti, _dok/_dokFinal pindah ke DB.dok. Gagal = galat. */
-const sedangMuat = new Map();
+const sedangMuat = new Map(), lengkapCache = new Map(); // lengkapCache: salinan isi yang baru dimuat, untuk pemulihan setelah simpan gagal
 Repo.muatLengkap = id => {
   const x = id && DB.list.find(z => z.id === id); if (!x || !x._ringkas) return Promise.resolve(x ? clone(x) : null);
   if (sedangMuat.has(id)) return sedangMuat.get(id);
@@ -8413,18 +8415,26 @@ Repo.muatLengkap = id => {
     const d = await window.__ISL.muatLengkapQt(id); if (!d) throw new Error('Quotation tidak ditemukan di server.');
     const { _dok, _dokFinal, ...baru } = d, i = DB.list.findIndex(z => z.id === id); if (i >= 0) DB.list[i] = baru;
     if (_dok) DB.dok[id] = _dok; if (_dokFinal) DB.dok[id + '#final'] = _dokFinal;
+    lengkapCache.set(id, { q: clone(baru), dok: _dok || null, dokFinal: _dokFinal || null });
     return clone(baru);
   })().finally(() => sedangMuat.delete(id));
   sedangMuat.set(id, p); return p;
 };
 /* semua mutasi butuh isi lengkap (tulis menolak entri ringkas); induk ikut karena revisi menandainya Digantikan */
 (() => {
-  const idDari = a => a == null ? [] : Array.isArray(a) ? a.flatMap(idDari) : typeof a === 'string' ? [a] : [a.id, a.indukId].filter(Boolean);
+  const idDari = a => a == null ? [] : Array.isArray(a) ? a.flatMap(idDari) : typeof a === 'string' ? [a] : [a.id, a.indukId, a.x && a.x.id].filter(Boolean);
   ['simpanDraf', 'hapusPermanen', 'hapusDraf', 'kirim', 'gantiNomor', 'tolak', 'setujui', 'simpanPdfUrl', 'catatKeluaran', 'catatTindakLanjut', 'tandai', 'tidakDipakai', 'abaikan', 'urungkanAbaikan', 'kembaliTerkirim', 'isiModal', 'simpanDokFinal'].forEach(n => {
-    const asli = Repo[n]; Repo[n] = async function (...a) { await Promise.all(idDari(a[0]).map(i => Repo.muatLengkap(i))); return asli.apply(this, a); };
+    const asli = Repo[n], hapus = n === 'hapusPermanen' || n === 'hapusDraf';
+    Repo[n] = async function (...a) {
+      await Promise.all(idDari(a[0]).map(i => Repo.muatLengkap(i)));
+      if (!hapus) return asli.apply(this, a);
+      window.__ISL.hapusQt.add(a[0]); try { return await asli.apply(this, a); } finally { window.__ISL.hapusQt.delete(a[0]); } // hanya id ini yang boleh terhapus dari server
+    };
   });
 })();
 /* quotation lama (> 12 bulan) yang dimuat belakangan, hanya ringkasan */
+/* simpan gagal: snapshot lama bisa memuat entri ringkas padahal isi lengkapnya sudah dimuat (baseline sudah lengkap); pakai salinan yang dimuat supaya simpan berikut tidak terblokir */
+const pertahankanLengkap = () => { DB.list = DB.list.map(x => { const c = x._ringkas && lengkapCache.get(x.id); if (!c) return x; if (c.dok) DB.dok[x.id] = c.dok; if (c.dokFinal) DB.dok[x.id + '#final'] = c.dokFinal; return clone(c.q); }); };
 Repo.tambahLama = daftar => { daftar.forEach(d => { if (!DB.list.some(x => x.id === d.id)) DB.list.push(d); }); };
 window.__ISL_REG = {
   ambil() { return { cu_customers: S.customers, cu_rates: S.rates, cu_paket: S.paket,
@@ -8438,6 +8448,7 @@ window.__ISL_REG = {
     DB.orders = sn.qt_orders; DB.tmpl = sn.qt_templates; const p = (sn.qt_pengaturan[0] || {}); const { id, ...pp } = p; Object.keys(PENG).forEach(k => delete PENG[k]); Object.assign(PENG, pp); pastikanSyaratCC(true);
     DB.urutTahun = {}; DB.urutDraf = 0; sn.qt_counters.forEach(c => { if (c.id === 'urut_draf') DB.urutDraf = c.nilai; else DB.urutTahun[c.id] = c.nilai; });
     if (window.ISLFL) { window.ISLFL.muatKatalog(sn.layanan_tambahan || []); window.ISLFL.muatFormat(sn.format_lini || []); } DB.riwayat = (sn.qt_riwayat || []).map(x => ({ ...x }));
+    pertahankanLengkap();
   },
   /* setelah file diunggah, data URL di memori diganti tautan penyimpanan */
   terapkanUrl(koleksi, id, jalur, url) {

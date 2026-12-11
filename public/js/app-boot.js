@@ -151,7 +151,7 @@ watchAuthState(
       };
       window.__ISL = {
         email: user.email, master, kelola, admin, hariIni, uid: user.uid, sales, peran: (profil && profil.peran) || (master ? "master" : "lihat"), nama: (profil && profil.nama) || user.displayName || "", telepon: (profil && profil.telepon) || "", ttdSales: (profil && profil.ttd) || "", kodeSales: (profil && profil.kodeSales) || "",
-        tulis: store.tulis, muatLengkapQt: store.muatLengkap, muatQtLama: store.muatQtLama, statusQtLama: store.statusQtLama, unggahBlob: store.unggahBlob, diagnosa: store.diagnosa, buatLini: MRDB.buatJikaBelumAda, simpanMarkupLini: MRDB.simpanMarkupLini,
+        tulis: store.tulis, muatLengkapQt: store.muatLengkap, muatQtLama: store.muatQtLama, hapusQt: store.hapusEksplisit, statusQtLama: store.statusQtLama, unggahBlob: store.unggahBlob, diagnosa: store.diagnosa, buatLini: MRDB.buatJikaBelumAda, simpanMarkupLini: MRDB.simpanMarkupLini,
         tarifTambah, modalKeMR,
         navAktif: (id) => renderNav(id === "quotation" || id === "customer" || id === "performa" ? id : "customer"),
       };
@@ -177,7 +177,7 @@ watchAuthState(
       };
       const salinan = await ambilSalinan(kunci);
       window.__islSegar = false; window.__islDataSiap = false; window.__islDataGalat = false; // simpan tertahan sampai data server tiba; app-core membaca ini saat dimuat
-      if (window.ISLCadangan && master) window.ISLCadangan.daftarSumber("fase2", () => (window.__ISL_REG ? window.__ISL_REG.ambil() : null));
+      if (window.ISLCadangan && master) window.ISLCadangan.daftarSumber("fase2", () => { const d = window.__ISL_REG ? window.__ISL_REG.ambil() : null; if (d) d.qt_quotations = d.qt_quotations.filter((q) => !q._ringkas); return d; });
       const sinyal = (n) => window.dispatchEvent(new Event(n));
       const batas = (p) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("Waktu habis memuat data")), 20000))]);
       let nSkrip = 0, skripP = null; // skrip dijalankan berurutan; yang sudah terpasang tidak diulang saat "Coba lagi"
