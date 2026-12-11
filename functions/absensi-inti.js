@@ -50,7 +50,20 @@ function noPengingat(nowMs, selesai) {
   return d < 0 || d >= 3600e3 ? 0 : d < 1800e3 ? 1 : 2;
 }
 
-const fotoSah = (p, uid, jenis) => typeof p === "string" && p.length <= 200 && new RegExp(`^absensi/${uid}/\\d{4}-\\d{2}-\\d{2}/${jenis === "masuk" ? "masuk(-ulang)?" : jenis}\\.jpg$`).test(p);
+/** Nama foto unik per percobaan: absensi/{uid}/{tanggal dokumen}/{masuk|pulang}-{epochMs}.jpg (create-only, tanpa timpa). */
+const fotoSah = (p, uid, jenis, tgl) => typeof p === "string" && p.length <= 200 && p === p.trim() && new RegExp(`^absensi/${uid}/${tgl}/${jenis}-\\d{10,14}\\.jpg$`).test(p);
+const FOTO_MAKS_UMUR_MS = 15 * 60e3;
+/** Foto masih segar: dibuat tidak lebih dari 15 menit lalu dan tidak dari masa depan (toleransi jam 1 menit). */
+const fotoSegar = (dibuatMs, nowMs) => Number.isFinite(dibuatMs) && nowMs - dibuatMs <= FOTO_MAKS_UMUR_MS && dibuatMs - nowMs <= 60e3;
+/** Tanggal dokumen absen masuk: shift lewat tengah malam, masuk setelah 00:00 sebelum jam selesai = milik tanggal kemarin. */
+const tanggalDokMasuk = (nowMs, t) => {
+  const tgl = tanggalWib(nowMs);
+  return lewatTengahMalam(t) && menitWib(nowMs) < hhmmKeMenit(t.selesai) ? tambahHari(tgl, -1) : tgl;
+};
+/** Menit masuk untuk statusMasuk: +1440 bila dokumen milik kemarin (masuk lewat tengah malam). */
+const menitMasukDok = (nowMs, tglDok) => menitWib(nowMs) + (tanggalWib(nowMs) > tglDok ? 1440 : 0);
+/** Dinas hari H yang diajukan setelah 14.00 WIB (atau untuk hari yang sudah lewat) langsung disetujui otomatis. */
+const langsungSetuju = (tglDinas, nowMs) => { const h = tanggalWib(nowMs); return tglDinas < h || (tglDinas === h && menitWib(nowMs) >= 14 * 60); };
 function koordinat(lat, lng) {
   if (typeof lat !== "number" || typeof lng !== "number" || !isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) throw new GalatInput("Koordinat tidak valid.");
 }
@@ -80,4 +93,4 @@ function validasiDinas(d, uid, hariIni) {
   };
 }
 
-module.exports = { GalatInput, MAKS_AKURASI, jarakM, cekZona, tanggalWib, menitWib, hhmmKeMenit, tanggalSah, tambahHari, hariIso, msWib, lewatTengahMalam, selesaiMs, batasPulangMs, statusMasuk, noPengingat, fotoSah, koordinat, str, validasiDinas };
+module.exports = { GalatInput, MAKS_AKURASI, jarakM, cekZona, tanggalWib, menitWib, hhmmKeMenit, tanggalSah, tambahHari, hariIso, msWib, lewatTengahMalam, selesaiMs, batasPulangMs, statusMasuk, noPengingat, fotoSah, fotoSegar, tanggalDokMasuk, menitMasukDok, langsungSetuju, koordinat, str, validasiDinas };

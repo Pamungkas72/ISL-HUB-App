@@ -9,8 +9,8 @@
 .aa-tabs, .aa-pils { display: flex; gap: 8px; flex-wrap: wrap; }
 .aa-tab, .aa-pil { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--navy); font: 600 14px var(--font-body); cursor: pointer; white-space: nowrap; }
 .aa-pil { min-height: 44px; padding: 0 14px; font-size: 13.5px; }
-.aa-tab.is-aktif, .aa-pil.is-aktif { background: var(--navy); border-color: var(--navy); color: #fff; }
-.aa-tab:focus-visible, .aa-pil:focus-visible, .aa-aju:focus-visible, .aa-bentuk:focus-visible, .aa-foto:focus-visible { outline: 3px solid #2F8FDB; outline-offset: 2px; }
+.aa-tab.is-aktif, .aa-pil.is-aktif { background: var(--navy); border-color: var(--navy); color: var(--surface); }
+.aa-tab:focus-visible, .aa-pil:focus-visible, .aa-aju:focus-visible, .aa-bentuk:focus-visible, .aa-foto:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
 
 /* KPI seragam: angka, label, satu baris dipotong */
 .aa-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }

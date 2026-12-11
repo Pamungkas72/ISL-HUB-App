@@ -88,16 +88,26 @@ async function segarkanDiBelakang(kunci, serverP, user) {
 function mulaiAnggotaDJ(user, profil) {
   window.__ISL_KELOLA = false;
   window.__ISL = { email: user.email, uid: user.uid, master: false, kelola: false, admin: false, sales: false, peran: "dj", nama: profil.nama || user.displayName || "" };
-  const tampil = () => {
-    ["mr-root", "mr-kontainer", "nf-halaman", "st-root", "bd-root"].forEach((id) => document.getElementById(id)?.classList.add("hidden"));
-    document.getElementById("dj-root")?.classList.remove("hidden");
-    const h = document.querySelector(".app-topbar h1"); if (h) h.textContent = "Daily Job";
-    document.title = "Daily Job — ISL HUB"; window.__rute = "dailyjob"; renderNav("dailyjob");
-  };
   const diDJ = () => location.hash.split("/")[0] === "#dailyjob"; // "#dailyjob/saring/backlog" dst. tetap dibaca modul
-  window.addEventListener("hashchange", () => { if (!diDJ()) location.hash = "#dailyjob"; else if (location.hash.includes("/")) import("./daily-job.js").then((m) => m.mulaiDailyJob(user, profil)); });
-  if (!diDJ()) location.hash = "#dailyjob";
+  const diAbsen = () => location.hash.split("/")[0] === "#absen"; // semua karyawan absen: #absen, #absen/saya, #absen/ajukan
+  const tampil = () => {
+    const absen = diAbsen();
+    ["mr-root", "mr-kontainer", "nf-halaman", "st-root", "bd-root"].forEach((id) => document.getElementById(id)?.classList.add("hidden"));
+    document.getElementById("dj-root")?.classList.toggle("hidden", absen);
+    document.getElementById("modul-absen")?.classList.toggle("hidden", !absen);
+    const h = document.querySelector(".app-topbar h1"); if (h) h.textContent = absen ? "Absen" : "Daily Job";
+    document.title = (absen ? "Absen" : "Daily Job") + " — ISL HUB"; window.__rute = absen ? "absen" : "dailyjob"; renderNav("dailyjob");
+  };
+  const mulaiAbsen = () => import("./absensi-karyawan.js").then((m) => m.mulaiAbsen(user, profil)).catch((err) => { console.error(err); toast("Absen belum bisa dibuka. Muat ulang aplikasi.", "bahaya"); });
+  window.addEventListener("hashchange", () => {
+    if (diAbsen()) { tampil(); mulaiAbsen(); return; }
+    if (!diDJ()) { location.hash = "#dailyjob"; return; }
+    const dariAbsen = !document.getElementById("modul-absen")?.classList.contains("hidden"); tampil();
+    if (dariAbsen || location.hash.includes("/")) import("./daily-job.js").then((m) => m.mulaiDailyJob(user, profil));
+  });
+  if (!diDJ() && !diAbsen()) location.hash = "#dailyjob";
   tampil();
+  if (diAbsen()) mulaiAbsen();
   import("./daily-job.js").then((m) => { m.mulaiDailyJob(user, profil); m.pasangPengingat(user, profil); }).catch((err) => { console.error(err); toast("Daily Job belum bisa dibuka. Muat ulang aplikasi.", "bahaya"); });
 }
 

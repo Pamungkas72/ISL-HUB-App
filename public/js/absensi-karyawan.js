@@ -8,6 +8,7 @@ import { muatLeaflet, petaPin, alamatIkutPin, panggil, warnaTema } from "./peta-
 import { pasangKamera } from "./absensi-kamera.js";
 import { perkecilGambar } from "./gambar.js";
 import * as Push from "./absensi-push.js";
+import { MULAI_FITUR } from "./absensi-admin-hitung.js";
 
 const TZ = "Asia/Jakarta", MAKS_AKURASI = 100, MAKS_LAMPIRAN = 5, BATAS_LAMPIRAN = 5 * 1024 * 1024;
 const TPL_BAWAAN = { id: "kantor", nama: "Kantor", mulai: "09:00", selesai: "17:00", hari: [1, 2, 3, 4, 5], zonaIds: [], bebasLokasi: false };
@@ -24,6 +25,14 @@ const dow = (tgl) => new Date(tgl + "T12:00:00Z").getUTCDay() || 7;
 const tambahHari = (tgl, n) => new Date(new Date(tgl + "T12:00:00Z").getTime() + n * 864e5).toISOString().slice(0, 10);
 const tglPanjang = (tgl) => new Date(tgl + "T12:00:00Z").toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const namaHari = (tgl) => NAMA_HARI[new Date(tgl + "T12:00:00Z").getUTCDay()];
+/** Epoch ms dari tanggal + jam dinding WIB (sama dengan msWib di server). */
+const msWib = (tgl, hhmm) => Date.parse(`${tgl}T${String(hhmm).padStart(5, "0")}:00+07:00`);
+const malam = (t) => menitDari(t.selesai) <= menitDari(t.mulai);
+const selesaiMs = (tgl, t) => msWib(malam(t) ? tambahHari(tgl, 1) : tgl, t.selesai);
+/** Batas absen pulang: 00:00 hari berikutnya, atau selesai + 6 jam untuk shift lewat tengah malam. */
+const batasPulangMs = (tgl, t) => (malam(t) ? selesaiMs(tgl, t) + 6 * 36e5 : msWib(tambahHari(tgl, 1), "00:00"));
+/** Tanggal dokumen absen masuk: shift malam, masuk setelah 00:00 sebelum jam selesai = milik kemarin (sama dengan server). */
+const tanggalDokMasuk = (t, now = new Date()) => (malam(t) && menitHari(now) < menitDari(t.selesai) ? tambahHari(hariIni(now), -1) : hariIni(now));
 const titik = (hhmm) => String(hhmm || "").replace(":", ".");
 const menitDari = (hhmm) => { const [h, m] = String(hhmm || "0:0").split(":").map(Number); return h * 60 + (m || 0); };
 const hhmmDari = (mnt) => `${String(Math.floor(mnt / 60) % 24).padStart(2, "0")}.${String(mnt % 60).padStart(2, "0")}`;
@@ -36,19 +45,28 @@ const bacaKol = async (kol, uid) => (await getDocs(query(collection(db, kol), wh
 
 /** Jadwal, zona, dan status absen hari ini untuk akun uid. Dipakai layar absen dan kartu Beranda. */
 async function muatDasar(uid) {
-  const tgl = hariIni();
-  const [pen, set, hari, semuaZona] = await Promise.all([bacaDok("absensi_penugasan", uid), bacaDok("pengaturan", "absensi"), bacaDok("absensi", `${uid}_${tgl}`), getDocs(collection(db, "absensi_zona")).then((s) => s.docs.map((d) => ({ id: d.id, ...d.data() })))]);
-  const tpl = { ...TPL_BAWAAN, ...((await bacaDok("absensi_template", (pen && pen.templateId) || "kantor")) || {}) };
-  if (!Array.isArray(tpl.hari) || !tpl.hari.length) tpl.hari = TPL_BAWAAN.hari;
+  const tgl = hariIni(), kmr = tambahHari(tgl, -1);
+  const [pen, set, semuaZona] = await Promise.all([bacaDok("absensi_penugasan", uid), bacaDok("pengaturan", "absensi"), getDocs(collection(db, "absensi_zona")).then((s) => s.docs.map((d) => ({ id: d.id, ...d.data() })))]);
+  const gabung = (d) => { const t = { ...TPL_BAWAAN, ...(d || {}) }; if (!Array.isArray(t.hari) || !t.hari.length) t.hari = TPL_BAWAAN.hari; return t; };
+  const tpl = gabung(await bacaDok("absensi_template", (pen && pen.templateId) || "kantor"));
+  const tglDok = tanggalDokMasuk(tpl);
+  const [hari, kemarin, dinasSaya] = await Promise.all([bacaDok("absensi", `${uid}_${tglDok}`), tglDok === kmr ? null : bacaDok("absensi", `${uid}_${kmr}`), bacaKol("absensi_dinas", uid)]);
+  const tplDari = async (d) => (!d || !d.templateId || d.templateId === tpl.id ? tpl : gabung(await bacaDok("absensi_template", d.templateId)));
+  // dokumen yang masih boleh absen pulang: sudah masuk, belum pulang, belum ditutup, dan belum lewat batas (shift malam bisa dokumen kemarin)
+  let dokPulang = null, tplPulang = tpl;
+  for (const d of [hari, kemarin]) {
+    const t = d && d.masuk && !d.pulang && !d.dibatalkan && d.pulangStatus !== "tidak_absen" ? await tplDari(d) : null;
+    if (t && Date.now() < batasPulangMs(d.tanggal, t)) { dokPulang = d; tplPulang = t; break; }
+  }
   const zonas = tpl.zonaIds && tpl.zonaIds.length ? semuaZona.filter((z) => tpl.zonaIds.includes(z.id)) : semuaZona; // jadwal tanpa daftar zona: semua zona
-  const dinasSaya = await bacaKol("absensi_dinas", uid);
-  return { tgl, tpl, zonas, semuaZona, toleransi: Number(set && set.toleransi) || 15, hari, dinasSaya, dinasHariIni: dinasSaya.find((d) => d.tanggal === tgl && (d.status === "menunggu" || d.status === "disetujui")) || null, libur: !tpl.hari.includes(dow(tgl)) };
+  const dinasTgl = dinasSaya.filter((d) => d.tanggal === tglDok);
+  return { tgl, tglDok, tpl, zonas, semuaZona, toleransi: Number(set && set.toleransi) || 15, hari, dokPulang, tplPulang, dinasSaya, dinasHariIni: dinasTgl.find((d) => d.status === "menunggu" || d.status === "disetujui") || null, dinasDitolak: dinasTgl.some((d) => d.status === "ditolak"), libur: !tpl.hari.includes(dow(tglDok)) };
 }
 
 /** Ringkasan untuk kartu Absen hari ini di Beranda. */
 export async function ringkasHariIni(uid) {
-  const B = await muatDasar(uid), h = B.hari && !B.hari.dibatalkan ? B.hari : null;
-  return { libur: B.libur, tpl: B.tpl, toleransi: B.toleransi, masuk: h && h.masuk ? jamStr(h.masuk.jam) : "", pulang: h && h.pulang ? jamStr(h.pulang.jam) : "", status: h ? h.status : "", dibatalkan: !!(B.hari && B.hari.dibatalkan), dinas: B.dinasHariIni ? B.dinasHariIni.namaTujuan : "" };
+  const B = await muatDasar(uid), h = B.dokPulang || (B.hari && !B.hari.dibatalkan ? B.hari : null);
+  return { libur: B.libur && !B.dokPulang, tpl: B.tpl, toleransi: B.toleransi, masuk: h && h.masuk ? jamStr(h.masuk.jam) : "", pulang: h && h.pulang ? jamStr(h.pulang.jam) : "", status: h ? h.status : "", dibatalkan: !!(B.hari && B.hari.dibatalkan), dinas: B.dinasHariIni ? B.dinasHariIni.namaTujuan : "" };
 }
 
 /* ---------- keadaan layar ---------- */
@@ -96,8 +114,8 @@ function layarAbsen() {
   const B = S.B, h = B.hari;
   const huruf = (isi) => { S.root.innerHTML = `<div class="abs">${kepala("Absen hari ini", { kembali: "#beranda" })}${jadwalHtml()}${isi}</div>`; jalankanJam(); };
   if (h && h.dibatalkan) return huruf(blokDibatalkan());
-  if (h && h.masuk && h.pulang) return huruf(blokLengkap(h));
-  if (h && h.masuk) return huruf(blokTercatat(h));
+  if (B.dokPulang) return huruf(blokTercatat(B.dokPulang));
+  if (h && h.masuk) return huruf(blokLengkap(h)); // sudah pulang, atau ditutup tanpa absen pulang
   if (B.libur) return huruf(`<section class="abs-kartu abs-kartu--tengah"><h3>Hari ini bukan hari kerja</h3><p class="abs-ket">Jadwal Anda tidak mengharuskan absen hari ini. Tombol absen muncul lagi di hari kerja.</p><button type="button" class="abs-btn abs-btn--garis" data-abs="saya">Kehadiran saya</button></section>`);
   alurAbsen("masuk");
 }
@@ -106,15 +124,15 @@ function blokTercatat(h) {
   const dn = h.dinasId ? S.B.dinasSaya.find((d) => d.id === h.dinasId) : S.B.dinasHariIni, [lab, jenis] = STATUS[h.status] || STATUS.tepat, batas = hhmmDari(menitDari(S.B.tpl.mulai) + S.B.toleransi);
   const ket = h.status === "dinas" ? `<span>Dinas luar</span> · <span>${e(dn ? dn.namaTujuan : "")}</span>${dn ? ` · <span>${dn.status === "disetujui" ? "disetujui HRD" : "menunggu HRD, otomatis disetujui 14.00"}</span>` : ""}`
     : `<span>${e(lokasiTeks(h))}</span> · <span>${h.status === "terlambat" ? `terlambat ${h.telatMenit || 0} menit` : `tepat waktu (batas ${batas})`}</span>`;
-  const awal = jamStr(new Date()) < titik(S.B.tpl.selesai);
+  const tp = S.B.tplPulang, awal = Date.now() < selesaiMs(h.tanggal, tp);
   return `<section class="abs-kartu abs-tercatat abs-tercatat--${jenis}"><b>Absen masuk tercatat</b><div class="abs-besar">${e(jamStr(h.masuk.jam))}</div><div class="abs-ket">${ket}</div></section>
-  <section class="abs-kartu"><h3>Absen pulang</h3><p class="abs-ket"><span>${awal ? `Pulang sebelum ${e(titik(S.B.tpl.selesai))} perlu konfirmasi dan dicatat sebagai pulang awal.` : "Jam kerja sudah selesai. Absen pulang sekarang."}</span> <span>Pengingat dikirim saat jam selesai dan 30 menit sesudahnya.</span></p><button type="button" class="abs-btn abs-btn--utama abs-btn--blok" data-abs="mulai-pulang">Absen pulang</button></section>
+  <section class="abs-kartu"><h3>Absen pulang</h3><p class="abs-ket"><span>${awal ? `Pulang sebelum ${e(titik(tp.selesai))} perlu konfirmasi dan dicatat sebagai pulang awal.` : "Jam kerja sudah selesai. Absen pulang sekarang."}</span> <span>Pengingat dikirim saat jam selesai dan 30 menit sesudahnya.</span></p><button type="button" class="abs-btn abs-btn--utama abs-btn--blok" data-abs="mulai-pulang">Absen pulang</button></section>
   <button type="button" class="abs-btn abs-btn--garis abs-btn--blok" data-abs="saya">Kehadiran saya</button>`;
 }
 function blokLengkap(h) {
-  const a = menitHari(h.masuk.jam), b = menitHari(h.pulang.jam), d = a !== null && b !== null && b >= a ? `${Math.floor((b - a) / 60)}j ${(b - a) % 60}m` : "–";
-  const cat = h.pulangStatus === "awal" ? chip("Pulang awal", "warn") : chip("Lengkap", "ok");
-  return `<section class="abs-kartu"><div class="abs-baris"><h3>Absen hari ini</h3>${cat}</div><div class="abs-tiga"><div><small>Jam masuk</small><b>${e(jamStr(h.masuk.jam))}</b></div><div><small>Jam pulang</small><b>${e(jamStr(h.pulang.jam))}</b></div><div><small>Durasi</small><b>${e(d)}</b></div></div></section><button type="button" class="abs-btn abs-btn--garis abs-btn--blok" data-abs="saya">Kehadiran saya</button>`;
+  const a = menitHari(h.masuk.jam), b = h.pulang ? menitHari(h.pulang.jam) : null, d = a !== null && b !== null && b >= a ? `${Math.floor((b - a) / 60)}j ${(b - a) % 60}m` : "–";
+  const cat = !h.pulang ? chip("Tanpa pulang", "bahaya") : h.pulangStatus === "awal" ? chip("Pulang awal", "warn") : chip("Lengkap", "ok");
+  return `<section class="abs-kartu"><div class="abs-baris"><h3>Absen hari ini</h3>${cat}</div><div class="abs-tiga"><div><small>Jam masuk</small><b>${e(jamStr(h.masuk.jam))}</b></div><div><small>Jam pulang</small><b>${e(h.pulang ? jamStr(h.pulang.jam) : "–")}</b></div><div><small>Durasi</small><b>${e(d)}</b></div></div></section><button type="button" class="abs-btn abs-btn--garis abs-btn--blok" data-abs="saya">Kehadiran saya</button>`;
 }
 function blokDibatalkan() {
   const dn = S.B.dinasSaya.find((d) => d.tanggal === S.B.tgl && d.status === "ditolak");
@@ -154,7 +172,7 @@ function nilaiLokasi() {
   let dekat = null; B.zonas.forEach((z) => { const j = jarakM(l, z), sisa = j - (Number(z.radius) || 0); if (!dekat || sisa < dekat.sisa) dekat = { z, jarak: Math.round(j), sisa }; });
   return dekat && dekat.sisa <= 0 ? { jenis: "dalam", ...dekat } : { jenis: "luar", ...(dekat || {}) };
 }
-const perluFormDinas = () => S.mode === "masuk" && !!S.ev && (S.ev.jenis === "luar" || S.paksaDinas) && !S.B.dinasHariIni;
+const perluFormDinas = () => S.mode === "masuk" && !!S.ev && (S.ev.jenis === "luar" || S.paksaDinas) && !S.B.dinasHariIni && !S.B.dinasDitolak;
 function segarkan() { S.ev = nilaiLokasi(); gambarStatus(); gambarPetaTitik(); aturForm(); gambarKirim(); }
 
 function gambarStatus() {
@@ -167,6 +185,7 @@ function gambarStatus() {
   else if (S.ev && S.ev.jenis === "bebas") { k = "info"; j = "Jadwal lokasi bebas"; t = "Absen diterima di mana pun."; }
   else if (S.ev && S.ev.jenis === "dalam") { k = "ok"; j = `Di dalam zona · ${S.ev.z.nama}`; t = `Jarak ${fmtJarak(S.ev.jarak)} dari titik zona.`; }
   else if (S.ev && S.B.dinasHariIni) { k = "info"; j = `Dinas luar terjadwal · ${S.B.dinasHariIni.namaTujuan}`; t = "Absen dicatat sebagai dinas luar."; }
+  else if (S.ev && S.mode === "masuk" && S.B.dinasDitolak) { k = "bahaya"; j = "Dinas luar hari ini ditolak HRD"; t = "Absen di kantor, di dalam zona."; }
   else if (S.ev) { k = "warn"; j = "Di luar zona = dinas luar"; t = S.mode === "pulang" ? "Absen pulang tetap bisa dikirim dari lokasi ini." : "Belum ada pengajuan hari ini. Isi formulir di bawah, absen dikirim bersama pengajuan."; if (S.ev.z) d = `<small><span>Zona terdekat</span> <span>${e(S.ev.z.nama)}</span>: <span>${fmtJarak(S.ev.jarak)}</span></small>`; }
   else { k = "info"; j = "Menunggu lokasi"; t = ""; }
   const ju = j.includes(" · ") ? j.split(" · ") : [j];
@@ -286,10 +305,11 @@ async function kirim(awal = false) {
   S.kirim = true; gambarKirim();
   try {
     const blob = S.kam.blob(), ter = S.terunggah[mode];
-    const foto = ter && ter.blob === blob ? ter.path : await unggah(`absensi/${uid}/${tgl}/${mode === "masuk" && S.B.hari && S.B.hari.dibatalkan ? "masuk-ulang" : mode}.jpg`, blob); S.terunggah[mode] = { blob, path: foto };
+    const tglFoto = mode === "pulang" ? ((S.B.dokPulang || S.B.hari || {}).tanggal || tgl) : S.B.tglDok; // tanggal dokumen absen (shift malam bisa kemarin)
+    const foto = ter && ter.blob === blob ? ter.path : await unggah(`absensi/${uid}/${tglFoto}/${mode}-${Date.now()}.jpg`, blob); S.terunggah[mode] = { blob, path: foto }; // nama unik per foto, tidak menimpa
     const dasar = { lat: S.lok.lat, lng: S.lok.lng, akurasi: S.lok.akurasi, foto };
     if (mode === "pulang") await panggil("absenPulang", { ...dasar, awal });
-    else await panggil("absenMasuk", dinas ? { ...dasar, dinas: { ...dinas, tanggal: tgl, lampiran: await unggahLampiran(uid, S.form.berkas()) } } : dasar);
+    else await panggil("absenMasuk", dinas ? { ...dasar, dinas: { ...dinas, tanggal: S.B.tglDok, lampiran: await unggahLampiran(uid, S.form.berkas()) } } : dasar);
     toast(mode === "pulang" ? "<b>Absen pulang tercatat.</b>" : "<b>Absen masuk tercatat.</b>"); S.terunggah = {};
     S.kirim = false; S.mode = "masuk"; gambar();
   } catch (er) { S.kirim = false; gambarKirim(); await galat(er); }
@@ -299,8 +319,10 @@ async function galat(er) {
   if (/perlu-dinas/.test(pesan)) { S.paksaDinas = true; aturForm(); gambarKirim(); return toast("<b>Di luar zona.</b><br>Lengkapi formulir dinas luar, lalu kirim lagi.", "bahaya"); }
   if (/akurasi/.test(pesan)) { toast("<b>Akurasi lokasi kurang.</b><br>Pindah ke area terbuka, lokasi diperbarui otomatis.", "bahaya"); return cariLokasi(); }
   if (/libur/.test(pesan)) { toast("<b>Hari ini libur.</b><br>Absen tidak diperlukan.", "bahaya"); return gambar(); }
-  if (/pulang-awal/.test(pesan)) { if (await konfirmasi("Pulang lebih awal?", `Jam kerja baru selesai ${e(titik(S.B.tpl.selesai))}. Absen pulang akan dicatat sebagai pulang awal.`, "Ya, pulang awal", "Batal")) return kirim(true); return; }
-  if (/already-exists/.test(kode)) { toast("<b>Absen masuk sudah tercatat.</b><br>Yang berlaku absen pertama.", "bahaya"); return gambar(); }
+  if (/pulang-awal/.test(pesan)) { if (await konfirmasi("Pulang lebih awal?", `Jam kerja baru selesai ${e(titik(S.B.tplPulang.selesai))}. Absen pulang akan dicatat sebagai pulang awal.`, "Ya, pulang awal", "Batal")) return kirim(true); return; }
+  if (/dinas-ditolak/.test(pesan)) { toast("Dinas luar hari ini ditolak HRD. Absen di kantor.", "bahaya"); return gambar(); }
+  if (/already-exists/.test(kode)) { toast(S.mode === "pulang" ? "<b>Absen pulang sudah tercatat.</b>" : "<b>Absen masuk sudah tercatat.</b><br>Yang berlaku absen pertama.", "bahaya"); return gambar(); }
+  if (/^Foto/.test(pesan)) delete S.terunggah[S.mode]; // foto ditolak server (tidak sah/kedaluwarsa): percobaan berikut unggah nama baru
   if (/^storage\//.test(kode)) return toast("<b>Foto belum terunggah.</b><br>Periksa koneksi lalu kirim lagi.", "bahaya");
   toast(`<b>Absen belum terkirim.</b><br>${e(pesan || "Coba lagi sebentar lagi.")}`, "bahaya");
 }
@@ -308,7 +330,7 @@ async function galat(er) {
 /* ---------- Kehadiran saya ---------- */
 function hitungKpi(docs, B) {
   const awalBln = B.tgl.slice(0, 7), bln = docs.filter((d) => !d.dibatalkan && String(d.tanggal || "").startsWith(awalBln));
-  let hk = 0; for (let t = awalBln + "-01"; t <= B.tgl; t = tambahHari(t, 1)) if (B.tpl.hari.includes(dow(t))) hk++;
+  let hk = 0; for (let t = awalBln + "-01" > MULAI_FITUR ? awalBln + "-01" : MULAI_FITUR; t <= B.tgl; t = tambahHari(t, 1)) if (B.tpl.hari.includes(dow(t))) hk++;
   const n = (s) => bln.filter((d) => d.status === s).length, masuk = bln.map((d) => menitHari(d.masuk && d.masuk.jam)).filter((x) => x !== null), rata = masuk.length ? Math.round(masuk.reduce((a, b) => a + b, 0) / masuk.length) : null;
   const telat = bln.reduce((a, d) => a + (d.status === "terlambat" ? Number(d.telatMenit) || 0 : 0), 0), hadir = n("tepat") + n("terlambat") + n("dinas");
   return { hk, hadir, tepat: n("tepat"), telat: n("terlambat"), telatMenit: telat, dinas: n("dinas"), tidak: n("tidak_hadir"), rata };
@@ -323,7 +345,8 @@ const barisRiwayat = (d) => { const [lab, jenis] = STATUS[d.status] || ["", "net
 async function layarSaya(no) {
   const B = S.B; let docs = []; try { docs = await bacaKol("absensi", S.u.uid); } catch (er) { console.warn(er); }
   if (no !== S.no) return;
-  docs = docs.filter((d) => d.tanggal).sort((a, b) => b.tanggal.localeCompare(a.tanggal));
+  // dinas ditolak dan tidak absen ulang: setelah harinya lewat dihitung tidak hadir
+  docs = docs.filter((d) => d.tanggal).map((d) => (d.dibatalkan && d.tanggal < B.tgl ? { ...d, dibatalkan: false, status: "tidak_hadir", masuk: null, pulang: null } : d)).sort((a, b) => b.tanggal.localeCompare(a.tanggal));
   const k = hitungKpi(docs, B), riw = docs.filter((d) => !d.dibatalkan).slice(0, 10), dn = B.dinasSaya.filter((d) => d.tanggal >= B.tgl).sort((a, b) => a.tanggal.localeCompare(b.tanggal));
   const bln = new Date(B.tgl + "T12:00:00Z").toLocaleDateString("id-ID", { month: "long", year: "numeric", timeZone: "UTC" });
   S.rows = docs; // dipakai tarik data

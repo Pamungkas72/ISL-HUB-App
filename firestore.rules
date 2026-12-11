@@ -472,7 +472,7 @@ service cloud.firestore {
     // ---------------- Akun, peran, dan performa sales (v8) ----------------
     // Akun baru membuat dokumennya sendiri dengan status 'menunggu'. Hanya master yang bisa menyetujui dan menetapkan peran.
     match /pengguna/{uid} {
-      allow read: if isKelola() || isHrd() || (sesiBerlaku() && request.auth.uid == uid); // HRD membaca daftar karyawan untuk penugasan jadwal
+      allow read: if isKelola() || (sesiBerlaku() && request.auth.uid == uid); // HRD memakai callable absensiKaryawan, bukan baca koleksi ini
       allow create: if (sesiBerlaku() && request.auth.uid == uid
           && request.resource.data.email == request.auth.token.email.lower()
           && request.resource.data.status == 'menunggu' && request.resource.data.peran == null
@@ -640,11 +640,12 @@ service cloud.firestore {
     function strOk(v, maks) { return v is string && v.size() > 0 && v.size() <= maks; }
     function jamOk(v) { return v is string && v.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$'); }
     match /absensi/{id} {
-      allow read: if aktifDJ() && (resource.data.uid == request.auth.uid || pengurusAbsen());
+      // getDoc dokumen yang belum ada: resource null, jadi pemilik dicek dari awalan id {uid}_ (query where uid memakai resource).
+      allow read: if aktifDJ() && (pengurusAbsen() || (resource == null ? id.matches('^' + request.auth.uid + '_.*') : resource.data.uid == request.auth.uid));
       allow write: if false;
     }
     match /absensi_dinas/{id} {
-      allow read: if aktifDJ() && (resource.data.uid == request.auth.uid || pengurusAbsen());
+      allow read: if aktifDJ() && (pengurusAbsen() || (resource != null && resource.data.uid == request.auth.uid));
       allow write: if false;
     }
     match /absensi_zona/{id} {
@@ -662,6 +663,7 @@ service cloud.firestore {
         && strOk(request.resource.data.nama, 100) && jamOk(request.resource.data.mulai) && jamOk(request.resource.data.selesai)
         && request.resource.data.hari is list && request.resource.data.hari.size() >= 1 && request.resource.data.hari.size() <= 7
         && request.resource.data.zonaIds is list && request.resource.data.zonaIds.size() <= 30
+        && (request.resource.data.bebasLokasi == true || request.resource.data.zonaIds.size() >= 1)
         && request.resource.data.bebasLokasi is bool;
       allow delete: if pengurusAbsen() && id != 'kantor';
     }

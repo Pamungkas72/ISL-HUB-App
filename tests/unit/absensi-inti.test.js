@@ -32,11 +32,33 @@ assert.strictEqual(I.batasPulangMs("2026-12-11", malam), Date.UTC(2026, 11, 12, 
 // pengingat: selesai -> 1, +30 menit -> 2, lainnya 0
 const s = I.selesaiMs("2026-12-11", tpl);
 assert.deepStrictEqual([-1, 0, 1799e3, 1800e3, 3599e3, 3600e3].map((d) => I.noPengingat(s + d, s)), [0, 1, 1, 2, 2, 0]);
-// foto: path harus milik pemanggil dan jenis yang benar
-assert.ok(I.fotoSah("absensi/u1/2026-12-11/masuk.jpg", "u1", "masuk"));
-assert.ok(!I.fotoSah("absensi/u2/2026-12-11/masuk.jpg", "u1", "masuk"));
-assert.ok(!I.fotoSah("absensi/u1/2026-12-11/pulang.jpg", "u1", "masuk"));
-assert.ok(!I.fotoSah("absensi/u1/../u2/2026-12-11/masuk.jpg", "u1", "masuk"));
+// foto: nama unik per percobaan, milik pemanggil, jenis dan tanggal dokumen cocok
+const f = (u, t, j, ms = "1765440000000") => `absensi/${u}/${t}/${j}-${ms}.jpg`;
+assert.ok(I.fotoSah(f("u1", "2026-12-11", "masuk"), "u1", "masuk", "2026-12-11"));
+assert.ok(I.fotoSah(f("u1", "2026-12-11", "pulang", "1765440000"), "u1", "pulang", "2026-12-11"));
+assert.ok(!I.fotoSah(f("u2", "2026-12-11", "masuk"), "u1", "masuk", "2026-12-11"));
+assert.ok(!I.fotoSah(f("u1", "2026-12-11", "pulang"), "u1", "masuk", "2026-12-11"));
+assert.ok(!I.fotoSah(f("u1", "2026-12-10", "masuk"), "u1", "masuk", "2026-12-11")); // tanggal salah
+assert.ok(!I.fotoSah("absensi/u1/2026-12-11/masuk.jpg", "u1", "masuk", "2026-12-11")); // nama lama tanpa epoch
+assert.ok(!I.fotoSah("absensi/u1/2026-12-11/masuk-ulang.jpg", "u1", "masuk", "2026-12-11"));
+assert.ok(!I.fotoSah("absensi/u1/../u2/2026-12-11/masuk-1765440000000.jpg", "u1", "masuk", "2026-12-11"));
+assert.ok(!I.fotoSah(null, "u1", "masuk", "2026-12-11"));
+// foto segar: <= 15 menit, bukan dari masa depan
+const sk = Date.UTC(2026, 11, 11, 3, 0);
+assert.ok(I.fotoSegar(sk - 15 * 60e3, sk) && !I.fotoSegar(sk - 15 * 60e3 - 1, sk) && !I.fotoSegar(sk + 61e3, sk) && !I.fotoSegar(NaN, sk));
+// shift lewat tengah malam: masuk 00:30 WIB sebelum selesai 06:00 milik kemarin; telat dihitung terhadap mulai kemarin
+const n0030 = Date.UTC(2026, 11, 11, 17, 30), n2230 = Date.UTC(2026, 11, 11, 15, 30), n0630 = Date.UTC(2026, 11, 11, 23, 30);
+assert.strictEqual(I.tanggalDokMasuk(n0030, malam), "2026-12-11"); // 00:30 WIB 12 Des -> dokumen 11 Des
+assert.strictEqual(I.tanggalDokMasuk(n2230, malam), "2026-12-11");
+assert.strictEqual(I.tanggalDokMasuk(n0630, malam), "2026-12-12"); // 06:30 WIB 12 Des sudah lewat selesai
+assert.strictEqual(I.tanggalDokMasuk(n0030, tpl), "2026-12-12"); // shift biasa tidak bergeser
+assert.strictEqual(I.menitMasukDok(n0030, "2026-12-11"), 30 + 1440);
+assert.strictEqual(I.menitMasukDok(n2230, "2026-12-11"), 22 * 60 + 30);
+assert.deepStrictEqual(I.statusMasuk(I.menitMasukDok(n0030, "2026-12-11"), "22:00", 15, false), { status: "terlambat", telatMenit: 150 });
+assert.deepStrictEqual(I.statusMasuk(I.menitMasukDok(n2230, "2026-12-11"), "22:00", 15, false), { status: "terlambat", telatMenit: 30 });
+// dinas setelah 14.00 WIB di hari H disetujui otomatis; sebelumnya menunggu; hari depan menunggu
+const h13 = Date.UTC(2026, 11, 11, 6, 59), h14 = Date.UTC(2026, 11, 11, 7, 0);
+assert.ok(!I.langsungSetuju("2026-12-11", h13) && I.langsungSetuju("2026-12-11", h14) && !I.langsungSetuju("2026-12-12", h14) && I.langsungSetuju("2026-12-10", h13));
 // validasi dinas
 const hari = "2026-12-11", ok = { jenisTujuan: "customer", namaTujuan: "PT A", kontakNama: "Budi", kontakHp: "0812-3456", alamat: "Jl. X", lat: -6.2, lng: 106.8, kebutuhan: "Survei", alasan: "Meeting", lampiran: ["absensi_dinas/u1/abc12345/a.jpg"] };
 assert.strictEqual(I.validasiDinas(ok, "u1", hari).tanggal, hari);
@@ -47,4 +69,5 @@ gagal({ ...ok, jenisTujuan: "x" }); gagal({ ...ok, namaTujuan: "  " }); gagal({ 
 gagal({ ...ok, lat: NaN }); gagal({ ...ok, lat: 91 }); gagal({ ...ok, lng: "1" }); gagal({ ...ok, kontakHp: "abc" });
 gagal({ ...ok, lampiran: ["absensi_dinas/u2/x/a.jpg"] }); gagal({ ...ok, lampiran: ["absensi_dinas/u1/../u2/a.jpg"] }); gagal({ ...ok, lampiran: Array(6).fill("absensi_dinas/u1/x/a.jpg") });
 gagal({ ...ok, id: "pendek" }); gagal(null);
+// dinas-ditolak dan absenPulang ditegakkan di absensi.js (butuh Firestore); batas pulang malam diuji lewat batasPulangMs di atas
 console.log("absensi-inti: lulus");

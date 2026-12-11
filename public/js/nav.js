@@ -62,6 +62,8 @@ function pasangTombolAtas() {
   pasangLonceng(kanan);
   const bhs = window.ISLBahasa ? window.ISLBahasa.baca() : "id"; // tombol cepat bahasa: hanya desktop (CSS), di kiri lonceng
   kanan.insertAdjacentHTML("afterbegin", `<button type="button" class="tb-btn tb-btn--bahasa" id="btn-bahasa" title="${bhs === "en" ? "Display language: English (click for Indonesia)" : "Bahasa tampilan: Indonesia (klik untuk English)"}" aria-label="${bhs === "en" ? "Display language" : "Bahasa tampilan"}">🌐 ${bhs.toUpperCase()}</button>`);
+  // anggota Daily Job (peran dj) tidak punya menu Beranda/Absen: tombol Absen hari ini di bilah atas, ikon saja di HP
+  if (window.__ISL && window.__ISL.peran === "dj") kanan.insertAdjacentHTML("afterbegin", `<a class="tb-btn tb-btn--absen" href="#absen" id="btn-absen-dj" title="Absen hari ini" aria-label="Absen hari ini">${svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>')}<span>Absen hari ini</span></a>`);
   kanan.querySelector("#btn-bahasa").addEventListener("click", () => { if (window.ISLBahasa) window.ISLBahasa.set(bhs === "en" ? "id" : "en"); });
   kanan.querySelector("#btn-tema").addEventListener("click", () => { if (window.ISLTema) { window.ISLTema.berikut(); pasangTombolAtas(); } });
   kanan.querySelector("#btn-logout-atas").addEventListener("click", keluar);

@@ -62,8 +62,9 @@ export function barisDetail(k, data) {
   const t = H.templateKaryawan(k.uid, data.penugasan, data.templates), peta = new Map(data.rows.filter((r) => r.uid === k.uid).map((r) => [r.tanggal, r]));
   return H.rentang(data.dari, data.sampai).map((h) => {
     const a = peta.get(h);
+    if (a && a.dibatalkan && h < data.hariIni) return { tgl: h, a: { status: "tidak_hadir" } }; // dinas ditolak tanpa absen ulang
     if (a) return { tgl: h, a };
-    return t && h < data.hariIni && (t.hari || [1, 2, 3, 4, 5]).includes(H.hariKe(h)) ? { tgl: h, a: { status: "tidak_hadir" } } : null;
+    return t && h >= H.awalHitung(k) && h < data.hariIni && (t.hari || [1, 2, 3, 4, 5]).includes(H.hariKe(h)) ? { tgl: h, a: { status: "tidak_hadir" } } : null;
   }).filter(Boolean);
 }
 const barisCsv = (k, data) => barisDetail(k, data).map(({ tgl, a }) => {

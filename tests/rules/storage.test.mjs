@@ -79,31 +79,33 @@ describe("Storage Daily Job: driver/ dan dana/", () => {
 
 describe("Storage Absensi: foto absen dan lampiran dinas", () => {
   const kar = () => st("uid-kar", "kar@isl.test"), lain = () => st("uid-lain", "lain@isl.test"), hrd = () => st("uid-hrd", "hrd@isl.test"), m = () => st("uid-m", MASTER);
-  const F = "absensi/uid-kar/2026-12-11/masuk.jpg", D = "absensi_dinas/uid-kar/d1/surat.pdf";
+  const F = "absensi/uid-kar/2026-12-11/masuk-1765440000000.jpg", D = "absensi_dinas/uid-kar/d1/surat.pdf";
   before(async () => {
     await env.withSecurityRulesDisabled(async (c) => {
       const db = c.firestore();
       await setDoc(doc(db, "pengguna/uid-kar"), { email: "kar@isl.test", peran: "sales", status: "aktif" });
       await setDoc(doc(db, "pengguna/uid-lain"), { email: "lain@isl.test", peran: "dj", status: "aktif", kelompokDJ: "kt" });
       await setDoc(doc(db, "pengguna/uid-hrd"), { email: "hrd@isl.test", peran: "hrd", status: "aktif" });
-      await uploadBytes(ref(c.storage(), "absensi/uid-kar/2026-12-10/masuk.jpg"), kecil, gbr);
+      await uploadBytes(ref(c.storage(), "absensi/uid-kar/2026-12-10/masuk-1765350000000.jpg"), kecil, gbr);
       await uploadBytes(ref(c.storage(), D), kecil, { contentType: "application/pdf" });
     });
   });
   it("foto: pemilik membuat path baru; tidak menimpa; milik orang lain dan nama lain ditolak", async () => {
     await assertSucceeds(uploadBytes(ref(kar(), F), kecil, gbr));
     await assertFails(uploadBytes(ref(kar(), F), kecil, gbr));
-    await assertFails(uploadBytes(ref(lain(), "absensi/uid-kar/2026-12-12/masuk.jpg"), kecil, gbr));
-    await assertFails(uploadBytes(ref(m(), "absensi/uid-kar/2026-12-12/masuk.jpg"), kecil, gbr));
+    await assertFails(uploadBytes(ref(lain(), "absensi/uid-kar/2026-12-12/masuk-1765526400000.jpg"), kecil, gbr));
+    await assertFails(uploadBytes(ref(m(), "absensi/uid-kar/2026-12-12/masuk-1765526400000.jpg"), kecil, gbr));
     await assertFails(uploadBytes(ref(kar(), "absensi/uid-kar/2026-12-12/lain.jpg"), kecil, gbr));
-    await assertFails(uploadBytes(ref(kar(), "absensi/uid-kar/kemarin/masuk.jpg"), kecil, gbr));
+    await assertFails(uploadBytes(ref(kar(), "absensi/uid-kar/kemarin/masuk-1765526400000.jpg"), kecil, gbr));
+    for (const n of ["masuk.jpg", "masuk-ulang.jpg", "pulang-12.jpg", "masuk-1765526400000.png", "masuk-1765526400000.jpg.exe"]) await assertFails(uploadBytes(ref(kar(), "absensi/uid-kar/2026-12-12/" + n), kecil, gbr));
+    await assertSucceeds(uploadBytes(ref(kar(), "absensi/uid-kar/2026-12-11/masuk-1765440999999.jpg"), kecil, gbr)); // percobaan baru = nama baru
   });
   it("foto: di atas 1 MB atau bukan gambar ditolak", async () => {
-    await assertFails(uploadBytes(ref(kar(), "absensi/uid-kar/2026-12-13/masuk.jpg"), new Uint8Array(1024 * 1024 + 1), gbr));
-    await assertFails(uploadBytes(ref(kar(), "absensi/uid-kar/2026-12-13/pulang.jpg"), kecil, { contentType: "application/pdf" }));
+    await assertFails(uploadBytes(ref(kar(), "absensi/uid-kar/2026-12-13/masuk-1765612800000.jpg"), new Uint8Array(1024 * 1024 + 1), gbr));
+    await assertFails(uploadBytes(ref(kar(), "absensi/uid-kar/2026-12-13/pulang-1765612800000.jpg"), kecil, { contentType: "application/pdf" }));
   });
   it("foto: baca oleh pemilik, HRD, master; akun lain ditolak", async () => {
-    const p = "absensi/uid-kar/2026-12-10/masuk.jpg";
+    const p = "absensi/uid-kar/2026-12-10/masuk-1765350000000.jpg";
     for (const s of [kar(), hrd(), m()]) await assertSucceeds(getBytes(ref(s, p)));
     await assertFails(getBytes(ref(lain(), p)));
   });

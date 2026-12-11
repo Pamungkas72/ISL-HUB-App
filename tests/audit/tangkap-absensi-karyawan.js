@@ -46,6 +46,7 @@ const MOCK = ({ HARI, UID, ZONA }) => {
     absenMasuk: async d => {
       window.__panggilan.push(['absenMasuk', d]); const s = S(); s.absensi = s.absensi || {};
       if (d.akurasi > 100) gal('failed-precondition', 'akurasi');
+      if (!new RegExp('^absensi/' + UID + '/' + HARI + '/masuk-\\d{10,14}\\.jpg$').test(d.foto)) gal('invalid-argument', 'Foto tidak valid.'); // nama unik per foto
       const luar = jarak(d, ZONA) > 100, dinas = (Object.values(s.absensi_dinas || {}).find(x => x.uid === UID && x.tanggal === HARI && x.status !== 'ditolak'));
       if (luar && !dinas && !d.dinas) gal('failed-precondition', 'perlu-dinas');
       if (luar && !dinas && d.dinas) { s.absensi_dinas = s.absensi_dinas || {}; s.absensi_dinas['dn1'] = { uid: UID, nama: 'Ega', tanggal: HARI, namaTujuan: d.dinas.namaTujuan, status: 'menunggu' }; }
@@ -54,6 +55,7 @@ const MOCK = ({ HARI, UID, ZONA }) => {
     },
     absenPulang: async d => {
       window.__panggilan.push(['absenPulang', d]); const s = S(), k = `${UID}_${HARI}`;
+      if (!new RegExp('^absensi/' + UID + '/' + HARI + '/pulang-\\d{10,14}\\.jpg$').test(d.foto)) gal('invalid-argument', 'Foto tidak valid.');
       if (!d.awal) gal('failed-precondition', 'pulang-awal');
       s.absensi[k] = { ...s.absensi[k], pulangStatus: 'awal', pulang: { jam: HARI + 'T12:30:00+07:00', lat: d.lat, lng: d.lng, akurasi: d.akurasi, foto: d.foto } }; return { ok: true };
     },

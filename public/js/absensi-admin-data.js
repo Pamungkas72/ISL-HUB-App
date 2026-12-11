@@ -1,4 +1,4 @@
-// Data bersama halaman pengurus Absensi: pengguna, zona, template, penugasan, toleransi; URL foto Storage; panggilan Cloud Function.
+// Data bersama halaman pengurus Absensi: karyawan (callable absensiKaryawan), zona, template, penugasan, toleransi; URL foto Storage; panggilan Cloud Function.
 import { db, app } from "./firebase-config.js";
 import { collection, getDocs, getDoc, doc } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 import { getStorage, ref, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-storage.js";
@@ -18,8 +18,8 @@ const urut = (a, b) => String(a.nama).localeCompare(String(b.nama), "id");
 export async function muatDasar() {
   K.galat = "";
   try {
-    const [p, z, t, g, c] = await Promise.all([getDocs(collection(db, "pengguna")), getDocs(collection(db, "absensi_zona")), getDocs(collection(db, "absensi_template")), getDocs(collection(db, "absensi_penugasan")), getDoc(doc(db, "pengaturan", "absensi"))]);
-    K.karyawan = arr(p).filter((x) => x.status === "aktif" && x.peran).map((x) => ({ uid: x.id, nama: bisaNama(x), jabatan: x.jabatan || (x.akses && x.akses.jabatan) || PERAN[x.peran] || "" })).sort(urut);
+    const [p, z, t, g, c] = await Promise.all([panggil("absensiKaryawan"), getDocs(collection(db, "absensi_zona")), getDocs(collection(db, "absensi_template")), getDocs(collection(db, "absensi_penugasan")), getDoc(doc(db, "pengaturan", "absensi"))]);
+    K.karyawan = p.map((x) => ({ uid: x.uid, nama: bisaNama(x), jabatan: x.jabatan || PERAN[x.peran] || "", dibuat: x.dibuat || null })).sort(urut); // daftar akun aktif dari callable (HRD tidak membaca koleksi pengguna)
     K.zona = arr(z).sort(urut);
     K.template = arr(t).sort(urut);
     if (!K.template.some((x) => x.id === "kantor")) K.template.unshift({ ...KANTOR_AWAL, bawaan: true });

@@ -11,7 +11,7 @@ import { K, muatDasar, urlBerkas, panggil, zonaDari, zonaKantor, catatPeta, lepa
 import { hariIniWib, tglHari, tglPenuh, hariKe, NAMA_HARI, ringkasHariIni, jamWib, labelStatus, nadaStatus, fmtJarak, jarakM } from "./absensi-admin-hitung.js";
 import { gambarZona, aksiZona, ubahZona, sesudahZona } from "./absensi-admin-zona.js";
 import { gambarLaporan, aksiLaporan, ubahLaporan } from "./absensi-admin-laporan.js";
-import { muatLeaflet } from "./peta-pin.js";
+import { muatLeaflet, warnaTema } from "./peta-pin.js";
 
 const TAB = [["hari", "Hari ini"], ["setuju", "Persetujuan"], ["zona", "Zona dan jadwal"], ["laporan", "Laporan"]];
 const H = { absen: {}, dinas: {}, muat: false }; // tab Hari ini
@@ -157,9 +157,9 @@ async function petaDetail() {
   lepasPeta(el.parentElement);
   const m = catatPeta(L.map(el, { scrollWheelZoom: false, zoomControl: false, attributionControl: false })); P.peta = m;
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(m);
-  const warna = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#F7941D", pts = [[d.lat, d.lng]];
-  L.circleMarker([d.lat, d.lng], { radius: 9, color: "#fff", weight: 2, fillColor: warna, fillOpacity: 1 }).addTo(m);
-  const kt = zonaKantor(); if (kt) { L.circle([kt.lat, kt.lng], { radius: kt.radius || 100, color: "#1d5fd6", weight: 2, fillOpacity: 0.12 }).addTo(m); pts.push([kt.lat, kt.lng]); }
+  const warna = warnaTema("--accent", "#F7941D"), pts = [[d.lat, d.lng]];
+  L.circleMarker([d.lat, d.lng], { radius: 9, color: warnaTema("--surface", "#fff"), weight: 2, fillColor: warna, fillOpacity: 1 }).addTo(m);
+  const kt = zonaKantor(); if (kt) { L.circle([kt.lat, kt.lng], { radius: kt.radius || 100, color: warnaTema("--mr-info", "#1d5fa8"), weight: 2, fillOpacity: 0.12 }).addTo(m); pts.push([kt.lat, kt.lng]); }
   pts.length > 1 ? m.fitBounds(L.latLngBounds(pts), { padding: [24, 24], maxZoom: 16, animate: false }) : m.setView(pts[0], 15, { animate: false });
   requestAnimationFrame(() => { if (el.isConnected) m.invalidateSize(); });
 }

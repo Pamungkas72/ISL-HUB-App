@@ -46,6 +46,11 @@ export function jarakM(lat1, lng1, lat2, lng2) {
 }
 export const fmtJarak = (m) => (m == null ? "–" : m >= 1000 ? `${(m / 1000).toFixed(1).replace(".", ",")} km` : `${Math.round(m)} m`);
 
+/** Hari pertama fitur Absensi dipakai: sebelum itu (dan sebelum akun dibuat) tidak dihitung tidak hadir. */
+export const MULAI_FITUR = "2026-12-14";
+/** Tanggal paling awal hari terjadwal dihitung tidak hadir untuk karyawan k (k.dibuat = ISO dari callable, bila ada). */
+export const awalHitung = (k) => { const d = k && k.dibuat ? hariIniWib(new Date(k.dibuat)) : ""; return d > MULAI_FITUR ? d : MULAI_FITUR; };
+
 /** Kode status satu hari: H hadir, T terlambat, D dinas luar, P tanpa pulang, A tidak hadir; "" bila belum ada data. */
 export function kodeStatus(a) {
   if (!a || a.dibatalkan) return "";
@@ -93,7 +98,9 @@ export function ringkasHariIni({ karyawan, absen, penugasan, templates, tanggal 
 export function rekap({ karyawan, rows, penugasan, templates, dari, sampai, hariIni }) {
   const per = new Map(karyawan.map((k) => [k.uid, { k, hadir: 0, tepat: 0, terlambat: 0, dinas: 0, tanpaPulang: 0, tidakHadir: 0, menit: [], jadwal: 0, hariAda: new Set() }]));
   rows.forEach((a) => {
-    const r = per.get(a.uid); if (!r || a.dibatalkan && !a.masuk) return;
+    const r = per.get(a.uid); if (!r) return;
+    // dinas ditolak dan tidak absen ulang: setelah harinya lewat dihitung tidak hadir (server mengubahnya tiap pagi); hari ini masih bisa absen ulang
+    if (a.dibatalkan) { if (a.tanggal < hariIni && a.tanggal >= awalHitung(r.k)) { r.hariAda.add(a.tanggal); r.tidakHadir++; } return; }
     r.hariAda.add(a.tanggal);
     if (a.status === "tidak_hadir") { r.tidakHadir++; return; }
     if (!a.masuk) return;
@@ -105,7 +112,8 @@ export function rekap({ karyawan, rows, penugasan, templates, dari, sampai, hari
   const hari = rentang(dari, sampai < hariIni ? sampai : tambahHari(hariIni, -1));
   per.forEach((r) => { // hari terjadwal yang sudah lewat tanpa dokumen dihitung tidak hadir (server menulisnya tiap pagi; ini menutup selisih sebelum fungsi berjalan)
     const t = templateKaryawan(r.k.uid, penugasan, templates);
-    hari.forEach((h) => { if (t && (t.hari || [1, 2, 3, 4, 5]).includes(hariKe(h))) { r.jadwal++; if (!r.hariAda.has(h)) r.tidakHadir++; } });
+    const awal = awalHitung(r.k);
+    hari.forEach((h) => { if (h >= awal && t && (t.hari || [1, 2, 3, 4, 5]).includes(hariKe(h))) { r.jadwal++; if (!r.hariAda.has(h)) r.tidakHadir++; } });
   });
   return [...per.values()].map((r) => ({ ...r, rataMasuk: r.menit.length ? fmtMenit(r.menit.reduce((x, y) => x + y, 0) / r.menit.length) : "–" }));
 }
@@ -116,10 +124,10 @@ export function matriks({ karyawan, rows, penugasan, templates, dari, sampai, ha
   const tgl = rentang(dari, sampai).filter((h) => hariKe(h) <= 5 || ada.has(h));
   const peta = new Map(rows.map((a) => [a.uid + "_" + a.tanggal, a]));
   const baris = karyawan.map((k) => {
-    const t = templateKaryawan(k.uid, penugasan, templates);
+    const t = templateKaryawan(k.uid, penugasan, templates), awal = awalHitung(k);
     const sel = tgl.map((h) => {
       const a = peta.get(k.uid + "_" + h); let c = kodeStatus(a);
-      if (!c && !a && h < hariIni && t && (t.hari || [1, 2, 3, 4, 5]).includes(hariKe(h))) c = "A";
+      if (h >= awal && h < hariIni && (a ? a.dibatalkan : t && (t.hari || [1, 2, 3, 4, 5]).includes(hariKe(h)))) c = "A"; // dibatalkan tanpa absen ulang = tidak hadir
       return c;
     });
     return { k, sel, H: sel.filter((c) => "HTDP".includes(c) && c).length, T: sel.filter((c) => c === "T").length };

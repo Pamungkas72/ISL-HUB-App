@@ -1168,6 +1168,15 @@ describe("Absensi (11 Des 2026)", () => {
     await assertFails(getDoc(doc(kar2(), "absensi/uid-kar_2026-12-11")));
     await assertFails(getDoc(doc(kar2(), "absensi_dinas/d1")));
   });
+  it("getDoc dokumen yang belum ada: pemilik (awalan id uid) boleh, milik orang lain ditolak", async () => {
+    await assertSucceeds(getDoc(doc(kar(), "absensi/uid-kar_2026-12-20")));
+    await assertSucceeds(getDoc(doc(kar2(), "absensi/uid-kar2_2026-12-20")));
+    await assertFails(getDoc(doc(kar(), "absensi/uid-kar2_2026-12-20")));
+    await assertFails(getDoc(doc(kar2(), "absensi/uid-kar_2026-12-20")));
+    await assertSucceeds(getDoc(doc(kar2(), "absensi_penugasan/uid-kar2")));
+    const { query, where } = await import("firebase/firestore");
+    await assertSucceeds(getDocs(query(collection(kar(), "absensi"), where("uid", "==", "uid-kar"))));
+  });
   it("HRD, admin, master membaca semua absen", async () => {
     for (const d of [hrd(), admin(), master()]) await assertSucceeds(getDoc(doc(d, "absensi/uid-kar_2026-12-11")));
     await assertSucceeds(getDocs(collection(hrd(), "absensi")));
@@ -1194,6 +1203,8 @@ describe("Absensi (11 Des 2026)", () => {
     await assertFails(setDoc(doc(hrd(), "absensi_zona/zx"), { ...zona, ekstra: 1 }));
     await assertFails(setDoc(doc(hrd(), "absensi_template/tx"), { ...tpl, mulai: "25:00" }));
     await assertFails(setDoc(doc(hrd(), "absensi_template/tx"), { ...tpl, hari: [] }));
+    await assertFails(setDoc(doc(hrd(), "absensi_template/tx"), { ...tpl, zonaIds: [] })); // bukan bebas lokasi wajib punya zona
+    await assertSucceeds(setDoc(doc(hrd(), "absensi_template/tx"), { ...tpl, zonaIds: [], bebasLokasi: true }));
     await assertFails(deleteDoc(doc(hrd(), "absensi_template/kantor")));
   });
   it("penugasan: pemilik membaca miliknya, pengurus menulis", async () => {
@@ -1219,7 +1230,8 @@ describe("Absensi (11 Des 2026)", () => {
   it("HRD: master membuat profil hrd; admin tidak; HRD tidak membaca modul lain", async () => {
     await assertSucceeds(setDoc(doc(master(), "pengguna/uid-hrd2"), { email: "h2@isl.test", nama: "H2", peran: "hrd", status: "aktif", dibuat: "x" }));
     await assertFails(setDoc(doc(admin(), "pengguna/uid-hrd3"), { email: "h3@isl.test", nama: "H3", peran: "hrd", status: "aktif", dibuat: "x" }));
-    await assertSucceeds(getDoc(doc(hrd(), "pengguna/uid-kar")));
+    await assertFails(getDoc(doc(hrd(), "pengguna/uid-kar"))); // daftar karyawan lewat callable absensiKaryawan
+    await assertSucceeds(getDoc(doc(hrd(), "pengguna/uid-hrd")));
     await assertFails(getDoc(doc(hrd(), "master_tarif/t-uji")));
     await assertFails(getDoc(doc(hrd(), "qt_quotations/q-sales")));
     await assertSucceeds(getDoc(doc(admin(), "master_tarif/t-uji")));

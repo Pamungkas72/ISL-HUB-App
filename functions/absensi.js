@@ -15,6 +15,7 @@ const TOLERANSI_AWAL = 15;
 const wajibLogin = (req) => { if (!req.auth) throw new HttpsError("unauthenticated", "Masuk dulu."); return req.auth.uid; };
 const dokId = (uid, tgl) => `${uid}_${tgl}`;
 const ts = (ms) => admin.firestore.Timestamp.fromMillis(ms);
+const bacaDb = (db) => ({ get: (x) => x.get(), getAll: (...r) => db.getAll(...r) }); // antarmuka mirip transaksi untuk bacaan di luar transaksi
 const input = (fn) => { try { return fn(); } catch (e) { throw e instanceof I.GalatInput ? new HttpsError("invalid-argument", e.message) : e; } };
 
 /** Pemanggil: akun aktif (master tanpa dokumen tetap sah). pengurus = master, admin, atau hrd aktif. */
@@ -37,7 +38,8 @@ async function ambilTemplate(db, t, uid, idPaksa) {
   return idPaksa ? KANTOR : ambilTemplate(db, t, uid, KANTOR.id);
 }
 async function ambilZona(db, t, tpl) {
-  const snap = tpl.semuaZona ? (await t.get(db.collection("absensi_zona"))).docs : (await t.getAll(...tpl.zonaIds.slice(0, 30).map((z) => db.doc(`absensi_zona/${z}`)))).filter((s) => s.exists);
+  const ids = tpl.zonaIds.slice(0, 30); // getAll() tanpa argumen melempar galat: template tanpa zona = tidak ada zona
+  const snap = tpl.semuaZona ? (await t.get(db.collection("absensi_zona"))).docs : ids.length ? (await t.getAll(...ids.map((z) => db.doc(`absensi_zona/${z}`)))).filter((s) => s.exists) : [];
   return snap.map((s) => ({ id: s.id, nama: s.get("nama") || s.id, lat: s.get("lat"), lng: s.get("lng"), radius: s.get("radius") })).filter((z) => typeof z.lat === "number" && typeof z.lng === "number" && typeof z.radius === "number");
 }
 
@@ -60,28 +62,39 @@ async function uidPengurus(db, kecuali) {
 }
 const tglId = (s) => new Date(s + "T00:00:00Z").toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
 
-const dokDinas = (p, d, nowMs) => ({ uid: p.uid, nama: p.nama, tanggal: d.tanggal, jenisTujuan: d.jenisTujuan, namaTujuan: d.namaTujuan, kontakNama: d.kontakNama, kontakHp: d.kontakHp, alamat: d.alamat, lat: d.lat, lng: d.lng, kebutuhan: d.kebutuhan, alasan: d.alasan, lampiran: d.lampiran, status: "menunggu", otomatis: false, catatanHrd: "", diputusOleh: null, diputusPada: null, dibuat: ts(nowMs) });
-/** Dinas aktif (menunggu/disetujui) milik uid pada tanggal; status disaring di memori agar tanpa indeks gabungan. */
-async function dinasAktif(db, t, uid, tgl) {
-  return (await t.get(db.collection("absensi_dinas").where("uid", "==", uid).where("tanggal", "==", tgl))).docs.find((d) => ["menunggu", "disetujui"].includes(d.get("status"))) || null;
-}
+/** Dokumen dinas baru; hari H diajukan setelah 14.00 WIB (atau hari yang sudah lewat) langsung disetujui otomatis. */
+const dokDinas = (p, d, nowMs) => {
+  const oto = I.langsungSetuju(d.tanggal, nowMs);
+  return { uid: p.uid, nama: p.nama, tanggal: d.tanggal, jenisTujuan: d.jenisTujuan, namaTujuan: d.namaTujuan, kontakNama: d.kontakNama, kontakHp: d.kontakHp, alamat: d.alamat, lat: d.lat, lng: d.lng, kebutuhan: d.kebutuhan, alasan: d.alasan, lampiran: d.lampiran, status: oto ? "disetujui" : "menunggu", otomatis: oto, catatanHrd: "", diputusOleh: null, diputusPada: oto ? ts(nowMs) : null, dibuat: ts(nowMs) };
+};
+/** Semua dinas uid pada tanggal; status disaring di memori agar tanpa indeks gabungan. */
+async function dinasTanggal(db, t, uid, tgl) { return (await t.get(db.collection("absensi_dinas").where("uid", "==", uid).where("tanggal", "==", tgl))).docs; }
+const aktif = (docs) => docs.find((d) => ["menunggu", "disetujui"].includes(d.get("status"))) || null;
 const titik = (d, nowMs, zona, jarak, foto) => ({ jam: ts(nowMs), lat: d.lat, lng: d.lng, akurasi: d.akurasi, zonaId: zona ? zona.id : null, jarak, foto });
-function cekTitik(d, uid, jenis) {
+function cekTitik(d) {
   input(() => { I.koordinat(d.lat, d.lng); });
   if (typeof d.akurasi !== "number" || !(d.akurasi >= 0)) throw new HttpsError("invalid-argument", "Akurasi lokasi tidak valid.");
   if (d.akurasi > I.MAKS_AKURASI) throw new HttpsError("failed-precondition", "akurasi");
-  if (!I.fotoSah(d.foto, uid, jenis)) throw new HttpsError("invalid-argument", "Foto tidak valid.");
+}
+/** Foto harus bernama sah untuk tanggal dokumen, benar-benar ada di Storage, dan dibuat <= 15 menit lalu. */
+async function cekFoto(foto, uid, jenis, tgl, nowMs) {
+  const salah = new HttpsError("invalid-argument", "Foto tidak valid.");
+  if (!I.fotoSah(foto, uid, jenis, tgl)) throw salah;
+  const f = admin.storage().bucket().file(foto);
+  const [ada] = await f.exists(); if (!ada) throw salah;
+  const [m] = await f.getMetadata(); if (!I.fotoSegar(Date.parse(m.timeCreated), nowMs)) throw salah;
 }
 
 const absenMasuk = onCall(opsi, async (req) => {
   const db = admin.firestore(), p = await pemanggil(db, req), d = req.data || {}, uid = p.uid;
-  cekTitik(d, uid, "masuk");
-  const now = Date.now(), tgl = I.tanggalWib(now), menit = I.menitWib(now);
-  const dinasBaru = d.dinas ? input(() => I.validasiDinas({ ...d.dinas, tanggal: tgl }, uid, tgl)) : null; // absen dinas selalu untuk hari ini
+  cekTitik(d);
+  const now = Date.now(), tpl = await ambilTemplate(db, bacaDb(db), uid), tgl = I.tanggalDokMasuk(now, tpl), menit = I.menitMasukDok(now, tgl);
+  await cekFoto(d.foto, uid, "masuk", tgl, now);
+  const dinasBaru = d.dinas ? input(() => I.validasiDinas({ ...d.dinas, tanggal: tgl }, uid, tgl)) : null; // absen dinas selalu untuk tanggal dokumen
   const hasil = await db.runTransaction(async (t) => {
     const ref = db.doc(`absensi/${dokId(uid, tgl)}`), ada = await t.get(ref);
     if (ada.exists && !ada.get("dibatalkan")) throw new HttpsError("already-exists", "Sudah absen masuk hari ini.");
-    const tpl = await ambilTemplate(db, t, uid), toleransi = await ambilToleransi(db, t);
+    const toleransi = await ambilToleransi(db, t);
     if (!tpl.hari.includes(I.hariIso(tgl))) throw new HttpsError("failed-precondition", "libur");
     const bebasTelat = !!(ada.exists && ada.get("dibatalkan")); // absen ulang setelah dinas ditolak di hari H: tidak dihitung terlambat
     const zona = tpl.bebasLokasi ? [] : await ambilZona(db, t, tpl), c = I.cekZona(d.lat, d.lng, zona);
@@ -90,8 +103,9 @@ const absenMasuk = onCall(opsi, async (req) => {
       ({ status, telatMenit } = I.statusMasuk(menit, tpl.mulai, toleransi, bebasTelat)); z = c.dalam; jarak = c.dalam ? c.dalam.jarak : 0;
     } else {
       jarak = c.terdekat ? c.terdekat.jarak : 0;
-      const dn = await dinasAktif(db, t, uid, tgl);
+      const semua = await dinasTanggal(db, t, uid, tgl), dn = aktif(semua);
       if (dn) { dinasId = dn.id; }
+      else if (semua.some((x) => x.get("status") === "ditolak")) throw new HttpsError("failed-precondition", "dinas-ditolak"); // tidak bisa diakali dengan formulir baru
       else if (dinasBaru) {
         dinasRef = dinasBaru.id ? db.doc(`absensi_dinas/${dinasBaru.id}`) : db.collection("absensi_dinas").doc();
         if (dinasBaru.id && (await t.get(dinasRef)).exists) throw new HttpsError("already-exists", "ID pengajuan sudah dipakai.");
@@ -109,21 +123,23 @@ const absenMasuk = onCall(opsi, async (req) => {
 
 const absenPulang = onCall(opsi, async (req) => {
   const db = admin.firestore(), p = await pemanggil(db, req), d = req.data || {}, uid = p.uid;
-  cekTitik(d, uid, "pulang");
+  cekTitik(d);
   const now = Date.now(), tgl = I.tanggalWib(now);
   return db.runTransaction(async (t) => {
-    // shift lewat tengah malam: absen pulang jatuh di hari berikutnya, dokumennya tanggal kemarin
-    let ref = db.doc(`absensi/${dokId(uid, tgl)}`), s = await t.get(ref);
-    if (!s.exists || s.get("dibatalkan") || !s.get("masuk")) { ref = db.doc(`absensi/${dokId(uid, I.tambahHari(tgl, -1))}`); s = await t.get(ref); }
-    if (!s.exists || s.get("dibatalkan") || !s.get("masuk")) throw new HttpsError("failed-precondition", "Belum absen masuk.");
-    if (s.get("pulang")) throw new HttpsError("already-exists", "Sudah absen pulang.");
-    const tpl = await ambilTemplate(db, t, uid, s.get("templateId")), awal = now < I.selesaiMs(s.get("tanggal"), tpl);
+    // dokumen hari ini atau kemarin (shift lewat tengah malam): ambil yang sudah masuk dan belum pulang
+    const refs = [tgl, I.tambahHari(tgl, -1)].map((x) => db.doc(`absensi/${dokId(uid, x)}`)), ada = (await t.getAll(...refs)).filter((x) => x.exists && x.get("masuk") && !x.get("dibatalkan"));
+    if (!ada.length) throw new HttpsError("failed-precondition", "Belum absen masuk.");
+    const s = ada.find((x) => !x.get("pulang"));
+    if (!s) throw new HttpsError("already-exists", "Sudah absen pulang.");
+    const tpl = await ambilTemplate(db, t, uid, s.get("templateId")), tglDok = s.get("tanggal"), awal = now < I.selesaiMs(tglDok, tpl);
+    // lewat batas (selesai + 6 jam untuk shift malam, atau akhir hari) atau sudah ditutup "tidak_absen": jangan ditimpa
+    if (s.get("pulangStatus") === "tidak_absen" || now >= I.batasPulangMs(tglDok, tpl)) throw new HttpsError("failed-precondition", "Batas absen pulang sudah lewat.");
     if (awal && d.awal !== true) throw new HttpsError("failed-precondition", "pulang-awal");
-    if (s.get("tanggal") !== tgl && !I.lewatTengahMalam(tpl)) throw new HttpsError("failed-precondition", "Belum absen masuk.");
+    await cekFoto(d.foto, uid, "pulang", tglDok, now);
     const zona = tpl.bebasLokasi ? [] : await ambilZona(db, t, tpl), c = I.cekZona(d.lat, d.lng, zona);
     const pulangStatus = awal ? "awal" : "normal";
-    t.update(ref, { pulang: titik(d, now, c.dalam, c.dalam ? c.dalam.jarak : (c.terdekat ? c.terdekat.jarak : 0), d.foto), pulangStatus });
-    return { pulangStatus, tanggal: s.get("tanggal") };
+    t.update(s.ref, { pulang: titik(d, now, c.dalam, c.dalam ? c.dalam.jarak : (c.terdekat ? c.terdekat.jarak : 0), d.foto), pulangStatus });
+    return { pulangStatus, tanggal: tglDok };
   });
 });
 
@@ -132,7 +148,7 @@ const ajukanDinas = onCall(opsi, async (req) => {
   const dn = input(() => I.validasiDinas(req.data, p.uid, tgl));
   const ref = dn.id ? db.doc(`absensi_dinas/${dn.id}`) : db.collection("absensi_dinas").doc();
   await db.runTransaction(async (t) => {
-    if (await dinasAktif(db, t, p.uid, dn.tanggal)) throw new HttpsError("already-exists", "Sudah ada dinas luar aktif di tanggal itu.");
+    if (aktif(await dinasTanggal(db, t, p.uid, dn.tanggal))) throw new HttpsError("already-exists", "Sudah ada dinas luar aktif di tanggal itu.");
     if (dn.id && (await t.get(ref)).exists) throw new HttpsError("already-exists", "ID pengajuan sudah dipakai.");
     t.set(ref, dokDinas(p, dn, now));
   });
@@ -152,14 +168,25 @@ const putuskanDinas = onCall(opsi, async (req) => {
     if (!s.exists) throw new HttpsError("not-found", "Pengajuan tidak ditemukan.");
     if (s.get("uid") === p.uid) throw new HttpsError("permission-denied", "Pengajuan sendiri diputus orang lain.");
     if (s.get("status") !== "menunggu") throw new HttpsError("failed-precondition", "Pengajuan sudah diputus.");
-    const abs = !d.setuju && s.get("tanggal") === tgl ? await t.get(db.doc(`absensi/${dokId(s.get("uid"), tgl)}`)) : null;
+    const abs = !d.setuju ? await t.get(db.doc(`absensi/${dokId(s.get("uid"), s.get("tanggal"))}`)) : null;
+    const tpl = abs && abs.exists && abs.get("dinasId") === d.id && !abs.get("dibatalkan") && !abs.get("pulang") ? await ambilTemplate(db, t, s.get("uid"), abs.get("templateId")) : null;
     t.update(ref, { status: d.setuju ? "disetujui" : "ditolak", catatanHrd: catatan, diputusOleh: p.uid, diputusPada: ts(now), otomatis: false });
-    // ditolak di hari H setelah absen dinas: batalkan absen; absen ulang diizinkan dan tidak dihitung terlambat
-    if (abs && abs.exists && abs.get("dinasId") === d.id && !abs.get("dibatalkan")) t.update(abs.ref, { dibatalkan: true, bebasTelat: true });
+    // ditolak saat absen dinas belum pulang dan masih jam kerja: batalkan absen (absen ulang diizinkan, tidak terlambat); selain itu hanya status dinas
+    if (tpl && now < I.selesaiMs(abs.get("tanggal"), tpl)) t.update(abs.ref, { dibatalkan: true, bebasTelat: true });
     return s.data();
   });
   kirimPush(db, [dn.uid], { title: d.setuju ? "Dinas luar disetujui" : "Dinas luar ditolak", body: d.setuju ? `Dinas luar ${tglId(dn.tanggal)} disetujui.` : `Dinas luar ${tglId(dn.tanggal)} ditolak: ${catatan}`.slice(0, 200), tag: "absensi-dinas-putus", url: "app.html#absen" });
   return { ok: true };
+});
+
+/** Daftar akun aktif untuk halaman pengurus (nama, jabatan, peran, tanggal dibuat); tanpa email. HRD tidak boleh membaca koleksi pengguna langsung. */
+const absensiKaryawan = onCall(opsi, async (req) => {
+  const db = admin.firestore(), p = await pemanggil(db, req);
+  if (!p.pengurus) throw new HttpsError("permission-denied", "Hanya HRD, admin, dan master.");
+  return (await db.collection("pengguna").where("status", "==", "aktif").get()).docs.filter((x) => x.get("peran")).map((x) => {
+    const b = x.get("dibuat");
+    return { uid: x.id, nama: String(x.get("nama") || x.get("displayName") || "").trim(), jabatan: x.get("jabatan") || (x.get("akses") && x.get("akses").jabatan) || "", status: x.get("status"), peran: x.get("peran"), dibuat: b && b.toMillis ? new Date(b.toMillis()).toISOString() : null };
+  });
 });
 
 /** 14.00 WIB: pengajuan dinas hari ini yang belum ditanggapi disetujui otomatis. */
@@ -192,8 +219,11 @@ const absenTutupHari = onSchedule(jadwal("0 6 * * *"), async () => {
   // kemarin dan lusa: shift lewat tengah malam baru lewat batasnya (selesai + 6 jam) setelah lari 06.00 berikutnya
   for (const tgl of [I.tambahHari(kemarin, -1), kemarin]) {
     for (const x of (await db.collection("absensi").where("tanggal", "==", tgl).get()).docs) {
-      if (!x.get("masuk") || x.get("pulang") || x.get("pulangStatus") || x.get("dibatalkan")) continue;
-      if (now >= I.batasPulangMs(tgl, await tplDari(x.get("templateId") || KANTOR.id))) await x.ref.update({ pulangStatus: "tidak_absen" });
+      const lewat = () => tplDari(x.get("templateId") || KANTOR.id).then((tp) => now >= I.batasPulangMs(tgl, tp));
+      // dinas ditolak dan tidak absen ulang: hari itu tidak hadir (data masuk lama disimpan terpisah)
+      if (x.get("dibatalkan")) { if (await lewat()) await x.ref.update({ status: "tidak_hadir", dibatalkan: false, masukDibatalkan: x.get("masuk"), masuk: null, pulang: null, pulangStatus: null, telatMenit: 0 }); continue; }
+      if (!x.get("masuk") || x.get("pulang") || x.get("pulangStatus")) continue;
+      if (await lewat()) await x.ref.update({ pulangStatus: "tidak_absen" });
     }
   }
   const hari = I.hariIso(kemarin), akhir = I.msWib(I.tambahHari(kemarin, 1), 0);
@@ -208,4 +238,4 @@ const absenTutupHari = onSchedule(jadwal("0 6 * * *"), async () => {
   }
 });
 
-module.exports = { absenMasuk, absenPulang, ajukanDinas, putuskanDinas, absenSetujuOtomatis, absenPengingat, absenTutupHari };
+module.exports = { absenMasuk, absenPulang, ajukanDinas, putuskanDinas, absensiKaryawan, absenSetujuOtomatis, absenPengingat, absenTutupHari };
