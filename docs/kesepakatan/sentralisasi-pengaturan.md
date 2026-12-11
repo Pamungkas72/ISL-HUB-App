@@ -28,3 +28,19 @@ Opsi dokumen per quotation, Template saya, markup cepat, Kategori lain saat cata
 - Tahap 2: susunan menu **Opsi A** (satu daftar berkelompok Pribadi / Modul / Organisasi dan sistem). Gambar `gambar/sentral-*.png`.
 - Tombol ⚙ di halaman asal **tetap**, membuka Pengaturan langsung ke bagiannya + "‹ Kembali ke <halaman>".
 - Berikut: prototipe klik + tabel logika, lalu persetujuan.
+- Prototipe klik: `prototipe-sentralisasi-pengaturan.html` (Artifact "Prototipe pengaturan terpusat").
+
+## Tabel logika (usulan tahap 3)
+| Jika … | Maka … |
+|---|---|
+| Akun mana pun buka Pengaturan | Bagian Pribadi selalu tampil; bagian lain sesuai peran |
+| Sales | Tampilan dan akun, Notifikasi saya, Profil sales, Quotation dan dokumen (versi pribadi), Pengajuan hapus |
+| Admin | Semua kecuali Integrasi, Satuan baku, Lini ditawarkan, Target omzet, Hak akses DJ, Pulihkan, Cek Firebase |
+| Head/kepala kelompok | Bagian Daily Job hanya untuk kelompoknya + Tim divisi saya |
+| HRD | Pribadi + Absensi |
+| Anggota Daily Job | Pribadi saja |
+| Klik ⚙ di halaman asal | Pengaturan terbuka di bagian itu + "‹ Kembali ke <halaman>" |
+| Akun tanpa hak atur modul | Tombol ⚙ di halaman itu tidak muncul |
+| Simpan | Disimpan ke tempat yang sama seperti sekarang (qt_pengaturan, dj_atur, uj_pengaturan, pengaturan/absensi, dst.); tidak ada migrasi data |
+| Bagian dipindah | Panel lama di halaman asal dihapus; isi form tidak berubah |
+| Cari | Semua butir pengaturan baru ikut terindeks, tersaring peran |
