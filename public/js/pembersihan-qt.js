@@ -129,7 +129,7 @@ document.addEventListener("click", async (ev) => {
     if (aksi === "tandai") {
       if (!(await konfirmasi("Tandai tidak dipakai?", `<b>${e(q.nomor)}</b> tidak lagi dipakai. Isi dan nomornya tetap sama dan tetap tersimpan di riwayat.`, "Tandai"))) return;
       S.sibuk = true;
-      await updateDoc(doc(db, "qt_quotations", q.id), { status: "tidak_dipakai", ditandaiPada: serverTimestamp(), ditandaiOleh: auth.currentUser ? auth.currentUser.email : "" });
+      await updateDoc(doc(db, "qt_quotations", q.id), { status: "tidak_dipakai", ditandaiPada: serverTimestamp(), ditandaiOleh: auth.currentUser ? auth.currentUser.email : "", diubahServer: serverTimestamp() });
       toast(`<b>${e(q.nomor)}</b> ditandai tidak dipakai.`);
     } else if (aksi === "hapus") {
       if (!S.master) return toast("Penghapusan hanya bisa dilakukan akun master.", "bahaya");

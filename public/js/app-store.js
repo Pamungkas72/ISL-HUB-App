@@ -15,6 +15,7 @@ import {
   collection, doc, getDocs, getDocFromServer, getCountFromServer, setDoc, writeBatch, runTransaction, query, where, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 import { ringkasQt } from "./qt-ringkas.js";
+import { olahSnap } from "./sinkron-delta.js";
 import { getStorage, ref as sRef, uploadString, uploadBytes, getDownloadURL, getBytes, deleteObject } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-storage.js";
 
 /* Pemisahan modal: nilai modal/markup di koleksi ini tidak ditulis ke dokumennya, tetapi ke dokumen kembar "<koleksi>_modal" yang hanya bisa dibaca akun master (firestore.rules).
@@ -85,7 +86,8 @@ const adalahData = (s) => typeof s === "string" && s.startsWith("data:");
 const urlFile = (s) => typeof s === "string" && /^https?:\/\//.test(s);
 
 // ---------- baca ----------
-function bersihkanDokumen(d) { const o = { ...d.data() }; o.id = d.id; return o; }
+// diubahServer (penanda sinkron delta) tidak masuk memori: tidak ikut diff, verifikasi, atau tertulis balik
+function bersihkanDokumen(d) { const { diubahServer, ...o } = d.data(); o.id = d.id; return o; }
 /* akun sales hanya boleh membaca dokumennya sendiri di koleksi ini (aturan Firestore mensyaratkan filter pemilikUid) */
 const SALES_PEMILIK = new Set(["qt_quotations", "qt_riwayat", "cu_rates", "cu_paket"]);
 const SALES_KOSONG = new Set(["qt_orders"]);
@@ -98,16 +100,19 @@ export function catatTidakTerbaca(nama, e) {
   console.warn("Koleksi ditolak aturan:", nama);
   return true;
 }
-async function bacaKoleksiPemilik(nama, uid) {
-  try {
-    const snap = await dengBatas(getDocs(query(collection(db, nama), where("pemilikUid", "==", uid))), "Baca " + nama);
-    return snap.docs.map(bersihkanDokumen);
-  } catch (e) { if (catatTidakTerbaca(nama, e)) return []; throw e; }
+/* buku (sinkron-delta.js) opsional: dengan buku, koleksi dibaca delta bila salinan ada; tanpa buku selalu baca penuh. */
+const bataDelta = (nama) => (p) => dengBatas(p, "Sinkron " + nama);
+async function bacaKoleksiPemilik(nama, uid, buku) {
+  const saringan = [where("pemilikUid", "==", uid)];
+  const penuh = async () => olahSnap((await dengBatas(getDocs(query(collection(db, nama), ...saringan)), "Baca " + nama)).docs);
+  try { return buku ? await buku.baca(nama + ":" + uid, { kol: nama, saringan, batas: bataDelta(nama) }, penuh) : (await penuh()).docs; }
+  catch (e) { if (catatTidakTerbaca(nama, e)) return []; throw e; }
 }
 /* Quotation dibaca dari qt_ringkas (jauh lebih kecil); isi lengkap dimuat saat dibuka (muatLengkap). Batas 12 bulan hanya bila indeks ada. */
 let qtBatas = null, qtLamaDimuat = false, petaModalQt = new Map(); // qtBatas terisi = ringkas dimuat terbatas tanggal
 export const statusQtLama = () => ({ dibatasi: !!qtBatas, sudahMuat: qtLamaDimuat });
 const tandaiRingkas = (docs) => docs.map((d) => ({ ...bersihkanDokumen(d), _ringkas: true }));
+const tandaiPolos = (docs) => docs.map((d) => ({ ...d, _ringkas: true }));
 /* Ringkas belum lengkap: minta server mengisi sekali per sesi (master/admin), login berikutnya memakai ringkas. */
 let ringkasDiminta = false;
 function isiRingkasServer() {
@@ -117,23 +122,28 @@ function isiRingkasServer() {
     .then((r) => console.info("Ringkas quotation diisi server:", r.data)).catch((e) => console.warn("Isi ringkas quotation belum berhasil:", e && e.message));
 }
 /* null = ringkas belum bisa dipercaya (ditolak, gagal, atau jumlahnya beda): pemanggil membaca penuh seperti dulu */
-async function bacaQtRingkas(milik, uid, simpanKeadaan) {
+async function bacaQtRingkas(milik, uid, simpanKeadaan, buku) {
   const sar = (kol) => (milik ? query(collection(db, kol), where("pemilikUid", "==", uid)) : collection(db, kol));
   const sama = Promise.all([getCountFromServer(sar("qt_ringkas")), getCountFromServer(sar("qt_quotations"))]).then(([a, b]) => a.data().count === b.data().count, () => false);
   const batas = (() => { const d = new Date(); d.setFullYear(d.getFullYear() - 1); return d.toISOString().slice(0, 10); })();
   const pil = milik ? [where("pemilikUid", "==", uid)] : [];
-  let snap, dibatasi = true;
-  try { snap = await dengBatas(getDocs(query(collection(db, "qt_ringkas"), ...pil, where("urutTgl", ">=", batas))), "Baca qt_ringkas"); }
-  catch (e) { if (!(e && e.code === "failed-precondition")) throw e; dibatasi = false; snap = await dengBatas(getDocs(sar("qt_ringkas")), "Baca qt_ringkas"); } // indeks belum ada: tanpa saringan tanggal
+  let dibatasi = true;
+  const penuh = async () => {
+    let snap;
+    try { snap = await dengBatas(getDocs(query(collection(db, "qt_ringkas"), ...pil, where("urutTgl", ">=", batas))), "Baca qt_ringkas"); }
+    catch (e) { if (!(e && e.code === "failed-precondition")) throw e; dibatasi = false; snap = await dengBatas(getDocs(sar("qt_ringkas")), "Baca qt_ringkas"); } // indeks belum ada: tanpa saringan tanggal
+    return olahSnap(snap.docs);
+  };
+  // delta: kueri hanya pemilik + penanda (indeks komposit), jumlah memakai saringan tanggal yang sama dengan baca penuh
+  const docs = buku ? await buku.baca("qt_ringkas" + (milik ? ":" + uid : ""), { kol: "qt_ringkas", saringan: pil, saringanJumlah: [...pil, where("urutTgl", ">=", batas)], saring: (d) => typeof d.urutTgl === "string" && d.urutTgl >= batas, batas: bataDelta("qt_ringkas") }, penuh) : (await penuh()).docs;
   if (!(await sama)) { if (!milik && (MODE.master || MODE.admin)) isiRingkasServer(); return null; }
   if (simpanKeadaan) { qtBatas = dibatasi ? batas : null; qtLamaDimuat = false; }
-  return tandaiRingkas(snap.docs);
+  return tandaiPolos(docs);
 }
-async function bacaKoleksi(nama) {
-  try {
-    const snap = await dengBatas(getDocs(collection(db, nama)), "Baca " + nama);
-    return snap.docs.map(bersihkanDokumen);
-  } catch (e) { if (catatTidakTerbaca(nama, e)) return []; throw e; }
+async function bacaKoleksi(nama, buku) {
+  const penuh = async () => olahSnap((await dengBatas(getDocs(collection(db, nama)), "Baca " + nama)).docs);
+  try { return buku ? await buku.baca(nama, { kol: nama, batas: bataDelta(nama) }, penuh) : (await penuh()).docs; }
+  catch (e) { if (catatTidakTerbaca(nama, e)) return []; throw e; }
 }
 function dataUrlDariBytes(bytes, tipe) { let s = ""; const u = new Uint8Array(bytes); for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return `data:${tipe};base64,${btoa(s)}`; }
 async function bukaRahasia(node, master) {
@@ -155,7 +165,7 @@ async function bukaRahasia(node, master) {
   }
   return node;
 }
-export async function muatSemua({ master, sales = false, admin = false, uid = "", hanyaBaca = false }) {
+export async function muatSemua({ master, sales = false, admin = false, uid = "", hanyaBaca = false, buku = null }) {
   if (!hanyaBaca) MODE = { master: !!master, sales: !!sales, admin: !!admin, uid };
   // Semua koleksi dibaca BERSAMAAN (bukan satu per satu), supaya waktu muat ≈ koleksi terlambat, bukan jumlah semuanya.
   const hasil = {};
@@ -164,8 +174,8 @@ export async function muatSemua({ master, sales = false, admin = false, uid = ""
     if (k.endsWith("_modal") && !master && !admin) { hasil[k] = []; return; } // modal hanya dibaca master dan admin
     if (!master && !admin && SALES_KOSONG.has(k)) { hasil[k] = []; return; } // order dan laba: master dan admin
     const milikSaja = (!master && PEMILIK_BUKAN_MASTER.has(k)) || (sales && SALES_PEMILIK.has(k));
-    const bagi0 = milikSaja ? () => bacaKoleksiPemilik(k, uid) : () => bacaKoleksi(k);
-    const bagi = k === "qt_quotations" ? async () => (await bacaQtRingkas(milikSaja, uid, !hanyaBaca).catch((e) => { console.warn("qt_ringkas tidak dipakai, baca penuh:", e && (e.code || e.message)); return null; })) || bagi0() : bagi0;
+    const bagi0 = milikSaja ? () => bacaKoleksiPemilik(k, uid, buku) : () => bacaKoleksi(k, buku);
+    const bagi = k === "qt_quotations" ? async () => (await bacaQtRingkas(milikSaja, uid, !hanyaBaca, buku).catch((e) => { console.warn("qt_ringkas tidak dipakai, baca penuh:", e && (e.code || e.message)); return null; })) || bagi0() : bagi0;
     if (KOLEKSI_BARU.has(k)) { try { hasil[k] = await bagi(); belumAdaAturan.delete(k); } catch (e) { hasil[k] = []; belumAdaAturan.add(k); console.warn(`Koleksi ${k} belum bisa dibaca (aturan Firestore terbaru belum dipasang?):`, e && e.code); } }
     else hasil[k] = await bagi();
   }));
@@ -331,7 +341,7 @@ async function terapkanKeServer(p) {
         const koreksi = (MODE.master || MODE.admin) && Number(t.data.nilai) < Number(s.data()?.nilai);
         if (s.exists() && Number(s.data().nilai) >= Number(t.data.nilai) && t.id !== "urut_draf" && !koreksi) throw new Error(`Nomor ${t.id} urutan ${t.data.nilai} sudah dipakai di sesi lain. Muat ulang halaman, lalu ulangi.`);
       }
-      p.tulis.forEach((t) => tx.set(doc(db, t.kol, t.id), t.data));
+      p.tulis.forEach((t) => tx.set(doc(db, t.kol, t.id), { ...t.data, diubahServer: serverTimestamp() }));
       p.hapus.forEach((t) => tx.delete(doc(db, t.kol, t.id)));
     }), "Simpan (transaksi)");
     return;
@@ -340,13 +350,13 @@ async function terapkanKeServer(p) {
   const semua = [...p.tulis.map((t) => ({ op: "set", ...t })), ...p.hapus.map((t) => ({ op: "del", ...t }))];
   for (let i = 0; i < semua.length; i += UKURAN_BATCH) {
     const b = writeBatch(db);
-    semua.slice(i, i + UKURAN_BATCH).forEach((x) => (x.op === "set" ? b.set(doc(db, x.kol, x.id), x.data) : b.delete(doc(db, x.kol, x.id))));
+    semua.slice(i, i + UKURAN_BATCH).forEach((x) => (x.op === "set" ? b.set(doc(db, x.kol, x.id), { ...x.data, diubahServer: serverTimestamp() }) : b.delete(doc(db, x.kol, x.id))));
     await dengBatas(b.commit(), "Simpan"); batchSelesai++;
   }
 }
 function normalisasi(d) { const o = {}; Object.entries(d).forEach(([k, v]) => { o[k] = v && typeof v.toDate === "function" ? v.toDate().toISOString() : v; }); return o; }
 async function verifikasiServer(p) {
-  const cek = async (t) => { const s = await dengBatas(getDocFromServer(doc(db, t.kol, t.id)), "Baca ulang"); if (!s.exists()) throw new Error(`Setelah disimpan, ${t.kol}/${t.id} tidak ditemukan saat dibaca ulang dari server.`); if (stabil(normalisasi(s.data())) !== t.js) throw new Error(`Isi ${t.kol}/${t.id} di server berbeda dari yang dimaksud. Dianggap GAGAL.`); };
+  const cek = async (t) => { const s = await dengBatas(getDocFromServer(doc(db, t.kol, t.id)), "Baca ulang"); if (!s.exists()) throw new Error(`Setelah disimpan, ${t.kol}/${t.id} tidak ditemukan saat dibaca ulang dari server.`); const { diubahServer, ...isi } = s.data(); if (stabil(normalisasi(isi)) !== t.js) throw new Error(`Isi ${t.kol}/${t.id} di server berbeda dari yang dimaksud. Dianggap GAGAL.`); };
   const ada = async (t) => { const s = await dengBatas(getDocFromServer(doc(db, t.kol, t.id)), "Baca ulang"); if (s.exists()) throw new Error(`${t.kol}/${t.id} masih ada di server setelah dihapus.`); };
   for (let i = 0; i < p.tulis.length; i += 10) await Promise.all(p.tulis.slice(i, i + 10).map(cek));
   for (let i = 0; i < p.hapus.length; i += 10) await Promise.all(p.hapus.slice(i, i + 10).map(ada));
@@ -398,7 +408,7 @@ export async function pisahkanModalFase2({ oleh, onProgress }) {
   let selesai = 0;
   for (let i = 0; i < kerja.length; i += 150) {
     const potong = kerja.slice(i, i + 150), b = writeBatch(db);
-    potong.forEach((x) => { b.set(doc(db, namaModal(x.k), x.id), { nilai: x.nilai }); b.set(doc(db, x.k, x.id), x.bersih); });
+    potong.forEach((x) => { b.set(doc(db, namaModal(x.k), x.id), { nilai: x.nilai, diubahServer: serverTimestamp() }); b.set(doc(db, x.k, x.id), { ...x.bersih, diubahServer: serverTimestamp() }); });
     await dengBatas(b.commit(), "Simpan pemisahan modal"); selesai += potong.length; onProgress && onProgress(selesai, kerja.length);
   }
   const sisa = await hitungModalFase2(); if (sisa.total) throw new Error(`Masih ada ${sisa.total} dokumen yang menyimpan modal setelah dipisahkan.`);

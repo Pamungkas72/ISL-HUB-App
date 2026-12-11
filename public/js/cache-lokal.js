@@ -4,9 +4,9 @@
 //    tetap dibaca ulang di belakang layar, dan simpan diblokir sampai data itu tiba (lihat segar.js).
 //  - Kunci per akun dan per peran, jadi sales tidak pernah memakai salinan milik master.
 //  - Isi salinan hanya berisi apa yang boleh dibaca akun itu (sama dengan yang diterima dari server).
-//  - Dibersihkan saat keluar (logoutUser) dan kedaluwarsa setelah 12 jam.
+//  - Dibersihkan saat keluar (logoutUser) dan kedaluwarsa setelah 7 hari sejak baca penuh terakhir (isi disegarkan per dokumen oleh sinkron-delta.js).
 // ===========================================================
-const NAMA_DB = "islhub-cache", STORE = "salinan", UMUR_MAKS_MS = 12 * 60 * 60 * 1000;
+const NAMA_DB = "islhub-cache", STORE = "salinan", UMUR_MAKS_MS = 7 * 24 * 60 * 60 * 1000, VERSI = 2; // VERSI: format salinan (2 = membawa buku delta); beda versi = salinan dibuang
 
 function buka() {
   return new Promise((ok, gagal) => {
@@ -25,12 +25,13 @@ export function kanonik(v) {
   return v;
 }
 
-export async function simpanSalinan(kunci, nilai) {
+// waktuPenuh: kapan data terakhir dibaca penuh dari server (bukan kapan disimpan), supaya rantai delta tidak memperpanjang umur salinan tanpa batas.
+export async function simpanSalinan(kunci, nilai, waktuPenuh = Date.now()) {
   try {
     const db = await buka();
     await new Promise((ok, gagal) => {
       const t = db.transaction(STORE, "readwrite");
-      t.objectStore(STORE).put({ waktu: Date.now(), nilai: kanonik(nilai) }, kunci);
+      t.objectStore(STORE).put({ waktu: waktuPenuh, versi: VERSI, nilai: kanonik(nilai) }, kunci);
       t.oncomplete = ok; t.onerror = () => gagal(t.error); t.onabort = () => gagal(t.error);
     });
     db.close();
@@ -45,7 +46,7 @@ export async function ambilSalinan(kunci) {
       r.onsuccess = () => ok(r.result); r.onerror = () => gagal(r.error);
     });
     db.close();
-    if (!v || Date.now() - v.waktu > UMUR_MAKS_MS) return null;
+    if (!v || v.versi !== VERSI || Date.now() - v.waktu > UMUR_MAKS_MS) return null;
     return v.nilai;
   } catch (e) { return null; }
 }

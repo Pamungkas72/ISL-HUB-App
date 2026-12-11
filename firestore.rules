@@ -110,7 +110,8 @@ service cloud.firestore {
     // Harga jual standar per layanan (kunci dari harga-standar.js): dibaca semua akun Master Rate/Quotation (tanpa modal), ditulis hanya master/admin.
     // Daftar field dan tipe dikunci; harga angka > 0 dan <= 1e12; diubahOleh = nama akun (bukan email); diubahPada = waktu server.
     function hargaStandarSah(d) {
-      return d.keys().hasOnly(['lini', 'kunci', 'harga', 'diubahOleh', 'diubahPada'])
+      return d.keys().hasOnly(['lini', 'kunci', 'harga', 'diubahOleh', 'diubahPada', 'diubahServer'])
+        && (!('diubahServer' in d) || d.diubahServer == request.time) // penanda sinkron delta (waktu server)
         && d.keys().hasAll(['lini', 'kunci', 'harga', 'diubahOleh', 'diubahPada'])
         && d.lini is string && d.lini.size() > 0 && d.lini.size() <= 100
         && d.kunci is string && d.kunci.size() > 0 && d.kunci.size() <= 600
@@ -164,7 +165,7 @@ service cloud.firestore {
               (resource.data.diajukanUid == request.auth.uid && resource.data.persetujuan == 'menunggu'
                  && request.resource.data.persetujuan == 'menunggu' && request.resource.data.diajukanUid == request.auth.uid)
               // customer yang sudah disetujui: sales hanya boleh menaikkan status prospek menjadi aktif (saat quotation disetujui)
-              || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'belumMaksimal', 'diubahPada'])
+              || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'belumMaksimal', 'diubahPada', 'diubahServer'])
                   && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['status'])
                       || (resource.data.status == 'prospek' && request.resource.data.status == 'aktif'))))));
       // Sales boleh menghapus draf customer yang diajukannya sendiri dan belum disetujui; selebihnya master.
@@ -188,7 +189,7 @@ service cloud.firestore {
         || (isSales() && exists(/databases/$(database)/documents/qt_quotations/$(request.resource.data.quotationId))
             && get(/databases/$(database)/documents/qt_quotations/$(request.resource.data.quotationId)).data.pemilikUid == request.auth.uid));
       allow update: if kelola('qt') && (isStaf()
-        || (isSales() && milikSaya(resource.data) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['digantikanOleh'])));
+        || (isSales() && milikSaya(resource.data) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['digantikanOleh', 'diubahServer'])));
       allow delete: if kelola('qt') && (isMaster());
     }
     match /cu_paket/{id} {
@@ -339,7 +340,7 @@ service cloud.firestore {
       }
       // Admin hanya membersihkan: quotation terkirim yang diabaikan ditandai 'tidak_dipakai'. Isi dan nomornya tidak berubah.
       allow update: if kelola('qt') && (isAdmin() && resource.data.status == 'terkirim' && request.resource.data.status == 'tidak_dipakai'
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'ditandaiPada', 'ditandaiOleh']));
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'ditandaiPada', 'ditandaiOleh', 'diubahServer']));
       // Draf bebas diubah. Setelah terbit: nomor dan isi dokumen dibekukan (status, riwayat, dan dokumen persetujuan tetap bisa bertambah).
       allow update: if kelola('qt') && ((isStaf() || (isSales() && milikSaya(resource.data) && milikSaya(request.resource.data)))
         && (resource.data.status == 'draf'

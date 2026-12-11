@@ -7,6 +7,7 @@
 import { renderNav } from "./nav.js";
 import * as DB from "./db.js";
 import { ambilSalinan, simpanSalinan, bannerSinkron } from "./cache-lokal.js";
+import { bukaBuku, penuhDari } from "./sinkron-delta.js";
 import { adalahMaster, emailMasterBelumDiisi, labelAkun } from "./config-akses.js";
 import { mulaiNamaAkun, namaDari, padaNamaAkun } from "./nama-akun.js";
 import { adalahKelola } from "./akses.js";
@@ -2396,12 +2397,14 @@ async function muatData() {
   render();
   const kunci = "mr:" + (S.user && S.user.uid ? S.user.uid : "") + ":" + (S.kelola ? "m" : "l");
   DB.muatPolaSk().then((p) => { window.__islSkPola = p; }).catch(() => {});
-  const ambilServer = async () => {
-    const d = await DB.muatSemua();
+  // Salinan "mr:" punya buku delta sendiri (terpisah dari "app:"); keduanya selalu dicocokkan ke server saat dibuka, jadi tidak saling basi.
+  const ambilServer = async (dasar) => {
+    const buku = bukaBuku(dasar);
+    const d = await DB.muatSemua({ buku });
     let ref;
-    try { ref = { zona: [], lokasiDistribusi: [], depo: [], warehouse: [], openYard: [], profil: [], ...(await DB.muatReferensi()), gagal: false }; }
+    try { ref = { zona: [], lokasiDistribusi: [], depo: [], warehouse: [], openYard: [], profil: [], ...(await DB.muatReferensi({ buku })), gagal: false }; }
     catch (err) { ref = { zona: [], lokasiDistribusi: [], depo: [], warehouse: [], openYard: [], profil: [], gagal: true }; }
-    return { d, ref };
+    return { d, ref, buku: buku.ekspor() };
   };
   const pasang = ({ d, ref }) => {
     S.tarif = d.tarif.map((t) => ({ ...t, kunci: t.kunci || t.id }));
@@ -2429,8 +2432,8 @@ async function muatData() {
       // Tampil dari salinan dulu. Simpan diblokir sampai data terbaru dari server tiba.
       pasang(salinan); window.__islSegar = false; render();
       bannerSinkron("Menampilkan data tersimpan. Memperbarui dari server…", "info");
-      setelahIdle(ambilServer).then((f) => {
-        pasang(f); window.__islSegar = true; simpanSalinan(kunci, f); render();
+      setelahIdle(() => ambilServer(salinan.buku)).then((f) => {
+        pasang(f); window.__islSegar = true; simpanSalinan(kunci, f, penuhDari(f.buku)); render();
         bannerSinkron("Data terbaru dimuat", "ok");
         setTimeout(() => { const el = document.getElementById("sinkron-banner"); if (el) el.hidden = true; }, 2500);
       }).catch((err) => {
@@ -2438,7 +2441,7 @@ async function muatData() {
         bannerSinkron("Gagal memperbarui dari server. Simpan diblokir sampai muat ulang halaman.", "gagal");
       });
     } else {
-      const f = await ambilServer(); pasang(f); simpanSalinan(kunci, f);
+      const f = await ambilServer(null); pasang(f); simpanSalinan(kunci, f, penuhDari(f.buku));
     }
   } catch (err) {
     S.muat = "gagal";
