@@ -1,4 +1,5 @@
 // Cloud Function: master mengatur kata sandi akun lain (Firebase hanya mengizinkannya dari server).
+require("firebase-functions/v2").setGlobalOptions({ maxInstances: 5 }); // kuota CPU region terbatas: bawaan 100 instance per fungsi membuat deploy gagal
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const admin = require("firebase-admin");
 require("./admin-ns");
@@ -73,6 +74,7 @@ exports.loginTerakhir = onCallJelas({ region: "asia-southeast2" }, async (req) =
   return { masuk };
 });
 Object.assign(exports, require("./nama-akun"));
+Object.assign(exports, require("./passkey")); // login passkey (WebAuthn)
 exports.notifDailyJob = require("./dailyjob").notifDailyJob;
 exports.ingatkanPicDJ = require("./dailyjob-ingatkan").ingatkanPicDJ;
 exports.notifDanaDJ = require("./dailyjob-dana").notifDanaDJ; // push pengajuan dana (dj_dana)

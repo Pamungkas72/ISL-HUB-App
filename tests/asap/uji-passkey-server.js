@@ -1,0 +1,20 @@
+// Uji fungsi murni passkey (tanpa Firebase): origin yang diizinkan dan hak kelola.
+const assert = require("assert");
+const { originDiizinkan: o, bolehKelolaLain: k, EMAIL_MASTER } = require("../../functions/passkey-util");
+const web = "system-marketing-bd-isl-2026.web.app";
+assert.deepStrictEqual(o(`https://${web}`, ""), { origin: `https://${web}`, rpID: web });
+assert.strictEqual(o("https://system-marketing-bd-isl-2026.firebaseapp.com", "").rpID, "system-marketing-bd-isl-2026.firebaseapp.com");
+assert.strictEqual(o("http://localhost:5000", "").rpID, "localhost");
+assert.strictEqual(o(`http://${web}`, ""), null, "http non-localhost ditolak");
+assert.strictEqual(o("https://jahat.com", ""), null);
+assert.strictEqual(o(`https://${web}.jahat.com`, ""), null);
+assert.strictEqual(o(undefined, ""), null);
+assert.strictEqual(o("bukan-url", ""), null);
+assert.strictEqual(o("https://hub.isl.co.id", "hub.isl.co.id, lain.com").rpID, "hub.isl.co.id");
+assert.strictEqual(o("https://hub.isl.co.id", ""), null);
+assert.strictEqual(k(EMAIL_MASTER.toUpperCase(), null), true);
+assert.strictEqual(k("a@b.c", { peran: "admin", status: "aktif" }), true);
+assert.strictEqual(k("a@b.c", { peran: "admin", status: "nonaktif" }), false);
+assert.strictEqual(k("a@b.c", { peran: "sales", status: "aktif" }), false);
+assert.strictEqual(k("a@b.c", null), false);
+console.log("uji-passkey-server: lulus");

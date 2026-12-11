@@ -53,11 +53,11 @@ export function tutupLayer({ pengguna = false } = {}) {
   if (kembali) kembali();
 }
 
-export function konfirmasi(judul, pesan, labelOk = "Lanjutkan") {
+export function konfirmasi(judul, pesan, labelOk = "Lanjutkan", labelBatal = "Batal") {
   return new Promise((selesai) => {
     const lapis = document.createElement("div");
     lapis.className = "mr-konfirm";
-    lapis.innerHTML = `<div class="mr-konfirm__kotak"><h3>${e(judul)}</h3><div class="mr-konfirm__isi">${pesan}</div><div class="mr-konfirm__aksi"><button class="mr-btn" data-x="batal">Batal</button><button class="mr-btn mr-btn--utama" data-x="ok">${e(labelOk)}</button></div></div>`;
+    lapis.innerHTML = `<div class="mr-konfirm__kotak"><h3>${e(judul)}</h3><div class="mr-konfirm__isi">${pesan}</div><div class="mr-konfirm__aksi"><button class="mr-btn" data-x="batal">${e(labelBatal)}</button><button class="mr-btn mr-btn--utama" data-x="ok">${e(labelOk)}</button></div></div>`;
     document.body.appendChild(lapis);
     const tutup = (v) => {
       lapis.remove();
