@@ -2,7 +2,6 @@
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
 const admin = require("firebase-admin");
-const { getStorage } = require("firebase-admin/storage");
 require("./admin-ns");
 const { tokenTerbaru, TOKEN_MATI } = require("./dailyjob");
 const I = require("./absensi-inti");
@@ -81,7 +80,7 @@ function cekTitik(d) {
 async function cekFoto(foto, uid, jenis, tgl, nowMs) {
   const salah = new HttpsError("invalid-argument", "Foto tidak valid.");
   if (!I.fotoSah(foto, uid, jenis, tgl)) throw salah;
-  const f = getStorage().bucket().file(foto);
+  const f = admin.storage().bucket().file(foto);
   const [ada] = await f.exists(); if (!ada) throw salah;
   const [m] = await f.getMetadata(); if (!I.fotoSegar(Date.parse(m.timeCreated), nowMs)) throw salah;
 }
