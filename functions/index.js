@@ -1,4 +1,5 @@
 // Cloud Function: master mengatur kata sandi akun lain (Firebase hanya mengizinkannya dari server).
+require("firebase-functions/v2").setGlobalOptions({ maxInstances: 5 }); // kuota CPU region terbatas: bawaan 100 instance per fungsi membuat deploy gagal
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const admin = require("firebase-admin");
 require("./admin-ns");
