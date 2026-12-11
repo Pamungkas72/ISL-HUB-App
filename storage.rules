@@ -11,6 +11,7 @@
 //  - dailyjob/{kelompok}/  lampiran Daily Job : anggota kelompok itu, master, dan admin (maks 4 MB; gambar, PDF, Office, CSV, ZIP); driver/ hanya baca (server menulis); dana/ nota maks 5 MB
 //  - legal/            PDF kontrak berjalan   : hanya master dan admin (baca, tulis, hapus)
 //  - mom/{uid}/        foto dokumentasi MOM   : pemilik, master, dan admin
+//  - absensi/{uid}/, absensi_dinas/{uid}/  foto absen dan lampiran dinas luar : pemilik, master, admin, HRD
 //  - open_yard/, vendor_dokumen/  seperti sebelumnya
 // ===========================================================
 rules_version = '2';
@@ -37,7 +38,11 @@ service firebase.storage {
       return profilAktif()
         && firestore.get(/databases/(default)/documents/pengguna/$(request.auth.uid)).data.peran == 'sales';
     }
-    function aktif() { return isMaster() || (profilAktif() && firestore.get(/databases/(default)/documents/pengguna/$(request.auth.uid)).data.get('peran', null) != 'dj'); }
+    function aktif() { return isMaster() || (profilAktif() && !(firestore.get(/databases/(default)/documents/pengguna/$(request.auth.uid)).data.get('peran', null) in ['dj', 'hrd'])); }
+    function isHrd() {
+      return profilAktif()
+        && firestore.get(/databases/(default)/documents/pengguna/$(request.auth.uid)).data.get('peran', null) == 'hrd';
+    }
     // Admin (pemeliharaan): boleh mengunggah dokumen Master Rate yang tidak rahasia (open_yard, vendor_dokumen).
     function isAdmin() {
       return profilAktif()
@@ -95,6 +100,21 @@ service firebase.storage {
       allow delete: if isMaster();
     }
 
+    // Absensi: foto absen absensi/{uid}/{tanggal}/{masuk|pulang}.jpg (maks. 1 MB) dan lampiran dinas luar absensi_dinas/{uid}/{id}/{nama} (maks. 5 MB).
+    // Baca: pemilik, master, admin, HRD. Create hanya pemilik pada path baru (bukti tidak boleh ditimpa); hapus hanya master.
+    match /absensi/{uid}/{tanggal}/{berkas} {
+      allow read: if isMaster() || isAdmin() || isHrd() || (profilAktif() && request.auth.uid == uid);
+      allow create: if resource == null && profilAktif() && request.auth.uid == uid && tanggal.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && berkas in ['masuk.jpg', 'pulang.jpg'] && request.resource.size <= 1024 * 1024 && request.resource.contentType.matches('image/.*');
+      allow delete: if isMaster();
+    }
+    match /absensi_dinas/{uid}/{id}/{berkas} {
+      allow read: if isMaster() || isAdmin() || isHrd() || (profilAktif() && request.auth.uid == uid);
+      allow create: if resource == null && profilAktif() && request.auth.uid == uid && request.resource.size <= 5 * 1024 * 1024
+        && (request.resource.contentType.matches('image/.*') || request.resource.contentType == 'application/pdf');
+      allow delete: if isMaster();
+    }
+
     // Legal: PDF kontrak berjalan hanya untuk master dan admin; foto dokumentasi MOM untuk pemiliknya, master, dan admin.
     match /legal/{allPaths=**} {
       allow read, delete: if isMaster() || isAdmin();
@@ -107,11 +127,11 @@ service firebase.storage {
 
     // Sales dan admin boleh mengunggah PDF dan lampiran quotation miliknya, tanda tangannya sendiri, dan foto galeri formulir.
     match /{folder}/{allPaths=**} {
-      allow read: if aktif() && folder != 'vendor_rahasia' && folder != 'rahasia' && folder != 'dailyjob' && folder != 'legal' && folder != 'mom';
+      allow read: if aktif() && folder != 'vendor_rahasia' && folder != 'rahasia' && folder != 'dailyjob' && folder != 'legal' && folder != 'mom' && folder != 'absensi' && folder != 'absensi_dinas';
       allow create, update: if (isMaster() || ((isSales() || isAdmin()) && folder in ['quotation_pdf', 'dokumen', 'quotation_riwayat'])
           || (isAdmin() && folder in ['open_yard', 'vendor_dokumen', 'profil_fasilitas']))
-        && folder != 'vendor_rahasia' && folder != 'rahasia' && folder != 'dailyjob' && folder != 'legal' && folder != 'mom' && fileBolehDiunggah(4 * 1024 * 1024);
-      allow delete: if isMaster() && folder != 'vendor_rahasia' && folder != 'rahasia' && folder != 'dailyjob' && folder != 'legal' && folder != 'mom';
+        && folder != 'vendor_rahasia' && folder != 'rahasia' && folder != 'dailyjob' && folder != 'legal' && folder != 'mom' && folder != 'absensi' && folder != 'absensi_dinas' && fileBolehDiunggah(4 * 1024 * 1024);
+      allow delete: if isMaster() && folder != 'vendor_rahasia' && folder != 'rahasia' && folder != 'dailyjob' && folder != 'legal' && folder != 'mom' && folder != 'absensi' && folder != 'absensi_dinas';
     }
   }
 }

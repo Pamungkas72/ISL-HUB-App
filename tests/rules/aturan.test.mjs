@@ -1148,3 +1148,80 @@ describe("Ringkas quotation: baca seperti quotation, tulis hanya bersama quotati
   it("sales menulis batch 25 quotation + ringkas diterima", () => assertSucceeds(massal(sales(), "uid-sales", 25)));
   it("sales menulis batch 10 quotation + ringkas diterima", () => assertSucceeds(massal(sales(), "uid-sales", 10)));
 });
+
+describe("Absensi (11 Des 2026)", () => {
+  const isi0 = (path, data) => env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), path), data));
+  const hrd = () => ctx("uid-hrd", "hrd@isl.test"), kar = () => ctx("uid-kar", "kar@isl.test"), kar2 = () => ctx("uid-kar2", "kar2@isl.test");
+  const zona = { nama: "Kantor Pusat", lat: -6.2, lng: 106.8, radius: 100 };
+  const tpl = { nama: "Kantor", mulai: "09:00", selesai: "17:00", hari: [1, 2, 3, 4, 5], zonaIds: ["z1"], bebasLokasi: false };
+  before(async () => {
+    await isi0("pengguna/uid-hrd", { email: "hrd@isl.test", nama: "HRD", peran: "hrd", status: "aktif" });
+    await isi0("pengguna/uid-kar", { email: "kar@isl.test", nama: "Karyawan", peran: "sales", status: "aktif" });
+    await isi0("pengguna/uid-kar2", { email: "kar2@isl.test", nama: "Karyawan2", peran: "dj", status: "aktif", kelompokDJ: "k1" });
+    await isi0("absensi/uid-kar_2026-12-11", { uid: "uid-kar", nama: "Karyawan", tanggal: "2026-12-11", status: "tepat" });
+    await isi0("absensi_dinas/d1", { uid: "uid-kar", tanggal: "2026-12-11", status: "menunggu" });
+    await isi0("absensi_zona/z1", zona);
+  });
+  it("karyawan membaca absen dan dinas miliknya; milik orang lain ditolak", async () => {
+    await assertSucceeds(getDoc(doc(kar(), "absensi/uid-kar_2026-12-11")));
+    await assertSucceeds(getDoc(doc(kar(), "absensi_dinas/d1")));
+    await assertFails(getDoc(doc(kar2(), "absensi/uid-kar_2026-12-11")));
+    await assertFails(getDoc(doc(kar2(), "absensi_dinas/d1")));
+  });
+  it("HRD, admin, master membaca semua absen", async () => {
+    for (const d of [hrd(), admin(), master()]) await assertSucceeds(getDoc(doc(d, "absensi/uid-kar_2026-12-11")));
+    await assertSucceeds(getDocs(collection(hrd(), "absensi")));
+  });
+  it("absen dan dinas tidak bisa ditulis klien, siapa pun", async () => {
+    for (const d of [kar(), hrd(), admin(), master()]) {
+      await assertFails(setDoc(doc(d, "absensi/uid-kar_2026-12-12"), { uid: "uid-kar", status: "tepat" }));
+      await assertFails(setDoc(doc(d, "absensi_dinas/baru"), { uid: "uid-kar", status: "disetujui" }));
+    }
+    await assertFails(updateDoc(doc(master(), "absensi/uid-kar_2026-12-11"), { status: "dinas" }));
+    await assertFails(deleteDoc(doc(master(), "absensi_dinas/d1")));
+  });
+  it("zona dan template: semua akun aktif membaca; hanya pengurus menulis", async () => {
+    await assertSucceeds(getDoc(doc(kar(), "absensi_zona/z1")));
+    await assertSucceeds(getDoc(doc(kar2(), "absensi_zona/z1")));
+    await assertFails(setDoc(doc(kar(), "absensi_zona/z2"), zona));
+    for (const [i, d] of [hrd(), admin(), master()].entries()) await assertSucceeds(setDoc(doc(d, "absensi_zona/z-baru" + i), zona));
+    await assertSucceeds(setDoc(doc(hrd(), "absensi_template/kantor"), tpl));
+    await assertFails(setDoc(doc(kar(), "absensi_template/kantor"), tpl));
+  });
+  it("zona dan template tidak valid ditolak", async () => {
+    await assertFails(setDoc(doc(hrd(), "absensi_zona/zx"), { ...zona, radius: 5 }));
+    await assertFails(setDoc(doc(hrd(), "absensi_zona/zx"), { ...zona, lat: 200 }));
+    await assertFails(setDoc(doc(hrd(), "absensi_zona/zx"), { ...zona, ekstra: 1 }));
+    await assertFails(setDoc(doc(hrd(), "absensi_template/tx"), { ...tpl, mulai: "25:00" }));
+    await assertFails(setDoc(doc(hrd(), "absensi_template/tx"), { ...tpl, hari: [] }));
+    await assertFails(deleteDoc(doc(hrd(), "absensi_template/kantor")));
+  });
+  it("penugasan: pemilik membaca miliknya, pengurus menulis", async () => {
+    await assertSucceeds(setDoc(doc(hrd(), "absensi_penugasan/uid-kar"), { templateId: "kantor" }));
+    await assertSucceeds(getDoc(doc(kar(), "absensi_penugasan/uid-kar")));
+    await assertFails(getDoc(doc(kar2(), "absensi_penugasan/uid-kar")));
+    await assertFails(setDoc(doc(kar(), "absensi_penugasan/uid-kar"), { templateId: "bebas" }));
+  });
+  it("pengaturan/absensi: pengurus menulis, karyawan membaca", async () => {
+    await assertSucceeds(setDoc(doc(hrd(), "pengaturan/absensi"), { toleransi: 15 }));
+    await assertSucceeds(getDoc(doc(kar(), "pengaturan/absensi")));
+    await assertFails(setDoc(doc(kar(), "pengaturan/absensi"), { toleransi: 999 }));
+    await assertFails(setDoc(doc(hrd(), "pengaturan/absensi"), { toleransi: 999 }));
+    await assertFails(setDoc(doc(hrd(), "pengaturan/lain"), { toleransi: 5 }));
+  });
+  it("absensi_token: pemilik aktif (termasuk peran dj) mendaftar tokennya sendiri saja", async () => {
+    const t = (uid) => ({ uid, token: "tok", agen: "uji", diubah: serverTimestamp() });
+    await assertSucceeds(setDoc(doc(kar(), "absensi_token/uid-kar_abc"), t("uid-kar")));
+    await assertSucceeds(setDoc(doc(kar2(), "absensi_token/uid-kar2_abc"), t("uid-kar2")));
+    await assertFails(setDoc(doc(kar(), "absensi_token/uid-kar2_xyz"), t("uid-kar2")));
+    await assertFails(getDoc(doc(kar2(), "absensi_token/uid-kar_abc")));
+  });
+  it("HRD: master membuat profil hrd; admin tidak; HRD tidak membaca modul lain", async () => {
+    await assertSucceeds(setDoc(doc(master(), "pengguna/uid-hrd2"), { email: "h2@isl.test", nama: "H2", peran: "hrd", status: "aktif", dibuat: "x" }));
+    await assertFails(setDoc(doc(admin(), "pengguna/uid-hrd3"), { email: "h3@isl.test", nama: "H3", peran: "hrd", status: "aktif", dibuat: "x" }));
+    await assertSucceeds(getDoc(doc(hrd(), "pengguna/uid-kar")));
+    await assertFails(getDoc(doc(hrd(), "master_tarif/t-uji")));
+    await assertFails(getDoc(doc(hrd(), "qt_quotations/q-sales")));
+    await assertSucceeds(getDoc(doc(admin(), "master_tarif/t-uji")));
+  });
+});
