@@ -1,4 +1,4 @@
-// Uji fokus Pengaturan Tracking (PR4) di Firebase tiruan: Ops lihat saja (semua terkunci, tanpa Simpan), Head ubah checklist BAST + kontak dokumen (kritikal terkunci),
+// Uji fokus Pengaturan Tracking (PR4) di Firebase tiruan: Ops lihat saja (semua terkunci, tanpa Simpan), Head ubah checklist BAST + kontak dokumen + bagian kritikal (hanya Hak akses terkunci; Akun tim hanya daftar),
 // Admin ubah SLA/batas dana/tautan, Master menghapus (kembalikan ke bawaan); checklist baru muncul di formulir BAST, kontak baru di pratinjau SJ, masa berlaku tautan terbaca.
 // HP 390 dan desktop 1280, terang dan gelap, Indonesia (BAHASA=en untuk English). Jalankan: NODE_PATH=/opt/node-tools/node_modules node tests/asap/uji-atur.js [--gambar=<folder>]
 const { chromium } = require('playwright');
@@ -68,8 +68,8 @@ const RUN = [
     try {
       cek(`${id}: tab Pengaturan ada untuk peran ini`, !!(await p.$('.dj-tabs [data-v="atur"]'))); await masuk(p);
       cek(`${id}: tanpa luapan horizontal`, (await luapan(p)) <= 0, await luapan(p));
-      if (hp) { cek(`${id}: HP: daftar 10 bagian, belum ada detail`, (await jumlah(p, '.at-i')) === 10 && !(await p.$('.at-kep'))); await ss('1-daftar', true); await klik(p, '[data-at="sec"][data-x="cek"]'); await tunggu(p, 300); cek(`${id}: HP: detail punya tombol ‹`, !!(await p.$('.at-kep [data-at="sec"]'))); }
-      else cek(`${id}: desktop: menu kiri 10 bagian + isi kanan`, (await jumlah(p, '.at-i')) === 10 && !!(await p.$('.at-stc .at-kep')));
+      if (hp) { cek(`${id}: HP: daftar 11 bagian, belum ada detail`, (await jumlah(p, '.at-i')) === 11 && !(await p.$('.at-kep'))); await ss('1-daftar', true); await klik(p, '[data-at="sec"][data-x="cek"]'); await tunggu(p, 300); cek(`${id}: HP: detail punya tombol ‹`, !!(await p.$('.at-kep [data-at="sec"]'))); }
+      else cek(`${id}: desktop: menu kiri 11 bagian + isi kanan`, (await jumlah(p, '.at-i')) === 11 && !!(await p.$('.at-stc .at-kep')));
       const kk = await p.evaluate(() => { const k = [...document.querySelectorAll('.at .at-i, .at .at-b, .at .at-ib, .at .at-in, .at .at-chp')].filter((x) => { const r = x.getBoundingClientRect(); return r.height && r.height < 43.5; }); return k.slice(0, 3).map((x) => x.className + ':' + x.getBoundingClientRect().height).join(','); }); cek(`${id}: target sentuh >= 44px`, kk === '', kk);
       await ss('2-checklist', true);
       const kunci = (s) => p.evaluate((x) => !!document.querySelector('.at-kep .at-kn') && document.querySelectorAll('.at-in:not(:disabled)').length === 0 && !document.querySelector('[data-at="simpan"]'), s);
@@ -90,7 +90,8 @@ const RUN = [
         await klik(p, '[data-at="simpan"]'); await tunggu(p, 700);
         let a = await atur(p);
         cek(`${id}: Head: checklist CDD tersimpan di dj_atur`, !!a.cek && a.cek.cdd[0].items.includes('Wiper belakang uji') && a.cek.cdd.some((x) => x.n === 'Area Uji') && a.diubahOleh === 'u-head', JSON.stringify(a).slice(0, 300));
-        for (const s of ['unit', 'sla', 'dana', 'bagi']) { await ke(p, hp, s); cek(`${id}: Head: ${s} terkunci`, await kunci()); }
+        for (const s of ['unit', 'sla', 'dana', 'bagi']) { await ke(p, hp, s); cek(`${id}: Head: ${s} kini bisa diubah (tanpa chip kunci)`, !(await p.$('.at-kep .at-kn')) && !!(await p.$('[data-at="simpan"]'))); }
+        await ke(p, hp, 'akun'); cek(`${id}: Head: Akun tim hanya daftar (tanpa Buat akun)`, !!(await p.$('.akt')) && !(await p.$('[data-akt="buat"]')) && !(await p.$('button.akt-r')));
         await ke(p, hp, 'kontak'); await p.fill('[data-at-f="kontak.nama"]', 'Dewi Uji (Admin Tracking)'); await p.fill('[data-at-f="kontak.wa"]', '0813-9999-0000'); await p.fill('[data-at-f="kontak.email"]', 'dewi@isl.test'); await p.fill('[data-at-f="kontak.promo"]', 'Promo uji pengaturan.');
         await ss('4-kontak', true); await klik(p, '[data-at="simpan"]'); await tunggu(p, 700); a = await atur(p);
         cek(`${id}: Head: kontak dokumen tersimpan`, a.kontak && a.kontak.nama === 'Dewi Uji (Admin Tracking)' && a.kontak.wa === '0813-9999-0000' && a.kontak.email === 'dewi@isl.test', JSON.stringify(a.kontak));

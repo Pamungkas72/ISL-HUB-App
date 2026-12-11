@@ -3,13 +3,13 @@
 import { UN, templateArea, nT } from "./daily-job-bast-hitung.js";
 import { KONTAK_AWAL } from "./daily-job-sj-hitung.js";
 
-/** Tingkat peran: Ops 0 (lihat saja), Head 1 (kepala kelompok), Admin 2 (admin), Master 3. */
-export const LV = { Ops: 0, Head: 1, Admin: 2, Master: 3 };
-export const PERAN = ["Ops", "Head", "Admin", "Master"];
-/** Peran akun dari ciri akun: master, admin (kelola), kepala kelompok, selain itu Ops; akun lihat-saja selalu Ops. */
-export function peranAtur({ master, kelola, kepala, lihatSaja }) {
+/** Tingkat peran: Ops 0 (lihat saja), Admin Tracking dan Head 1 (semua kecuali Hak akses), Admin 2 (admin aplikasi), Master 3. */
+export const LV = { Ops: 0, "Admin Tracking": 1, Head: 1, Admin: 2, Master: 3 };
+export const PERAN = ["Ops", "Admin Tracking", "Head", "Admin", "Master"];
+/** Peran akun dari ciri akun: master, admin (kelola), kepala kelompok, Admin Tracking (uid eksplisit di adminKel), selain itu Ops; akun lihat-saja selalu Ops. */
+export function peranAtur({ master, kelola, kepala, adminKel, lihatSaja }) {
   if (lihatSaja) return "Ops";
-  return master ? "Master" : kelola ? "Admin" : kepala ? "Head" : "Ops";
+  return master ? "Master" : kelola ? "Admin" : kepala ? "Head" : adminKel ? "Admin Tracking" : "Ops";
 }
 export const bisa = (peran, min) => (LV[peran] || 0) >= LV[min];
 
@@ -18,16 +18,17 @@ export const SEC = [
   ["cek", "Checklist BAST", "Area dan item per jenis unit", "Head"],
   ["ba", "Jenis berita acara", "Template jenis BA dan bagian formulir", "Head"],
   ["ingat", "Pengingat armada", "KIR, STNK, pajak, servis", "Head"],
-  ["unit", "Jenis unit dan ban", "Penggerak, ban dobel, serep", "Admin"],
-  ["sla", "SLA dan target", "Batas waktu kirim, target tepat SLA", "Admin"],
-  ["dana", "Batas dana", "Batas persetujuan Head", "Admin"],
+  ["unit", "Jenis unit dan ban", "Penggerak, ban dobel, serep", "Head"],
+  ["sla", "SLA dan target", "Batas waktu kirim, target tepat SLA", "Head"],
+  ["dana", "Batas dana", "Batas persetujuan Head", "Head"],
   ["kontak", "Kontak di dokumen", "Admin, WA, email, kalimat promosi di SJ/DO", "Head"],
-  ["nomor", "Nomor dokumen", "Format nomor dokumen", "Admin"],
-  ["bagi", "Tautan bagikan", "Masa berlaku tautan", "Admin"],
+  ["nomor", "Nomor dokumen", "Format nomor dokumen", "Head"],
+  ["bagi", "Tautan bagikan", "Masa berlaku tautan", "Head"],
+  ["akun", "Akun tim", "Anggota, buat akun, jabatan", "Admin"],
   ["akses", "Hak akses", "Siapa boleh mengatur apa", "Master"],
 ];
 export const bagianDari = (k) => SEC.find((s) => s[0] === k) || null;
-export const labelKunci = (min) => (min === "Master" ? "Master" : min === "Admin" ? "Admin, Master" : "Head, Admin, Master");
+export const labelKunci = (min) => (min === "Master" ? "Master" : min === "Admin" ? "Admin, Master" : "Head, Admin Tracking, Admin, Master");
 
 /** Isian sederhana per bagian: [id, label, tipe, bawaan, { min, max, satuan, maks }]. */
 export const FLD = {
@@ -101,11 +102,12 @@ export const kontakDok = (atur) => (atur && atur.kontak) || {};
 /** Masa berlaku tautan bagikan dalam ms. */
 export const masaBagiMs = (atur) => nilai(atur, "bagi", "hari") * 864e5;
 
-/** Matriks hak akses: baris [judul, {Ops, Head, Admin, Master}]. */
+/** Matriks hak akses: baris [judul, {Ops, Admin Tracking, Head, Admin, Master}]. */
 export function matriksAkses() {
-  const baris = SEC.filter((s) => s[0] !== "akses" && s[0] !== "ba").map(([, t, , min]) => [t, Object.fromEntries(PERAN.map((p) => [p, !bisa(p, min) ? "Lihat" : p === "Master" ? "Ubah · Hapus" : "Ubah"]))]);
+  const sel = (min, p) => (!bisa(p, min) ? "Lihat" : p === "Master" ? "Ubah · Hapus" : "Ubah");
+  const baris = SEC.filter((s) => !["akses", "ba", "akun"].includes(s[0])).map(([, t, , min]) => [t, Object.fromEntries(PERAN.map((p) => [p, sel(min, p)]))]);
   const ba = SEC.find((s) => s[0] === "ba");
-  baris.splice(1, 0, [ba[1], Object.fromEntries(PERAN.map((p) => [p, !bisa(p, ba[3]) ? "Lihat" : p === "Master" ? "Ubah · Hapus" : "Ubah"]))]);
-  baris.push(["Buat & terbitkan BAST, Inspeksi, BA, SJ/DO", Object.fromEntries(PERAN.map((p) => [p, "Ya"]))], ["Hak akses", Object.fromEntries(PERAN.map((p) => [p, p === "Master" ? "Ubah" : "Lihat"]))]);
+  baris.splice(1, 0, [ba[1], Object.fromEntries(PERAN.map((p) => [p, sel(ba[3], p)]))]);
+  baris.push(["Akun tim (buat akun, jabatan)", Object.fromEntries(PERAN.map((p) => [p, bisa(p, "Admin") ? "Ubah" : "Lihat"]))], ["Buat & terbitkan BAST, Inspeksi, BA, SJ/DO", Object.fromEntries(PERAN.map((p) => [p, "Ya"]))], ["Hak akses", Object.fromEntries(PERAN.map((p) => [p, p === "Master" ? "Ubah" : "Lihat"]))]);
   return baris;
 }

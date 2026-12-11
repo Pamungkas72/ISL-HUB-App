@@ -308,7 +308,7 @@ describe("Daily Job: komentar, penilaian kepala divisi, tautan bagikan", () => {
   const akt = (uid, extra = {}) => ({ uid, oleh: "Uji", peran: "anggota", jenis: "komentar", teks: "Halo", nilai: "", waktu: Date.now(), ...extra });
   it("anggota kelompok mengomentari job", () => assertSucceeds(setDoc(doc(sales2(), "dj_job/j-akt/aktivitas/a1"), akt("uid-sales2"))));
   it("anggota biasa tidak boleh menilai", () => assertFails(setDoc(doc(sales2(), "dj_job/j-akt/aktivitas/a2"), akt("uid-sales2", { nilai: "revisi" }))));
-  it("kepala divisi (ditetapkan) boleh menilai", () => assertSucceeds(setDoc(doc(dj1(), "dj_job/j-akt/aktivitas/a3"), akt("uid-dj1", { peran: "kepala", nilai: "revisi" }))));
+  it("kepala divisi (ditetapkan) tidak boleh menilai", () => assertFails(setDoc(doc(dj1(), "dj_job/j-akt/aktivitas/a3"), akt("uid-dj1", { peran: "kepala", nilai: "revisi" }))));
   it("master boleh menilai", () => assertSucceeds(setDoc(doc(master(), "dj_job/j-akt/aktivitas/a4"), akt("uid-master", { peran: "kepala", nilai: "setuju" }))));
   it("komentar atas nama orang lain ditolak", () => assertFails(setDoc(doc(dj1(), "dj_job/j-akt/aktivitas/a5"), akt("uid-lain"))));
   it("kelompok lain tidak membaca atau mengomentari", async () => { await assertFails(getDoc(doc(dj2(), "dj_job/j-akt/aktivitas/a1"))); await assertFails(setDoc(doc(dj2(), "dj_job/j-akt/aktivitas/a6"), akt("uid-dj2"))); });
@@ -390,10 +390,16 @@ describe("Daily Job: Pengaturan Tracking (dj_atur)", () => {
     await assertSucceeds(updateDoc(doc(dj1(), "dj_atur/k1"), op("uid-dj1", { kontak: kon })));
     await assertSucceeds(updateDoc(doc(dj1(), "dj_atur/k1"), op("uid-dj1", { cek: { cdd: [...cek, { n: "Baru", items: ["X"] }] } })));
   });
-  it("kepala tidak mengubah bagian kritikal (sla, dana, bagi, unit, nomor)", async () => {
-    await assertFails(updateDoc(doc(dj1(), "dj_atur/k1"), op("uid-dj1", { sla: { jam: 48, target: 90 } })));
-    await assertFails(updateDoc(doc(dj1(), "dj_atur/k1"), op("uid-dj1", { dana: { batasHead: 1 } })));
-    await assertFails(updateDoc(doc(dj1(), "dj_atur/k1"), op("uid-dj1", { bagi: { hari: 30 } })));
+  it("kepala juga mengubah bagian kritikal (sla, dana, bagi)", async () => {
+    await assertSucceeds(updateDoc(doc(dj1(), "dj_atur/k1"), op("uid-dj1", { sla: { jam: 48, target: 90 } })));
+    await assertSucceeds(updateDoc(doc(dj1(), "dj_atur/k1"), op("uid-dj1", { dana: { batasHead: 1 } })));
+    await assertSucceeds(updateDoc(doc(dj1(), "dj_atur/k1"), op("uid-dj1", { bagi: { hari: 30 } })));
+  });
+  it("Admin Tracking eksplisit (adminKel) mengubah sla; anggota biasa tetap ditolak", async () => {
+    await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), "dj_kelompok/k1"), { nama: "Marketing", kepala: ["uid-dj1"], adminKel: ["uid-djpolos"] }));
+    await assertSucceeds(updateDoc(doc(ctx("uid-djpolos", "djpolos@isl.test"), "dj_atur/k1"), op("uid-djpolos", { sla: { jam: 36, target: 90 } })));
+    await assertFails(updateDoc(doc(sales2(), "dj_atur/k1"), op("uid-sales2", { sla: { jam: 12, target: 90 } })));
+    await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), "dj_kelompok/k1"), { nama: "Marketing", kepala: ["uid-dj1"] })); // kembalikan: adminKel kosong
   });
   it("kepala tidak menghapus kunci atau jenis unit yang sudah ada", async () => {
     await assertFails(updateDoc(doc(dj1(), "dj_atur/k1"), op("uid-dj1", { sla: deleteField() })));
@@ -411,9 +417,8 @@ describe("Daily Job: Pengaturan Tracking (dj_atur)", () => {
     await assertSucceeds(updateDoc(doc(master(), "dj_atur/k1"), op("uid-master", { dana: deleteField() })));
   });
   it("hapus dokumen hanya master", async () => { await assertFails(deleteDoc(doc(admin(), "dj_atur/k1"))); await assertSucceeds(deleteDoc(doc(master(), "dj_atur/k1"))); });
-  it("kepala membuat dokumen baru hanya bagian operasional", async () => {
-    await assertFails(setDoc(doc(dj1(), "dj_atur/k1"), op("uid-dj1", { sla: { jam: 24, target: 95 } })));
-    await assertSucceeds(setDoc(doc(dj1(), "dj_atur/k1"), op("uid-dj1", { kontak: kon })));
+  it("kepala membuat dokumen baru (operasional dan kritikal)", async () => {
+    await assertSucceeds(setDoc(doc(dj1(), "dj_atur/k1"), op("uid-dj1", { sla: { jam: 24, target: 95 }, kontak: kon })));
   });
 });
 
@@ -448,7 +453,7 @@ describe("Daily Job: tingkat penetap target (master > admin > kepala > anggota)"
   it("anggota membuat job dengan target sendiri (tingkat 1)", () => assertSucceeds(setDoc(doc(sal2(), "dj_job/tg1"), { kelompokId: "k1", judul: "T", status: "baru", tglTarget: "2026-11-20", targetTingkat: 1 })));
   it("anggota tidak boleh mengaku tingkat lebih tinggi", () => assertFails(setDoc(doc(sal2(), "dj_job/tg2"), { kelompokId: "k1", judul: "T", status: "baru", tglTarget: "2026-11-20", targetTingkat: 3 })));
   it("anggota mengubah target miliknya (tingkat 1)", async () => { await baru("tg3", 1); await assertSucceeds(updateDoc(doc(sal2(), "dj_job/tg3"), { tglTarget: "2026-11-25", targetTingkat: 1 })); });
-  it("kepala divisi mengambil alih target anggota", async () => { await baru("tg4", 1); await assertSucceeds(updateDoc(doc(kep(), "dj_job/tg4"), { tglTarget: "2026-11-22", targetTingkat: 2 })); });
+  it("kepala divisi tidak bisa menetapkan target tingkat 2", async () => { await baru("tg4", 1); await assertFails(updateDoc(doc(kep(), "dj_job/tg4"), { tglTarget: "2026-11-22", targetTingkat: 2 })); });
   it("anggota tidak bisa mengubah target yang ditetapkan kepala", async () => { await baru("tg5", 2); await assertFails(updateDoc(doc(sal2(), "dj_job/tg5"), { tglTarget: "2026-11-30", targetTingkat: 1 })); });
   it("anggota tidak bisa menurunkan tingkat target", async () => { await baru("tg6", 2); await assertFails(updateDoc(doc(sal2(), "dj_job/tg6"), { targetTingkat: 1 })); });
   it("anggota tetap bisa mengubah isian lain pada job bertarget terkunci", async () => { await baru("tg7", 2); await assertSucceeds(updateDoc(doc(sal2(), "dj_job/tg7"), { status: "proses" })); });
