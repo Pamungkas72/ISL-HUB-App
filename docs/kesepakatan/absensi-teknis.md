@@ -16,14 +16,17 @@ Sumber keputusan: `absensi.md` + prototipe. Jangan menyimpang tanpa bertanya.
 - `absensi_penugasan/{uid}`: `templateId`. Tidak ada = `kantor`. Baca: pemilik/pengurus; tulis: pengurus.
 - `pengaturan/absensi`: `toleransi(15)`. Tulis: pengurus.
 - `absensi_token/{uid}_{sha256(token)}`: `uid, token, agen, diubah` (pola `dj_token`), create/update oleh pemilik aktif.
-- Storage: `absensi/{uid}/{tanggal}/{masuk|pulang}.jpg` (create pemilik, gambar ≤1 MB); `absensi_dinas/{uid}/{id}/{nama}` (create pemilik, gambar/PDF ≤5 MB). Baca: pemilik atau pengurus.
+- Storage: `absensi/{uid}/{tanggal dokumen}/{masuk|pulang}-{epochMs}.jpg` (nama unik per percobaan, create-only pemilik, gambar ≤1 MB; server mewajibkan tanggal = tanggal dokumen, objek ada, dibuat ≤15 menit lalu); `absensi_dinas/{uid}/{id}/{nama}` (create pemilik, gambar/PDF ≤5 MB). Baca: pemilik atau pengurus.
 
 ## Cloud Functions (`functions/absensi.js`, region asia-southeast2, waktu server Asia/Jakarta)
 - `absenMasuk({lat,lng,akurasi,foto,dinas?})`: akurasi >100 → `failed-precondition` "akurasi". Hari tidak di template → `failed-precondition` "libur". Sudah masuk → `already-exists`. Di zona template / bebasLokasi → status tepat/terlambat (telat bila > mulai+toleransi; `telatMenit` dari mulai; `bebasTelat` true → tepat). Di luar zona: ada dinas tanggal itu (menunggu/disetujui) → status `dinas`; tidak ada dan `dinas` dikirim → buat dinas + absen `dinas`; tidak ada → `failed-precondition` "perlu-dinas" + jarak ke zona terdekat.
-- `absenPulang({lat,lng,akurasi,foto,awal})`: belum masuk → galat; sebelum `selesai` dan `awal` tidak true → `failed-precondition` "pulang-awal".
+- `absenMasuk`: shift lewat tengah malam (selesai < mulai): masuk setelah 00:00 sebelum jam selesai = dokumen tanggal kemarin (telat dihitung terhadap mulai kemarin). Dinas baru untuk tanggal itu ditolak bila sudah ada dinas `ditolak` (`failed-precondition` "dinas-ditolak").
+- `absenPulang({lat,lng,akurasi,foto,awal})`: dokumen hari ini atau kemarin yang sudah masuk; lewat batas (akhir hari, atau selesai+6 jam untuk shift malam) atau `pulangStatus: tidak_absen` → galat; belum masuk → galat; sebelum `selesai` dan `awal` tidak true → `failed-precondition` "pulang-awal".
 - `ajukanDinas(data)`: tanggal hari ini s.d. H+7, field wajib (namaTujuan, kontakNama, kontakHp, alamat, lat, lng, kebutuhan, alasan); satu dinas aktif per tanggal per orang.
-- `putuskanDinas({id,setuju,catatan})`: hanya pengurus; menolak wajib catatan; pengurus tidak memutus pengajuannya sendiri. Ditolak di hari H saat absen dinas sudah ada → absen `dibatalkan:true` + penanda di dokumen absen agar absen ulang hari itu diizinkan dengan `bebasTelat:true`.
+- `putuskanDinas({id,setuju,catatan})`: hanya pengurus; menolak wajib catatan; pengurus tidak memutus pengajuannya sendiri. Dinas hari H yang diajukan setelah 14.00 WIB langsung disetujui (`otomatis:true`). Ditolak saat absen dinas ada, belum pulang, dan masih jam kerja → absen `dibatalkan:true`; selain itu hanya status dinas berubah. Ditolak di hari H saat absen dinas sudah ada → absen `dibatalkan:true` + penanda di dokumen absen agar absen ulang hari itu diizinkan dengan `bebasTelat:true`.
 - Terjadwal: `absenSetujuOtomatis` 14:00 tiap hari (menunggu untuk hari ini → disetujui, `otomatis:true`); `absenPengingat` tiap 30 menit (yang sudah masuk, belum pulang, sekarang = selesai atau selesai+30 menit → FCM "Jangan lupa absen pulang"); `absenTutupHari` 06:00 (hari kemarin: tidak absen pulang; hari kerja tanpa masuk → dokumen `tidak_hadir`; shift lewat tengah malam: batas selesai+6 jam). `maxInstances` kecil (kuota CPU).
+- `absensiKaryawan()`: hanya pengurus; daftar akun aktif `[{uid,nama,jabatan,status,peran,dibuat}]` tanpa email. HRD tidak membaca koleksi `pengguna`.
+- `absenTutupHari` juga mengubah dokumen `dibatalkan` tanpa absen ulang menjadi `tidak_hadir`. Rekap/Matriks tidak menghitung tidak hadir sebelum 2026-12-14 atau sebelum akun dibuat.
 - Notifikasi FCM ke pengurus saat dinas diajukan; ke pemilik saat diputus.
 
 ## Klien

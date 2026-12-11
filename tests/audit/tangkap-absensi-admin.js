@@ -64,7 +64,7 @@ async function jalankan(layar, tema) {
   p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|tile\.openstreetmap|net::ERR/.test(m.text())) galat.push('KONSOL ' + m.text().slice(0, 160)); });
   await pasang(p, PUBLIK, { awal, bahasa: EN ? 'en' : 'id' });
   await p.route('https://tile.openstreetmap.org/**', r => r.abort());
-  await p.addInitScript(t => { try { localStorage.setItem('isl-tema', t); } catch (e) {} window.__FN = { putuskanDinas: async d => { (window.__PANGGILAN = window.__PANGGILAN || []).push(d); return { ok: true }; } }; }, tema);
+  await p.addInitScript(t => { try { localStorage.setItem('isl-tema', t); } catch (e) {} window.__FN = { absensiKaryawan: async () => (window.__FS_AWAL.pengguna ? Object.entries(window.__FS_AWAL.pengguna) : []).filter(([, x]) => x.status === 'aktif' && x.peran).map(([uid, x]) => ({ uid, nama: x.nama, jabatan: x.jabatan, status: x.status, peran: x.peran, dibuat: null })), putuskanDinas: async d => { (window.__PANGGILAN = window.__PANGGILAN || []).push(d); return { ok: true }; } }; }, tema);
   await p.goto('http://isl.test/app.html#absensi/hari'); await tunggu(p, 2500);
   const S = (n) => !SARING || n.includes(SARING);
   const periksaTema = async n => { const t = await p.evaluate(pindai, { tema, ketat: false }); const dalam = t.filter(x => /aa-|absensi|mr-panel|mr-konfirm|aa/.test(x.el || '') || /\.aa/.test(x.el || '')); cek(`[${layar}/${tema}] pindai tema ${n}`, dalam.length === 0, JSON.stringify(dalam.slice(0, 3))); };
