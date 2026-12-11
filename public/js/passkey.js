@@ -60,7 +60,7 @@ export async function masuk() {
   const r = kred.response;
   const respons = { id: kred.id, rawId: keB64(kred.rawId), type: kred.type, response: { clientDataJSON: keB64(r.clientDataJSON), authenticatorData: keB64(r.authenticatorData), signature: keB64(r.signature), userHandle: r.userHandle ? keB64(r.userHandle) : null }, clientExtensionResults: {} };
   try {
-    const { token } = await panggil("passkeyMasukSelesai", { tantanganId, respons });
+    const { token } = await panggil("passkeyMasukVerifikasi", { tantanganId, respons });
     return await signInWithCustomToken(auth, token);
   } catch (er) {
     if (er && er.code === "functions/not-found" && /passkey-dicabut/.test(er.message || "")) { hapusPenanda(); const x = new Error("passkey-dicabut"); x.code = "passkey-dicabut"; throw x; }

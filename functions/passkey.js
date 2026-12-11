@@ -81,7 +81,8 @@ const passkeyMasukMulai = onCall(opsi, async (req) => {
   return { opsi: o, tantanganId };
 });
 
-const passkeyMasukSelesai = onCall(opsi, async (req) => {
+// Nama baru: layanan lama passkeyMasukSelesai kehilangan izin publik (Firebase hanya memasangnya saat fungsi dibuat); nama lama tetap diekspor agar deploy tanpa --force tidak menghapus fungsi.
+const passkeyMasukVerifikasi = onCall(opsi, async (req) => {
   const asal = asalDari(req), db = admin.firestore(), d = req.data || {}, r = d.respons;
   await hitungBatas(db, `pk_ip_${hash(ipDari(req))}`, BATAS_IP, Date.now(), JENDELA_IP_MS);
   if (!r || !r.id || !r.response) throw new HttpsError("invalid-argument", "Data masuk tidak lengkap.");
@@ -131,4 +132,4 @@ const passkeyHapus = onCall(opsi, async (req) => {
   return { ok: true, jumlah: refs.length };
 });
 
-module.exports = { passkeyDaftarMulai, passkeyDaftarSelesai, passkeyMasukMulai, passkeyMasukSelesai, passkeyDaftarSaya, passkeyHapus };
+module.exports = { passkeyDaftarMulai, passkeyDaftarSelesai, passkeyMasukMulai, passkeyMasukVerifikasi, passkeyMasukSelesai: passkeyMasukVerifikasi, passkeyDaftarSaya, passkeyHapus };
