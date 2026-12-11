@@ -9,7 +9,7 @@ async function pastikanVendor(db, nama) {
   const daftar = (await db.collection("vendor").get()).docs.map((d) => ({ id: d.id, ...d.data() })), ada = V.cariVendor(nama, daftar);
   if (ada) return ada.id;
   const id = V.idBaru(nama, daftar), st = admin.firestore.FieldValue.serverTimestamp();
-  await db.collection("vendor").doc(id).create({ ...V.vendorDraf(nama), dibuatPada: st, diperbaruiPada: st, diperbaruiOleh: "daily-job" }).catch((err) => { if (err.code !== 6) throw err; });
+  await db.collection("vendor").doc(id).create({ ...V.vendorDraf(nama), dibuatPada: st, diperbaruiPada: st, diubahServer: st, diperbaruiOleh: "daily-job" }).catch((err) => { if (err.code !== 6) throw err; });
   return id;
 }
 exports.vendorDariJobTracking = onDocumentWritten({ document: "dj_job/{id}", region: REGION }, async (ev) => {

@@ -37,9 +37,9 @@ Status: **disetujui pemilik 10 Des 2026 ("Sepakat, bangun")**. Bangun A → D �
 | Quotation `tanggalTerbit`/`dibuat` > 12 bulan | Tidak dimuat saat login; tombol "Tampilkan quotation lebih dari 12 bulan" atau pencarian memuatnya |
 | Beranda/Performa/Laporan menghitung omzet | Dari ringkasan (baris ringkas: lini, nilai, margin) + `qt_orders`; tanpa isi lengkap |
 | Buka ulang aplikasi (B) | Data dari cache perangkat; server hanya mengirim dokumen dengan waktu ubah > sinkron terakhir |
-| Dokumen dihapus di server (B) | Penanda hapus (`dihapus: true` + waktu) → dibuang dari cache; dokumen fisik dihapus setelah 30 hari |
+| Dokumen dihapus di server (B) | ~~Penanda hapus~~ → **cek jumlah per koleksi** (keputusan pemilik 11 Des 2026): jumlah di perangkat ≠ server → koleksi itu dibaca ulang penuh |
 | Keluar akun | Cache perangkat dihapus |
-| `cu_customers` tanpa waktu ubah | Migrasi sekali: isi `diubahPada` = sekarang; semua tulis berikutnya wajib mengisi |
+| Dokumen lama tanpa penanda waktu (B) | Tanpa migrasi: sudah ada di salinan dari baca penuh; tulis berikutnya mengisi penanda |
 
 Catatan teknis D: SDK Firestore web tidak bisa membaca sebagian field, jadi ringkasan perlu **koleksi terpisah `qt_ringkas`** (aturan akses sama dengan `qt_quotations`; diisi sekali dari 25 quotation yang ada). Perkiraan muatan login turun ±473 KB → ±40 KB untuk quotation.
 
@@ -57,3 +57,12 @@ Catatan teknis D: SDK Firestore web tidak bisa membaca sebagian field, jadi ring
 - **A** selesai (#179). **D** selesai (#184) + isi awal lewat fungsi `isiRingkasQt` (dipanggil otomatis klien master/admin bila jumlah ringkas ≠ quotation; kunci service account sesi hanya bisa baca).
 - Catatan peninjau (tidak memblokir): batch sales > ±19 quotation sekaligus bisa kena batas akses dokumen aturan; quotation lama bisa hilang dari daftar (bukan dari server) setelah simpan gagal sampai muat ulang; cadangan lokal master kini hanya memuat quotation yang sudah dibuka (cadangan server tetap lengkap).
 - Berikutnya: **B** (cache persisten + sinkron dokumen berubah).
+
+## Rancangan teknis B (11 Des 2026; keputusan pemilik: cek jumlah, umur salinan 7 hari)
+- **Penanda**: field seragam `diubahServer = serverTimestamp()` di SEMUA jalur tulis koleksi login: app-store `terapkanKeServer` (semua Fase 2 + `*_modal` + `qt_ringkas`), db-firebase (`cap()`, `simpanMarkupLini`, `pisahkanModal`, `simpanHargaStandar`, master_modal), `pembersihan-qt.js`, pemulihan `cadangan.js`, functions (vendor trigger, qt_ringkas). Aturan: `harga_standar` dan `cu_customers` (cabang sales) mengizinkan `diubahServer`.
+- **verifikasiServer** mengabaikan `diubahServer`; baseline `terakhir` tidak menganggapnya perubahan.
+- **Buka ulang**: tampil dari salinan → per koleksi kueri `diubahServer > terakhirSinkron` (Timestamp server tertinggi yang pernah dilihat, disimpan terpisah dari salinan) + `getCountFromServer` paralel → gabung → jumlah beda → baca penuh koleksi itu. Sales memakai saringan pemilik yang sama.
+- **Salinan** > 7 hari, versi format beda, atau gagal delta → baca penuh seperti sekarang. Satu kunci salinan (`app:`) dipakai juga Master Rate. Keluar akun = salinan dihapus (sudah).
+- Koleksi tanpa penanda di kode (`depo_lokasi`, `warehouse_fasilitas` hanya-baca; `trucking_trailer_zona`, `distribusi_kecil_lokasi` hanya-buat): ikut cek jumlah; buat baru menyertakan penanda.
+
+- **B** sedang dibangun (11 Des 2026): sempat terhenti batas pemakaian; kerja setengah jadi disimpan di `docs/kesepakatan/wip/opsi-b.patch`. Langkah berikut: selesaikan app-store (verifikasi abaikan diubahServer, delta), app-boot, uji `uji-sinkron-delta.js`, tinjauan Opus, PR.

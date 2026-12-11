@@ -12,6 +12,7 @@ import { db, app, auth } from "./firebase-config.js";
 import { kecilkanBerkas } from "./gambar.js";
 import { adalahMaster } from "./config-akses.js";
 import "./harga-standar.js";
+import { olahSnap } from "./sinkron-delta.js";
 import {
   collection,
   doc,
@@ -95,13 +96,11 @@ export function sama(a, b) {
   return JSON.stringify(urutkan(a)) === JSON.stringify(urutkan(b));
 }
 
-async function bacaKoleksi(nama) {
-  let snap;
-  try { snap = await getDocs(collection(db, nama)); }
+// buku (sinkron-delta.js) opsional: dengan buku, koleksi dibaca delta bila salinan ada. Penanda diubahServer tidak masuk memori.
+async function bacaKoleksi(nama, buku) {
+  const penuh = async () => olahSnap((await getDocs(collection(db, nama))).docs, (isi, id) => ({ id, ...normalisasi(isi) }));
+  try { return buku ? await buku.baca(nama, { kol: nama, ubah: (isi, id) => ({ id, ...normalisasi(isi) }), batas: (p) => dengBatasWaktu(p, "Sinkron " + nama) }, penuh) : (await penuh()).docs; }
   catch (e) { const izin = e && (e.code === "permission-denied" || /permission|insufficient/i.test(String(e.message || ""))); if (!izin) throw e; (window.__islTidakTerbaca = window.__islTidakTerbaca || new Set()).add(nama); console.warn("Koleksi ditolak aturan:", nama); return []; }
-  const hasil = [];
-  snap.forEach((d) => hasil.push({ id: d.id, ...normalisasi(d.data()) }));
-  return hasil;
 }
 
 async function dalamKelompok(items, jumlah, fn) {
@@ -113,18 +112,18 @@ async function dalamKelompok(items, jumlah, fn) {
 }
 
 // ---------- baca ----------
-export async function muatSemua() {
+export async function muatSemua({ buku = null } = {}) {
   const [tarif, vendor, lini, satuan, hargaStandar] = await Promise.all([
-    bacaKoleksi(KOLEKSI.tarif),
-    bacaKoleksi(KOLEKSI.vendor),
-    bacaKoleksi(KOLEKSI.lini),
-    bacaKoleksi(KOLEKSI.satuan),
-    bacaKoleksi(KOLEKSI.hargaStandar).catch(() => []), // aturan belum dipasang: tanpa harga standar, saran memakai cadangan otomatis
+    bacaKoleksi(KOLEKSI.tarif, buku),
+    bacaKoleksi(KOLEKSI.vendor, buku),
+    bacaKoleksi(KOLEKSI.lini, buku),
+    bacaKoleksi(KOLEKSI.satuan, buku),
+    bacaKoleksi(KOLEKSI.hargaStandar, buku).catch(() => []), // aturan belum dipasang: tanpa harga standar, saran memakai cadangan otomatis
   ]);
   cacheTarget = Object.fromEntries(lini.map((l) => [l.id, l.targetMargin]));
   if (kelolaSekarang()) {
     try {
-      const md = await bacaKoleksi(KOLEKSI.modal), peta = new Map(md.map((x) => [x.id, x.modal]));
+      const md = await bacaKoleksi(KOLEKSI.modal, buku), peta = new Map(md.map((x) => [x.id, x.modal]));
       tarif.forEach((t) => { if (peta.has(t.id) && peta.get(t.id) !== null && peta.get(t.id) !== undefined) t.modal = peta.get(t.id); });
     } catch (e) { console.warn("master_modal belum bisa dibaca (aturan Firestore terbaru belum dipasang?):", e && e.code); }
   }
@@ -133,14 +132,14 @@ export async function muatSemua() {
 
 // Daftar zona trucking, lokasi distribusi, depo, fasilitas gudang, dan lokasi open yard
 // (untuk pilihan di form tambah item dan tab Lokasi)
-export async function muatReferensi() {
+export async function muatReferensi({ buku = null } = {}) {
   const [zona, lokasi, depo, wh, oy, profil] = await Promise.all([
-    bacaKoleksi("trucking_trailer_zona"),
-    bacaKoleksi("distribusi_kecil_lokasi"),
-    bacaKoleksi("depo_lokasi"),
-    bacaKoleksi("warehouse_fasilitas"),
-    bacaKoleksi("open_yard_lokasi"),
-    bacaKoleksi("profil_fasilitas").catch(() => []),
+    bacaKoleksi("trucking_trailer_zona", buku),
+    bacaKoleksi("distribusi_kecil_lokasi", buku),
+    bacaKoleksi("depo_lokasi", buku),
+    bacaKoleksi("warehouse_fasilitas", buku),
+    bacaKoleksi("open_yard_lokasi", buku),
+    bacaKoleksi("profil_fasilitas", buku).catch(() => []),
   ]);
   return {
     zona: zona.map((d) => ({ id: d.id, nama: d.namaZona || d.id, provinsi: d.provinsi || "" })),
@@ -164,10 +163,12 @@ export async function muatRiwayat(kunci) {
 // Nama penyunting disimpan di samping email: tampilan "Diperbarui" dan riwayat memakai nama, bukan email.
 const namaSaya = () => String((window.__ISL && window.__ISL.nama) || "").trim();
 const cap = (oleh) => ({ diperbaruiPada: serverTimestamp(), diperbaruiOleh: oleh, diperbaruiOlehNama: namaSaya() });
+// Dokumen non-mr_*/uj_* ikut penanda sinkron delta (diubahServer); mr_*/uj_* berkunci hasOnly di aturan dan tetap memakai cap() polos.
+const capLogin = (oleh) => ({ ...cap(oleh), diubahServer: serverTimestamp() });
 function siapkanItem(batch, item, oleh, sumber) {
   const refTarif = doc(db, KOLEKSI.tarif, item.kunci);
   const refRiwayat = doc(collection(db, KOLEKSI.riwayat));
-  const stempel = cap(oleh);
+  const stempel = capLogin(oleh);
 
   if (item.jenis === "baru") {
     const { modal: modalBaru, ...sisa } = tanpaUndefined(item.baris);
@@ -283,7 +284,7 @@ async function simpanDokumenInti(koleksi, id, dataMentah, { baru, oleh }) {
     if (s.exists()) throw new Error(`ID "${id}" sudah dipakai.`);
   }
   const batch = writeBatch(db);
-  const payload = { ...data, ...cap(oleh) };
+  const payload = { ...data, ...capLogin(oleh) };
   batch.set(ref, payload, { merge: true });
   await dengBatasWaktu(batch.commit(), "Simpan");
   const srv = await dengBatasWaktu(getDocFromServer(ref), "Verifikasi");
@@ -292,7 +293,8 @@ async function simpanDokumenInti(koleksi, id, dataMentah, { baru, oleh }) {
   for (const [f, v] of Object.entries(data)) {
     if (!sama(aktual[f], v)) throw new Error(`Verifikasi gagal pada field "${f}".`);
   }
-  return { id, ...normalisasi(aktual) };
+  const { diubahServer, ...isiAktual } = aktual; // penanda tidak masuk memori
+  return { id, ...normalisasi(isiAktual) };
 }
 
 // Satuan baku: nama bisa diubah (kode tetap, tarif menyimpan kode). Penghapusan dicek pemanggil (dipakai tarif?).
@@ -310,12 +312,12 @@ export async function simpanHargaStandar(lini, kunci, harga) {
     if (harga === null) { if (!masterSekarang()) throw new Error("Hanya akun master yang bisa menghapus harga jual standar (admin boleh mengubah angkanya)."); batch.delete(ref); }
     else {
       if (!(harga > 0 && harga <= 1e12)) throw new Error("Harga standar harus angka lebih dari 0.");
-      batch.set(ref, { lini, kunci, harga, diubahOleh: namaSaya() || "Pengguna", diubahPada: serverTimestamp() });
+      batch.set(ref, { lini, kunci, harga, diubahOleh: namaSaya() || "Pengguna", diubahPada: serverTimestamp(), diubahServer: serverTimestamp() });
     }
     await dengBatasWaktu(batch.commit(), "Simpan harga standar");
     const srv = await dengBatasWaktu(getDocFromServer(ref), "Verifikasi");
     if (harga === null ? srv.exists() : !srv.exists() || srv.data().harga !== harga) throw new Error("Verifikasi gagal: harga standar di server tidak sama dengan yang disimpan.");
-    return srv.exists() ? { id: ref.id, ...normalisasi(srv.data()) } : null;
+    if (!srv.exists()) return null; const { diubahServer, ...isiSrv } = srv.data(); return { id: ref.id, ...normalisasi(isiSrv) };
   } catch (err) { throw galatIzin(err); }
 }
 
@@ -416,7 +418,7 @@ export async function simpanMarkupLini(liniId, markup, { oleh }) {
   snap.forEach((d) => { const x = d.data(), m = x.modal !== undefined ? x.modal : peta.get(d.id), hm = hargaMinDari(m, liniId); if (!sama(x.hargaMin ?? null, hm)) kerja.push({ id: d.id, hm }); });
   for (let a = 0; a < kerja.length; a += 400) {
     const batch = writeBatch(db);
-    kerja.slice(a, a + 400).forEach((k) => batch.update(doc(db, KOLEKSI.tarif, k.id), { hargaMin: k.hm }));
+    kerja.slice(a, a + 400).forEach((k) => batch.update(doc(db, KOLEKSI.tarif, k.id), { hargaMin: k.hm, diubahServer: serverTimestamp() }));
     await dengBatasWaktu(batch.commit(), "Simpan batas harga aman");
   }
   return { lini: hasil, diperbarui: kerja.length };
@@ -454,7 +456,7 @@ export async function ubahIdentitasTarif(kunciLama, baris, modal, { oleh, peruba
     if (ada.exists()) throw new Error("Sudah ada tarif dengan identitas ini. Ubah isiannya, atau edit tarif yang sudah ada.");
   }
   const { kunci, ...isi } = tanpaUndefined(baris);
-  const stempel = cap(oleh);
+  const stempel = capLogin(oleh);
   const refTarif = doc(db, KOLEKSI.tarif, kunciBaru);
   const refModal = doc(db, KOLEKSI.modal, kunciBaru);
   const batch = writeBatch(db);
@@ -504,7 +506,7 @@ export async function hapusBanyak(kunciList, { oleh, onProgress }) {
         gagal.push({ kunci: k, alasan: "sudah tidak ada di database" });
         return;
       }
-      const data = { ...snaps[i].data() };
+      const { diubahServer, ...data } = snaps[i].data(); // snapshot riwayat tanpa penanda sinkron
       const mLama = snapModal[i] && snapModal[i].exists() ? snapModal[i].data().modal : undefined;
       if (mLama !== undefined) data.modal = mLama;
       const refRiwayat = doc(collection(db, KOLEKSI.riwayat));
@@ -635,8 +637,8 @@ export async function pisahkanModal({ oleh, onProgress }) {
     const potong = kerja.slice(a, a + 200), batch = writeBatch(db);
     potong.forEach((k) => {
       const upd = { hargaMin: k.hm };
-      if (k.inline) { upd.modal = deleteField(); if (k.modal !== null && k.modal !== undefined) batch.set(doc(db, KOLEKSI.modal, k.id), { modal: k.modal, diperbaruiPada: serverTimestamp(), diperbaruiOleh: oleh }); }
-      batch.update(doc(db, KOLEKSI.tarif, k.id), upd);
+      if (k.inline) { upd.modal = deleteField(); if (k.modal !== null && k.modal !== undefined) batch.set(doc(db, KOLEKSI.modal, k.id), { modal: k.modal, diperbaruiPada: serverTimestamp(), diubahServer: serverTimestamp(), diperbaruiOleh: oleh }); }
+      upd.diubahServer = serverTimestamp(); batch.update(doc(db, KOLEKSI.tarif, k.id), upd);
     });
     await dengBatasWaktu(batch.commit(), "Simpan pemisahan modal"); selesai += potong.length; onProgress && onProgress(selesai, kerja.length);
   }

@@ -13,6 +13,90 @@
           "order": "ASCENDING"
         }
       ]
+    },
+    {
+      "collectionGroup": "qt_ringkas",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "pemilikUid",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "diubahServer",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "qt_quotations",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "pemilikUid",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "diubahServer",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "cu_rates",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "pemilikUid",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "diubahServer",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "cu_paket",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "pemilikUid",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "diubahServer",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "qt_riwayat",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "pemilikUid",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "diubahServer",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "qt_templates",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "pemilikUid",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "diubahServer",
+          "order": "ASCENDING"
+        }
+      ]
     }
   ],
   "fieldOverrides": [

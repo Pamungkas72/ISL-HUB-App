@@ -8,7 +8,7 @@
 //  - File cadangan bisa diunduh ke PC dan dipakai untuk memulihkan data.
 // ===========================================================
 import { db, auth } from "./firebase-config.js";
-import { collection, getDocs, doc, getDocFromServer, writeBatch, Timestamp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
+import { collection, getDocs, doc, getDocFromServer, writeBatch, Timestamp, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 import { KOL_RAHASIA, pisahModalDokumen } from "./app-store.js";
 
 export const KOLEKSI_SEMUA = [
@@ -50,6 +50,7 @@ const bersih = (v) => {
   return v;
 };
 const MARKER = "[berkas-tidak-disertakan]";
+const bersihDok = (data) => { const { diubahServer, ...isi } = data; return bersih(isi); }; // penanda sinkron delta bukan isi dokumen: tidak ikut cadangan dan tidak dibandingkan
 // Nilai penanda (berkas tidak ikut cadangan) diganti isi yang sama di server, supaya gambar tanda tangan/cap tidak tertimpa.
 const isiMarker = (l, srv) => {
   if (l === MARKER) return srv;
@@ -140,7 +141,7 @@ export async function bacaPenuh(onProgress) {
     onProgress && onProgress(i, total, nama);
     try {
       const snap = await getDocs(collection(db, nama));
-      koleksi[nama] = snap.docs.map((d) => ({ id: d.id, ...bersih(d.data()) })); baca += snap.size;
+      koleksi[nama] = snap.docs.map((d) => ({ id: d.id, ...bersihDok(d.data()) })); baca += snap.size;
     } catch (e) { lewat.push({ koleksi: nama, alasan: e.code || e.message }); }
     i++;
   }
@@ -186,12 +187,12 @@ export async function analisaPemulihan(obj, onProgress) {
   for (const k of nama) {
     onProgress && onProgress(i++, nama.length, k);
     let server = {};
-    try { (await getDocs(collection(db, k))).docs.forEach((d) => { server[d.id] = bersih(d.data()); }); } catch (e) { ringkas.push({ koleksi: k, galat: e.code || e.message }); continue; }
+    try { (await getDocs(collection(db, k))).docs.forEach((d) => { server[d.id] = bersihDok(d.data()); }); } catch (e) { ringkas.push({ koleksi: k, galat: e.code || e.message }); continue; }
     const r = { koleksi: k, baru: 0, beda: 0, sama: 0, lewat: 0, catatan: [] };
     for (const d of obj.koleksi[k] || []) {
       if (!d || !d.id) continue;
       if (k === "qt_quotations" && (d._ringkas || "adaDokumenModel" in d)) { r.lewat++; r.catatan.push(`${d.nomor || d.id}: salinan ringkas, tidak dipulihkan (isi lengkap tetap di server)`); continue; } // ringkas tidak boleh menimpa isi lengkap
-      const { id, ...isi } = d; let lokal = bersih(isi); Object.keys(lokal).forEach((x) => { if (x.startsWith("_")) delete lokal[x]; });
+      const { id, ...isi } = d; let lokal = bersih(isi); Object.keys(lokal).forEach((x) => { if (x.startsWith("_")) delete lokal[x]; }); delete lokal.diubahServer;
       const s = server[id]; lokal = isiMarker(lokal, s);
       if (!s) { rencana.push({ k, id, data: lokal, jenis: "baru" }); r.baru++; continue; }
       if (stabil(s) === stabil(lokal)) { r.sama++; continue; }
@@ -208,12 +209,12 @@ export async function terapkanPemulihan(rencana, onProgress) {
   const gagal = [], ok = []; const UKURAN = 300;
   for (let a = 0; a < rencana.length; a += UKURAN) {
     const potong = rencana.slice(a, a + UKURAN), b = writeBatch(db);
-    potong.forEach((x) => b.set(doc(db, x.k, x.id), hidupkan(x.data)));
+    potong.forEach((x) => b.set(doc(db, x.k, x.id), { ...hidupkan(x.data), diubahServer: serverTimestamp() }));
     try { await b.commit(); }
     catch (e) { potong.forEach((x) => gagal.push({ ...x, alasan: e.code || e.message })); onProgress && onProgress(Math.min(a + UKURAN, rencana.length), rencana.length); continue; }
     for (let j = 0; j < potong.length; j += 10) {
       await Promise.all(potong.slice(j, j + 10).map(async (x) => {
-        try { const s = await getDocFromServer(doc(db, x.k, x.id)); if (!s.exists() || stabil(bersih(s.data())) !== stabil(x.data)) gagal.push({ ...x, alasan: "isi di server berbeda setelah ditulis" }); else ok.push(x); }
+        try { const s = await getDocFromServer(doc(db, x.k, x.id)); if (!s.exists() || stabil(bersihDok(s.data())) !== stabil(x.data)) gagal.push({ ...x, alasan: "isi di server berbeda setelah ditulis" }); else ok.push(x); }
         catch (e) { gagal.push({ ...x, alasan: e.message }); }
       }));
     }

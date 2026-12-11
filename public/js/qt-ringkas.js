@@ -1,5 +1,5 @@
 // Salinan functions/qt-ringkas.js (logika identik, dijaga uji kesamaan tests/unit/uji-qt-ringkas.js); ubah keduanya bersama.
-export const KOLOM_BESAR = ["dokumenModel", "tncCc", "tncDiperiksa", "formLini", "pembukaTeks", "penutupTeks", "pembukaEn", "penutupEn", "_dok", "_dokFinal"];
+export const KOLOM_BESAR = ["dokumenModel", "tncCc", "tncDiperiksa", "formLini", "pembukaTeks", "penutupTeks", "pembukaEn", "penutupEn", "_dok", "_dokFinal", "diubahServer"]; // penanda sinkron delta milik quotation tidak disalin ke ringkas (ringkas punya sendiri)
 const KUNCI_BARIS = ["liniKey", "liniNama", "item", "jual", "qty", "satuan", "jenis"];
 
 // Tanggal ISO (YYYY-MM-DD) dari string, Timestamp {toDate()} atau {seconds}; null bila tidak terbaca.
