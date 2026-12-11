@@ -1,6 +1,6 @@
 # Kesepakatan: Absensi karyawan
 
-Status: **draf, menunggu persetujuan pemilik** (tahap 3/4).
+Status: **disepakati 11 Des 2026** ("Sepakat, bangun"). Pemilik menekankan: struktur, desain, layout, tombol, fungsi rapi dan aman.
 Prototipe yang bisa diklik: https://claude.ai/artifact/BGjeDcvEBWiCkgtAEZSGST
 
 ## Ringkasan
