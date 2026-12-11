@@ -100,12 +100,12 @@ service firebase.storage {
       allow delete: if isMaster();
     }
 
-    // Absensi: foto absen absensi/{uid}/{tanggal}/{masuk|pulang}.jpg (maks. 1 MB) dan lampiran dinas luar absensi_dinas/{uid}/{id}/{nama} (maks. 5 MB).
+    // Absensi: foto absen absensi/{uid}/{tanggal}/{masuk|masuk-ulang|pulang}.jpg (masuk-ulang: absen ulang setelah dinas ditolak; maks. 1 MB) dan lampiran dinas luar absensi_dinas/{uid}/{id}/{nama} (maks. 5 MB).
     // Baca: pemilik, master, admin, HRD. Create hanya pemilik pada path baru (bukti tidak boleh ditimpa); hapus hanya master.
     match /absensi/{uid}/{tanggal}/{berkas} {
       allow read: if isMaster() || isAdmin() || isHrd() || (profilAktif() && request.auth.uid == uid);
       allow create: if resource == null && profilAktif() && request.auth.uid == uid && tanggal.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-        && berkas in ['masuk.jpg', 'pulang.jpg'] && request.resource.size <= 1024 * 1024 && request.resource.contentType.matches('image/.*');
+        && berkas in ['masuk.jpg', 'masuk-ulang.jpg', 'pulang.jpg'] && request.resource.size <= 1024 * 1024 && request.resource.contentType.matches('image/.*');
       allow delete: if isMaster();
     }
     match /absensi_dinas/{uid}/{id}/{berkas} {

@@ -27,6 +27,7 @@ const namaHari = (tgl) => NAMA_HARI[new Date(tgl + "T12:00:00Z").getUTCDay()];
 const titik = (hhmm) => String(hhmm || "").replace(":", ".");
 const menitDari = (hhmm) => { const [h, m] = String(hhmm || "0:0").split(":").map(Number); return h * 60 + (m || 0); };
 const hhmmDari = (mnt) => `${String(Math.floor(mnt / 60) % 24).padStart(2, "0")}.${String(mnt % 60).padStart(2, "0")}`;
+const fmtJarak = (m) => (m >= 1000 ? `${(m / 1000).toFixed(m >= 10000 ? 0 : 1).replace(".", ",")} km` : `${Math.round(m)} m`);
 const jarakM = (a, b) => { const R = 6371000, r = (x) => (x * Math.PI) / 180, dl = r(b.lat - a.lat), dg = r(b.lng - a.lng), h = Math.sin(dl / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dg / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
 
 /* ---------- data ---------- */
@@ -107,17 +108,17 @@ function blokTercatat(h) {
     : `<span>${e(lokasiTeks(h))}</span> · <span>${h.status === "terlambat" ? `terlambat ${h.telatMenit || 0} menit` : `tepat waktu (batas ${batas})`}</span>`;
   const awal = jamStr(new Date()) < titik(S.B.tpl.selesai);
   return `<section class="abs-kartu abs-tercatat abs-tercatat--${jenis}"><b>Absen masuk tercatat</b><div class="abs-besar">${e(jamStr(h.masuk.jam))}</div><div class="abs-ket">${ket}</div></section>
-  <section class="abs-kartu"><h3>Absen pulang</h3><p class="abs-ket">${awal ? `Pulang sebelum ${e(titik(S.B.tpl.selesai))} perlu konfirmasi dan dicatat sebagai pulang awal.` : "Jam kerja sudah selesai. Absen pulang sekarang."} Pengingat dikirim saat jam selesai dan 30 menit sesudahnya.</p><button type="button" class="abs-btn abs-btn--utama abs-btn--blok" data-abs="mulai-pulang">Absen pulang</button></section>
+  <section class="abs-kartu"><h3>Absen pulang</h3><p class="abs-ket"><span>${awal ? `Pulang sebelum ${e(titik(S.B.tpl.selesai))} perlu konfirmasi dan dicatat sebagai pulang awal.` : "Jam kerja sudah selesai. Absen pulang sekarang."}</span> <span>Pengingat dikirim saat jam selesai dan 30 menit sesudahnya.</span></p><button type="button" class="abs-btn abs-btn--utama abs-btn--blok" data-abs="mulai-pulang">Absen pulang</button></section>
   <button type="button" class="abs-btn abs-btn--garis abs-btn--blok" data-abs="saya">Kehadiran saya</button>`;
 }
 function blokLengkap(h) {
   const a = menitHari(h.masuk.jam), b = menitHari(h.pulang.jam), d = a !== null && b !== null && b >= a ? `${Math.floor((b - a) / 60)}j ${(b - a) % 60}m` : "–";
   const cat = h.pulangStatus === "awal" ? chip("Pulang awal", "warn") : chip("Lengkap", "ok");
-  return `<section class="abs-kartu"><div class="abs-baris"><h3>Absen hari ini</h3>${cat}</div><div class="abs-tiga"><div><small>Masuk</small><b>${e(jamStr(h.masuk.jam))}</b></div><div><small>Pulang</small><b>${e(jamStr(h.pulang.jam))}</b></div><div><small>Durasi</small><b>${e(d)}</b></div></div></section><button type="button" class="abs-btn abs-btn--garis abs-btn--blok" data-abs="saya">Kehadiran saya</button>`;
+  return `<section class="abs-kartu"><div class="abs-baris"><h3>Absen hari ini</h3>${cat}</div><div class="abs-tiga"><div><small>Jam masuk</small><b>${e(jamStr(h.masuk.jam))}</b></div><div><small>Jam pulang</small><b>${e(jamStr(h.pulang.jam))}</b></div><div><small>Durasi</small><b>${e(d)}</b></div></div></section><button type="button" class="abs-btn abs-btn--garis abs-btn--blok" data-abs="saya">Kehadiran saya</button>`;
 }
 function blokDibatalkan() {
   const dn = S.B.dinasSaya.find((d) => d.tanggal === S.B.tgl && d.status === "ditolak");
-  return `<div class="abs-alert abs-alert--bahaya" role="alert"><b>Dinas luar ditolak HRD</b><span>${dn && dn.catatanHrd ? `Alasan: ${e(dn.catatanHrd)}. ` : ""}Kembali ke kantor dan absen ulang. Tidak dihitung terlambat.</span></div><button type="button" class="abs-btn abs-btn--utama abs-btn--blok" data-abs="ulang-absen">Absen ulang di kantor</button>`;
+  return `<div class="abs-alert abs-alert--bahaya" role="alert"><b>Dinas luar ditolak HRD</b><span>${dn && dn.catatanHrd ? `<span>Alasan:</span> <span data-no-i18n>${e(dn.catatanHrd)}.</span> ` : ""}<span>Kembali ke kantor dan absen ulang. Tidak dihitung terlambat.</span></span></div><button type="button" class="abs-btn abs-btn--utama abs-btn--blok" data-abs="ulang-absen">Absen ulang di kantor</button>`;
 }
 
 /* ---------- alur absen (kamera + lokasi + kirim) ---------- */
@@ -164,9 +165,9 @@ function gambarStatus() {
   else if (S.lokGalat) { k = "bahaya"; j = "Lokasi belum didapat"; t = "Pastikan GPS aktif dan sinyal baik, lalu ketuk Perbarui lokasi."; }
   else if (S.lok && S.lok.akurasi > MAKS_AKURASI) { k = "warn"; j = "Akurasi lokasi kurang"; t = `Akurasi ±${S.lok.akurasi} m, perlu ${MAKS_AKURASI} m atau lebih baik. Pindah ke area terbuka lalu ketuk Perbarui lokasi.`; }
   else if (S.ev && S.ev.jenis === "bebas") { k = "info"; j = "Jadwal lokasi bebas"; t = "Absen diterima di mana pun."; }
-  else if (S.ev && S.ev.jenis === "dalam") { k = "ok"; j = `Di dalam zona · ${S.ev.z.nama}`; t = `Jarak ${S.ev.jarak} m dari titik zona.`; }
+  else if (S.ev && S.ev.jenis === "dalam") { k = "ok"; j = `Di dalam zona · ${S.ev.z.nama}`; t = `Jarak ${fmtJarak(S.ev.jarak)} dari titik zona.`; }
   else if (S.ev && S.B.dinasHariIni) { k = "info"; j = `Dinas luar terjadwal · ${S.B.dinasHariIni.namaTujuan}`; t = "Absen dicatat sebagai dinas luar."; }
-  else if (S.ev) { k = "warn"; j = "Di luar zona = dinas luar"; t = S.mode === "pulang" ? "Absen pulang tetap bisa dikirim dari lokasi ini." : "Belum ada pengajuan hari ini. Isi formulir di bawah, absen dikirim bersama pengajuan."; if (S.ev.z) d = `<small>Zona terdekat ${e(S.ev.z.nama)}: ${S.ev.jarak} m</small>`; }
+  else if (S.ev) { k = "warn"; j = "Di luar zona = dinas luar"; t = S.mode === "pulang" ? "Absen pulang tetap bisa dikirim dari lokasi ini." : "Belum ada pengajuan hari ini. Isi formulir di bawah, absen dikirim bersama pengajuan."; if (S.ev.z) d = `<small><span>Zona terdekat</span> <span>${e(S.ev.z.nama)}</span>: <span>${fmtJarak(S.ev.jarak)}</span></small>`; }
   else { k = "info"; j = "Menunggu lokasi"; t = ""; }
   const ju = j.includes(" · ") ? j.split(" · ") : [j];
   w.className = `abs-status abs-status--${k}`;
@@ -208,16 +209,16 @@ function gambarPetaTitik() {
 const LAMPIRAN_IKON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 function formDinasHtml({ ajukan }) {
   const hi = S.B.tgl, f = (id, label, isi, cls = "") => `<div class="abs-f ${cls}"><label for="${id}">${label}</label>${isi}</div>`, inp = (id, t = "text", x = "") => `<input class="abs-in" id="${id}" type="${t}" autocomplete="off" ${x}>`;
-  return `<h3>Formulir dinas luar</h3><div class="mr-galat abs-galat" role="alert" hidden></div>
+  return `<div class="abs-form"><h3>Formulir dinas luar</h3><div class="mr-galat abs-galat" role="alert" hidden></div>
   ${ajukan ? f("abf-tanggal", "Tanggal (hari ini s.d. 7 hari ke depan)", inp("abf-tanggal", "date", `min="${hi}" max="${tambahHari(hi, 7)}" value="${hi}"`)) : ""}
-  ${f("abf-jenis", "Jenis tujuan", `<select class="abs-in" id="abf-jenis"><option value="customer">Customer</option><option value="vendor">Vendor</option><option value="lainnya">Lainnya</option></select>`)}
-  ${f("abf-tujuan", "Nama customer/vendor", inp("abf-tujuan", "text", 'maxlength="120"'))}
-  <div class="abs-dua">${f("abf-kontak", "Nama kontak", inp("abf-kontak", "text", 'maxlength="80"'))}${f("abf-hp", "No. HP", inp("abf-hp", "tel", 'inputmode="tel" maxlength="20"'))}</div>
+  ${f("abf-jenis", "Jenis tujuan", `<select class="abs-in" id="abf-jenis"><option value="customer">Customer</option><option value="vendor">Vendor</option><option value="lainnya">Lainnya</option></select>`, "abs-f--lebar")}
+  ${f("abf-tujuan", "Nama customer/vendor", inp("abf-tujuan", "text", 'maxlength="120"'), "abs-f--lebar")}
+  ${f("abf-kontak", "Nama kontak", inp("abf-kontak", "text", 'maxlength="80"'), "abs-f--sisi")}${f("abf-hp", "No. HP", inp("abf-hp", "tel", 'inputmode="tel" maxlength="20"'), "abs-f--sisi")}
   ${f("abf-alamat", "Alamat", inp("abf-alamat", "text", 'maxlength="240"') + `<div class="abs-saran" hidden></div>`)}
   <div class="abs-f"><label id="abf-peta-l">Titik lokasi</label><div id="abf-peta" class="abs-peta abs-peta--form" role="application" aria-labelledby="abf-peta-l" data-no-i18n></div><small>Ketuk peta atau geser pin untuk mengatur titik.</small></div>
   ${f("abf-butuh", "Tujuan/kebutuhan", inp("abf-butuh", "text", 'maxlength="200"'))}
   ${f("abf-alasan", "Alasan", `<textarea class="abs-in abs-in--area" id="abf-alasan" rows="3" maxlength="500"></textarea>`)}
-  <div class="abs-f"><label id="abf-lamp-l">Lampiran (foto, undangan, PO, dll.)</label><div class="abs-lamp" id="abf-lamp" aria-labelledby="abf-lamp-l"><label class="abs-lamp__tambah" tabindex="0" aria-label="Tambah lampiran">${LAMPIRAN_IKON}<input id="abf-berkas" type="file" accept="image/*,application/pdf" multiple hidden></label></div><small>Maksimal 5 berkas, masing-masing 5 MB.</small></div>`;
+  <div class="abs-f"><label id="abf-lamp-l">Lampiran (foto, undangan, PO, dll.)</label><div class="abs-lamp" id="abf-lamp" aria-labelledby="abf-lamp-l"><label class="abs-lamp__tambah" tabindex="0" aria-label="Tambah lampiran">${LAMPIRAN_IKON}<input id="abf-berkas" type="file" accept="image/*,application/pdf" multiple hidden></label></div><small>Maksimal 5 berkas, masing-masing 5 MB.</small></div></div>`;
 }
 /** wadah sudah berisi formDinasHtml. titikAwal: {lat,lng} (posisi GPS) atau null. */
 function pasangFormDinas(wadah, { ajukan, titikAwal }) {
@@ -241,7 +242,7 @@ function pasangFormDinas(wadah, { ajukan, titikAwal }) {
       if (berkas.length >= MAKS_LAMPIRAN) { toast("Maksimal 5 lampiran.", "bahaya"); break; }
       const f = String(f0.type).startsWith("image/") ? await perkecilGambar(f0) : f0;
       if (!/^(image\/|application\/pdf$)/.test(f.type)) { toast("Lampiran harus foto atau PDF.", "bahaya"); continue; }
-      if (f.size > BATAS_LAMPIRAN) { toast(`${e(f0.name)} lebih dari 5 MB.`, "bahaya"); continue; }
+      if (f.size > BATAS_LAMPIRAN) { toast(`<b data-no-i18n>${e(f0.name)}</b> lebih dari 5 MB.`, "bahaya"); continue; }
       berkas.push(f);
     }
     ev.target.value = ""; gambarLamp();
@@ -285,7 +286,7 @@ async function kirim(awal = false) {
   S.kirim = true; gambarKirim();
   try {
     const blob = S.kam.blob(), ter = S.terunggah[mode];
-    const foto = ter && ter.blob === blob ? ter.path : await unggah(`absensi/${uid}/${tgl}/${mode}.jpg`, blob); S.terunggah[mode] = { blob, path: foto };
+    const foto = ter && ter.blob === blob ? ter.path : await unggah(`absensi/${uid}/${tgl}/${mode === "masuk" && S.B.hari && S.B.hari.dibatalkan ? "masuk-ulang" : mode}.jpg`, blob); S.terunggah[mode] = { blob, path: foto };
     const dasar = { lat: S.lok.lat, lng: S.lok.lng, akurasi: S.lok.akurasi, foto };
     if (mode === "pulang") await panggil("absenPulang", { ...dasar, awal });
     else await panggil("absenMasuk", dinas ? { ...dasar, dinas: { ...dinas, tanggal: tgl, lampiran: await unggahLampiran(uid, S.form.berkas()) } } : dasar);

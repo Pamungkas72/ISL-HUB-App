@@ -74,7 +74,7 @@ function blokAbsen() {
   const utama = a.libur || (a.masuk && a.pulang) ? "" : `<a class="abs-btn abs-btn--utama" href="app.html#absen">${a.dibatalkan ? "Absen ulang" : !a.masuk ? "Absen masuk" : "Absen pulang"}</a>`;
   const info = a.dinas ? `<span>Dinas luar hari ini</span> · <span>${esc(a.dinas)}</span>` : a.libur ? `<span>Hari ini bukan hari kerja jadwal Anda</span>` : "";
   return `<section class="bd-kartu abs-bd"><h3>Absen hari ini<span class="abs-chip abs-chip--${jenis}">${lab}</span></h3>
-    <div class="abs-bd__tengah"><div class="abs-bd__g"><div><small>Masuk</small><b>${esc(a.masuk || "–")}</b></div><div><small>Pulang</small><b>${esc(a.pulang || "–")}</b></div></div>
+    <div class="abs-bd__tengah"><div class="abs-bd__g"><div><small>Jam masuk</small><b>${esc(a.masuk || "–")}</b></div><div><small>Jam pulang</small><b>${esc(a.pulang || "–")}</b></div></div>
     <small class="abs-bd__info"><span>Jadwal</span> ${esc(a.tpl.nama)} ${esc(String(a.tpl.mulai).replace(":", "."))}–${esc(String(a.tpl.selesai).replace(":", "."))} · <span>toleransi ${a.toleransi} menit</span></small><small class="abs-bd__info">${info}</small></div>
     <div class="abs-bd__aksi">${utama}<a class="abs-btn abs-btn--garis" href="app.html#absen/saya">Kehadiran saya</a></div></section>`;
 }

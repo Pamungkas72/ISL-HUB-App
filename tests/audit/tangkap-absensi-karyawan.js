@@ -104,6 +104,10 @@ const kumpulTeks = () => { // teks UI Bahasa Indonesia yang belum punya terjemah
       await tunggu(p, 900); await foto('luar');
       // Kehadiran saya
       await ke('#absen/saya'); await modul(); await p.waitForSelector('.abs-kpi', { timeout: 10000 }); await tunggu(p, 1000); await foto('saya');
+      if (FUNGSI && tema === 'terang') { // tarik data saya: PDF dan Excel benar-benar terunduh
+        await ke('#absen/saya'); await modul(); await p.waitForSelector('.abs-kpi'); await p.waitForFunction(() => window.jspdf && window.jspdf.jsPDF.API.autoTable && window.XLSX && window.PdfAksen, null, { timeout: 15000 });
+        for (const j of ['pdf', 'excel']) { const [d] = await Promise.all([p.waitForEvent('download', { timeout: 15000 }), p.click(`[data-abs="${j}"]`)]); const f = d.suggestedFilename(); if (!f.startsWith('kehadiran-saya-2026-12-01_2026-12-14.')) gagal.push(`${sfx}: nama unduhan ${f}`); if (j === 'pdf') { await d.saveAs(OUT + 'abs-kehadiran-saya.pdf'); } }
+      }
       // izin lokasi ditolak
       const c2 = await browser.newContext({ viewport: hp ? { width: 390, height: 844 } : { width: 1280, height: 800 }, isMobile: hp, hasTouch: hp, colorScheme: tema === 'gelap' ? 'dark' : 'light', locale: 'id-ID', timezoneId: 'Asia/Jakarta', permissions: [] });
       const q = await c2.newPage(); await q.clock.setFixedTime(new Date(`${HARI}T08:57:00+07:00`)); await pasang(q, PUBLIK, { awal: DATA() }); await sajikan(q); await q.route('https://tile.openstreetmap.org/**', r => r.abort()); await q.addInitScript(t => { try { localStorage.setItem('isl-tema', t); localStorage.setItem('abs-tawar:u-codcodan1', '1'); } catch (e) {} }, tema); await q.addInitScript(MOCK, { HARI, UID, ZONA });

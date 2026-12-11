@@ -50,7 +50,7 @@ function noPengingat(nowMs, selesai) {
   return d < 0 || d >= 3600e3 ? 0 : d < 1800e3 ? 1 : 2;
 }
 
-const fotoSah = (p, uid, jenis) => typeof p === "string" && p.length <= 200 && new RegExp(`^absensi/${uid}/\\d{4}-\\d{2}-\\d{2}/${jenis}\\.jpg$`).test(p);
+const fotoSah = (p, uid, jenis) => typeof p === "string" && p.length <= 200 && new RegExp(`^absensi/${uid}/\\d{4}-\\d{2}-\\d{2}/${jenis === "masuk" ? "masuk(-ulang)?" : jenis}\\.jpg$`).test(p);
 function koordinat(lat, lng) {
   if (typeof lat !== "number" || typeof lng !== "number" || !isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) throw new GalatInput("Koordinat tidak valid.");
 }
