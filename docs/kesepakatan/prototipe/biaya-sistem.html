@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prototipe Biaya sistem</title>
+<meta name="claude:search" content="Prototipe yang bisa diklik untuk halaman pemantauan biaya backend di menu Pengaturan aplikasi logistik. Menampilkan sisa saldo prabayar, grafik saldo dan proyeksi habis, pemakaian per layanan, riwayat top up, dialog catat top up, serta contoh notifikasi. Bisa beralih tampilan HP dan desktop serta beberapa keadaan.">
+<style>
+/* VOICE: alat kerja internal, tenang dan jelas, angka dulu.
+   IDEA: halaman Pengaturan ISL Hub apa adanya, desain B "Grafik tren".
+   PICTURE: grafik saldo dengan garis proyeksi ke titik habis.
+   COLOUR and TYPE: variabel tema aplikasi (navy, sky, oranye peringatan); Inter.
+   LAYOUT: bingkai HP 390 px atau desktop 1280 px; panel kendali keadaan di atas. */
+:root{color-scheme:light dark;--bg:light-dark(#f1f5fa,#0f1620);--surface:light-dark(#fff,#16202c);--text:light-dark(#0f1e2e,#e6edf5);--muted:light-dark(#5b6b7d,#93a3b5);--border:light-dark(#dde5ee,#253243);--navy:light-dark(#0a3d66,#3b82c4);--sky:#2f8ee0;--sky-soft:light-dark(#e6f2fc,#13314d);--warn:light-dark(#9a5b00,#f5b453);--warn-bg:light-dark(#fff4e0,#3a2a10);--warn-g:light-dark(#f2d29a,#6b4a12);--danger:light-dark(#c62828,#ff7a7a);--danger-bg:light-dark(#fdecec,#3d1717);--danger-g:light-dark(#f3b9b9,#7a2a2a);--ok:light-dark(#137a3e,#5fd48e);--ok-bg:light-dark(#e7f6ed,#123222);--ok-g:light-dark(#b5e3c6,#1f5a3a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:light-dark(#dfe6ee,#0a0f15);color:var(--text);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.ctl{position:relative;z-index:20;background:var(--surface);border-bottom:1px solid var(--border);padding:10px max(3vw,12px);display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.ctl b{font-size:13px;color:var(--muted);font-weight:600}.grp{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:8px 13px;font:600 13px inherit;cursor:pointer;min-height:40px}.chip.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.stage{display:flex;justify-content:center;padding:20px 12px 60px}
+.dev{background:var(--bg);border:1px solid var(--border);border-radius:18px;overflow:hidden;position:relative;box-shadow:0 20px 50px rgba(0,0,0,.12)}
+.dev.hp{width:390px;max-width:100%}.dev.dt{width:1280px;max-width:100%}
+.top{display:flex;align-items:center;gap:10px;padding:14px 18px;background:var(--surface);border-bottom:1px solid var(--border)}
+.top h1{margin:0;font-size:20px;color:var(--navy);flex:1}.tb{position:relative;border:1px solid var(--border);background:var(--surface);border-radius:10px;width:42px;height:42px;display:grid;place-items:center;cursor:pointer;color:var(--text)}
+.tb i{position:absolute;top:-6px;right:-6px;background:var(--danger);color:#fff;font:700 11px/18px inherit;min-width:18px;border-radius:9px;font-style:normal}
+.body{display:flex}.side{width:64px;background:#0a3d66;flex:none;display:flex;flex-direction:column;gap:14px;padding:16px 0;align-items:center}
+.side span{width:22px;height:22px;border-radius:6px;background:rgba(255,255,255,.25)}.side span.on{background:#f39c32}
+.main{flex:1;padding:18px;min-height:640px}.dt .main{display:grid;grid-template-columns:270px minmax(0,1fr);gap:16px;align-items:start}
+.menu{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.bag{display:flex;align-items:center;gap:10px;width:100%;padding:13px 14px;border:0;border-bottom:1px solid var(--border);background:var(--surface);color:var(--text);font:600 14px inherit;text-align:left;cursor:pointer;min-height:48px}.bag:last-child{border-bottom:0}.bag.on{background:var(--sky-soft)}
+.bag small{display:block;font-weight:400;color:var(--muted);font-size:12px}.bag .t{flex:1}.lc{background:var(--warn);color:#fff;font:700 11px/18px inherit;min-width:18px;text-align:center;border-radius:9px}.lc.b{background:var(--danger)}
+.k{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px}.k h3{margin:0;font-size:15px}
+.sub{color:var(--muted);font-size:12.5px}.col{display:grid;gap:14px;align-content:start}
+.ban{display:flex;gap:10px;align-items:flex-start;border-radius:12px;padding:12px 14px;font-size:13.5px;border:1px solid}
+.ban.w{background:var(--warn-bg);color:var(--warn);border-color:var(--warn-g)}.ban.d{background:var(--danger-bg);color:var(--danger);border-color:var(--danger-g)}.ban.o{background:var(--ok-bg);color:var(--ok);border-color:var(--ok-g)}.ban.i{background:var(--sky-soft);color:var(--navy);border-color:var(--border)}
+.kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.hp .kpi{grid-template-columns:repeat(2,minmax(0,1fr))}
+.kpi div{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px}.kpi b,.kpi span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kpi b{font-size:18px}.kpi span{font-size:12px;color:var(--muted)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.btn{border:0;background:var(--navy);color:#fff;border-radius:10px;padding:0 16px;min-height:44px;font:700 14px inherit;cursor:pointer}.btn.g{background:var(--surface);color:var(--text);border:1px solid var(--border)}.btn.w100{width:100%}
+.fig{position:relative;height:220px;margin-top:8px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:9px 6px;border-bottom:1px solid var(--border);text-align:left}th{color:var(--muted);font-size:12px}td:last-child,th:last-child{text-align:right;white-space:nowrap}
+.dua{display:grid;grid-template-columns:1.6fr 1fr;gap:14px;align-items:start}.hp .dua{grid-template-columns:1fr}
+.li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 0;border-bottom:1px solid var(--border);font-size:13.5px}.li:last-child{border-bottom:0}.li small{grid-column:1/-1;color:var(--muted)}
+.lapis{position:absolute;inset:0;background:rgba(10,20,35,.45);display:flex;align-items:center;justify-content:center;z-index:5;padding:14px}.hp .lapis{align-items:flex-end;padding:0}
+.dlg{background:var(--surface);border-radius:14px;width:440px;max-width:100%;padding:18px;display:grid;gap:12px}.hp .dlg{border-radius:16px 16px 0 0}
+.dlg h3{margin:0}.f label{display:block;font-size:13px;font-weight:600;margin-bottom:4px}.f input{width:100%;min-height:44px;border:1px solid var(--border);border-radius:10px;padding:0 12px;font:16px inherit;background:var(--bg);color:var(--text)}.f .err{color:var(--danger);font-size:12.5px;margin-top:4px}
+.foto{border:1px dashed var(--border);border-radius:10px;padding:14px;text-align:center;color:var(--muted);font-size:13px}
+.notif{display:grid;gap:12px;max-width:1000px;margin:0 auto}.ncard{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;display:grid;gap:6px}
+.ntag{font-size:12px;font-weight:700;color:var(--muted)}.kosong{text-align:center;padding:30px 16px}.kosong svg{color:var(--muted)}
+.cat{max-width:1000px;margin:0 auto 14px;font-size:13px;color:var(--muted)}
+.toast{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);background:#0f1e2e;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;z-index:9}
+@media (min-width:760px){.ctl{position:sticky;top:0}}
+@media (prefers-reduced-motion:no-preference){.dev{transition:width .25s}}
+</style></head><body>
+<div class="ctl">
+ <b>Layar</b><div class="grp" id="gLayar"></div>
+ <b>Keadaan</b><div class="grp" id="gKead"></div>
+ <b>Lihat juga</b><div class="grp" id="gLain"></div>
+</div>
+<p class="cat" style="padding:10px 12px 0">Data contoh. Klik "Catat top up", "Ubah saldo awal", baris menu, dan lonceng untuk mencoba alurnya.</p>
+<div class="stage"><div class="dev" id="dev"></div></div>
+<script>
+{
+const rp = n => 'Rp ' + Math.round(n).toLocaleString('id-ID');
+const LAY = [['Firestore (database)', '4,2 jt baca · 310 rb tulis · 42 rb hapus', 61200], ['Cloud Functions', '182 rb panggilan', 48900], ['Lainnya', 'Build, registry, Pub/Sub', 41400], ['Storage (foto, berkas)', '6,8 GB tersimpan', 21400], ['Hosting', '9,1 GB transfer', 14800]];
+const KEAD = { aman: { l: 'Aman', sisa: 412300, hari: 44, habis: '24 Jan 2027' }, waspada: { l: 'Waspada', sisa: 112300, hari: 12, habis: '23 Des 2026' }, bahaya: { l: 'Bahaya', sisa: 38900, hari: 4, habis: '15 Des 2026' }, kosong: { l: 'Belum diatur' }, telat: { l: 'Data Google terlambat' } };
+const S = { layar: innerWidth < 700 ? 'hp' : 'dt', k: 'waspada', lain: '', dlg: '', menuHp: false, peran: 'master', topup: [['1 Des 2026', 200000], ['15 Nov 2026', 150000]], err: '' };
+const $ = s => document.querySelector(s), dev = $('#dev');
+const chips = (el, arr, key) => { el.innerHTML = arr.map(([v, l]) => `<button class="chip ${S[key] === v ? 'on' : ''}" data-set="${key}" data-v="${v}">${l}</button>`).join(''); };
+const status = k => k === 'bahaya' ? 'd' : k === 'waspada' ? 'w' : 'o';
+const banner = (k, d) => k === 'aman' ? `<div class="ban o">✓ <div><b>Saldo aman.</b> Perkiraan habis ${d.habis} (${d.hari} hari lagi).</div></div>`
+  : k === 'waspada' ? `<div class="ban w">⚠ <div><b>Saldo diperkirakan habis ${d.habis} (${d.hari} hari lagi).</b> Segera top up di Google Cloud Console agar database dan fungsi tidak berhenti.</div></div>`
+  : `<div class="ban d">⛔ <div><b>Bahaya: saldo tinggal ${rp(d.sisa)}, habis ±${d.habis} (${d.hari} hari lagi).</b> Top up hari ini. Bila saldo habis, Google menghentikan database dan fungsi sampai saldo diisi.</div></div>`;
+function grafik(svg, k, d) {
+  const W = svg.clientWidth, H = svg.clientHeight, sempit = W < 520; if (!W) return;
+  const n = 41, hari = n + d.hari + 6, max = 460000, x = i => 36 + i / hari * (W - 50), y = v => 12 + (1 - v / max) * (H - 40);
+  const pts = []; let s = 250000; const turun = (250000 + 350000 - d.sisa) / 40; for (let i = 0; i < n; i++) { if (i === 14) s += 150000; if (i === 30) s += 200000; if (i) s -= turun; pts.push(Math.max(s, 0)); }
+  const c = k === 'bahaya' ? 'var(--danger)' : k === 'waspada' ? 'var(--warn)' : 'var(--ok)';
+  svg.innerHTML = [0, 200000, 400000].map(v => `<line x1="36" x2="${W - 8}" y1="${y(v)}" y2="${y(v)}" stroke="var(--border)"/><text x="0" y="${y(v) + 4}" font-size="11" fill="var(--muted)">${v / 1000}rb</text>`).join('')
+   + `<path d="${pts.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(v).toFixed(1)).join('')}" fill="none" stroke="var(--sky)" stroke-width="2.5"/>`
+   + `<path d="M${x(n - 1)},${y(d.sisa)}L${x(n - 1 + d.hari)},${y(0)}" stroke="${c}" stroke-width="2" stroke-dasharray="5 4" fill="none"/>`
+   + `<circle cx="${x(n - 1)}" cy="${y(d.sisa)}" r="5" fill="var(--sky)"/><text x="${x(n - 1) - 8}" y="${y(d.sisa) - 10}" font-size="11" text-anchor="end" fill="var(--text)">Hari ini ${rp(d.sisa)}</text>`
+   + `<circle cx="${x(n - 1 + d.hari)}" cy="${y(0)}" r="5" fill="${c}"/><text x="${Math.min(x(n - 1 + d.hari) + 6, W - 4)}" y="${y(0) + 16}" font-size="11" text-anchor="end" fill="${c}">Habis ±${d.habis.replace(/ 20\d\d/, '')}</text>`
+   + (sempit ? '' : [[0, '1 Nov'], [14, '15 Nov'], [30, '1 Des']].filter(([i]) => x(n - 1 + d.hari) - x(i) > 90).map(([i, t]) => `<text x="${x(i)}" y="${H - 6}" font-size="11" fill="var(--muted)" text-anchor="middle">${t}</text>`).join(''))
+   + [14, 30].map(i => `<text x="${x(i)}" y="${y(pts[i]) - 8}" font-size="11" fill="var(--ok)" text-anchor="middle">▲ top up</text>`).join('');
+}
+const riwayat = () => `<div class="k"><div class="row"><h3>Riwayat top up</h3><button class="btn g" data-a="saldo" style="min-height:36px;padding:0 10px;font-size:12.5px">Ubah saldo awal</button></div>
+  <div class="sub" style="margin-top:4px">Saldo awal Rp 250.000 · 1 Nov 2026</div>${S.topup.map(([t, n]) => `<div class="li"><b>${rp(n)}</b><span class="sub">${t}</span><small>Dicatat Ega Mulya · bukti terlampir</small></div>`).join('')}</div>`;
+function isi() {
+  const k = S.k, d = KEAD[k];
+  if (k === 'kosong') return `<div class="k kosong"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7h18v12H3zM3 7l3-3h12l3 3M16 13h2"/></svg>
+   <h3 style="margin:8px 0 4px">Saldo belum diatur</h3><p class="sub" style="max-width:420px;margin:0 auto 14px">Isi saldo prabayar saat ini dari Google Cloud Console › Billing › Overview. Setelah itu sisa saldo dan perkiraan habis dihitung otomatis dari biaya harian.</p>
+   <button class="btn" data-a="saldo">Isi saldo awal</button></div>
+   <div class="ban i">ℹ <div>Pemakaian per layanan sudah terbaca dari Google. Biaya bulan ini ${rp(187700)}.</div></div>`;
+  if (k === 'telat') return `<div class="ban w">⚠ <div><b>Data biaya dari Google belum diperbarui sejak 9 Des 08.00 (lebih dari 48 jam).</b> Angka di bawah mungkin kurang dari biaya sebenarnya. Periksa sambungan Budget di Google Cloud Console.</div></div>` + utama(KEAD.waspada, 'waspada', true);
+  return banner(k, d) + utama(d, k);
+}
+const utama = (d, k, telat) => `<div class="kpi"><div><b style="color:var(--${status(k) === 'd' ? 'danger' : status(k) === 'w' ? 'warn' : 'ok'})">${rp(d.sisa)}</b><span>Sisa saldo</span></div><div><b>${d.hari} hari</b><span>Perkiraan habis</span></div><div><b>${rp(187700)}</b><span>Biaya bulan ini</span></div><div><b>${rp(9400)}</b><span>Rata-rata/hari (7 hari)</span></div></div>
+  <div class="k"><div class="row"><h3>Saldo 6 minggu terakhir</h3><button class="btn" data-a="topup">+ Catat top up</button></div><div class="fig"><svg id="gfk"></svg></div><div class="sub">Garis putus-putus = perkiraan bila pemakaian tetap seperti 7 hari terakhir.</div></div>
+  <div class="dua"><div class="k"><h3>Pemakaian per layanan</h3><div class="sub">Desember, sampai 11 Des</div><table><thead><tr><th>Layanan</th>${S.layar === 'dt' ? '<th>Pemakaian</th>' : ''}<th>Biaya</th></tr></thead><tbody>${LAY.map(([n, p, c]) => `<tr><td>${n}${S.layar === 'hp' ? `<div class="sub">${p}</div>` : ''}</td>${S.layar === 'dt' ? `<td class="sub">${p}</td>` : ''}<td><b>${rp(c)}</b></td></tr>`).join('')}<tr><td><b>Total</b></td>${S.layar === 'dt' ? '<td></td>' : ''}<td><b>${rp(187700)}</b></td></tr></tbody></table></div>${riwayat()}</div>
+  <p class="sub" style="margin:0">Data biaya dari Google diperbarui ${telat ? '9 Des 08.00' : '11 Des 08.00'} · jeda hingga 24 jam · pemakaian per layanan tiap 6 jam</p>`;
+const MENU = () => [['umum', 'Tampilan dan akun', 'Tema, peran akun'], ['akses', 'Akun dan akses', 'Divisi, sales, persetujuan'], ['notifikasi', 'Notifikasi', 'Email ke customer'], ['sistem', 'Sistem dan data', 'Keamanan, cek Firebase'], ...(S.peran === 'lain' ? [] : [['biaya', 'Biaya sistem', S.k === 'kosong' ? 'Belum diatur' : `Sisa ${rp(KEAD[S.k === 'telat' ? 'waspada' : S.k].sisa)}`]])];
+const lencana = () => S.peran === 'lain' || S.k === 'aman' || S.k === 'kosong' ? '' : `<span class="lc ${S.k === 'bahaya' ? 'b' : ''}">!</span>`;
+function dialog() {
+  if (S.dlg === 'topup') return `<div class="lapis"><form class="dlg" id="fTop"><h3>Catat top up</h3><p class="sub" style="margin:0">Catat setelah top up berhasil di Google Cloud Console. Aplikasi tidak memproses pembayaran.</p>
+   <div class="f"><label for="tTgl">Tanggal top up</label><input id="tTgl" type="date" value="2026-12-11"></div>
+   <div class="f"><label for="tNom">Nominal (Rp)</label><input id="tNom" inputmode="numeric" placeholder="mis. 200000">${S.err ? `<div class="err">${S.err}</div>` : ''}</div>
+   <div class="f"><label>Foto bukti (opsional)</label><div class="foto">📎 Pilih foto atau PDF bukti transfer</div></div>
+   <div class="row" style="justify-content:flex-end"><button type="button" class="btn g" data-a="tutup">Batal</button><button class="btn">Simpan top up</button></div></form></div>`;
+  if (S.dlg === 'saldo') return `<div class="lapis"><form class="dlg" id="fSaldo"><h3>Saldo awal</h3><p class="sub" style="margin:0">Salin angka "Saldo" dari Google Cloud Console › Billing › Overview. Mulai tanggal ini, sisa saldo = saldo awal + top up − biaya harian.</p>
+   <div class="f"><label for="sNom">Saldo saat ini (Rp)</label><input id="sNom" inputmode="numeric" value="${S.k === 'kosong' ? '' : '250000'}"></div>
+   <div class="f"><label for="sTgl">Per tanggal</label><input id="sTgl" type="date" value="2026-11-01"></div>
+   <p class="sub" style="margin:0">Mengubah saldo awal menghitung ulang sisa saldo. Perubahan dicatat di riwayat dengan nama Anda.</p>
+   <div class="row" style="justify-content:flex-end"><button type="button" class="btn g" data-a="tutup">Batal</button><button class="btn">Simpan saldo</button></div></form></div>`;
+  return '';
+}
+function notif() {
+  return `<div class="notif"><div class="ncard"><span class="ntag">LONCENG (master dan admin)</span><b>⚠ Saldo Google Cloud: Waspada</b><span class="sub">Perkiraan habis 23 Des (12 hari lagi), sisa Rp 112.300. Ketuk untuk membuka Biaya sistem.</span></div>
+   <div class="ncard"><span class="ntag">PUSH HP</span><b>ISL Hub · Saldo backend menipis</b><span class="sub">Habis ±15 Des (4 hari lagi). Top up hari ini agar database tidak berhenti.</span></div>
+   <div class="ncard"><span class="ntag">EMAIL (saat status berubah)</span><b>Subjek: [ISL Hub] Saldo Google Cloud masuk status Bahaya</b><span class="sub">Halo Ega, sisa saldo backend Rp 38.900 dan diperkirakan habis 15 Des 2026 (4 hari lagi). Rata-rata biaya 7 hari terakhir Rp 9.400/hari; terbesar Firestore dan Cloud Functions. Top up di Google Cloud Console › Billing, lalu catat di ISL Hub › Pengaturan › Biaya sistem.</span></div>
+   <div class="ncard"><span class="ntag">ATURAN KIRIM</span><span class="sub">Dikirim saat status berubah (Aman → Waspada → Bahaya). Selama Bahaya diulang sekali sehari pukul 08.00. Kembali Aman setelah top up dicatat: satu pemberitahuan "Saldo kembali aman".</span></div></div>`;
+}
+function akses() {
+  return `<div class="notif"><div class="ncard"><span class="ntag">MASTER DAN ADMIN</span><span class="sub">Melihat menu Biaya sistem, lencana "!", lonceng, push, email; boleh mencatat top up dan mengubah saldo awal.</span></div>
+   <div class="ncard"><span class="ntag">PERAN LAIN (sales, lihat, HRD, anggota Daily Job)</span><span class="sub">Menu Biaya sistem tidak ada, tidak ada lencana atau notifikasi. Membuka alamat halaman langsung kembali ke Tampilan dan akun. Data biaya juga ditolak aturan database.</span></div>
+   <p class="sub">Pilih "Peran lain" di bawah untuk melihat menu Pengaturan tanpa Biaya sistem.</p>
+   <div class="grp"><button class="chip ${S.peran === 'master' ? 'on' : ''}" data-set="peran" data-v="master">Master/admin</button><button class="chip ${S.peran === 'lain' ? 'on' : ''}" data-set="peran" data-v="lain">Peran lain</button></div></div>`;
+}
+function render() {
+  chips($('#gLayar'), [['hp', 'HP'], ['dt', 'Desktop']], 'layar');
+  chips($('#gKead'), Object.entries(KEAD).map(([v, o]) => [v, o.l]), 'k');
+  chips($('#gLain'), [['', 'Halaman'], ['notif', 'Contoh notifikasi'], ['akses', 'Beda akses']], 'lain');
+  dev.className = 'dev ' + S.layar;
+  const hp = S.layar === 'hp', bukaBiaya = S.peran !== 'lain' && (!hp || !S.menuHp);
+  const menu = `<nav class="menu">${MENU().map(([v, l, k]) => `<button class="bag ${!hp && v === (S.peran === 'lain' ? 'umum' : 'biaya') ? 'on' : ''}" data-a="${v === 'biaya' ? 'biaya' : 'x'}"><span class="t">${l}${hp ? `<small>${k}</small>` : ''}</span>${v === 'biaya' ? lencana() : ''}<span>›</span></button>`).join('')}</nav>`;
+  const halaman = S.lain === 'notif' ? notif() : S.lain === 'akses' && S.peran === 'master' ? akses()
+    : S.peran === 'lain' ? (hp ? menu : `${menu}<div class="col"><div class="k"><h3>Tampilan dan akun</h3><p class="sub">Isi Pengaturan lain tetap seperti sekarang.</p></div>${akses()}</div>`)
+    : hp ? (S.menuHp ? menu : `<div class="col"><button class="bag" style="background:none;border:0;padding:0;min-height:36px;color:var(--navy)" data-a="kembali">‹ Pengaturan</button><h2 style="margin:0;font-size:18px">Biaya sistem</h2>${isi()}</div>`)
+    : `${menu}<div class="col"><div class="k"><h3>Biaya sistem</h3><p class="sub" style="margin:4px 0 0">Pemakaian dan sisa saldo backend (Firebase / Google Cloud). Hanya master dan admin.</p></div>${isi()}</div>`;
+  dev.innerHTML = `<div class="top"><h1>Pengaturan</h1><button class="tb" data-set="lain" data-v="notif" aria-label="Notifikasi">🔔${S.peran === 'lain' || S.k === 'aman' || S.k === 'kosong' ? '' : '<i>1</i>'}</button></div>
+   <div class="body">${hp ? '' : '<div class="side"><span></span><span></span><span></span><span></span><span class="on"></span></div>'}<div class="main">${halaman}</div></div>${dialog()}${S.toast ? `<div class="toast">${S.toast}</div>` : ''}`;
+  const g = $('#gfk'); if (g) { const k = S.k === 'telat' ? 'waspada' : S.k; grafik(g, k, KEAD[k]); }
+}
+const ro = new ResizeObserver(() => { const g = $('#gfk'); if (g) { const k = S.k === 'telat' ? 'waspada' : S.k; grafik(g, k, KEAD[k]); } }); ro.observe(dev);
+let tt; const toast = m => { S.toast = m; render(); clearTimeout(tt); tt = setTimeout(() => { S.toast = ''; render(); }, 2500); };
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-set],[data-a]'); if (!t) return;
+  if (t.dataset.set) { S[t.dataset.set] = t.dataset.v; if (t.dataset.set === 'k' || t.dataset.set === 'layar') S.lain = ''; S.dlg = ''; S.menuHp = false; return render(); }
+  const a = t.dataset.a;
+  if (a === 'topup' || a === 'saldo') { S.dlg = a; S.err = ''; }
+  else if (a === 'tutup') S.dlg = '';
+  else if (a === 'kembali') S.menuHp = true;
+  else if (a === 'biaya') { S.menuHp = false; S.lain = ''; }
+  else if (a === 'x') return toast('Bagian lain tidak berubah');
+  render();
+});
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  if (e.target.id === 'fTop') { const n = Number(($('#tNom').value || '').replace(/\D/g, '')); if (!n || n < 10000) { S.err = 'Isi nominal top up, minimal Rp 10.000.'; return render(); }
+    S.topup.unshift(['11 Des 2026', n]); KEAD.waspada.sisa += n; if (S.k !== 'aman') { S.k = 'aman'; KEAD.aman.sisa = 112300 + n; KEAD.aman.hari = Math.round(KEAD.aman.sisa / 9400); } S.dlg = ''; return toast('Top up tersimpan. Status saldo dihitung ulang.'); }
+  if (e.target.id === 'fSaldo') { if (!($('#sNom').value || '').replace(/\D/g, '')) return; S.dlg = ''; if (S.k === 'kosong') S.k = 'waspada'; return toast('Saldo awal tersimpan.'); }
+});
+render();
+}
+</script></body></html>
