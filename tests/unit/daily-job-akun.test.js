@@ -14,4 +14,7 @@ eq("kunci login: telepon", U.kunciLogin("0812 3456 7890"), "p_6281234567890");
 eq("kunci login: angka pendek dianggap username", U.kunciLogin("12345"), "u_12345");
 eq("email sintetis", U.emailSintetis("Dede.E"), "dede.e@dj.isl-hub.app");
 eq("sandi", [U.sandiValid("12345678"), U.sandiValid("pendek")], [true, false]);
+const kel = { kepala: ["k"], adminKel: ["a"] };
+eq("jabatan dari data", [U.jabatanDari({ uid: "k" }, kel), U.jabatanDari({ uid: "a", akses: { dj: 1 } }, kel), U.jabatanDari({ uid: "x", akses: { dj: 1 } }, kel), U.jabatanDari({ uid: "y", akses: { dj: 2 } }, kel), U.jabatanDari({ uid: "z" }, {})], ["kepala", "admin", "lihat", "ops", "ops"]);
+eq("sandi acak: 10 karakter tanpa karakter membingungkan", [1, 2, 3, 4, 5].every(() => /^[A-HJ-NP-Za-km-z2-9]{10}$/.test(U.sandiAcak())), true);
 process.exit(gagal ? 1 : 0);
