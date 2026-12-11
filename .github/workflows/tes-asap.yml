@@ -73,6 +73,7 @@ jobs:
           node tests/unit/daily-job-notif-tracking.test.js
           node tests/unit/daily-job-akun.test.js
           node tests/unit/dok-kop.test.js
+          node tests/unit/uji-qt-ringkas.js
           node tests/unit/daily-job-tracking.test.mjs
           node tests/unit/daily-job-kategori.test.mjs
           node tests/unit/halaman-akses.test.mjs

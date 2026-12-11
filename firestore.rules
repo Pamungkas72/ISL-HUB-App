@@ -351,6 +351,16 @@ service cloud.firestore {
       allow delete: if kelola('qt') && ((isMaster() && resource.data.status != 'disetujui')
         || (isSales() && milikSaya(resource.data) && resource.data.status == 'draf'));
     }
+    // Ringkasan quotation untuk daftar (turunan qt_quotations; ditulis klien satu batch dengan quotation, dan oleh Cloud Function).
+    // Baca = aturan baca qt_quotations; tulis hanya bila akun itu boleh menulis quotation yang sama dalam batch.
+    match /qt_ringkas/{id} {
+      allow read: if baca('qt') && (isMaster() || isAdmin() || isLihat() || (isSales() && milikSaya(resource.data)));
+      allow create, update: if kelola('qt') && existsAfter(/databases/$(database)/documents/qt_quotations/$(id))
+        && (isStaf() || (isSales() && milikSaya(request.resource.data)
+            && getAfter(/databases/$(database)/documents/qt_quotations/$(id)).data.pemilikUid == request.auth.uid));
+      allow delete: if kelola('qt') && (isStaf()
+        || (isSales() && milikSaya(resource.data) && !existsAfter(/databases/$(database)/documents/qt_quotations/$(id))));
+    }
     // Sales mengajukan hapus quotation terbit; master menyetujui.
     match /qt_ajuan_hapus/{id} {
       allow read: if baca('qt') && (isKelola() || (isSales() && milikSaya(resource.data)));
