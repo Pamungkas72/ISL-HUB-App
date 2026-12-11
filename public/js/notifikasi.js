@@ -16,6 +16,7 @@ import { bukaPendaftarAksi } from "./pendaftar-aksi.js";
 import { collection, doc, getDoc, getDocs, onSnapshot, query, setDoc, where } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 import { namaDari } from "./nama-akun.js";
 import { cekBiayaLewat } from "./uang-jalan-hitung.js";
+import { itemLonceng as itemBiayaSistem, pantauBiaya, dengarBiaya } from "./biaya-sistem-status.js";
 
 // Aturan tampilan: peringatan di layar (Beranda, banner) hanya muncul paling lama LAMA_LAYAR_MS sejak login, atau
 // sampai ditutup dengan X. Setelahnya tetap ada di lonceng, yang menyimpan semua pemberitahuan yang masih perlu perhatian.
@@ -217,7 +218,7 @@ export async function kumpulkan({ paksa = false } = {}) {
   }
   const urut = { bahaya: 0, warn: 1, info: 2 }, t = ditutup();
   const items = semua.filter((i) => true).sort((a, b) => urut[a.level] - urut[b.level]);
-  const semuaItem = [...items, ...dariCadangan(), ...(await dariBiaya()), ...(await pendaftarMenunggu()), ...(await akunBelumDikelompokkan()), ...(await dariKontrak()), ...(await dariTugasMom()), ...pwTerkumpul()];
+  const semuaItem = [...items, ...dariCadangan(), ...(await dariBiaya()), ...(await pendaftarMenunggu()), ...(await akunBelumDikelompokkan()), ...(await dariKontrak()), ...(await dariTugasMom()), ...(kelola() ? itemBiayaSistem() : []), ...pwTerkumpul()];
   semuaItem.forEach((i) => { i.aksi = labelAksi(i); });
   return { semua: semuaItem, t };
 }
@@ -273,6 +274,8 @@ export async function aturItem(ids, mode, hari = 7) {
 export const tersembunyi = () => terakhir.semua.filter(sembunyi);
 
 let terakhir = { semua: [], t: new Set() };
+// Biaya sistem: item lonceng mengikuti langganan ringkasan saldo tanpa memuat ulang semua sumber lain.
+const segarBiaya = () => { terakhir.semua = [...terakhir.semua.filter((i) => !String(i.id).startsWith("biayasistem:")), ...(kelola() ? itemBiayaSistem() : [])]; perbaruiLencana(); gambarPanel(); document.dispatchEvent(new CustomEvent("islhub:notif")); };
 // Kategori tampilan (halaman Pemberitahuan). Item boleh membawa `grup` sendiri.
 export const GRUP = [["tarif", "Master Rate · Tarif"], ["vendor", "Master Rate · Vendor"], ["lokasi", "Master Rate · Lokasi"], ["quotation", "Quotation"], ["legal", "Legal"], ["sistem", "Sistem"]];
 const GRUP_JENIS = { quotation: "quotation", riwayat: "quotation", tarif: "tarif", vendor: "vendor", lokasi: "lokasi" };
@@ -414,7 +417,7 @@ export function pasangLonceng(kanan) {
   document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && !panel.hidden) tutupPanel(); });
   // tunggu status login siap, lalu muat
   const coba = (n = 0) => { if (auth.currentUser) muat(false); else if (n < 20) setTimeout(() => coba(n + 1), 250); };
-  mulaiLayar(); jadwalkanHabis(); coba(); pantauPendaftar();
+  mulaiLayar(); jadwalkanHabis(); coba(); pantauPendaftar(); pantauBiaya(); dengarBiaya(segarBiaya);
   setInterval(pwCek, 1000);
 }
 export const dapatItem = () => ({ semua: terlihat(), terlihat: dilayar() });

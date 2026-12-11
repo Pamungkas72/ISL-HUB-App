@@ -585,6 +585,14 @@ describe("Notifikasi email: pengaturan dan antrean", () => {
     await assertSucceeds(getDoc(doc(master(), "notif_kuota/h_2026-11-26"))); await assertSucceeds(getDoc(doc(admin(), "notif_kuota/h_2026-11-26")));
     await assertFails(setDoc(doc(master(), "notif_kuota/h_2026-11-26"), { n: 0 })); await assertFails(getDoc(doc(sales(), "notif_kuota/h_2026-11-26"))); await assertFails(getDoc(doc(dj1(), "notif_kuota/h_2026-11-26")));
   });
+  it("biaya sistem: master dan admin membaca; sales dan lihat ditolak; klien tidak menulis", async () => {
+    for (const k of ["biaya_sistem/ringkas", "biaya_harian/2026-12-11", "biaya_topup/t1", "biaya_log/l1"]) {
+      await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), k), { n: 1 }));
+      await assertSucceeds(getDoc(doc(master(), k))); await assertSucceeds(getDoc(doc(admin(), k)));
+      await assertFails(getDoc(doc(sales(), k))); await assertFails(getDoc(doc(lihat(), k))); await assertFails(getDoc(doc(dj1(), k)));
+      await assertFails(setDoc(doc(master(), k), { n: 2 })); await assertFails(setDoc(doc(admin(), k), { n: 2 })); await assertFails(deleteDoc(doc(master(), k)));
+    }
+  });
   it("batas kuota disimpan di notif_pengaturan/_kuota: master dan admin saja", async () => { await assertSucceeds(setDoc(doc(admin(), "notif_pengaturan/_kuota"), { batasHari: 80, batasBulan: 2500 })); await assertFails(setDoc(doc(sales(), "notif_pengaturan/_kuota"), { batasHari: 9999 })); });
   it("anggota dan sales tidak mengubah antrean", async () => { await sedia("antre"); await assertFails(updateDoc(doc(dj1(), "dj_email/n1"), { status: "batal" })); await assertFails(updateDoc(doc(sales(), "dj_email/n1"), { status: "batal" })); });
 });

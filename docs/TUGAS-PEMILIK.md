@@ -8,3 +8,5 @@ Diingatkan sesi di akhir setiap revisi yang selesai. Centang/hapus baris bila su
 | 2 | Saat domain kustom dipasang: isi env `PASSKEY_DOMAIN=<domain>` untuk Cloud Functions (atau minta sesi menambahkannya) | functions/.env | 11 Des 2026 | Login biometrik ditolak "Domain tidak diizinkan" di domain baru |
 | 3 | Absensi: buat zona kantor (titik + radius) dan tetapkan template jadwal khusus (mis. checker) | Aplikasi › Absensi › Zona dan jadwal | 11 Des 2026 | Semua absen dianggap luar zona (dinas luar) sampai zona dibuat |
 | 4 | Absensi: beri peran **HRD** ke akun pengurus absensi, dan tambahkan divisi "HRD" bila belum muncul | Pengaturan › Akun | 11 Des 2026 | Persetujuan dinas luar hanya bisa oleh admin/master |
+| 5 | Biaya sistem: buat **Budget** bulanan (cakupan project ISL Hub) dan centang "Connect a Pub/Sub topic" → topik `biaya-budget` | Google Cloud Console › Billing › Budgets & alerts | 11 Des 2026 | Biaya, sisa saldo, dan peringatan tidak terisi |
+| 6 | Biaya sistem: isi **saldo awal** prabayar (angka dari Console › Billing › Overview) | Aplikasi › Pengaturan › Biaya sistem | 11 Des 2026 | Halaman tetap "Belum diatur", tanpa peringatan saldo |

@@ -118,3 +118,35 @@ describe("Storage Absensi: foto absen dan lampiran dinas", () => {
     await assertFails(getBytes(ref(lain(), D)));
   });
 });
+
+describe("Storage Biaya sistem: bukti top up", () => {
+  const m = () => st("uid-m", MASTER), adm = () => st("uid-adm", "adm@isl.test"), sal = () => st("uid-sal", "sal@isl.test");
+  const pdf = { contentType: "application/pdf" };
+  before(async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await setDoc(doc(db, "pengguna/uid-adm"), { email: "adm@isl.test", peran: "admin", status: "aktif" });
+      await setDoc(doc(db, "pengguna/uid-sal"), { email: "sal@isl.test", peran: "sales", status: "aktif" });
+      await uploadBytes(ref(c.storage(), "biaya_topup/uid-adm/lama.pdf"), kecil, pdf);
+    });
+  });
+  it("master dan admin mengunggah ke folder uid sendiri (jpg/png/webp/pdf) dan membaca", async () => {
+    await assertSucceeds(uploadBytes(ref(m(), "biaya_topup/uid-m/a.jpg"), kecil, gbr));
+    await assertSucceeds(uploadBytes(ref(m(), "biaya_topup/uid-m/b.pdf"), kecil, pdf));
+    await assertSucceeds(uploadBytes(ref(adm(), "biaya_topup/uid-adm/c.png"), kecil, { contentType: "image/png" }));
+    await assertSucceeds(uploadBytes(ref(adm(), "biaya_topup/uid-adm/d.webp"), kecil, { contentType: "image/webp" }));
+    await assertSucceeds(getBytes(ref(adm(), "biaya_topup/uid-adm/lama.pdf"))); await assertSucceeds(getBytes(ref(m(), "biaya_topup/uid-adm/lama.pdf")));
+  });
+  it("folder uid orang lain, peran lain, tipe/ukuran/nama salah, dan menimpa ditolak", async () => {
+    await assertFails(uploadBytes(ref(m(), "biaya_topup/uid-adm/x.jpg"), kecil, gbr));
+    await assertFails(uploadBytes(ref(sal(), "biaya_topup/uid-sal/x.jpg"), kecil, gbr)); await assertFails(getBytes(ref(sal(), "biaya_topup/uid-adm/lama.pdf")));
+    await assertFails(uploadBytes(ref(adm(), "biaya_topup/uid-adm/x.zip"), kecil, { contentType: "application/zip" }));
+    await assertFails(uploadBytes(ref(adm(), "biaya_topup/uid-adm/x.gif"), kecil, { contentType: "image/gif" }));
+    await assertFails(uploadBytes(ref(adm(), "biaya_topup/uid-adm/besar.jpg"), new Uint8Array(5 * 1024 * 1024 + 1), gbr));
+    await assertFails(uploadBytes(ref(adm(), "biaya_topup/uid-adm/lama.pdf"), kecil, pdf));
+    await assertFails(uploadBytes(ref(adm(), "biaya_topup/uid-adm/x.exe"), kecil, gbr));
+    await assertFails(uploadBytes(ref(adm(), "biaya_topup/uid-adm/palsu.pdf"), kecil, gbr)); // tipe tidak cocok ekstensi
+    await assertFails(uploadBytes(ref(adm(), "biaya_topup/uid-adm/palsu.jpg"), kecil, pdf));
+    await assertFails(uploadBytes(ref(adm(), "biaya_topup/uid-adm/palsu.png"), kecil, gbr));
+  });
+});
