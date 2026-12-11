@@ -819,6 +819,11 @@ service cloud.firestore {
       allow read: if isKelola();
       allow write: if false;
     }
+    // Biaya sistem (saldo Google Cloud): ditulis hanya Cloud Function; master dan admin membaca.
+    match /biaya_sistem/{id} { allow read: if isKelola(); allow write: if false; }
+    match /biaya_harian/{id} { allow read: if isKelola(); allow write: if false; }
+    match /biaya_topup/{id} { allow read: if isKelola(); allow write: if false; }
+    match /biaya_log/{id} { allow read: if isKelola(); allow write: if false; }
     // Pengaturan notifikasi email per kelompok (template, waktu kirim): master dan admin.
     // Kepala kelompok hanya mengubah sakelar non-kritis dan slaWilayah (keputusan 50); yang kritis tetap master/admin.
     match /notif_pengaturan/{id} {
