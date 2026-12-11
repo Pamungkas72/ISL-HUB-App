@@ -3717,3 +3717,16 @@ body:has(.mr-lokbar) #mr-isi { padding-bottom: 130px; }
 .akt-rd span { display: grid; min-width: 0; } .akt-rd b { font-size: 14px; color: var(--text); } .akt-rd small { font-size: 12px; line-height: 1.4; color: var(--muted); }
 .akt-warn { padding: 8px 10px; border-radius: 10px; font-size: 13px; background: var(--accent-soft); color: var(--text); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); }
 .akt-info { margin: 0; padding: 8px 10px; border-radius: 10px; font-size: 12.5px; background: var(--sky-soft); color: var(--text); }
+/* Cari pengaturan (cari-pengaturan.js): kolom di atas daftar bagian, hasil menggantikan daftar */
+.st-kiri { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.st-cari { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 8px 0 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; color: var(--muted); }
+.st-cari:focus-within { border-color: var(--sky); box-shadow: 0 0 0 3px var(--sky-soft); }
+.st-cari input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--text); font: 15px var(--font-body); outline: 0; -webkit-appearance: none; appearance: none; }
+.st-cari input::-webkit-search-cancel-button { display: none; }
+.st-cari-x { flex: none; width: 28px; height: 28px; border: 0; border-radius: 50%; background: var(--bg); color: var(--muted); cursor: pointer; }
+.st-cari-n { font-size: 12.5px; color: var(--muted); padding: 0 4px 2px; }
+.st-cari-h { align-items: flex-start; } .st-cari-h .st-bag__ik { margin-top: 2px; }
+.st-cari-h .st-bag__t b, .st-cari-h .st-bag__t small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-cari-h small.st-cari-j { color: var(--sky); font-weight: 600; font-size: 12px; }
+.st-cari-h mark { background: color-mix(in srgb, var(--accent) 30%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
+.st-sorot { outline: 2px solid var(--sky); outline-offset: 2px; box-shadow: 0 0 0 6px var(--sky-soft); transition: outline-color .3s, box-shadow .3s; }
