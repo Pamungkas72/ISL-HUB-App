@@ -2745,7 +2745,7 @@ async function tulis(komit, verifikasi) {
     S.rates.length = 0; S.rates.push(...snap.rates); S.paket.length = 0; S.paket.push(...snap.paket);
     S.customers.length = 0; S.customers.push(...JSON.parse(snap.custs)); DB.orders = JSON.parse(snap.orders); DB.tmpl = JSON.parse(snap.tmpl);
     const pp = JSON.parse(snap.peng); Object.keys(PENG).forEach(k => delete PENG[k]); Object.assign(PENG, pp); pastikanSyaratCC(true); DB.aset = snap.aset;
-    throw e;
+    pertahankanLengkap(); throw e;
   }
 }
 const taruh = q => { const i = DB.list.findIndex(x => x.id === q.id); const c = clone(q); if (i >= 0) DB.list[i] = c; else DB.list.push(c); };
@@ -3446,12 +3446,22 @@ const hargaTarifSekarang = b => {
   if (t.aktif === false) return { t, h: null, lewat: 'nonaktif' };
   return { t, h: R.jualSaran({ jenis: 'rate', liniKey: t.liniBisnisId, tarifKunci: kunciTarif(t), modal: t.modal, hargaMinMR: t.hargaMin }) };
 };
+const adaDM = x => x.adaDokumenModel ?? !!x.dokumenModel; // entri ringkas tidak membawa dokumenModel
+/* Batas 12 bulan: quotation lebih lama dimuat (ringkasan saja) lewat tombol, atau otomatis saat mulai mencari */
+const lamaBelum = () => { const s = window.__ISL && window.__ISL.statusQtLama && window.__ISL.statusQtLama(); return !!(s && s.dibatasi && !s.sudahMuat); };
+let sedangLama = false;
+function muatLama() {
+  if (!lamaBelum() || sedangLama) return; sedangLama = true;
+  window.__ISL.muatQtLama(Repo.tambahLama).catch(er => toast(`<b>Quotation lama gagal dimuat.</b> ${esc(er.message)}`, 'bahaya')).finally(() => { sedangLama = false; if (S.halaman === 'quotation' && Q.view === 'list') gambar(); });
+}
+const tombolLama = () => lamaBelum() ? `<button type="button" class="mr-btn" data-qt="muat-lama" style="width:100%;margin-top:12px" ${sedangLama ? 'disabled' : ''}>${sedangLama ? 'Memuat…' : 'Tampilkan quotation lebih dari 12 bulan'}</button>` : '';
+const catatanLama = () => lamaBelum() ? '<div class="mr-sub" style="font-size:12px;margin:6px 4px 10px">Pencarian juga mencari quotation lama</div>' : '';
 /* Aksi cepat per baris (geser di HP, kolom Aksi di PC): satu aturan untuk quotation sistem dan riwayat PDF; hanya akun edit melihat tombol pengubah status */
 function aksiCepat(x, rw) {
   const t = tahapQ(x, rw), ed = bisaEdit(), B = (a, ic, l, c = '', extra = {}) => ({ a, ic, l, c, ...extra });
   const setuju = B(rw ? 'rw-setujui' : 'setujui-cepat', 'setuju', 'Setujui', 'ok'), tolak = B(rw ? 'rw-tolak' : 'tolak-cepat', 'tolak', 'Tolak', 'no');
   if (t === 'disetujui') return rw ? (x.pdf ? [B('rw-bagikan', 'kirim', 'Bagikan'), B('rw-unduh', 'download', 'Unduh')] : [])
-    : [...(x.dok ? [B('ttd-bagikan', 'kirim', 'Bagikan')] : x.dokumenModel && !x.kosong ? [B('bagikan', 'kirim', 'Bagikan', '', { fmt: 'pdf' })] : []), ...(x.dokumenModel && !x.kosong ? [B('unduh', 'download', 'Unduh')] : [])];
+    : [...(x.dok ? [B('ttd-bagikan', 'kirim', 'Bagikan')] : adaDM(x) && !x.kosong ? [B('bagikan', 'kirim', 'Bagikan', '', { fmt: 'pdf' })] : []), ...(adaDM(x) && !x.kosong ? [B('unduh', 'download', 'Unduh')] : [])];
   if (!ed) return [];
   if (t === 'menunggu' && !x.digantikanOleh) return [setuju, tolak];
   if (t === 'diabaikan') return [B(rw ? 'rw-status' : 'tindak-lanjut', 'riwayat', 'Follow up'), ...(x.status !== 'diabaikan' && bolehAbaikan(x, rw) ? [B('abaikan-cepat', 'blok', 'Abaikan', 'ab')] : []), setuju];
@@ -3461,7 +3471,7 @@ function aksiCepat(x, rw) {
 const tombolGeser = (b, id) => `<button type="button" class="qt-m-ab ${b.c ? 'qt-m-ab--' + b.c : ''}" data-qt="${b.a}" data-id="${id}"${b.fmt ? ` data-fmt="${b.fmt}"` : ''}>${ik(b.ic, 19)}<span>${b.l}</span></button>`;
 const tombolPc = (b, id) => `<button type="button" class="mr-btn mr-btn--kecil qt-ab ${b.c ? 'qt-ab--' + b.c : ''}" data-qt="${b.a}" data-id="${id}"${b.fmt ? ` data-fmt="${b.fmt}"` : ''}>${ik(b.ic, 14)} ${b.lp || b.l}</button>`;
 /* setujui lewat satu pintu; masa berlaku diperiksa terhadap tanggal approve di panel (aksiSetujuOk) */
-const mulaiSetuju = q => panelSetuju(q);
+const mulaiSetuju = async q => { try { if (q._ringkas) q = await Repo.muatLengkap(q.id); } catch (er) { return toast(`<b>Isi quotation gagal dimuat.</b> ${esc(er.message)}`, 'bahaya'); } panelSetuju(q); };
 /* Banner di halaman quotation hilang saat 10 detik sejak login habis (sisanya di lonceng). */
 document.addEventListener('islhub:layar-habis', () => { if (Q.view === 'list') gambar(); });
 const layarSisa = () => { let t = 0; try { t = Number(JSON.parse(sessionStorage.getItem('islhub-login') || '0')); if (!t) { t = Date.now(); sessionStorage.setItem('islhub-login', String(t)); } } catch (e) { t = Date.now(); } return Math.max(0, 10000 - (Date.now() - t)); };
@@ -3488,7 +3498,7 @@ const sibuk = (btn, teks) => { if (!btn) return () => {}; const l = btn.innerHTM
 const NM = o => window.__islNama ? window.__islNama.namaDari(o) : (o && o.nama && !String(o.nama).includes('@') ? o.nama : '—');
 const pembuatDokumen = x => NM({ uid: x.pemilikUid, email: x.pemilikEmail, nama: x.pemilikNama });
 const itemAksi = x => {
-  const it = []; if (x.dokumenModel && !x.kosong) it.push(['unduh', 'download', 'Unduh PDF', '']); if (x.dokumenModel) it.push(['unduh-word', 'download', 'Unduh Word', '']);
+  const it = []; if (adaDM(x) && !x.kosong) it.push(['unduh', 'download', 'Unduh PDF', '']); if (adaDM(x)) it.push(['unduh-word', 'download', 'Unduh Word', '']);
   if (['terkirim', 'diabaikan'].includes(x.status) && !x.digantikanOleh && bisaEdit()) it.push(['tindak-lanjut', 'riwayat', 'Catat tindak lanjut', ''], ['setujui-cepat', 'setuju', 'Disetujui customer', ''], ['tolak-cepat', 'tolak', 'Ditolak customer', 'is-bahaya'], ['tidak-dipakai-cepat', 'blok', 'Tidak dipakai', ''], x.status === 'diabaikan' ? ['kembali-menunggu', 'jam', 'Kembalikan ke Terkirim', ''] : bolehAbaikan(x, false) ? ['abaikan-cepat', 'jam', 'Tandai diabaikan', ''] : null);
   it.splice(0, it.length, ...it.filter(Boolean));
   if (x.status === 'disetujui' && x.nomor && (masterAtauAdmin() || (bisaEdit() && x.pemilikUid === window.__ISL.uid))) it.push(['kegiatan', 'riwayat', 'Catat kegiatan', ''], ['volume', 'truk', 'Catat volume', '']);
@@ -3728,9 +3738,11 @@ async function aksiPilihQt() {
     isi: `Quotation dan riwayat PDF yang dipilih dihapus permanen. Nomor yang sudah terbit tetap tercatat terpakai. File PDF di penyimpanan tidak ikut dihapus.${lewati.length ? ` <b>${lewati.length}</b> quotation dilewati karena dilindungi aturan.` : ''}` });
   if (!ok) return;
   const sisId = new Set(hapusSis.map(x => x.id)), rwId = new Set(rw.map(x => x.id));
+  sisId.forEach(id => window.__ISL.hapusQt.add(id));
   try { await tulis(() => { DB.list = DB.list.filter(x => !sisId.has(x.id)); sisId.forEach(id => { delete DB.dok[id]; delete DB.dok[id + '#final']; }); DB.riwayat = (DB.riwayat || []).filter(z => !rwId.has(z.id)); },
     () => semua.every(id => !DB.list.some(x => x.id === id) && !(DB.riwayat || []).some(z => z.id === id))); }
-  catch (er) { return toast(`<b>GAGAL menghapus.</b> ${esc(er.message)}`, 'bahaya'); }
+  catch (er) { sisId.forEach(id => window.__ISL.hapusQt.delete(id)); return toast(`<b>GAGAL menghapus.</b> ${esc(er.message)}`, 'bahaya'); }
+  sisId.forEach(id => window.__ISL.hapusQt.delete(id));
   PILIH_QT.clear(); gambar(); toast(`<b>${semua.length}</b> quotation dihapus permanen dan terverifikasi.${lewati.length ? ` ${lewati.length} dilewati (dilindungi aturan).` : ''}`);
 }
 async function aksiSembunyi(jenis, id, sembunyi) {
@@ -3814,19 +3826,19 @@ function viewDaftar() {
     <button class="mr-ikonbtn qt-ikonbar" data-qt="pengaturan" aria-label="Pengaturan dokumen" title="Pengaturan dokumen: kop, template, kalimat, syarat">${ik('setelan', 18)}</button>
     ${bisaEdit() ? `<span class="qt-menu"><button type="button" class="mr-btn" data-qt="menu-tambah">${ik('file', 16)} Cara lain ▾</button><div class="qt-menu__list" hidden><button type="button" class="qt-menu__t" data-qt="baru-dari-tmpl">${ik('simpan', 14)} Dari template saya<small>Mulai dari quotation tersimpan</small></button><button type="button" class="qt-menu__t" data-qt="manual-word">${ik('file', 14)} Quotation manual (Word)<small>Nomor terbit, tabel disusun di Word</small></button></div></span>` : ''}
   </div>
-  ${bannerKpi}
+  ${catatanLama()}${bannerKpi}
 ${bilahPilihQt(list)}
     <div class="mr-kartu mr-tabelkartu">
     ${list.length ? `<table class="mr-table qt-zebra"><thead><tr>${modePilih() ? `<th class="qt-cek"><input type="checkbox" data-qt-pilih-semua aria-label="Pilih semua quotation" ${list.length && list.every(({ x }) => PILIH_QT.has(x.id)) ? 'checked' : ''}></th>` : ''}<th>Quotation</th><th>Customer</th><th>Sales</th><th>Status</th><th>Tanggal</th><th></th></tr></thead><tbody>
     ${list.map(({ x, rw: r }) => { if (r) return barisRw(x); return `<tr class="cu-baris${SB.ada('quotation', x.id) ? ' qt-sembunyi' : ''}" data-qt="buka" data-id="${x.id}">${cekQt(x.id)}
-      <td class="mr-td-nama"><div class="qt-nmrow"><span class="qt-sik qt-sik--${esc(x.status)}" aria-hidden="true">${ik(IKON_STATUS[x.status] || 'file', 17)}</span><div class="qt-nm"><b>${esc(namaQ(x))}</b>${x.dokumenModel && !x.kosong ? ` <button type="button" class="qt-ikonmata" data-qt="lihat-dokumen" data-id="${esc(x.id)}" aria-label="Lihat dokumen ${esc(namaQ(x))}" title="Lihat dokumen PDF">${ik('galeri', 15)}</button>` : ''}${tagRevisi(x)}${x.status === 'disetujui' && x.dok ? ' <span class="qt-ttd-tag" title="Sudah ada dokumen bertanda tangan">TTD</span>' : ''}${modalKurang(x) ? ` <span class="cu-st cu-st--warn" title="${modalKurang(x)} tarif belum punya modal">Modal ${modalKurang(x)}</span>` : ''}${x.jalur === 'word' ? ' <span class="qt-chipw">Word</span>' : ''}${x.jalur === 'word' && x.status !== 'draf' && !x.dokFinal ? ' <span class="cu-st cu-st--warn" title="Dokumen Word belum difinalkan. Unggah PDF final di detail quotation.">Belum final</span>' : ''}${x.perhatian ? ' <span class="cu-st cu-st--warn" title="Ditandai oleh pemilik">Perlu perhatian</span>' : ''}<div class="mr-sub">${esc(x.judul)}</div>${catatanTerakhir(x) ? `<div class="mr-sub qt-catatan">Terakhir: ${esc(catatanTerakhir(x))}</div>` : ''}</div></div></td>
+      <td class="mr-td-nama"><div class="qt-nmrow"><span class="qt-sik qt-sik--${esc(x.status)}" aria-hidden="true">${ik(IKON_STATUS[x.status] || 'file', 17)}</span><div class="qt-nm"><b>${esc(namaQ(x))}</b>${adaDM(x) && !x.kosong ? ` <button type="button" class="qt-ikonmata" data-qt="lihat-dokumen" data-id="${esc(x.id)}" aria-label="Lihat dokumen ${esc(namaQ(x))}" title="Lihat dokumen PDF">${ik('galeri', 15)}</button>` : ''}${tagRevisi(x)}${x.status === 'disetujui' && x.dok ? ' <span class="qt-ttd-tag" title="Sudah ada dokumen bertanda tangan">TTD</span>' : ''}${modalKurang(x) ? ` <span class="cu-st cu-st--warn" title="${modalKurang(x)} tarif belum punya modal">Modal ${modalKurang(x)}</span>` : ''}${x.jalur === 'word' ? ' <span class="qt-chipw">Word</span>' : ''}${x.jalur === 'word' && x.status !== 'draf' && !x.dokFinal ? ' <span class="cu-st cu-st--warn" title="Dokumen Word belum difinalkan. Unggah PDF final di detail quotation.">Belum final</span>' : ''}${x.perhatian ? ' <span class="cu-st cu-st--warn" title="Ditandai oleh pemilik">Perlu perhatian</span>' : ''}<div class="mr-sub">${esc(x.judul)}</div>${catatanTerakhir(x) ? `<div class="mr-sub qt-catatan">Terakhir: ${esc(catatanTerakhir(x))}</div>` : ''}</div></div></td>
       <td data-label="Customer">${esc(namaCust(x))}</td>
       <td data-label="Sales">${esc(pembuatDokumen(x))}</td>
       <td data-label="Status">${chipStatus(x)}</td>
       <td data-label="Tanggal">${tgl(x.dikirim || x.dibuat)}<div class="mr-sub">${x.dikirim ? 'dikirim' : 'dibuat'}${x.dikirim ? ' · ' + umurHari(x.dikirim) : ''}</div>${berlakuChip(x)}</td>
       <td class="mr-td-aksi${aksiCepat(x, false).length ? ' qt-td-ab' : ''}">${aksiBaris(x)}</td></tr>`; }).join('')}
     </tbody></table>` : `<div class="mr-kosong">${ik('file', 28)}<p>Tidak ada quotation yang cocok.</p></div>`}
-  </div>${bisaEdit() ? `<button type="button" class="qt-fab fab-d fab--quotation" data-qt="baru" aria-label="Buat quotation">${ik('berkas-plus', 24)}<span class="fab-teks">Buat quotation</span></button>` : ''}`;
+  </div>${tombolLama()}${bisaEdit() ? `<button type="button" class="qt-fab fab-d fab--quotation" data-qt="baru" aria-label="Buat quotation">${ik('berkas-plus', 24)}<span class="fab-teks">Buat quotation</span></button>` : ''}`;
 }
 
 /* =============================== DAFTAR QUOTATION DI HP ===============================
@@ -3908,11 +3920,13 @@ function viewDaftarHP({ list, semua, semuaAll, rw, nBelum, bannerKpi, gagalRw, c
       <button type="button" class="qt-m-ib" data-qt="m-menu" aria-label="Menu lain">${ik('titik', 19)}</button>
       ${tombolPilih()}
     </div>
+    ${catatanLama()}
     <div class="qt-m-tabs" role="tablist" aria-label="Status quotation">${TAB_STATUS.map(([v, l]) => `<button type="button" role="tab" class="qt-m-tab ${Q.fStatus === v ? 'is-on' : ''}" aria-selected="${Q.fStatus === v}" data-qt="m-tab" data-v="${v}">${l} <em>${cnt(v)}</em></button>`).join('')}</div>
     ${bannerKpi}
     ${sbBanner('quotation', nSb, 'quotation dan riwayat', 'quotation')}
     ${bilahPilihQt(list)}
     <div class="qt-m-daftar" ${pilih ? 'data-pilih="1"' : ''}>${list.length ? baris : `<div class="mr-kosong">${ik('file', 28)}<p>Tidak ada quotation yang cocok.</p>${Q.fStatus || Q.fTahun || Q.fSumber || Q.q ? `<button type="button" class="mr-btn" data-qt="reset-filter">Hapus filter</button>` : ''}</div>`}</div>
+    ${tombolLama()}
   </div>
   ${ed ? `<button type="button" class="qt-fab qt-fab--m fab-d fab--quotation" data-qt="m-tambah" aria-label="Buat quotation">${ik('berkas-plus', 24)}</button>` : ''}`;
 }
@@ -4147,9 +4161,28 @@ function sheetKepala(q) {
   bukaSheet({ judul: q.nomor || q.labelDraf || 'Quotation', sub: namaCust(q), isi: grup.map(([g, it]) => `<h4 class="qt-sheet__g">${g}</h4>${it.map(([a, ic, l, c]) => itemSheet(a, ic, l, '', id, c === 'is-bahaya' ? 'is-bahaya' : '')).join('')}`).join('') });
 }
 
+/* Detail dari entri ringkas: judul dan info tampil dulu, isi lengkap dimuat lalu digambar ulang. Gagal = kembali ke daftar. */
+let sedangMuatDetail = '';
+function muatDetail(id) {
+  if (sedangMuatDetail === id) return; sedangMuatDetail = id;
+  Repo.muatLengkap(id).then(() => { sedangMuatDetail = ''; if (Q.view !== 'detail' || Q.id !== id) return; const x = Repo.baca(id); if (x && x.status === 'draf' && bisaEdit() && !Q.edit) { lengkapiDariCustomer(x); Q.edit = x; } gambar(); })
+    .catch(er => { sedangMuatDetail = ''; toast(`<b>Isi quotation gagal dimuat.</b> ${esc(er.message)}`, 'bahaya'); if (Q.id === id) { Q.view = 'list'; Q.id = null; } gambar(); });
+}
+function viewMemuat(q) {
+  setTimeout(() => muatDetail(q.id), 0);
+  const kerangka = '<div class="dm-kartu"><span class="dm-sk" style="width:55%;height:14px"></span><span class="dm-sk" style="width:80%;height:12px"></span><span class="dm-sk" style="width:35%;height:12px"></span></div>';
+  return `
+  <div class="cu-kepala qt-kepala"><button type="button" class="mr-ikonbtn" data-qt="kembali" aria-label="Semua quotation" title="Semua quotation">${ik('kembali', 18)}</button>
+    <div class="qt-kepala__j"><h2>${esc(q.nomor || q.labelDraf || 'Quotation')}${tagRevisi(q)}</h2>${chipStatus(q)}</div>${aksiKepala(q, false)}</div>
+  <div class="cu-judul"><span class="mr-sub">${esc(q.judul || 'Belum ada perihal')}${q.customerNama ? ' · ' + esc(q.customerNama) : ''}</span></div>
+  ${q.status !== 'draf' ? `<div class="mr-banner">${ik('lock')}<div>Quotation ${q.status === 'disetujui' ? 'yang sudah disetujui' : 'yang sudah dikirim'} terkunci. ${q.status === 'disetujui' ? 'Koreksi harga dilakukan di Rate Disetujui milik customer.' : 'Untuk mengubah isinya, buat revisi (nomor baru).'}</div></div>` : ''}
+  ${kartuInfoQ(q)}
+  <div class="dm-redup" role="status">Memuat isi quotation…</div>${kerangka.repeat(2)}`;
+}
 function viewDetail() {
   PILIH_QT.clear(); QM.pilih = false; // keluar dari mode pilih saat pindah ke detail
   const q = Q.edit || Repo.baca(Q.id); if (!q) { Q.view = 'list'; return viewDaftar(); }
+  if (q._ringkas) return viewMemuat(q);
   const ed = !!Q.edit && bisaEdit(), c = cust(q.customerId), induk = q.indukId ? Repo.baca(q.indukId) : null;
   return `
   <datalist-host>${ed ? dlLiniHtml() + dlSatuanHtml() + dlVendorHtml() + dlCustHtml(q) : ''}</datalist-host>
@@ -4508,6 +4541,7 @@ function unduhTTD(f) {
   toast('File dibuka di tab baru. Simpan dari sana bila belum terunduh.');
 }
 async function aksiTTD(id, jenis) {
+  try { await Repo.muatLengkap(id); } catch (er) { return toast(`<b>Isi quotation gagal dimuat.</b> ${esc(er.message)}`, 'bahaya'); }
   const q = Repo.baca(id); if (!q) return; if (jenis === 'lihat') return panelDok(q);
   const f = await berkasTTD(q); if (!f) return; const cara = 'ttd-' + jenis, catat = async () => { try { await Repo.catatKeluaran(id, cara, f.nama); } catch (er) { toast(`File terkirim, tetapi <b>catatan riwayat gagal tersimpan</b>.<br>${esc(er.message)}`, 'bahaya'); } segarSemua(); };
   const c = cust(q.customerId), k = (c && (c.kontak.find(z => norm(z.nama) === norm(q.picNama)) || c.kontak[0])) || {}, sapa = q.picNama || 'Bapak/Ibu';
@@ -4610,6 +4644,14 @@ document.addEventListener('click', ev => {
   const e = ev.target.closest('[data-qt="isi-modal"],[data-qt="im-simpan"],[data-qt="im-batal"]'); if (!e) return;
   if (e.dataset.qt === 'isi-modal') bukaIsiModal(Q.id, e.dataset.bid); else if (e.dataset.qt === 'im-batal') tutupIsiModal(); else aksiIsiModal(e);
 });
+/* kartu info dipakai mode baca dan kerangka pemuatan (hanya field ringkas) */
+function kartuInfoQ(q) {
+  const c = cust(q.customerId);
+  return `<section class="mr-kartu cu-kartu"><h3>Informasi penawaran</h3>
+    <dl class="cu-dl">${[['Customer', esc(c ? c.nama : q.customerNama)], ['PIC penerima', esc(q.picNama) + (q.picJabatan ? ' · ' + esc(q.picJabatan) : '')], ['Perihal', esc(q.judul)], 
+      ['Penawaran berlaku sampai', tgl(q.berlakuSampai)], ['PPN', esc(AQ.ppn[q.ppn] || '')], ['Dibuat', tgl(q.dibuat)], ['Dikirim', q.dikirim ? tgl(q.dikirim) : '']]
+      .map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v || '<span class="cu-kosong">—</span>'}</dd></div>`).join('')}</dl></section>`;
+}
 function tampilBaca(q) {
   const c = cust(q.customerId), utama = q.baris.filter(b => b.jenis === 'rate'), tamb = q.baris.filter(b => b.jenis === 'tambahan');
   const tr = (b, no) => { const m = mg(Number(b.jual), R.adaModal(b) ? Number(b.modal) : null); const v = vendorTampil(b);
@@ -4622,10 +4664,7 @@ function tampilBaca(q) {
   const head = `<thead><tr><th>Uraian</th><th>Jumlah</th>${kelolaSaja() ? '<th class="cu-r">Modal</th>' : ''}<th class="cu-r">Harga jual</th><th class="cu-r">Subtotal</th>${kelolaSaja() ? '<th class="cu-r">Margin /satuan</th>' : ''}</tr></thead>`;
   const rateHasil = (q.rateIds || []).length || q.paketId;
   return `
-  <section class="mr-kartu cu-kartu"><h3>Informasi penawaran</h3>${CU.dl ? '' : ''}
-    <dl class="cu-dl">${[['Customer', esc(c ? c.nama : q.customerNama)], ['PIC penerima', esc(q.picNama) + (q.picJabatan ? ' · ' + esc(q.picJabatan) : '')], ['Perihal', esc(q.judul)], 
-      ['Penawaran berlaku sampai', tgl(q.berlakuSampai)], ['PPN', esc(AQ.ppn[q.ppn] || '')], ['Dibuat', tgl(q.dibuat)], ['Dikirim', q.dikirim ? tgl(q.dikirim) : '']]
-      .map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v || '<span class="cu-kosong">—</span>'}</dd></div>`).join('')}</dl></section>
+  ${kartuInfoQ(q)}
   ${bisaIsiModal(q) && barisTanpaModal(q).length ? `<div class="mr-banner mr-banner--peringatan">${ik('peringatan')}<div><b>${barisTanpaModal(q).length} dari ${q.baris.length} tarif belum punya modal</b>, jadi margin belum terlihat. Ketuk <b>Isi modal</b> pada baris untuk melengkapi; modal, vendor, dan jual rekomendasi ikut masuk Master Rate.</div></div>` : ''}
   <section class="mr-kartu cu-kartu"><h3>Layanan</h3><div class="qt-scroll"><table class="cu-mini">${head}<tbody>${utama.map((b, i) => tr(b, i + 1)).join('') || '<tr><td colspan="6" class="cu-kosong">Tidak ada baris.</td></tr>'}</tbody></table></div></section>
   ${tamb.length ? `<section class="mr-kartu cu-kartu"><h3>Biaya tambahan <span class="mr-tag">${q.modeTambahan === 'rinci' ? 'Tampil rinci' : 'Digabung ke harga'}</span></h3><div class="qt-scroll"><table class="cu-mini">${head}<tbody>${tamb.map((b, i) => tr(b, i + 1)).join('')}</tbody></table></div></section>` : ''}
@@ -4788,6 +4827,7 @@ function bacaForm(sentuh = null) {
 
 /* ---------- DOKUMEN: pratinjau, unduh, email, cetak ---------- */
 async function panelDokumen(q) {
+  if (q._ringkas) { try { q = await Repo.muatLengkap(q.id); } catch (er) { return toast(`<b>Isi quotation gagal dimuat.</b> ${esc(er.message)}`, 'bahaya'); } }
   const terbit = !!q.dokumenModel, c = cust(q.customerId);
   const m = terbit ? q.dokumenModel : R.bangunModel(q, c), aset = terbit ? Repo.aset(q.id) : asetSekarang();
   bukaPanel(`<header class="mr-panel__kepala"><div><h2>${terbit ? 'Dokumen penawaran' : 'Pratinjau dokumen'}</h2><p class="mr-sub"><span id="qt-dokinfo">Menyusun halaman…</span> · ${m.bahasa === 'en' ? 'English' : 'Indonesia'} · ${m.tipe === 'project' ? 'Harga total project' : 'Harga per layanan'}</p></div><button class="mr-btn mr-btn--kecil" data-aksi="tutup-layer">Tutup pratinjau</button><button class="mr-ikonbtn" data-aksi="tutup-layer" aria-label="Tutup">${ik('tutup')}</button></header>
@@ -4818,6 +4858,7 @@ async function konfirmasiSyaratKritis(q) {
   return konfirmasi({ judul: 'Vendor punya syarat kritis', aksi: 'Sudah tercakup, lanjut terbitkan', bahaya: true, isi: `Pastikan S&K penawaran sudah memuat semua syarat kritis vendor berikut sebelum diterbitkan.${isi}` });
 }
 async function aksiUnduh(id, cara = 'unduh') {
+  try { await Repo.muatLengkap(id); } catch (er) { return toast(`<b>Isi quotation gagal dimuat.</b> ${esc(er.message)}`, 'bahaya'); }
   const q = Repo.baca(id); if (!q || !q.dokumenModel) return toast('Dokumen belum diterbitkan.', 'bahaya');
   const namaT = namaFilePdf(q.dokumenModel);
   if (q.pdfUrl) { try { toast('Mengambil PDF tersimpan…'); const rs = await fetch(q.pdfUrl); if (!rs.ok) throw new Error('HTTP ' + rs.status); simpanBlob(await rs.blob(), namaT); try { await Repo.catatKeluaran(id, cara, namaT); } catch (er) { toast(`PDF terunduh, tetapi <b>catatan riwayat gagal tersimpan</b>.<br>${esc(er.message)}`, 'bahaya'); return segarSemua(); } toast(`PDF <b>${esc(namaT)}</b> (versi tersimpan) diunduh dan dicatat di riwayat.`); return segarSemua(); } catch (er) { /* gagal ambil: buat ulang dari isi yang dibekukan */ } }
@@ -4829,6 +4870,7 @@ async function aksiUnduh(id, cara = 'unduh') {
   toast(`PDF <b>${esc(nama)}</b> (${h.halaman} halaman) diunduh dan dicatat di riwayat.`); segarSemua();
 }
 async function aksiEmail(id) {
+  try { await Repo.muatLengkap(id); } catch (er) { return toast(`<b>Isi quotation gagal dimuat.</b> ${esc(er.message)}`, 'bahaya'); }
   const q = Repo.baca(id); if (!q || !q.dokumenModel) return; const c = cust(q.customerId), m = q.dokumenModel, en = m.bahasa === 'en';
   const pic = c && (c.kontak.find(k => k.nama === q.picNama) || c.kontak[0]) || {};
   await aksiUnduh(id, 'email');
@@ -4866,6 +4908,7 @@ function dialogKeputusan(q, o) {
 const nomorWa = t => { let d = String(t || '').replace(/\D/g, ''); if (!d) return ''; if (d.startsWith('0')) d = '62' + d.slice(1); else if (d.startsWith('8')) d = '62' + d; return d; };
 /* Bagikan file langsung lewat menu bagi HP (WhatsApp, email, dan lainnya), PDF bawaan atau Word */
 async function aksiBagikan(id, fmt) {
+  try { await Repo.muatLengkap(id); } catch (er) { return toast(`<b>Isi quotation gagal dimuat.</b> ${esc(er.message)}`, 'bahaya'); }
   const q = Repo.baca(id); if (!q || !q.dokumenModel) return toast('Dokumen belum diterbitkan.', 'bahaya');
   const word = fmt === 'word', nama = word ? namaFileWord(q.dokumenModel) : namaFilePdf(q.dokumenModel); let blob;
   toast('Menyiapkan file…');
@@ -4884,6 +4927,7 @@ async function aksiBagikan(id, fmt) {
   simpanBlob(blob, nama); toast('Perangkat ini belum bisa membagikan file langsung, jadi file diunduh. Lampirkan secara manual.');
 }
 async function aksiWa(id) {
+  try { await Repo.muatLengkap(id); } catch (er) { return toast(`<b>Isi quotation gagal dimuat.</b> ${esc(er.message)}`, 'bahaya'); }
   const q = Repo.baca(id); if (!q || !q.dokumenModel) return; const c = cust(q.customerId), m = q.dokumenModel, en = m.bahasa === 'en';
   const k = (c && (c.kontak.find(z => norm(z.nama) === norm(q.picNama)) || c.kontak[0])) || {}, no = nomorWa(q.picTelp || k.telp);
   await aksiUnduh(id, 'wa');
@@ -6296,6 +6340,7 @@ function simpanBlob(blob, nama) { const a = document.createElement('a'); a.href 
 
 /* =============================== S. WORD DI ALUR QUOTATION: unduh, manual dari daftar, dokumen final =============================== */
 async function aksiUnduhWord(id, cara = 'unduh') {
+  try { await Repo.muatLengkap(id); } catch (er) { return toast(`<b>Isi quotation gagal dimuat.</b> ${esc(er.message)}`, 'bahaya'); }
   const q = Repo.baca(id); if (!q || !q.dokumenModel) return toast('Dokumen belum diterbitkan.', 'bahaya');
   toast('Menyiapkan file Word…'); let blob;
   try { blob = await buatDocx(q.dokumenModel, Repo.aset(id)); } catch (er) { return toast(`<b>File Word gagal dibuat.</b> Quotation tetap tersimpan; coba unduh lagi.<br>${esc(er.message)}`, 'bahaya'); }
@@ -7317,7 +7362,7 @@ async function unduhRatePdf(c, rs, pk, o = {}) {
 function gambar() {
   const r = $('#qt-root'); if (!r) return; const y = window.scrollY;
   if (Q.edit && !bisaEdit()) { Q.edit = null; Q.kotor = false; }
-  if (Q.view === 'detail' && !Q.edit && Q.id && bisaEdit()) { const x = Repo.baca(Q.id); if (x && x.status === 'draf') Q.edit = x; }
+  if (Q.view === 'detail' && !Q.edit && Q.id && bisaEdit()) { const x = Repo.baca(Q.id); if (x && x.status === 'draf' && !x._ringkas) Q.edit = x; }
   if (Q.view === 'detail' && !Q.edit && !Q.id) Q.view = 'list';
   const html = Q.view === 'list' ? (Q.sub === 'ringkasan' ? viewRingkasan() : Q.sub === 'follow' ? viewFollow() : viewDaftar()) : Q.view === 'pengaturan' ? viewPengaturan() : Q.view === 'belum' ? viewBelum() : viewDetail(); const a = document.activeElement; if (window.ISLMorph && a && (a.id === 'qt-cari' || a.id === 'qt-cari-m' || a.id === 'rw-cari' || a.id === 'rg-cari')) window.ISLMorph(r, html); else r.innerHTML = html;
   if (Q.view === 'detail') { if (Q.edit) segarTurunan(); else segarBaca(); }
@@ -7329,7 +7374,7 @@ function lengkapiDariCustomer(q) {
   if (q.alamat === undefined) q.alamat = c.alamat || ''; if (q.npwp === undefined) q.npwp = c.npwp || '';
   if (q.picTelp === undefined || q.picEmail === undefined) { const k = c.kontak.find(z => norm(z.nama) === norm(q.picNama)) || {}; if (q.picTelp === undefined) q.picTelp = k.telp || ''; if (q.picEmail === undefined) q.picEmail = k.email || ''; }
 }
-function bukaId(id) { Q.view = 'detail'; Q.id = id; Q.edit = null; Q.kotor = false; Q.ext = new Set(); const x = Repo.baca(id); if (x && x.status === 'draf' && bisaEdit()) { lengkapiDariCustomer(x); Q.edit = x; } tampilkan(); window.scrollTo(0, 0); }
+function bukaId(id) { Q.view = 'detail'; Q.id = id; Q.edit = null; Q.kotor = false; Q.ext = new Set(); const x = Repo.baca(id); if (x && x.status === 'draf' && bisaEdit() && !x._ringkas) { lengkapiDariCustomer(x); Q.edit = x; } tampilkan(); window.scrollTo(0, 0); }
 function isiDariCustomer(e, c) {
   e.customerId = c.id; e.customerNama = c.nama; e.alamat = c.alamat || ''; e.npwp = c.npwp || '';
   const k = c.kontak.find(z => z.utama) || c.kontak[0] || { nama: '', jabatan: '', telp: '', email: '' };
@@ -7467,6 +7512,7 @@ function segarkanHarga(q) {
   hitungQ(q); return { n, lewat };
 }
 async function aksiTurunan(jenis, id, segar) {
+  try { await Repo.muatLengkap(id || Q.id); } catch (er) { return toast(`<b>Isi quotation gagal dimuat.</b> ${esc(er.message)}`, 'bahaya'); }
   const q = Repo.baca(id || Q.id); if (!q) return;
   if (jenis === 'revisi') { const ada = Repo.semua().find(x => x.indukId === q.id && x.status === 'draf'); if (ada) { toast('Sudah ada draf revisi untuk quotation ini. Dibuka sekarang.' + (segar && ada.formLini ? ' Harga belum diperbarui; periksa harga manual.' : '')); return bukaId(ada.id); } }
   const baru = R.turunan(q, jenis), sg = segar && !baru.formLini ? segarkanHarga(baru) : { n: -1, lewat: 0 }, n = sg.n;
@@ -7527,7 +7573,7 @@ function panelSetuju(q) {
   d.innerHTML = `<div class="qs-kotak">
     <header class="qs-kep"><div><h3>Setujui quotation</h3><p class="mr-sub">Bukti persetujuan customer · ${esc(q.nomor)}</p></div><button type="button" class="mr-ikonbtn" data-qs="tutup" aria-label="Tutup">${ik('tutup')}</button></header>
     <div class="qs-isi">
-      <div class="qs-ring"><div><b>${esc(namaCust(q))}</b><small>${esc(q.judul || '')}${q.baris ? ` · ${q.baris.length} baris` : ''}</small></div><div class="qs-ring__nilai"><b>${ringkas}</b><small>${q.dikirim ? 'Dikirim ' + tgl(q.dikirim) : ''}</small></div></div>
+      <div class="qs-ring"><div><b>${esc(namaCust(q))}</b><small>${esc(q.judul || '')}${q.baris ? ` · ${q.jumlahBaris ?? q.baris.length} baris` : ''}</small></div><div class="qs-ring__nilai"><b>${ringkas}</b><small>${q.dikirim ? 'Dikirim ' + tgl(q.dikirim) : ''}</small></div></div>
       <span class="qs-lbl">Dokumen bertanda tangan *</span>
       <label class="qs-drop" id="qs-drop"><input id="qs-file" type="file" accept=".pdf,.png,.jpg,.jpeg" hidden><b>${ik('upload', 16)} Pilih PDF bertanda tangan</b><small>Wajib · dikecilkan otomatis ke maksimal 4 MB</small></label>
       <div class="qs-berkas" id="qs-berkas" hidden></div>
@@ -7609,11 +7655,12 @@ function panelDok(q) {
 }
 
 /* ---------- salin biaya tambahan dari quotation terakhir customer ---------- */
-function salinTambahan() {
+async function salinTambahan() {
   bacaForm(); const e = Q.edit; if (!e || !e.customerId) return toast('Pilih customer dulu.', 'bahaya');
-  const sumber = Repo.untukCustomer(e.customerId).filter(x => x.id !== e.id && x.status !== 'draf' && x.baris.some(b => b.jenis === 'tambahan')).sort((a, b) => (b.dikirim || '').localeCompare(a.dikirim || ''))[0]
+  let sumber = Repo.untukCustomer(e.customerId).filter(x => x.id !== e.id && x.status !== 'draf' && x.baris.some(b => b.jenis === 'tambahan')).sort((a, b) => (b.dikirim || '').localeCompare(a.dikirim || ''))[0]
     || Repo.untukCustomer(e.customerId).filter(x => x.id !== e.id && x.baris.some(b => b.jenis === 'tambahan'))[0];
   if (!sumber) return toast('Customer ini belum punya quotation dengan biaya tambahan.', 'bahaya');
+  try { sumber = await Repo.muatLengkap(sumber.id) || sumber; } catch (er) { return toast(`<b>Isi quotation gagal dimuat.</b> ${esc(er.message)}`, 'bahaya'); }
   const induk = e.baris.find(b => b.jenis === 'rate'), baru = sumber.baris.filter(b => b.jenis === 'tambahan').map(b => ({ ...clone(b), id: uid('b'), untukBarisId: induk ? induk.id : '', dioverride: false }));
   e.baris.push(...baru); Q.kotor = true; gambar();
   toast(`${baru.length} biaya tambahan disalin dari <b>${esc(namaQ(sumber))}</b>. Periksa jumlah dan harga, lalu pilih baris tujuan.`);
@@ -7746,6 +7793,7 @@ document.addEventListener('click', ev => {
   else if (a === 'qt-pilih-semua') { QM.idTampil.forEach(id => PILIH_QT.add(id)); gambar(); }
   else if (a === 'qt-abaikan-pilih') aksiAbaikan([...PILIH_QT]);
   else if (a === 'abaikan-cepat') aksiAbaikan([e.dataset.id]);
+  else if (a === 'muat-lama') { muatLama(); gambar(); }
   else if (a === 'kembali-menunggu') Repo.kembaliTerkirim(e.dataset.id).then(() => { gambar(); toast('Quotation dikembalikan ke Terkirim.'); }).catch(er => toast(`<b>GAGAL menyimpan.</b> ${esc(er.message)}`, 'bahaya'));
   else if (a === 'qt-hapus-pilih') aksiPilihQt();
   else if (a === 'sembunyikan' || a === 'tampil-lagi') aksiSembunyi(e.dataset.jenis || 'quotation', e.dataset.id, a === 'sembunyikan');
@@ -7766,7 +7814,7 @@ document.addEventListener('click', ev => {
   else if (a === 'setujui') { const q = Repo.baca(Q.id); if (q) mulaiSetuju(q); }
   else if (a === 'setujui-ok') aksiSetujuOk(e);
   else if (a === 'tolak') { const q = Repo.baca(Q.id); if (q) dialogTolak(q); }
-  else if (a === 'lihat-dok') { const q = Repo.baca(e.dataset.id); if (q) panelDok(q); }
+  else if (a === 'lihat-dok') Repo.muatLengkap(e.dataset.id).then(q => q && panelDok(q)).catch(er => toast(`<b>Isi quotation gagal dimuat.</b> ${esc(er.message)}`, 'bahaya'));
   else if (a.indexOf('ttd-') === 0) aksiTTD(e.dataset.id || Q.id, a.slice(4));
   else if (a === 'buka-customer') { const q = Repo.baca(e.dataset.id); if (q) { S.view = 'detail'; S.id = q.customerId; S.tab = 'rate'; S.rLini = ''; S.rSemua = true; if (q.paketId) S.bukaPaket.add(q.paketId); window.__pindahHalaman('customer'); } }
   else if (a === 'tambah-mr') panelMR();
@@ -7871,7 +7919,7 @@ document.addEventListener('click', ev => {
 });
 document.addEventListener('input', ev => {
   const t = ev.target;
-  if (t.id === 'qt-cari' || t.id === 'qt-cari-m') { Q.q = t.value; gambar(); return; }
+  if (t.id === 'qt-cari' || t.id === 'qt-cari-m') { Q.q = t.value; if (t.value) muatLama(); gambar(); return; }
   if (t.id === 'qp-q') return isiPicker();
   if (t.dataset && t.dataset.ac && Q.edit && t.closest('#qt-form')) { Q.kotor = true; bacaForm({ el: t.closest('.qg-row'), field: 'item' }); segarTurunan(); return acTampil(t, 'q'); }
   if (t.dataset && t.dataset.trac) return acTampil(t, 'tr');
@@ -8351,16 +8399,46 @@ try { const h = sessionStorage.getItem('islhub-buka'); if (h) { const t = JSON.p
 const kloning = x => JSON.parse(JSON.stringify(x));
 function fusi(dasar, simpan) { if (Array.isArray(simpan) || simpan === null || typeof simpan !== 'object' || typeof dasar !== 'object' || dasar === null || Array.isArray(dasar)) return simpan === undefined ? dasar : simpan; const o = { ...dasar }; Object.keys(simpan).forEach(k => { o[k] = fusi(dasar[k], simpan[k]); }); return o; }
 window.__islMuatQT = d => {
-  d = d || {}; DB.list = (d.quotations || []).map(q => { const { _dok, _dokFinal, ...x } = q; if (_dok) DB.dok[x.id] = _dok; if (_dokFinal) DB.dok[x.id + '#final'] = _dokFinal; return x; });
+  d = d || {}; lengkapCache.clear(); DB.list = (d.quotations || []).map(q => { const { _dok, _dokFinal, ...x } = q; if (_dok) DB.dok[x.id] = _dok; if (_dokFinal) DB.dok[x.id + '#final'] = _dokFinal; return x; });
   DB.orders = d.orders || []; DB.tmpl = d.templates || []; DB.urutTahun = {}; DB.urutDraf = 0;
   (d.counters || []).forEach(c => { if (c.id === 'urut_draf') DB.urutDraf = c.nilai; else DB.urutTahun[c.id] = c.nilai; });
   if (window.ISLFL) { window.ISLFL.muatKatalog(d.layanan || []); window.ISLFL.muatFormat(d.formatLini || []); } DB.riwayat = d.riwayat || [];
   if (d.pengaturan) { const { id, ...p } = d.pengaturan; const baru = fusi(kloning(PENG), p); Object.keys(PENG).forEach(k => delete PENG[k]); Object.assign(PENG, baru); pastikanSyaratCC(true); }
   window.__islPengGlobal = clone(PENG); terapkanPribadi();
 };
+/* Isi lengkap quotation (daftar hanya membawa ringkasan): dimuat sekali, entri DB.list diganti, _dok/_dokFinal pindah ke DB.dok. Gagal = galat. */
+const sedangMuat = new Map(), lengkapCache = new Map(); // lengkapCache: salinan isi yang baru dimuat, untuk pemulihan setelah simpan gagal
+Repo.muatLengkap = id => {
+  const x = id && DB.list.find(z => z.id === id); if (!x || !x._ringkas) return Promise.resolve(x ? clone(x) : null);
+  if (sedangMuat.has(id)) return sedangMuat.get(id);
+  const p = (async () => {
+    const d = await window.__ISL.muatLengkapQt(id); if (!d) throw new Error('Quotation tidak ditemukan di server.');
+    const { _dok, _dokFinal, ...baru } = d, i = DB.list.findIndex(z => z.id === id); if (i >= 0) DB.list[i] = baru;
+    if (_dok) DB.dok[id] = _dok; if (_dokFinal) DB.dok[id + '#final'] = _dokFinal;
+    lengkapCache.set(id, { q: clone(baru), dok: _dok || null, dokFinal: _dokFinal || null });
+    return clone(baru);
+  })().finally(() => sedangMuat.delete(id));
+  sedangMuat.set(id, p); return p;
+};
+/* semua mutasi butuh isi lengkap (tulis menolak entri ringkas); induk ikut karena revisi menandainya Digantikan */
+(() => {
+  const idDari = a => a == null ? [] : Array.isArray(a) ? a.flatMap(idDari) : typeof a === 'string' ? [a] : [a.id, a.indukId, a.x && a.x.id].filter(Boolean);
+  ['simpanDraf', 'hapusPermanen', 'hapusDraf', 'kirim', 'gantiNomor', 'tolak', 'setujui', 'simpanPdfUrl', 'catatKeluaran', 'catatTindakLanjut', 'tandai', 'tidakDipakai', 'abaikan', 'urungkanAbaikan', 'kembaliTerkirim', 'isiModal', 'simpanDokFinal'].forEach(n => {
+    const asli = Repo[n], hapus = n === 'hapusPermanen' || n === 'hapusDraf';
+    Repo[n] = async function (...a) {
+      await Promise.all(idDari(a[0]).map(i => Repo.muatLengkap(i)));
+      if (!hapus) return asli.apply(this, a);
+      window.__ISL.hapusQt.add(a[0]); try { return await asli.apply(this, a); } finally { window.__ISL.hapusQt.delete(a[0]); } // hanya id ini yang boleh terhapus dari server
+    };
+  });
+})();
+/* quotation lama (> 12 bulan) yang dimuat belakangan, hanya ringkasan */
+/* simpan gagal: snapshot lama bisa memuat entri ringkas padahal isi lengkapnya sudah dimuat (baseline sudah lengkap); pakai salinan yang dimuat supaya simpan berikut tidak terblokir */
+const pertahankanLengkap = () => { DB.list = DB.list.map(x => { const c = x._ringkas && lengkapCache.get(x.id); if (!c) return x; if (c.dok) DB.dok[x.id] = c.dok; if (c.dokFinal) DB.dok[x.id + '#final'] = c.dokFinal; return clone(c.q); }); };
+Repo.tambahLama = daftar => { daftar.forEach(d => { if (!DB.list.some(x => x.id === d.id)) DB.list.push(d); }); };
 window.__ISL_REG = {
   ambil() { return { cu_customers: S.customers, cu_rates: S.rates, cu_paket: S.paket,
-    qt_quotations: DB.list.map(q => ({ ...q, _dok: DB.dok[q.id] || null, _dokFinal: DB.dok[q.id + '#final'] || null })),
+    qt_quotations: DB.list.map(q => q._ringkas ? q : ({ ...q, _dok: DB.dok[q.id] || null, _dokFinal: DB.dok[q.id + '#final'] || null })), // ringkas tidak punya _dok: jangan ditambah supaya tidak terbaca sebagai perubahan
     qt_orders: DB.orders, qt_templates: DB.tmpl, qt_pengaturan: [{ id: 'utama', ...PENG, ...(akunAdmin() && window.__islPengGlobal ? { penandatangan: window.__islPengGlobal.penandatangan } : {}) }],
     qt_counters: [...Object.entries(DB.urutTahun).map(([k, v]) => ({ id: k, nilai: v })), { id: 'urut_draf', nilai: DB.urutDraf }],
     layanan_tambahan: window.ISLFL ? window.ISLFL.katalog : [], qt_riwayat: DB.riwayat || [], format_lini: window.ISLFL ? window.ISLFL.formatBuatan : [] }; },
@@ -8370,6 +8448,7 @@ window.__ISL_REG = {
     DB.orders = sn.qt_orders; DB.tmpl = sn.qt_templates; const p = (sn.qt_pengaturan[0] || {}); const { id, ...pp } = p; Object.keys(PENG).forEach(k => delete PENG[k]); Object.assign(PENG, pp); pastikanSyaratCC(true);
     DB.urutTahun = {}; DB.urutDraf = 0; sn.qt_counters.forEach(c => { if (c.id === 'urut_draf') DB.urutDraf = c.nilai; else DB.urutTahun[c.id] = c.nilai; });
     if (window.ISLFL) { window.ISLFL.muatKatalog(sn.layanan_tambahan || []); window.ISLFL.muatFormat(sn.format_lini || []); } DB.riwayat = (sn.qt_riwayat || []).map(x => ({ ...x }));
+    pertahankanLengkap();
   },
   /* setelah file diunggah, data URL di memori diganti tautan penyimpanan */
   terapkanUrl(koleksi, id, jalur, url) {

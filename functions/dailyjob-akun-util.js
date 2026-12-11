@@ -23,4 +23,9 @@ const kunciBentrok = (kunci, ada, milik) => kunci.find((k, i) => ada[i] && !(mil
 /* Kode unit anggota divisi: awalan dari nama kelompok (huruf pertama + konsonan berikutnya: Star -> STR, Agora -> AGR) dan nomor urut per kelompok. */
 const awalanKelompok = (nama) => { const h = String(nama || "").normalize("NFD").toUpperCase().replace(/[^A-Z]/g, ""); if (!h) return "DJ"; const k = [h[0], ...[...h.slice(1)].filter((c) => !"AEIOU".includes(c))].join("").slice(0, 3); return k.length >= 3 ? k : (k + h.slice(1).replace(new RegExp(`[${k}]`, "g"), "")).slice(0, 3).padEnd(2, "X"); };
 const kodeUnitBerikut = (awalan, terpakai) => `${awalan}-${String(terpakai.reduce((m, k) => { const x = String(k || "").match(new RegExp(`^${awalan}-(\\d+)$`)); return x ? Math.max(m, +x[1]) : m; }, 0) + 1).padStart(2, "0")}`;
-module.exports = { awalanKelompok, kodeUnitBerikut, kunciBentrok, DOMAIN, normalUsername, usernameValid, normalTelepon, emailValid, emailSintetis, kunciLogin, sandiValid };
+const JABATAN = ["ops", "admin", "kepala", "lihat"];
+/** Jabatan akun di kelompoknya, dari data: kepala > admin (adminKel) > lihat (akses.dj 1) > ops. */
+const jabatanDari = (akun, kel) => (kel.kepala || []).includes(akun.uid) ? "kepala" : (kel.adminKel || []).includes(akun.uid) ? "admin" : (akun.akses && akun.akses.dj === 1 ? "lihat" : "ops");
+/** Sandi sementara 10 karakter tanpa huruf/angka yang mudah tertukar (0 O 1 l I). */
+const sandiAcak = () => { const h = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789"; return Array.from(require("crypto").randomBytes(10), (b) => h[b % h.length]).join(""); };
+module.exports = { JABATAN, jabatanDari, sandiAcak, awalanKelompok, kodeUnitBerikut, kunciBentrok, DOMAIN, normalUsername, usernameValid, normalTelepon, emailValid, emailSintetis, kunciLogin, sandiValid };

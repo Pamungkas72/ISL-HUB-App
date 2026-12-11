@@ -1,6 +1,6 @@
 // Akun anggota tim Daily Job yang dibuat dan diurus kepala divisi lewat UI (Cloud Functions, Admin SDK).
 // Anggota (peran 'dj') masuk dengan username, email, atau nomor telepon dan hanya bisa membuka Daily Job kelompoknya.
-// Pemanggil yang sah: master, admin, atau akun yang ada di dj_kelompok.kepala kelompok itu.
+// Pemanggil yang sah: master, admin, atau akun yang ada di dj_kelompok.kepala kelompok itu (membuat akun dan mengatur jabatan: hanya master/admin).
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const admin = require("firebase-admin");
 const U = require("./dailyjob-akun-util");
@@ -187,10 +187,47 @@ exports.djNamaTim = onCall(OPSI, async (req) => {
 });
 
 exports.djDaftarTim = onCall(OPSI, async (req) => {
-  const c = await pemanggil(req), kelompokId = String((req.data && req.data.kelompokId) || ""); await pastikanKepala(c, kelompokId);
+  const c = await pemanggil(req), kelompokId = String((req.data && req.data.kelompokId) || "");
+  let penuh = true; try { await pastikanKepala(c, kelompokId); } catch (err) { if (c.kelompok !== kelompokId) throw err; penuh = false; } // anggota biasa: daftar Akun tim tanpa kontak
   const s = await db().collection("pengguna").where("kelompokDJ", "==", kelompokId).get();
-  return { anggota: s.docs.map((x) => ({ uid: x.id, nama: x.get("nama") || "", email: x.get("email") || "", username: x.get("username") || "", telepon: x.get("telepon") || "", emailKontak: x.get("emailKontak") || "", status: x.get("status") || "aktif" })).sort((a, b) => a.nama.localeCompare(b.nama, "id")) };
+  const isi = (x) => ({ uid: x.id, nama: x.get("nama") || "", kodeUnit: x.get("kodeUnit") || "", akses: { dj: (x.get("akses") || {}).dj ?? 2 }, status: x.get("status") || "aktif", ...(penuh ? { email: x.get("email") || "", username: x.get("username") || "", telepon: x.get("telepon") || "", emailKontak: x.get("emailKontak") || "" } : {}) });
+  return { anggota: s.docs.map(isi).sort((a, b) => a.nama.localeCompare(b.nama, "id")) };
 });
+
+/** Buat akun anggota tim langsung di satu kelompok Daily Job (email + sandi sementara). Hanya master atau admin. Data { kelompokId, nama, email, telepon?, jabatan: ops|admin|kepala|lihat }. Galat: permission-denied, invalid-argument, not-found, already-exists. */
+exports.djBuatAkun = onCall(OPSI, async (req) => {
+  const c = await pemanggil(req); if (!c.kelola) throw new HttpsError("permission-denied", "Hanya master atau admin.");
+  const d = req.data || {}, kelompokId = String(d.kelompokId || ""), jabatan = String(d.jabatan || ""), nama = String(d.nama || "").trim(), email = String(d.email || "").trim().toLowerCase(), F = admin.firestore.FieldValue;
+  if (!U.JABATAN.includes(jabatan)) throw new HttpsError("invalid-argument", "Jabatan tidak dikenal.");
+  const kel = kelompokId ? await db().doc(`dj_kelompok/${kelompokId}`).get() : null;
+  if (!kel || !kel.exists || kel.get("arsip")) throw new HttpsError("not-found", "Pilih kelompok yang masih aktif.");
+  if (jabatan === "admin" && kel.get("profil") !== "tracking") throw new HttpsError("invalid-argument", "Admin Tracking hanya untuk kelompok Tracking.");
+  if (jabatan === "admin" && (kel.get("adminKel") || []).length >= 20) throw new HttpsError("failed-precondition", "Admin Tracking sudah 20 orang.");
+  if (!nama || nama.length > 80) throw new HttpsError("invalid-argument", "Nama wajib diisi (maksimal 80 karakter).");
+  if (!U.emailValid(email)) throw new HttpsError("invalid-argument", "Format email tidak valid.");
+  const telepon = d.telepon ? U.normalTelepon(d.telepon) : ""; if (d.telepon && !telepon) throw new HttpsError("invalid-argument", "Nomor telepon tidak valid.");
+  const ada = await db().collection("pengguna").where("email", "==", email).limit(1).get();
+  if (!ada.empty) throw new HttpsError("already-exists", `Email ini sudah dipakai akun ${ada.docs[0].get("nama") || "lain"}.`);
+  if (await admin.auth().getUserByEmail(email).then(() => true, (e) => { if (e.code === "auth/user-not-found") return false; throw e; })) throw new HttpsError("already-exists", "Email ini sudah dipakai akun lain.");
+  const sandi = U.sandiAcak(), u = await admin.auth().createUser({ email, password: sandi, displayName: nama }), uid = u.uid;
+  let kepalaLama = null;
+  try {
+    const kodeUnit = await kodeUnitKelompok(kelompokId);
+    await db().doc(`pengguna/${uid}`).set({ email, nama, peran: "dj", peranDiminta: "dj", status: "aktif", akses: { mr: 0, qt: 0, cu: 0, dj: jabatan === "lihat" ? 1 : 2, lg: 0 }, kelompokDJ: kelompokId, kodeUnit, dibuat: F.serverTimestamp(), disetujuiPada: F.serverTimestamp(), dibuatOleh: "dj-akun-tim", ...(telepon ? { telepon } : {}) });
+    if (jabatan === "kepala") { kepalaLama = await namaKepalaLama(kel, uid); await kel.ref.update({ kepala: [uid] }); }
+    else if (jabatan === "admin") await kel.ref.update({ adminKel: F.arrayUnion(uid) });
+    if (telepon) await sinkronTelepon(uid).catch(() => {});
+    await catat(c, uid, email, "dj-tambah", null, { jabatan, kelompok: kelompokId });
+    return { uid, email, nama, kodeUnit, sandi, telepon, ...(kepalaLama ? { kepalaLama } : {}) };
+  } catch (e) { // jangan tinggalkan user Auth yatim
+    await db().doc(`pengguna/${uid}`).delete().catch(() => {}); await admin.auth().deleteUser(uid).catch(() => {}); throw e;
+  }
+});
+/** Nama kepala lama (selain uid) pada dokumen kelompok; null bila tidak ada. */
+async function namaKepalaLama(kel, uid) {
+  const lama = (kel.get("kepala") || []).find((x) => x !== uid); if (!lama) return null;
+  const p = await db().doc(`pengguna/${lama}`).get(); return (p.exists && p.get("nama")) || "kepala sebelumnya";
+}
 
 exports.djAturAnggota = onCall(OPSI, async (req) => {
   const c = await pemanggil(req), d = req.data || {}, uid = String(d.uid || ""), aksi = String(d.aksi || "");
@@ -229,6 +266,18 @@ exports.djAturAnggota = onCall(OPSI, async (req) => {
     await ref.update({ nama, telepon: telepon || null, emailKontak: emailKontak || null }); await admin.auth().updateUser(uid, { displayName: nama });
     await sinkronTelepon(uid).catch(() => {}); // nomor teleponnya ikut menjadi kunci masuk
     await catat(c, uid, email, "dj-ubah", dari, ke);
+  } else if (aksi === "jabatan") {
+    if (!c.kelola) throw new HttpsError("permission-denied", "Hanya master atau admin yang mengatur jabatan.");
+    const baru = String(d.jabatan || ""), kid = s.get("kelompokDJ"), F = admin.firestore.FieldValue; if (!U.JABATAN.includes(baru)) throw new HttpsError("invalid-argument", "Jabatan tidak dikenal.");
+    const kl = await db().doc(`dj_kelompok/${kid}`).get(); if (!kl.exists) throw new HttpsError("not-found", "Kelompok tidak ada.");
+    if (baru === "admin" && kl.get("profil") !== "tracking") throw new HttpsError("invalid-argument", "Admin Tracking hanya untuk kelompok Tracking.");
+    const lama = U.jabatanDari({ uid, akses: s.get("akses") }, { kepala: kl.get("kepala"), adminKel: kl.get("adminKel") }); if (lama === baru) return { ok: true };
+    const adm = (kl.get("adminKel") || []).filter((x) => x !== uid); if (baru === "admin") { if (adm.length >= 20) throw new HttpsError("failed-precondition", "Admin Tracking sudah 20 orang."); adm.push(uid); }
+    const kepalaLama = baru === "kepala" ? await namaKepalaLama(kl, uid) : null;
+    await kl.ref.update({ kepala: baru === "kepala" ? [uid] : (kl.get("kepala") || []).filter((x) => x !== uid), adminKel: adm });
+    if (["dj", "sales"].includes(s.get("peran"))) await ref.update({ akses: { ...(s.get("akses") || {}), dj: baru === "lihat" ? 1 : 2 } });
+    await admin.auth().revokeRefreshTokens(uid); await catat(c, uid, email, "dj-jabatan", { jabatan: lama }, { jabatan: baru });
+    return { ok: true, ...(kepalaLama ? { kepalaLama } : {}) };
   } else if (aksi === "akses") {
     if (!c.kelola) throw new HttpsError("permission-denied", "Hanya master atau admin yang mengatur akses.");
     const dj = Number(d.dj); if (![1, 2].includes(dj)) throw new HttpsError("invalid-argument", "Akses Daily Job: 1 (lihat saja) atau 2 (kelola).");

@@ -3694,3 +3694,26 @@ body:has(.mr-lokbar) #mr-isi { padding-bottom: 130px; }
 .bio-dev__t { flex: 1; min-width: 0; }
 .bio-dev__t b, .bio-dev__t span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bio-dev__t span { color: var(--muted); font-size: 12.5px; }
+/* Akun tim per kelompok (daily-job-akun-tim.js): kartu daftar seragam (baris tetap satu baris), lembar bawah di HP, dialog tengah di desktop. Variabel tema saja. */
+.akt { display: grid; gap: 10px; min-width: 0; padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; color: var(--text); }
+.akt-h { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; } .akt-ht { min-width: 0; flex: 1; } .akt-ht h3 { margin: 0 0 4px; font-size: 17px; }
+.akt-cat { margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--muted); } .akt-cat--i { padding: 8px 10px; border-radius: 10px; background: var(--sky-soft); color: var(--text); }
+.akt-bt { flex: none; min-height: 44px; white-space: nowrap; }
+.akt-ds { display: grid; border-top: 1px solid var(--border); }
+.akt-r { display: flex; align-items: center; gap: 10px; box-sizing: border-box; height: 60px; width: 100%; min-width: 0; padding: 0 4px; border: 0; border-bottom: 1px solid var(--border); background: none; color: inherit; font: inherit; text-align: left; }
+.akt-r:last-child { border-bottom: 0; } button.akt-r { cursor: pointer; border-radius: 8px; } button.akt-r:hover { background: var(--bg); } button.akt-r:focus-visible, .akt-in:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
+.akt-t { flex: 1; min-width: 0; display: grid; } .akt-t b, .akt-t small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .akt-t b { font-size: 14px; } .akt-t small { font-size: 12px; color: var(--muted); }
+.akt-cp { flex: none; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+.akt-cp--kepala { background: var(--accent-soft); border-color: transparent; } .akt-cp--admin { background: var(--sky-soft); border-color: transparent; } .akt-r em { flex: none; font-style: normal; color: var(--muted); }
+.akt-kosong { display: grid; justify-items: center; gap: 12px; padding: 20px 8px; text-align: center; color: var(--muted); } .akt-kosong p { margin: 0; }
+.akt-lapis--f .mr-konfirm__kotak, .akt-lapis .mr-konfirm__kotak { width: min(480px, 100%); } .akt-lapis .mr-konfirm__isi { overflow: auto; }
+@media (max-width: 760px) { .akt-lapis { align-items: flex-end; padding: 0; } .akt-lapis .mr-konfirm__kotak { width: 100%; border-radius: 16px 16px 0 0; max-height: 92dvh; } }
+.akt-fm { display: grid; gap: 10px; } .akt-f { display: grid; gap: 4px; } .akt-f > span, .akt-fs legend { font-size: 12.5px; font-weight: 600; color: var(--text); }
+.akt-in { box-sizing: border-box; width: 100%; min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: 16px var(--font-body); } .akt-in--x { border-color: var(--danger); }
+.akt-g { min-height: 0; font-size: 12.5px; color: var(--danger); } .akt-g:empty { display: none; }
+.akt-fs { margin: 0; padding: 0; border: 0; min-width: 0; } .akt-fs legend { padding: 0; margin-bottom: 4px; } .akt-rds { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.akt-rd { display: flex; align-items: flex-start; gap: 10px; min-height: 52px; padding: 10px 12px; cursor: pointer; border-bottom: 1px solid var(--border); } .akt-rd:last-child { border-bottom: 0; }
+.akt-rd:has(input:checked) { background: var(--sky-soft); } .akt-rd input { margin: 3px 0 0; flex: none; width: 18px; height: 18px; accent-color: var(--navy); }
+.akt-rd span { display: grid; min-width: 0; } .akt-rd b { font-size: 14px; color: var(--text); } .akt-rd small { font-size: 12px; line-height: 1.4; color: var(--muted); }
+.akt-warn { padding: 8px 10px; border-radius: 10px; font-size: 13px; background: var(--accent-soft); color: var(--text); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); }
+.akt-info { margin: 0; padding: 8px 10px; border-radius: 10px; font-size: 12.5px; background: var(--sky-soft); color: var(--text); }

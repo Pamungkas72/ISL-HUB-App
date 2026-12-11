@@ -38,6 +38,7 @@ import { bukaBast } from "./daily-job-bast.js";
 import { bukaSj } from "./daily-job-sj.js";
 import { bukaBa } from "./daily-job-ba.js";
 import { htmlAtur } from "./daily-job-atur.js";
+import { htmlAkunTim } from "./daily-job-akun-tim.js";
 import * as CT from "./daily-job-catat.js";
 import { htmlKategoriBiaya, pasangKategoriBiaya } from "./daily-job-biaya-ui.js";
 import { UBAH_TR, pasangTr, ANTRE, alasanTr, cocokAntre, chipJenis, armadaTr, chipSt, tandaTr, rute, htmlTabelTracking, htmlPerformaTracking, bagStatusTr, bacaDok, ubahDok, langkahTracking, polaTitik, pasangRute, sinkronRute, rinciDariForm, catatRuteBaru, aturChipTracking, ubahTitik, ubahJumlah, ubahRute, pilihRute, ruteBaru } from "./daily-job-tr-ui.js";
@@ -244,11 +245,15 @@ function htmlDaftar(now) {
   return (trk ? antrean + subChip : chipStatus) + isi + nav;
 }
 
-/* ---------- detail job (desain B): berkas dan pratinjau jadi fokus, review kepala divisi, ubah target, tautan bagikan ---------- */
-/** Tingkat penetap target: master 4 > admin 3 > kepala divisi 2 > anggota 1. Yang lebih rendah tidak bisa mengubah target yang ditetapkan tingkat lebih tinggi. */
+/* ---------- detail job (desain B): berkas dan pratinjau jadi fokus, review admin/master, ubah target, tautan bagikan ---------- */
+/** Tingkat penetap target: master 4 > admin 3 > anggota/kepala 1 (kepala divisi tidak lagi menilai atau menetapkan target; tingkat 2 hanya di job lama). Yang lebih rendah tidak bisa mengubah target yang ditetapkan tingkat lebih tinggi. */
 const LABEL_TINGKAT = { 1: "anggota", 2: "kepala divisi", 3: "admin", 4: "master" };
-const tingkatSaya = (kid) => { const I = window.__ISL || {}; return I.master ? 4 : I.admin ? 3 : ((S.kelompok.find((k) => k.id === kid) || {}).kepala || []).includes(S.u.uid) ? 2 : 1; };
+const tingkatSaya = (kid) => { const I = window.__ISL || {}; return I.master ? 4 : I.admin ? 3 : 1; };
+const kepalaDiKel = (kid) => ((S.kelompok.find((k) => k.id === kid) || {}).kepala || []).includes(S.u.uid);
+/** Tingkat untuk pengingat PIC: kepala divisi tetap boleh (setara admin), walau tidak menilai atau menetapkan target. */
+const tingkatIngat = (kid) => (kepalaDiKel(kid) ? Math.max(2, tingkatSaya(kid)) : tingkatSaya(kid));
 const bolehUbahTarget = (j) => tingkatSaya(j.kelompokId) >= (j.targetTingkat || 1);
+/** Label peran di komentar. Penilaian dan penetapan target: hanya S.kelola (admin aplikasi dan master). */
 const adalahKepala = (j) => S.kelola || ((S.kelompok.find((k) => k.id === j.kelompokId) || {}).kepala || []).includes(S.u.uid);
 const berkasJob = (j) => (j.file || []).map((f, i) => ({ ...f, i, tp: tipeBerkas(f.nama, f.tipe) }));
 const waktuTeks = (w) => { const d = new Date(typeof w === "number" ? w : Date.parse(w)); return isNaN(d) ? "" : d.toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).replace(".", ":"); };
@@ -290,7 +295,7 @@ function htmlThread(j) {
     : `<div class="dj-cm${x.peran === "kepala" ? " dj-cm--k" : ""}">${avatar(nmx(x))}<div class="dj-cm__b"><small><b>${e(nmx(x))}</b>${x.peran ? ` · ${peran[x.peran] || ""}` : x.lama ? " · catatan progres" : ""} · ${e(waktuTeks(x.waktu))}${x.nilai ? ` <span class="dj-chip dj-chip--${x.nilai === "setuju" ? "ok" : "bahaya"}">${x.nilai === "setuju" ? "Disetujui" : "Perlu revisi"}</span>` : ""}</small><span class="dj-cm__t">${e(x.teks)}</span></div></div>`).join("") : `<p class="mr-sub">Belum ada komentar. Kepala divisi dapat menilai hasil kerja di sini.</p>`);
 }
 function htmlKomposer(j) {
-  const kep = adalahKepala(j), n = S.detail.nilai;
+  const kep = S.kelola, n = S.detail.nilai;
   return `<div class="dj-kmp">${kep ? `<div class="dj-kmp__n" role="group" aria-label="Penilaian">${[["", "Komentar"], ["setuju", "Setujui"], ["revisi", "Perlu revisi"]].map(([k, t]) => `<button type="button" class="dj-chip dj-chip--btn${n === k ? " is-aktif" : ""}${k === "setuju" ? " dj-chip--ok" : k === "revisi" ? " dj-chip--bahaya" : ""}" data-dj="d-nilai" data-v="${k}">${t}</button>`).join("")}</div>` : ""}
     <div class="dj-kmp__i"><textarea id="djc-teks" rows="1" maxlength="2000" placeholder="${kep ? "Tulis penilaian atau komentar…" : "Tulis komentar atau balasan…"}" aria-label="Komentar"></textarea><button type="button" class="mr-btn mr-btn--utama dj-ib" data-dj="d-kirim" title="Kirim" aria-label="Kirim">${ikon("maju", 16)}</button></div></div>`;
 }
@@ -318,7 +323,7 @@ async function bukaDetail(id) {
 }
 async function kirimKomentar() {
   const j = jobDetail(), d = S.detail; if (!j) return;
-  const teks = (($("#djc-teks") || {}).value || "").trim(), nilai = adalahKepala(j) ? d.nilai : ""; if (!teks && !nilai) return toast("Tulis komentar atau pilih penilaian.", "bahaya");
+  const teks = (($("#djc-teks") || {}).value || "").trim(), nilai = S.kelola ? d.nilai : ""; if (!teks && !nilai) return toast("Tulis komentar atau pilih penilaian.", "bahaya");
   const x = { uid: S.u.uid, oleh: S.u.nama || "", peran: adalahKepala(j) ? "kepala" : "anggota", jenis: "komentar", teks, nilai, waktu: Date.now() };
   try {
     await setDoc(doc(db, "dj_job", j.id, "aktivitas", uid()), x);
@@ -337,7 +342,7 @@ async function unggahBerkas(files) {
   } catch (err) { console.error(err); toast("Belum terunggah: " + pesanUnggah(err), "bahaya"); }
 }
 function panelTarget(id) {
-  const j = jobId(id); if (!j) return; const kep = adalahKepala(j);
+  const j = jobId(id); if (!j) return; const kep = S.kelola;
   if (!bolehUbahTarget(j)) return toast(`Target ini sudah ditetapkan oleh ${LABEL_TINGKAT[j.targetTingkat]}. Hanya ${LABEL_TINGKAT[j.targetTingkat]} atau yang lebih tinggi yang bisa mengubahnya.`, "bahaya");
   bukaLayer(`<header class="mr-panel__kepala"><div><h2>Ubah target selesai</h2><p class="mr-sub">${e(j.judul)}</p></div><button class="mr-ikonbtn" data-aksi="tutup-layer" aria-label="Tutup">${ikon("tutup")}</button></header>
   <div class="mr-panel__isi"><div class="mr-form dj-form" style="grid-template-columns:1fr"><label class="mr-f"><span>Target baru</span><input type="date" id="djt-tgl" value="${e(j.tglTarget || "")}"></label>
@@ -346,7 +351,7 @@ function panelTarget(id) {
 }
 async function simpanTarget(id) {
   const j = jobId(id), baru = ($("#djt-tgl") || {}).value, alasan = (($("#djt-alasan") || {}).value || "").trim(); if (!j || !baru) return toast("Isi tanggal target.", "bahaya");
-  if (baru === j.tglTarget) return tutupLayer(); if (!adalahKepala(j) && !alasan) return toast("Isi alasan perubahan target.", "bahaya");
+  if (baru === j.tglTarget) return tutupLayer(); if (!S.kelola && !alasan) return toast("Isi alasan perubahan target.", "bahaya");
   const x = { uid: S.u.uid, oleh: S.u.nama || "", peran: adalahKepala(j) ? "kepala" : "anggota", jenis: "target", dari: j.tglTarget || "", ke: baru, alasan, waktu: Date.now() };
   try { await setDoc(doc(db, "dj_job", id, "aktivitas", uid()), x); const tk = tingkatSaya(j.kelompokId); await updateDoc(doc(db, "dj_job", id), { tglTarget: baru, targetTingkat: tk, diubah: serverTimestamp() }); j.tglTarget = baru; j.targetTingkat = tk; if (S.detail && S.detail.id === id) S.detail.aktivitas.push(x); segarkanTautan(j); tutupLayer(); segarkanKop(); segarkanKanan(); render_tanpaDetail(); toast("Target diperbarui dan tercatat di riwayat."); }
   catch (err) { console.error(err); toast("Belum tersimpan: " + e(err.message || err), "bahaya"); }
@@ -395,6 +400,7 @@ function htmlProfilKel() {
   return `<section class="mr-kartu dj-kartu"><h3>Profil kelompok</h3><p class="mr-sub">Profil menentukan formulir catat, kolom daftar, dan dashboard Performa kelompok itu.</p>${S.kelompok.map((k) => `<div class="dj-org"><span><b>${e(k.nama)}</b></span><span class="mr-ruang"></span><select data-dj="kel-profil" data-id="${e(k.id)}" aria-label="Profil ${e(k.nama)}">${opsi(Object.entries(TR.PROFIL), k.profil || "marketing")}</select></div>`).join("")}</section>`;
 }
 /** Kepala kelompok Tracking (bukan master/admin): boleh membuka Pengaturan untuk mengatur target tiba (SLA). */
+const bolehTabKel = () => S.kelola || kepalaDi().length > 0;
 const kepalaTracking = () => { const k = S.kelompok.find((x) => x.id === S.kelompokSaya); return !S.kelola && !!k && k.profil === "tracking" && (k.kepala || []).includes(S.u.uid); };
 /** Target tiba (SLA) per zona tujuan: hari kerja dan kota tambahan. Master, admin, dan kepala kelompok Tracking. */
 function htmlSla(k) {
@@ -406,8 +412,10 @@ async function simpanSla(inp) {
   if (inp.dataset.dj === "sla-hari") { const n = Math.min(30, Math.max(0, Math.round(+inp.value) || 0)); if (inp.value === "" || !n) sla.hari[z] = null; else sla.hari[z] = n; } else { const v = inp.value.trim(); if (v) sla.kota[z] = v; else delete sla.kota[z]; }
   try { await updateDoc(doc(db, "dj_kelompok", k.id), { sla }); k.sla = sla; inp.value = inp.dataset.dj === "sla-hari" ? SLA.hariSla(sla, z) ?? "" : sla.kota[z] || ""; toast("Target SLA tersimpan."); } catch (err) { console.error(err); toast("Belum tersimpan: " + e(err.message || err), "bahaya"); }
 }
+/** Kartu Akun tim kelompok non-Tracking (Tracking: bagian di Pengaturan Tracking). Master/admin: kelompok aktif; kepala: kelompoknya, hanya daftar. */
+const kartuAkunTim = () => (S.kelola ? [kelById(S.kelAktif)] : kepalaDi()).filter((k) => k && k.profil !== "tracking").map((k) => htmlAkunTim({ kel: k, kelola: S.kelola, render })).join("");
 function htmlKelompok() {
-  return (S.kelola ? htmlProfilKel() + htmlKelompokKelola() : kepalaTracking() ? htmlSla(S.kelompok.find((x) => x.id === S.kelompokSaya)) + htmlKategoriBiaya(S.kelompok.find((x) => x.id === S.kelompokSaya)) : "") + kepalaDi().map(htmlTim).join("") + (!S.kelola && !kepalaDi().length ? `<section class="mr-kartu dj-kartu"><p class="mr-sub">Hanya kepala divisi yang bisa mengurus tim.</p></section>` : "");
+  return (S.kelola ? htmlProfilKel() + htmlKelompokKelola() : kepalaTracking() ? htmlSla(S.kelompok.find((x) => x.id === S.kelompokSaya)) + htmlKategoriBiaya(S.kelompok.find((x) => x.id === S.kelompokSaya)) : "") + kartuAkunTim() + kepalaDi().map(htmlTim).join("") + (!S.kelola && !kepalaDi().length ? `<section class="mr-kartu dj-kartu"><p class="mr-sub">Hanya kepala divisi yang bisa mengurus tim.</p></section>` : "");
 }
 /** Master/admin: kategori (tambah, ubah nama, hapus), ajuan anggota, dan target hari kalender per kategori untuk satu kelompok. */
 function htmlTargetKategori(kid) {
@@ -478,7 +486,7 @@ function htmlKelompokKelola() {
   const baris = (k) => `<div class="dj-kel${k.id === kid ? " is-aktif" : ""}" data-dj="kel-pilih" data-id="${e(k.id)}"><span class="dj-kel__n"><b>${e(k.nama)}</b><small>${hit(k.id)} anggota · ${S.jobs.filter((j) => j.kelompokId === k.id).length} job</small></span><button class="mr-btn mr-btn--kecil" data-dj="kel-ubah" data-id="${e(k.id)}">Ubah</button><button class="mr-ikonbtn" data-dj="kel-hapus" data-id="${e(k.id)}" aria-label="Hapus kelompok">${ikon("tong", 15)}</button></div>`;
   const akunBaris = (a) => `<div class="dj-akun"><span>${e(a.nama || a.email)}<small> ${e(a.email)}</small></span>${a.kelompokDJ ? `<span class="dj-kep"><input type="checkbox" data-dj="kep-akun" data-id="${e(a.id)}" id="kep-${e(a.id)}" ${((S.kelompok.find((k) => k.id === a.kelompokDJ) || {}).kepala || []).includes(a.id) ? "checked" : ""}><label for="kep-${e(a.id)}">Kepala</label></span>` : ""}<select data-dj="kel-akun" data-id="${e(a.id)}" aria-label="Kelompok ${e(a.nama || a.email)}">${opsi(S.kelompok.map((k) => [k.id, k.nama]), a.kelompokDJ || "", "Tanpa kelompok")}</select></div>`;
   const tambah = `<button class="mr-btn mr-btn--utama" data-dj="kel-baru">${ikon("plus", 14)} Kelompok baru</button>`;
-  const catatan = `<p class="mr-sub dj-catatan">Satu kepala divisi per kelompok: menilai hasil kerja dan menentukan target (deadline) yang tidak bisa diubah anggota. Admin berada di atas kepala divisi, master di atas admin: tingkat lebih tinggi bisa mengubah target tingkat di bawahnya, tidak sebaliknya.</p>`;
+  const catatan = `<p class="mr-sub dj-catatan">Satu kepala divisi per kelompok: menyetujui dana dan mengurus tim. Menilai hasil kerja dan menetapkan target (deadline) hanya admin dan master; target yang mereka tetapkan tidak bisa diubah anggota atau kepala. Master di atas admin.</p>`;
   const daftar = S.kelompok.map(baris).join("") || `<p class="mr-sub">Belum ada kelompok.</p>`;
   if (sempit) {
     const sub = [["kelompok", "Kelompok"], ["akun", "Akun"], ["kpi", "Kategori dan target" + (S.ajuanKat.length ? ` (${S.ajuanKat.length})` : "")]];
@@ -521,9 +529,9 @@ function render() {
   const now = H.hariIni(), perlu = S.kelola || S.kelompokSaya;
   if (profilAktif() === "tracking" && !S.muat && !S.galat && perlu && S.u) KU.tabAwal();
   if (profilAktif() === "tracking" && S.tab === "performa") S.tab = "tugas"; // Performa Tracking digabung ke Beranda
-  if (S.tab === "kelompok" && !S.kelola && !kepalaTracking()) S.tab = "job"; // Pengaturan: master/admin, dan kepala kelompok Tracking (hanya target SLA)
+  if (S.tab === "kelompok" && !bolehTabKel()) S.tab = "job"; // Pengaturan: master/admin dan kepala kelompok (Tracking: target SLA; semua: daftar Akun tim)
   const armLewat = profilAktif() === "tracking" && DZ.tugasArmada(armadaKel(), now).some((x) => x.tingkat === "lewat");
-  const tabs0 = [["job", "Daftar job"], ...(profilAktif() === "tracking" ? [["giat", "Aktivitas"]] : []), ...(profilAktif() === "tracking" ? [["armada", "Armada" + (armLewat ? '<i class="dj-tdot" title="Ada urusan lewat tempo" aria-label="Ada urusan lewat tempo"></i>' : "")]] : []), ...(perlu ? [["dana", "Dana"]] : []), ...(profilAktif() === "tracking" ? [] : [["performa", "Performa"]]), ...(profilAktif() === "tracking" ? [["atur", "Pengaturan"]] : []), ...(S.kelola || kepalaTracking() ? [["kelompok", profilAktif() === "tracking" ? "Kelompok" : "Pengaturan"]] : [])], tabs = profilAktif() === "tracking" ? KU.tabKirim(tabs0) : tabs0;
+  const tabs0 = [["job", "Daftar job"], ...(profilAktif() === "tracking" ? [["giat", "Aktivitas"]] : []), ...(profilAktif() === "tracking" ? [["armada", "Armada" + (armLewat ? '<i class="dj-tdot" title="Ada urusan lewat tempo" aria-label="Ada urusan lewat tempo"></i>' : "")]] : []), ...(perlu ? [["dana", "Dana"]] : []), ...(profilAktif() === "tracking" ? [] : [["performa", "Performa"]]), ...(profilAktif() === "tracking" ? [["atur", "Pengaturan"]] : []), ...(bolehTabKel() ? [["kelompok", profilAktif() === "tracking" ? "Kelompok" : "Pengaturan"]] : [])], tabs = profilAktif() === "tracking" ? KU.tabKirim(tabs0) : tabs0;
   const pushOn = statusPush(S.u.uid) === "aktif";
   const bukanBawaan = S.tab === "job" ? bukanBawaanDaftar() : periodeAktif() !== "bulan" || S.fPic || S.fKat || S.sub || (S.kelola && S.fKel);
   const ikb = (aksi, ikn, judul, kelas = "") => `<button type="button" class="mr-btn dj-ib ${kelas}" data-dj="${aksi}" title="${judul}" aria-label="${judul}">${ikn}</button>`;
@@ -549,7 +557,7 @@ function render() {
     ${perlu && !S.muat && !S.detail && !S.lihatSaja && S.tab !== "armada" && S.tab !== "dana" && S.tab !== "atur" && (profilAktif() !== "tracking" || S.tab === "giat" || (S.tab !== "tugas" && CT.bolehCatat(S, S.kelAktif))) ? (() => { const g = S.tab === "giat", t = profilAktif() === "tracking" ? "pengiriman" : "job"; return `<button type="button" class="mr-fab fab-d fab--job" data-dj="${g ? "g-baru" : "baru"}" aria-label="Catat ${g ? "aktivitas" : t} baru">${ikon("papan-plus", 24)}<span class="fab-teks">Catat ${g ? "aktivitas" : t}</span></button>`; })() : ""}`;
   if (S.detail && S.tab === "job" && !S.muat) muatPratinjau();
   if (layarHp() && S.tab === "job" && !S.muat && !S.detail && !pilihAktif()) intipGeser();
-  const kid = S.kelAktif; if (S.tab === "job" && !S.muat && kid && !S.lihatSaja && tingkatSaya(kid) >= 2 && !(S.timCoba = S.timCoba || new Set()).has(kid) && S.timCoba.add(kid)) anggotaDari(kid); // telepon PIC siap sebelum WA diketuk
+  const kid = S.kelAktif; if (S.tab === "job" && !S.muat && kid && !S.lihatSaja && tingkatIngat(kid) >= 2 && !(S.timCoba = S.timCoba || new Set()).has(kid) && S.timCoba.add(kid)) anggotaDari(kid); // telepon PIC siap sebelum WA diketuk
 }
 
 /* ---------- tim kelompok: daftar anggota; kepala bisa menonaktifkan. Anggota ditambahkan master/admin dari akun yang sudah disetujui (Pengaturan > Akun dan akses) ---------- */
@@ -622,7 +630,7 @@ const isiMarketing = (d, f, baru) => `
     ${f("Status", `<select id="djf-status">${opsi([["proses", "Dikerjakan"], ["tunggu", "Tertunda"], ["selesai", "Selesai"], ["batal", "Batal"]], d.status === "baru" ? "proses" : d.status)}</select>`)}
     ${f("Tertunda karena apa? * <small>mis. menunggu balasan customer</small>", `<input id="djf-tunda" maxlength="200" value="${e(d.alasanTunda || "")}">`, "dj-lebar dj-tunda").replace('class="mr-f', d.status === "tunggu" ? 'class="mr-f' : 'hidden class="mr-f')}
     ${f(`Target selesai *${d.id && !bolehUbahTarget(d) ? ` <small>(ditetapkan ${LABEL_TINGKAT[d.targetTingkat]})</small>` : ""} <small id="djf-tgt-info"></small>`, `<input type="date" id="djf-target" value="${e(d.tglTarget || "")}"${d.id && !bolehUbahTarget(d) ? " disabled" : ""}>`)}
-    ${baru ? "" : f("Alasan ubah target <small>(wajib bila target diubah, kecuali kepala divisi)</small>", `<input id="djf-alasan" maxlength="300" placeholder="mis. menunggu revisi dari customer">`, "dj-lebar dj-alasan").replace('class="mr-f', 'hidden class="mr-f')}
+    ${baru ? "" : f("Alasan ubah target <small>(wajib bila target diubah, kecuali admin dan master)</small>", `<input id="djf-alasan" maxlength="300" placeholder="mis. menunggu revisi dari customer">`, "dj-lebar dj-alasan").replace('class="mr-f', 'hidden class="mr-f')}
     ${f("Deskripsi pekerjaan", `<textarea id="djf-desk" rows="3" placeholder="Apa yang dikerjakan, permintaan customer, hasil yang diharapkan">${e(d.deskripsi || "")}</textarea>`, "dj-lebar")}`;
 const htmlBerkasForm = (d) => `
     <div class="mr-f dj-lebar"><span>Berkas hasil kerja <small>Word, Excel, PDF, gambar (maks. 4 MB per file). Bisa dipratinjau di halaman detail tanpa mengunduh.</small></span>
@@ -838,7 +846,7 @@ async function simpanJob() {
     const id = form.dataset.id || uid(), file = [...d.file];
     for (const b of berkasBaru) { const path = `dailyjob/${kel}/${id}/${Date.now()}-${b.name.replace(/[^\w.\-]+/g, "_")}`; file.push({ nama: b.name, path, url: await unggahBlob(path, b, b.type || "application/octet-stream"), ukuran: b.size, tipe: b.type || "", oleh: S.u.nama || "", tgl: H.hariIni() }); }
     const berubahTarget = !!d.id && !!d.tglTarget && d.tglTarget !== target, alasan = v("djf-alasan").trim();
-    if (berubahTarget && !alasan && !adalahKepala(d)) { tombol.disabled = false; tombol.textContent = "Simpan"; return toast("Isi alasan perubahan target.", "bahaya"); }
+    if (berubahTarget && !alasan && !S.kelola) { tombol.disabled = false; tombol.textContent = "Simpan"; return toast("Isi alasan perubahan target.", "bahaya"); }
     if (tr && rinci.jenis) rinci.berulang = TR.berulang(S.jobs, { id, customer: v("djt-cust").trim(), kategori: kat, rinci }); // customer, armada, unit, dan rute sama dengan pengiriman lain
     const sv = tr ? ST.dariForm(v("djf-status")).status : v("djf-status"), status = tr && (rinci.jenis ? TL.selesaiOtomatis({ rinci }) : TR.selesaiOtomatis(rinci)) && sv !== "batal" ? "selesai" : sv, data = {
       judul, kategori: kat, kategoriAjuan: ajuanId, customer: tr ? v("djt-cust").trim() : v("djf-cust").trim(), ...(tr ? { rinci } : {}), pic: rp.pic, kelompokId: kel, deskripsi: v("djf-desk").trim(), tglMasuk: v("djf-masuk") || H.hariIni(), tglMulai: v("djf-mulai") || null, tglTarget: target,
@@ -960,7 +968,7 @@ async function hapusJob(ids) {
 }
 
 /* ---------- ingatkan PIC dari daftar (desain B, 2 Des 2026): satu ketukan, pesan bawaan; WA dibuka klien, Email dan Notifikasi dikirim server (ingatkanPicDJ) ---------- */
-const bolehIng = (j) => IG.bolehIngatkan(j, tingkatSaya(j.kelompokId), S.lihatSaja);
+const bolehIng = (j) => IG.bolehIngatkan(j, tingkatIngat(j.kelompokId), S.lihatSaja);
 /** Anggota satu kelompok (dengan telepon) dari cache tim; dimuat sekali lewat djDaftarTim (hanya kepala, admin, master yang boleh). */
 async function anggotaDari(kid) {
   const t = S.tim[kid]; if (t && !t.muat && !t.galat) return t.anggota;
@@ -1034,7 +1042,7 @@ document.addEventListener("click", async (ev) => {
   if (t.tagName === "SELECT" || t.tagName === "INPUT") return;
   if (S.lihatSaja && UBAH_DJ.has(a)) return toast("Akses Daily Job akun ini lihat saja.", "bahaya"); // server juga menolak (firestore.rules)
   if (a.startsWith("dn-")) return klikDana(a, t, ctxDana()); // pengajuan dana: daily-job-dana.js
-  if (a === "tab") { if (v === "kelompok" && !S.kelola && !kepalaTracking()) return; if (v === "dana") segarkanDana(); S.tab = v; S.detail = null; render(); if (v === "kelompok") kepalaDi().forEach((k) => muatTim(k.id)); return; }
+  if (a === "tab") { if (v === "kelompok" && !bolehTabKel()) return; if (v === "dana") segarkanDana(); S.tab = v; S.detail = null; render(); if (v === "kelompok") kepalaDi().forEach((k) => muatTim(k.id)); return; }
   if (a === "baru") return formJob(null);
   if (a.startsWith("ing-")) return ingatkan(id, a.slice(4));
   if (a === "g-baru") return formGiat(null);

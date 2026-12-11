@@ -351,6 +351,22 @@ service cloud.firestore {
       allow delete: if kelola('qt') && ((isMaster() && resource.data.status != 'disetujui')
         || (isSales() && milikSaya(resource.data) && resource.data.status == 'draf'));
     }
+    // Ringkasan quotation untuk daftar (turunan qt_quotations; ditulis klien satu batch dengan quotation, dan oleh Cloud Function).
+    // Baca = aturan baca qt_quotations; tulis hanya bila akun itu boleh menulis quotation yang sama dalam batch.
+    match /qt_ringkas/{id} {
+      allow read: if baca('qt') && (isMaster() || isAdmin() || isLihat() || (isSales() && milikSaya(resource.data)));
+      // Staf tanpa getAfter (hemat batas akses dokumen per batch); ringkas salah dari staf hanya kosmetik dan diperbaiki fungsi cermin.
+      // Sales: pemilik, nomor, dan status ringkas wajib sama dengan quotation dalam batch (tidak bisa memalsukan ringkas).
+      function ringkasSalesSah() {
+        let q = getAfter(/databases/$(database)/documents/qt_quotations/$(id)).data;
+        let r = request.resource.data;
+        return isSales() && milikSaya(r) && q.pemilikUid == request.auth.uid
+          && r.get('nomor', null) == q.get('nomor', null) && r.get('status', null) == q.get('status', null);
+      }
+      allow create, update: if kelola('qt') && (isStaf() || ringkasSalesSah());
+      allow delete: if kelola('qt') && (isStaf() || resource == null
+        || (isSales() && milikSaya(resource.data) && !existsAfter(/databases/$(database)/documents/qt_quotations/$(id))));
+    }
     // Sales mengajukan hapus quotation terbit; master menyetujui.
     match /qt_ajuan_hapus/{id} {
       allow read: if baca('qt') && (isKelola() || (isSales() && milikSaya(resource.data)));
@@ -527,14 +543,14 @@ service cloud.firestore {
       allow read, write: if isKelola() && request.auth.uid == uid;
     }
 
-    // Aktivitas job: komentar, penilaian (kepala divisi), dan riwayat perubahan target. Tidak bisa diubah setelah dibuat.
+    // Aktivitas job: komentar, penilaian (hanya admin/master), dan riwayat perubahan target. Tidak bisa diubah setelah dibuat.
     match /dj_job/{jid}/aktivitas/{aid} {
       function kelJob() { return get(/databases/$(database)/documents/dj_job/$(jid)).data.get('kelompokId', null); }
       allow read: if isKelola() || djAnggota(kelJob());
       allow create: if (isKelola() || djAnggota(kelJob())) && request.resource.data.uid == request.auth.uid
         && request.resource.data.keys().hasOnly(['uid', 'oleh', 'peran', 'jenis', 'teks', 'nilai', 'dari', 'ke', 'alasan', 'waktu'])
         && request.resource.data.jenis in ['komentar', 'target'] && request.resource.data.get('teks', '') is string && request.resource.data.get('teks', '').size() <= 2000
-        && request.resource.data.get('nilai', '') in ['', 'setuju', 'revisi'] && (request.resource.data.get('nilai', '') == '' || djKepala(kelJob()));
+        && request.resource.data.get('nilai', '') in ['', 'setuju', 'revisi'] && (request.resource.data.get('nilai', '') == '' || isKelola());
       allow update: if false;
       allow delete: if isKelola() || (djAnggota(kelJob()) && resource.data.uid == request.auth.uid);
     }
@@ -574,8 +590,8 @@ service cloud.firestore {
       allow update: if kelola('dj') && djKepala(resource.data.get('kelompokId', null)) && request.resource.data.get('kelompokId', null) == resource.data.get('kelompokId', null) && jenisSah(request.resource.data);
       allow delete: if isMaster();
     }
-    // Pengaturan Tracking per kelompok (dj_atur/{kelompok}): dibaca anggota kelompok. Bagian operasional (cek, kontak, ingat) diubah kepala kelompok, master, admin;
-    // bagian kritikal (unit, sla, dana, nomor, bagi) hanya master/admin. Menghapus kunci dan dokumen hanya master. Isian divalidasi tipe dan ukurannya.
+    // Pengaturan Tracking per kelompok (dj_atur/{kelompok}): dibaca anggota kelompok. Semua bagian (operasional cek/kontak/ingat dan kritikal unit/sla/dana/nomor/bagi) diubah master, admin, kepala kelompok,
+    // dan Admin Tracking yang EKSPLISIT di dj_kelompok.adminKel (adminKel kosong tidak berlaku). Menghapus kunci hanya master; menghapus dokumen hanya master. Isian divalidasi tipe dan ukurannya.
     match /dj_atur/{id} {
       function aturSah(d) {
         return d.keys().hasOnly(['cek', 'kontak', 'ingat', 'unit', 'sla', 'dana', 'nomor', 'bagi', 'diubah', 'diubahOleh'])
@@ -588,13 +604,13 @@ service cloud.firestore {
           && d.get('dana', {}).get('batasHead', 0) is int && d.get('dana', {}).get('batasHead', 0) >= 0
           && d.get('sla', {}).get('jam', 1) is int && d.get('sla', {}).get('target', 1) is int && d.get('ingat', {}).get('hari', 1) is int && d.get('ingat', {}).get('ulang', 1) is int;
       }
-      function aturOps(d) { return d.keys().hasOnly(['cek', 'kontak', 'ingat', 'diubah', 'diubahOleh']); }
+      function aturKel() { return djKepalaDesig(id) || djAdminEksplisit(id); }
       // kunci dan kunci unit checklist yang sudah ada tidak boleh hilang kecuali oleh master
       function aturUtuh() { return request.resource.data.keys().hasAll(resource.data.keys()) && request.resource.data.get('cek', {}).keys().hasAll(resource.data.get('cek', {}).keys()); }
       allow get, list: if isKelola() || djAnggota(id);
-      allow create: if kelola('dj') && request.resource.data.get('diubahOleh', null) == request.auth.uid && aturSah(request.resource.data) && (isKelola() || (djKepalaDesig(id) && aturOps(request.resource.data)));
+      allow create: if kelola('dj') && request.resource.data.get('diubahOleh', null) == request.auth.uid && aturSah(request.resource.data) && (isKelola() || aturKel());
       allow update: if kelola('dj') && request.resource.data.get('diubahOleh', null) == request.auth.uid && aturSah(request.resource.data)
-        && (isMaster() || (isKelola() && aturUtuh()) || (djKepalaDesig(id) && aturUtuh() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cek', 'kontak', 'ingat', 'diubah', 'diubahOleh'])));
+        && (isMaster() || (isKelola() && aturUtuh()) || (aturKel() && aturUtuh()));
       allow delete: if isMaster();
     }
     // Cermin kop dan cap dokumen (Cloud Function dari qt_pengaturan/utama): dibaca akun aktif mana pun agar Ops Daily Job bisa mencetak BAST berkop; tidak ditulis klien.
@@ -627,22 +643,22 @@ service cloud.firestore {
     // Tiap akun punya satu kelompok (pengguna.kelompokDJ, diatur master/admin). Anggota hanya membaca dan mengubah job kelompoknya; master dan admin semua kelompok.
     function kelompokDJ() { return profilAda() && profil().status == 'aktif' ? profil().get('kelompokDJ', null) : null; }
     function djAnggota(k) { return k is string && kelompokDJ() == k; }
-    // Kepala divisi: master dan admin, atau akun yang ditetapkan di dj_kelompok.kepala. Hanya kepala yang boleh menilai (Setujui / Perlu revisi).
+    // Kepala divisi: master dan admin, atau akun yang ditetapkan di dj_kelompok.kepala. Penilaian (Setujui / Perlu revisi) di aktivitas job hanya admin/master.
     function djKepalaDesig(k) { return k is string && djAnggota(k) && request.auth.uid in get(/databases/$(database)/documents/dj_kelompok/$(k)).data.get('kepala', []); }
     function djKepala(k) { return isKelola() || djKepalaDesig(k); }
     // Admin Tracking per kelompok: uid di dj_kelompok.adminKel (ditandai master; keputusan 53). Anggota lain = Ops.
     // adminKel kosong = masa transisi: semua anggota dianggap Admin Tracking sampai master menandai
     function djAdminKel(k) { return k is string && djAnggota(k) && (get(/databases/$(database)/documents/dj_kelompok/$(k)).data.get('adminKel', []).size() == 0 || request.auth.uid in get(/databases/$(database)/documents/dj_kelompok/$(k)).data.get('adminKel', [])); }
+    function djAdminEksplisit(k) { return k is string && djAnggota(k) && request.auth.uid in get(/databases/$(database)/documents/dj_kelompok/$(k)).data.get('adminKel', []); }
     function djKelolaTrk(k) { return djKepala(k) || djAdminKel(k); }
     function djTracking(k) { return k is string && exists(/databases/$(database)/documents/dj_kelompok/$(k)) && get(/databases/$(database)/documents/dj_kelompok/$(k)).data.get('profil', 'marketing') == 'tracking'; }
     function isFinance() { return profilAda() && profil().status == 'aktif' && profil().get('peran', null) == 'finance'; }
-    // Tingkat penetap target (deadline): master 4 > admin 3 > kepala divisi 2 > anggota 1. Yang lebih rendah tidak bisa mengubah target yang sudah ditetapkan tingkat lebih tinggi.
-    // Non-master: satu pembacaan profil (let) supaya hemat ekspresi; hasilnya sama dengan isAdmin() / djKepalaDesig().
+    // Tingkat penetap target (deadline): master 4 > admin 3 > anggota 1 (kepala divisi sama dengan anggota; 11 Des 2026). Yang lebih rendah tidak bisa mengubah target yang sudah ditetapkan tingkat lebih tinggi.
+    // Non-master: satu pembacaan profil (let) supaya hemat ekspresi; hasilnya sama dengan isAdmin().
     // Master (email, tanpa dokumen profil) tidak boleh membaca profil, jadi dipisah supaya let tidak dievaluasi untuknya.
     function djTingkatLain(k) {
       let p = get(/databases/$(database)/documents/pengguna/$(request.auth.uid)).data;
-      return p.get('status', '') == 'aktif' && p.get('peran', null) == 'admin' ? 3
-        : (p.get('status', '') == 'aktif' && k is string && p.get('kelompokDJ', null) == k && request.auth.uid in get(/databases/$(database)/documents/dj_kelompok/$(k)).data.get('kepala', []) ? 2 : 1);
+      return p.get('status', '') == 'aktif' && p.get('peran', null) == 'admin' ? 3 : 1;
     }
     function djTingkat(k) { return isMaster() ? 4 : djTingkatLain(k); }
     // Alias login anggota tim (username, telepon, email -> email login). Hanya server: dibaca lewat callable cariLogin (dibatasi per IP), ditulis Cloud Function.

@@ -16,10 +16,11 @@ const avatar = (n, i) => `<span class="ad-av" style="background:${WARNA[i % 6]}"
 const kelById = (id) => A.kel.find((k) => k.id === id);
 const jabatanKepala = (a) => ((kelById(a.kelompokDJ) || {}).kepala || []).includes(a.id);
 
-async function panggil(nama, data) {
+/** Panggil Cloud Function; galat membawa `code` (mis. functions/already-exists) supaya pemanggil bisa menandai isian. */
+export async function panggil(nama, data) {
   const { getFunctions, httpsCallable } = await import("https://www.gstatic.com/firebasejs/10.13.0/firebase-functions.js");
   try { return (await httpsCallable(getFunctions(app, "asia-southeast2"), nama)(data)).data; }
-  catch (err) { throw new Error(err && err.code === "functions/not-found" ? "Layanan akun belum aktif di server. Pastikan Cloud Functions sudah ter-deploy." : (err && err.message) || "Gagal menghubungi server."); }
+  catch (err) { const x = new Error(err && err.code === "functions/not-found" ? "Layanan akun belum aktif di server. Pastikan Cloud Functions sudah ter-deploy." : (err && err.message) || "Gagal menghubungi server."); x.code = err && err.code; throw x; }
 }
 async function muat() {
   try {

@@ -73,6 +73,7 @@ jobs:
           node tests/unit/daily-job-notif-tracking.test.js
           node tests/unit/daily-job-akun.test.js
           node tests/unit/dok-kop.test.js
+          node tests/unit/uji-qt-ringkas.js
           node tests/unit/daily-job-tracking.test.mjs
           node tests/unit/daily-job-kategori.test.mjs
           node tests/unit/halaman-akses.test.mjs
@@ -118,6 +119,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/tes/node_modules
         run: node tests/asap/uji-muat-data.js
+      - name: Uji ringkasan quotation (qt_ringkas, isi lengkap saat dibuka, 12 bulan)
+        env:
+          NODE_PATH: ${{ runner.temp }}/tes/node_modules
+        run: node tests/asap/uji-qt-ringkas.js
       - name: Uji animasi indikator persen (HP dan desktop)
         env:
           NODE_PATH: ${{ runner.temp }}/tes/node_modules
