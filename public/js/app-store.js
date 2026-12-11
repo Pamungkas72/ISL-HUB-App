@@ -202,7 +202,7 @@ export async function muatLengkap(id) {
   if (!s.exists()) return null;
   const d = bersihkanDokumen(s), { id: _i, ...isi } = d;
   (terakhir.qt_quotations = terakhir.qt_quotations || {})[id] = stabil(isi);
-  if (m && m.exists()) { suntikRahasia(d, m.data().nilai); (terakhir.qt_quotations_modal = terakhir.qt_quotations_modal || {})[id] = stabil(m.data()); }
+  if (m && m.exists()) { suntikRahasia(d, m.data().nilai); (terakhir.qt_quotations_modal = terakhir.qt_quotations_modal || {})[id] = stabil((({ diubahServer, ...isi }) => isi)(m.data())); }
   return d;
 }
 /* Quotation lebih lama dari batas 12 bulan (ringkas saja); sekali per sesi. Yang sudah di memori dilewati, jadi yang tanpa tanggal ikut terbaca. */

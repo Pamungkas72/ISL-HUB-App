@@ -1169,4 +1169,15 @@ describe("Penanda sinkron delta (diubahServer): tulis biasa tetap lolos di atura
     await assertFails(updateDoc(doc(sales(), "cu_customers/ds-prospek"), { nama: "X", diubahServer: serverTimestamp() }));
   });
   it("admin menandai quotation terkirim tidak dipakai beserta diubahServer", () => assertSucceeds(updateDoc(doc(admin(), "qt_quotations/ds-terkirim"), { status: "tidak_dipakai", ditandaiPada: serverTimestamp(), ditandaiOleh: "admin@isl.test", diubahServer: serverTimestamp() })));
+  it("diubahServer bernilai lain (masa depan/angka) ditolak di semua koleksi login; hapus tetap boleh", async () => {
+    for (const nilai of [9999, new Date("2099-01-01")]) {
+      await assertFails(setDoc(doc(master(), "master_tarif/ds-t"), { nama: "x", diubahServer: nilai }));
+      await assertFails(setDoc(doc(master(), "cu_customers/ds-c"), { nama: "x", diubahServer: nilai }));
+      await assertFails(setDoc(doc(master(), "qt_ringkas/ds-r"), { pemilikUid: "uid-master", diubahServer: nilai }));
+      await assertFails(setDoc(doc(master(), "qt_quotations_modal/ds-m"), { nilai: {}, diubahServer: nilai }));
+    }
+    await assertSucceeds(setDoc(doc(master(), "master_tarif/ds-t"), { nama: "x", diubahServer: serverTimestamp() }));
+    await assertSucceeds(setDoc(doc(master(), "qt_counters/ds-n"), { nilai: 1, diubahServer: serverTimestamp() }));
+    await assertSucceeds(deleteDoc(doc(master(), "master_tarif/ds-t")));
+  });
 });

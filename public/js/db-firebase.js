@@ -163,7 +163,7 @@ export async function muatRiwayat(kunci) {
 // Nama penyunting disimpan di samping email: tampilan "Diperbarui" dan riwayat memakai nama, bukan email.
 const namaSaya = () => String((window.__ISL && window.__ISL.nama) || "").trim();
 const cap = (oleh) => ({ diperbaruiPada: serverTimestamp(), diperbaruiOleh: oleh, diperbaruiOlehNama: namaSaya() });
-// Koleksi yang dibaca saat login ikut penanda sinkron delta; koleksi mr_*/uj_* berkunci hasOnly di aturan, jadi tetap memakai cap() polos.
+// Dokumen non-mr_*/uj_* ikut penanda sinkron delta (diubahServer); mr_*/uj_* berkunci hasOnly di aturan dan tetap memakai cap() polos.
 const capLogin = (oleh) => ({ ...cap(oleh), diubahServer: serverTimestamp() });
 function siapkanItem(batch, item, oleh, sumber) {
   const refTarif = doc(db, KOLEKSI.tarif, item.kunci);

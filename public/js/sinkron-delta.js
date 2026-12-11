@@ -10,6 +10,8 @@ import { collection, query, where, getDocs, getCountFromServer, Timestamp } from
 import { kanonik } from "./cache-lokal.js";
 
 export const VERSI_BUKU = 1;
+// Tab/skrip lama belum menulis penanda: salinan yang terakhir dibaca penuh sebelum tanggal ini wajib baca penuh sekali lagi.
+export const TRANSISI = Date.parse('2026-12-14T00:00:00Z');
 export const UMUR_PENUH_MS = 7 * 24 * 60 * 60 * 1000; // lewat 7 hari sejak baca penuh terakhir: baca penuh lagi (menjaring dokumen tanpa penanda)
 
 export const msDari = (v) => (v == null ? 0 : typeof v.toMillis === "function" ? v.toMillis() : typeof v === "string" ? Date.parse(v) || 0 : Number(v) || 0);
@@ -18,7 +20,7 @@ export const msDari = (v) => (v == null ? 0 : typeof v.toMillis === "function" ?
 export function olahSnap(snapDocs, ubah = (isi, id) => ({ ...isi, id })) {
   let maks = 0;
   const docs = snapDocs.map((d) => { const { diubahServer, ...isi } = d.data(); maks = Math.max(maks, msDari(diubahServer)); return ubah(isi, d.id); });
-  return { docs, maks };
+  return { docs, maks: Math.min(maks, Date.now() + 5 * 60 * 1000) }; // penanda di masa depan (rusak) tidak boleh membekukan delta
 }
 
 export async function bacaDelta(kol, { saringan = [], saringanJumlah, sejak = 0, ubah, batas = (p) => p }) {
@@ -47,7 +49,7 @@ export function bukaBuku(dasar) {
     async baca(kunci, opsi, penuh) {
       const rec = ada && ada.kol[kunci];
       let h = null;
-      if (rec && Date.now() - rec.penuh <= UMUR_PENUH_MS) {
+      if (rec && rec.penuh >= (window.__ISL_TRANSISI_UJI ?? TRANSISI) && Date.now() - rec.penuh <= UMUR_PENUH_MS) {
         try {
           const d = await bacaDelta(opsi.kol || kunci, { ...opsi, sejak: rec.maks });
           const g = gabung(kanonik(rec.docs), kanonik(d.berubah), opsi.saring); // salinan: buku bisa dipakai beberapa pembaca, jangan bagi objek

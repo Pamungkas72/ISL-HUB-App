@@ -23,6 +23,7 @@ async function buka(c, { data, email = MASTER, hash = 'quotation' }) {
   const p = await c.newPage(), galat = [];
   p.on('pageerror', (e) => galat.push(e.message.slice(0, 160)));
   await pasang(p, PUBLIK, { awal: data, email });
+  await p.addInitScript(() => { window.__ISL_TRANSISI_UJI = 0; }); // tanggal transisi produksi tidak berlaku di uji
   await p.addInitScript(() => { try { sessionStorage.setItem('islhub-notif-cache', JSON.stringify({ t: Date.now(), items: [] })); } catch (e) {} }); // lonceng (notifikasi.js) membaca penuh sendiri; diam-kan supaya hitungan bacaan hanya milik login
   await p.addInitScript(() => { window.addEventListener('isl:data-segar', () => { window.__BACA_SEGAR = JSON.parse(JSON.stringify(window.__FS_BACA || [])); }); }); // bacaan sampai server selesai (tanpa lonceng dll.)
   await p.goto('http://isl.test/app.html#' + hash, { waitUntil: 'load' });

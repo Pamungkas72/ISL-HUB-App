@@ -64,7 +64,9 @@ function bangunMR({ mr, ref }, user) {
   };
 }
 /* Lonceng (notifikasi.js) membaca ulang data yang sama; ia memakai buku hasil login ini supaya ikut delta, bukan baca penuh. */
-let bukuSiap; window.__islBukuSiap = new Promise((ok) => { bukuSiap = ok; });
+let bukuSiap;
+const resetBuku = () => { window.__islBukuSinkron = null; window.__islBukuSiap = new Promise((ok) => { bukuSiap = ok; }); }; // login/ganti akun: buku akun lama tidak boleh terpakai
+resetBuku();
 const catatBuku = (d) => { window.__islBukuSinkron = d.buku; bukuSiap(); };
 /* Setelah salinan lokal dipakai: ambil data terbaru dari server, lalu ganti isi layar dan buka simpan. */
 async function segarkanDiBelakang(kunci, serverP, user) {
@@ -109,7 +111,7 @@ function mulaiAnggotaDJ(user, profil) {
 let mulai = false;
 watchAuthState(
   async (user, profil) => {
-    if (mulai) return; mulai = true;
+    if (mulai) return; mulai = true; resetBuku();
     document.getElementById("user-email").textContent = labelAkun(user.email, user.displayName, profil); mulaiNamaAkun(user, profil);
     try {
       if (profil && profil.peran === "dj" && profil.status === "aktif" && !adaAksesLain(profil)) return mulaiAnggotaDJ(user, profil); // anggota tim: hanya Daily Job, tanpa memuat data lain
