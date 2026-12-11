@@ -25,3 +25,6 @@ Opsi dokumen per quotation, Template saya, markup cepat, Kategori lain saat cata
 ## Keputusan
 - Master Rate: hanya satuan baku yang pindah.
 - Bertahap, satu PR per bagian: Quotation → Daily Job → Uang jalan → Absensi → Notifikasi saya (+ satuan baku).
+- Tahap 2: susunan menu **Opsi A** (satu daftar berkelompok Pribadi / Modul / Organisasi dan sistem). Gambar `gambar/sentral-*.png`.
+- Tombol ⚙ di halaman asal **tetap**, membuka Pengaturan langsung ke bagiannya + "‹ Kembali ke <halaman>".
+- Berikut: prototipe klik + tabel logika, lalu persetujuan.
