@@ -73,6 +73,7 @@ exports.loginTerakhir = onCallJelas({ region: "asia-southeast2" }, async (req) =
   return { masuk };
 });
 Object.assign(exports, require("./nama-akun"));
+Object.assign(exports, require("./passkey")); // login passkey (WebAuthn)
 exports.notifDailyJob = require("./dailyjob").notifDailyJob;
 exports.ingatkanPicDJ = require("./dailyjob-ingatkan").ingatkanPicDJ;
 exports.notifDanaDJ = require("./dailyjob-dana").notifDanaDJ; // push pengajuan dana (dj_dana)
