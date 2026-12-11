@@ -1,0 +1,27 @@
+# Sentralisasi pengaturan
+
+Status: tahap 1 disepakati pemilik (11 Des 2026). Berikut: tahap 2 (gambar alur HP + desktop, 3 opsi menu, prototipe klik).
+
+## Ringkasan (disepakati)
+- Pengaturan yang berlaku umum atau pribadi per akun dipindah ke halaman Pengaturan; yang melekat pada satu dokumen/record, langkah kerja halaman, atau keadaan tampilan per perangkat tetap di tempat.
+- Halaman Pengaturan terbuka untuk semua akun; bagian tampil sesuai peran/hak akses.
+- Halaman asal tetap punya tombol ⚙ kecil yang membuka Pengaturan langsung ke bagian terkait.
+- Kolom cari mengindeks semua pengaturan baru (`public/js/cari-pengaturan.js`), tersaring per peran.
+- Tidak termasuk: data master (rute, driver, armada, customer, tarif), Finance.
+
+## Bagian baru
+| Bagian | Isi | Yang melihat |
+|---|---|---|
+| Quotation dan dokumen | kop, penomoran, PPN/bahasa bawaan, penandatangan + TTD/cap, kalimat standar, S&K, template/tabel per lini, satuan tampil, lini ditawarkan, tarif minimum, markup per lini, pengingat tindak lanjut, target omzet | master/admin penuh; sales versi pribadi (penandatangan, TTD, kalimat, pengingat) |
+| Uang jalan | harga solar, pembulatan, rasio BBM, golongan tol, insentif, pengingat cek solar | master, admin |
+| Daily Job (pilih kelompok) | checklist BAST, jenis BA, unit/ban, pengingat armada, SLA/target, SLA zona, batas dana, kontak SJ/DO, format nomor, masa tautan, kategori job/dana/biaya, hak akses DJ | master semua; Head/kepala kelompoknya |
+| Absensi | toleransi terlambat, zona, template jadwal, penugasan | admin, HRD |
+| Notifikasi saya | pengingat absen pulang, tunda notifikasi | semua akun |
+| Satuan baku (dari Master Rate) | satuan baku dan daftar standar | master |
+
+## Tetap di tempat
+Opsi dokumen per quotation, Template saya, markup cepat, Kategori lain saat catat biaya, persetujuan ajuan kategori, perpanjangan per kontrak, lini bisnis/kategori layanan/lokasi (Master Rate), keadaan KPI/sidebar/draf/kelompok terakhir.
+
+## Keputusan
+- Master Rate: hanya satuan baku yang pindah.
+- Bertahap, satu PR per bagian: Quotation → Daily Job → Uang jalan → Absensi → Notifikasi saya (+ satuan baku).
