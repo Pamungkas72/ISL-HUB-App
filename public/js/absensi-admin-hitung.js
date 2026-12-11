@@ -32,7 +32,7 @@ const menitDari = (t) => { if (!t) return null; const d = t.toDate ? t.toDate() 
 /** Durasi masuk sampai pulang "8:14", atau "–". */
 export function durasi(a) {
   const m = a && a.masuk && menitDari(a.masuk.jam), p = a && a.pulang && menitDari(a.pulang.jam);
-  if (m == null || p == null || p < m) return "–";
+  if (m == null || p == null || p < m) return "—";
   const n = Math.round(p - m); return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, "0")}`;
 }
 export const menitJam = (t) => { const m = menitDari(t); return m == null ? null : (((m + 7 * 60) % 1440) + 1440) % 1440; }; // menit sejak 00.00 WIB, untuk rata-rata jam masuk

@@ -6,6 +6,10 @@ import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/
 import { PERAN } from "./akses.js";
 import { KANTOR_AWAL, bisaNama } from "./absensi-admin-hitung.js";
 
+/** Peta Leaflet yang sedang hidup: dilepas sebelum DOM-nya digambar ulang supaya tidak ada animasi pada kontainer yang sudah hilang. */
+const petas = new Set();
+export const catatPeta = (m) => { petas.add(m); return m; };
+export function lepasPeta(dalam) { petas.forEach((m) => { const c = m.getContainer(); if (!c.isConnected || (dalam && dalam.contains(c))) { try { m.remove(); } catch (er) { /* sudah dilepas */ } petas.delete(m); } }); }
 export const K = { u: null, profil: null, root: null, tab: "hari", siap: false, karyawan: [], zona: [], template: [], penugasan: {}, toleransi: 15, galat: "" };
 const arr = (s) => s.docs.map((d) => ({ id: d.id, ...d.data() }));
 const urut = (a, b) => String(a.nama).localeCompare(String(b.nama), "id");

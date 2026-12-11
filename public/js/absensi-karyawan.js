@@ -184,13 +184,13 @@ function gambarKirim() {
 async function gambarPeta() {
   const el = $("#abs-peta"), no = S.no; let L; try { L = await muatLeaflet(); } catch (_) { if (el) el.innerHTML = '<p class="abs-ket abs-ket--pad">Peta belum bisa dimuat. Absen tetap bisa dikirim.</p>'; return; }
   if (no !== S.no || !el || !el.isConnected) return;
-  const m = L.map(el, { scrollWheelZoom: false }); m.attributionControl.setPrefix(false);
+  const m = L.map(el, { scrollWheelZoom: false }), z0 = S.B.zonas[0]; m.attributionControl.setPrefix(false); m.setView(z0 ? [z0.lat, z0.lng] : [-6.2, 106.82], 15); // lingkaran butuh peta berposisi untuk getBounds
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(m);
   const info = warnaTema("--mr-info", "#1d5fa8"), lap = L.featureGroup().addTo(m);
   S.B.zonas.forEach((z) => { L.circle([z.lat, z.lng], { radius: Number(z.radius) || 100, color: info, weight: 2, fillColor: info, fillOpacity: 0.15 }).bindTooltip(String(z.nama || ""), { permanent: true, direction: "center", className: "abs-peta__nama" }).addTo(lap); });
   S.peta = { m, L, lap, titik: null };
-  requestAnimationFrame(() => { m.invalidateSize(); gambarPetaTitik(); });
-  if (window.ResizeObserver) new ResizeObserver(() => { if (el.isConnected && m._loaded) m.invalidateSize(); }).observe(el);
+  requestAnimationFrame(() => { if (S.peta && S.peta.m === m) { m.invalidateSize(); gambarPetaTitik(); } });
+  if (window.ResizeObserver) new ResizeObserver(() => { if (el.isConnected && S.peta && S.peta.m === m) m.invalidateSize(); }).observe(el);
 }
 function gambarPetaTitik() {
   const P = S.peta; if (!P) return; const { m, L, lap } = P;
@@ -224,7 +224,7 @@ function pasangFormDinas(wadah, { ajukan, titikAwal }) {
   const q = (s) => wadah.querySelector(s), berkas = []; let pos = titikAwal ? { lat: titikAwal.lat, lng: titikAwal.lng } : null, manual = false, peta = null, mati = false;
   const alamat = alamatIkutPin({ input: q("#abf-alamat"), saran: q(".abs-saran") });
   petaPin(q("#abf-peta"), { pins: pos ? [{ id: "dinas", label: "•", ...pos }] : [], buatSaatKlik: { id: "dinas", label: "•" }, onGeser: (_, lat, lng) => { pos = { lat, lng }; manual = true; tandai("#abf-peta", false); alamat.geser(lat, lng); } }).then((p) => {
-    peta = p; if (mati && p) return p.hapus(); if (p && !pos) { const z = S.B.zonas[0]; p.m.setView(z ? [z.lat, z.lng] : [-6.2, 106.82], z ? 14 : 11); }
+    peta = p; if (mati && p) return setTimeout(() => p.hapus(), 100); if (p && !pos) { const z = S.B.zonas[0]; p.m.setView(z ? [z.lat, z.lng] : [-6.2, 106.82], z ? 14 : 11); }
   });
   if (pos) alamat.geser(pos.lat, pos.lng);
   const tandai = (sel, salah) => { const el = q(sel); if (el) { el.classList.toggle("is-salah", salah); el.setAttribute("aria-invalid", salah ? "true" : "false"); } };
@@ -248,7 +248,7 @@ function pasangFormDinas(wadah, { ajukan, titikAwal }) {
   });
   const v = (id) => (q(id).value || "").trim();
   return {
-    berkas: () => berkas.slice(), hentikan: () => { mati = true; alamat.bersih(); if (peta) peta.hapus(); },
+    berkas: () => berkas.slice(), hentikan: () => { mati = true; alamat.bersih(); if (peta) setTimeout(() => peta.hapus(), 100); }, // ditunda: peta-pin memanggil invalidateSize di frame berikutnya
     setTitikAwal: (lat, lng) => { if (manual || !peta) return; pos = { lat, lng }; peta.setPin("dinas", lat, lng); peta.m.setView([lat, lng], 16); alamat.geser(lat, lng); },
     nilai() {
       const d = { jenisTujuan: v("#abf-jenis"), namaTujuan: v("#abf-tujuan"), kontakNama: v("#abf-kontak"), kontakHp: v("#abf-hp"), alamat: v("#abf-alamat"), kebutuhan: v("#abf-butuh"), alasan: v("#abf-alasan") };
@@ -313,10 +313,10 @@ function hitungKpi(docs, B) {
   return { hk, hadir, tepat: n("tepat"), telat: n("terlambat"), telatMenit: telat, dinas: n("dinas"), tidak: n("tidak_hadir"), rata };
 }
 const kpiHtml = (k, B) => [
-  [`${k.hadir}/${k.hk}`, "Hadir", `dari ${k.hk} hari kerja`, ""], [k.tepat, "Tepat waktu", k.hadir ? `${Math.round((k.tepat / k.hadir) * 100)}% dari hadir` : "belum ada hadir", "ok"],
+  [`${k.hadir}/${k.hk}`, "Hadir", `dari ${k.hk} hari`, ""], [k.tepat, "Tepat waktu", k.hadir ? `${Math.round((k.tepat / k.hadir) * 100)}% dari hadir` : "belum ada hadir", "ok"],
   [k.telat, "Terlambat", `${k.telatMenit} menit total`, k.telat ? "warn" : ""], [k.dinas, "Dinas luar", "bulan ini", "info"],
-  [k.tidak, "Tidak hadir", "hari kerja", k.tidak ? "bahaya" : ""], [k.rata === null ? "–" : hhmmDari(k.rata), "Rata-rata masuk", `jadwal ${titik(B.tpl.mulai)}`, ""],
-].map(([a, l, ket, w]) => `<div class="abs-kpi"><b class="${w ? "abs-w-" + w : ""}" ${l === "Rata-rata masuk" ? "" : `data-animasi-angka="abs:${l}"`}>${e(a)}</b><small title="${e(l)}">${e(l)}</small><span>${e(ket)}</span></div>`).join("");
+  [k.tidak, "Tidak hadir", "hari kerja", k.tidak ? "bahaya" : ""], [k.rata === null ? "–" : hhmmDari(k.rata), "Rata masuk", `jadwal ${titik(B.tpl.mulai)}`, ""],
+].map(([a, l, ket, w]) => `<div class="abs-kpi"><b class="${w ? "abs-w-" + w : ""}" ${l === "Rata masuk" ? "" : `data-animasi-angka="abs:${l}"`}>${e(a)}</b><small title="${e(l === "Rata masuk" ? "Rata-rata jam masuk" : l)}">${e(l)}</small><span>${e(ket)}</span></div>`).join("");
 const barisRiwayat = (d) => { const [lab, jenis] = STATUS[d.status] || ["", "netral"], j = d.masuk ? `${jamStr(d.masuk.jam)}–${d.pulang ? jamStr(d.pulang.jam) : "…"}` : "–"; return `<div class="abs-r"><span class="abs-r__t"><b>${e(namaHari(d.tanggal))}</b><small>${e(tglPanjang(d.tanggal))}</small></span><span class="abs-r__j">${e(j)}</span>${chip(lab, jenis)}</div>`; };
 
 async function layarSaya(no) {

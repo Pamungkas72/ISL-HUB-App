@@ -55,7 +55,8 @@ export function pasangKamera(wadah, { onUbah = () => {} } = {}) {
     try {
       const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: depan ? "user" : { ideal: "environment" }, width: { ideal: 1280 } }, audio: false });
       if (mati) return s.getTracks().forEach((t) => t.stop());
-      stream = s; video.srcObject = s; bantu.hidden = true; video.hidden = !!foto;
+      stream = s; $('[data-k="ambil"]').disabled = true; video.onloadeddata = () => { $('[data-k="ambil"]').disabled = false; }; // tombol aktif setelah gambar pertama tampil
+      video.srcObject = s; bantu.hidden = true; video.hidden = !!foto;
       video.classList.toggle("is-cermin", depan); cap.textContent = depan ? "Kamera depan · wajah + lokasi" : "Kamera belakang";
       tampil("ambil", !foto); tampil("ganti", !foto); tampil("berkas", false);
     } catch (er) { stream = null; galat(er); }

@@ -7,7 +7,7 @@ import { e, toast, bukaLayer, tutupLayer } from "./ui.js";
 import { ikon } from "./ikon.js";
 import { db } from "./firebase-config.js";
 import { collection, getDocs, query, where, limit } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
-import { K, muatDasar, urlBerkas, panggil, zonaDari, zonaKantor } from "./absensi-admin-data.js";
+import { K, muatDasar, urlBerkas, panggil, zonaDari, zonaKantor, catatPeta, lepasPeta } from "./absensi-admin-data.js";
 import { hariIniWib, tglHari, tglPenuh, hariKe, NAMA_HARI, ringkasHariIni, jamWib, labelStatus, nadaStatus, fmtJarak, jarakM } from "./absensi-admin-hitung.js";
 import { gambarZona, aksiZona, ubahZona, sesudahZona } from "./absensi-admin-zona.js";
 import { gambarLaporan, aksiLaporan, ubahLaporan } from "./absensi-admin-laporan.js";
@@ -45,6 +45,7 @@ export function gambar() {
   else if (!K.siap) isi = `<p class="mr-sub" role="status">Memuat…</p>`;
   else isi = K.tab === "hari" ? htmlHari() : K.tab === "setuju" ? htmlSetuju() : K.tab === "zona" ? gambarZona() : gambarLaporan();
   const aktifId = document.activeElement && document.activeElement.id;
+  lepasPeta(r);
   r.innerHTML = `<div class="aa"><p class="aa-tgl">${e(tglPenuhHari(hariIniWib()))}</p><div class="aa-tabs" role="tablist" aria-label="Bagian Absensi">${tabs}</div>${isi}</div>`;
   if (aktifId) { const el = document.getElementById(aktifId); if (el) el.focus({ preventScroll: true }); }
   if (K.siap && !K.galat) { if (K.tab === "hari") muatFoto(r); if (K.tab === "setuju") petaDetail(); if (K.tab === "zona") sesudahZona(); }
@@ -84,10 +85,10 @@ function htmlHari() {
   return `${H.galat ? `<div class="mr-galat" role="alert">${e(H.galat)}</div>` : ""}${akhirPekan ? `<div class="mr-banner"><span>Akhir pekan: tidak ada jadwal absen. Yang tampil hanya karyawan yang tetap absen hari ini.</span></div>` : ""}
     <div class="aa-kpis">${kpi}</div>
     ${cs.length ? `<div class="aa-hdw">${tabel}</div><div class="aa-hhp">${kartu}</div>` : `<div class="aa-kosong"><p>${H.muat ? "Memuat…" : "Belum ada karyawan yang terjadwal hari ini."}</p></div>`}
-    <p class="aa-cat"><button type="button" class="mr-btn mr-btn--kecil" data-aa="segar-hari">${ikon("riwayat", 14)} Segarkan</button></p>`;
+    <p class="aa-cat"><button type="button" class="mr-btn aa-btn" data-aa="segar-hari">${ikon("riwayat", 14)} Segarkan</button></p>`;
 }
 /** Foto kecil dimuat setelah tabel tampil (URL Storage per berkas). */
-function muatFoto(r) { r.querySelectorAll("img[data-path]").forEach((im) => { urlBerkas(im.dataset.path).then((u) => { im.src = u; im.closest(".aa-foto").classList.add("ada"); }).catch(() => { im.remove(); }); }); }
+function muatFoto(r) { r.querySelectorAll("img[data-path]").forEach((im) => { urlBerkas(im.dataset.path).then((u) => { im.onerror = () => im.remove(); im.src = u; }).catch(() => { im.remove(); }); }); }
 async function lihatFoto(uid) {
   const a = H.absen[uid]; if (!a) return;
   const bagian = [["Masuk", a.masuk], ["Pulang", a.pulang]].filter(([, x]) => x && x.foto);
@@ -134,12 +135,12 @@ function htmlDetail(d) {
   const lamp = (d.lampiran || []).map((p, i) => `<a class="aa-lamp" id="aa-lamp-${i}" data-path="${e(p)}" href="#" target="_blank" rel="noopener" aria-label="Buka lampiran ${e(namaBerkas(p))}"><i>${/\.pdf$/i.test(p) ? "PDF" : "IMG"}</i><span>${e(namaBerkas(p))}</span></a>`).join("") || `<span class="aa-cat">Tidak ada lampiran.</span>`;
   const aksi = putus
     ? `<p class="aa-cat">${d.diputusOleh ? `Diputus oleh ${e(nama(d.diputusOleh, "pengurus"))}` : d.otomatis ? "Disetujui otomatis pukul 14.00 hari H" : "Sudah diputus"}${d.catatanHrd ? ` · Catatan: ${e(d.catatanHrd)}` : ""}</p>`
-    : `<label class="mr-f"><span>Catatan HRD (wajib bila menolak)</span><input id="aa-cat" data-aa="cat" maxlength="300" placeholder="mis. survei bisa diwakili tim gudang" autocomplete="off" ${sendiri || P.sibuk ? "disabled" : ""}><small class="aa-err" id="aa-err" hidden></small></label>
+    : `<div class="aa-aksi"><label class="mr-f"><span>Catatan HRD (wajib bila menolak)</span><input id="aa-cat" data-aa="cat" maxlength="300" placeholder="mis. survei bisa diwakili tim gudang" autocomplete="off" ${sendiri || P.sibuk ? "disabled" : ""}><small class="aa-err" id="aa-err" hidden></small></label>
        ${sendiri ? `<p class="aa-cat">Ini pengajuan Anda sendiri. Keputusannya diambil master atau HRD lain.</p>` : ""}
-       <div class="aa-dua-btn"><button type="button" class="mr-btn aa-btn aa-btn--tolak" data-aa="tolak" data-id="${e(d.id)}" ${sendiri || P.sibuk ? "disabled" : ""}>Tolak</button><button type="button" class="mr-btn mr-btn--utama aa-btn" data-aa="setuju" data-id="${e(d.id)}" ${sendiri || P.sibuk ? "disabled" : ""}>Setujui</button></div>`;
+       <div class="aa-dua-btn"><button type="button" class="mr-btn aa-btn aa-btn--tolak" data-aa="tolak" data-id="${e(d.id)}" ${sendiri || P.sibuk ? "disabled" : ""}>Tolak</button><button type="button" class="mr-btn mr-btn--utama aa-btn" data-aa="setuju" data-id="${e(d.id)}" ${sendiri || P.sibuk ? "disabled" : ""}>Setujui</button></div></div>`;
   return `<section class="aa-detail" aria-label="Detail pengajuan dinas luar">
     <div class="aa-detail__h"><b>${e(nama(d.uid, d.nama))}${k && k.jabatan ? ` · ${e(k.jabatan)}` : ""}</b><span class="aa-st aa-st--${w}">${e(ket(d))}</span></div>
-    <div class="aa-grid">${f("Tanggal", d.tanggal ? `${NAMA_HARI[hariKe(d.tanggal)]}, ${tglPenuh(d.tanggal)}` : "")}${f("Jenis tujuan", JENIS[d.jenisTujuan] || d.jenisTujuan)}${f("Nama customer/vendor", d.namaTujuan)}${f("Kontak", [d.kontakNama, d.kontakHp].filter(Boolean).join(" · "))}${f("Alamat", d.alamat, 1)}${f("Tujuan/kebutuhan", d.kebutuhan, 1)}${f("Alasan", d.alasan, 1)}</div>
+    <div class="aa-grid">${f("Tanggal", d.tanggal ? `${NAMA_HARI[hariKe(d.tanggal)]}, ${tglPenuh(d.tanggal)}` : "")}${f("Jenis tujuan", JENIS[d.jenisTujuan] || d.jenisTujuan)}${f("Nama customer/vendor", d.namaTujuan)}${f("Kontak", [d.kontakNama, d.kontakHp].filter(Boolean).join(" · "))}${f("Alamat", d.alamat, 1)}${f("Tujuan/kebutuhan", d.kebutuhan)}${f("Alasan", d.alasan)}</div>
     <div class="aa-peta" id="aa-peta" data-id="${e(d.id)}" role="img" aria-label="Peta titik tujuan"></div>
     <p class="aa-cat aa-peta-ket">${d.lat != null ? `Titik tujuan${jarak ? ` · ${e(jarak)} dari kantor` : ""}` : "Titik tujuan belum diisi"}</p>
     <small class="aa-lbl">Lampiran</small><div class="aa-lamps">${lamp}</div>${aksi}</section>`;
@@ -149,18 +150,18 @@ async function petaDetail() {
   const el = K.root && K.root.querySelector("#aa-peta") || document.querySelector("#mr-layer #aa-peta"); if (!el) return;
   const d = P.daftar.find((x) => x.id === el.dataset.id); if (!d) return;
   const lamp = (el.closest(".aa-detail") || document).querySelectorAll(".aa-lamp[data-path]");
-  lamp.forEach((a) => urlBerkas(a.dataset.path).then((u) => { a.href = u; if (/\.(jpe?g|png|webp|gif)$/i.test(a.dataset.path)) { a.classList.add("aa-lamp--img"); a.querySelector("i").innerHTML = `<img alt="" src="${e(u)}">`; } }).catch(() => { a.classList.add("aa-lamp--galat"); a.removeAttribute("href"); a.title = "Lampiran belum bisa dibuka"; }));
+  lamp.forEach((a) => urlBerkas(a.dataset.path).then((u) => { a.href = u; if (/\.(jpe?g|png|webp|gif)$/i.test(a.dataset.path)) { a.classList.add("aa-lamp--img"); const im = document.createElement("img"); im.alt = ""; im.onerror = () => { im.remove(); a.classList.remove("aa-lamp--img"); a.querySelector("i").textContent = "IMG"; }; im.src = u; a.querySelector("i").textContent = ""; a.querySelector("i").appendChild(im); } }).catch(() => { a.classList.add("aa-lamp--galat"); a.removeAttribute("href"); a.title = "Lampiran belum bisa dibuka"; }));
   if (d.lat == null) { el.classList.add("aa-peta--kosong"); return; }
   let L; try { L = await muatLeaflet(); } catch (er) { el.innerHTML = '<p class="aa-cat galat-otomatis">Peta belum bisa dimuat.</p>'; return; }
   if (!el.isConnected) return;
-  if (P.peta) { try { P.peta.remove(); } catch (er) { /* sudah dilepas */ } }
-  const m = L.map(el, { scrollWheelZoom: false, zoomControl: true, attributionControl: false }); P.peta = m;
+  lepasPeta(el.parentElement);
+  const m = catatPeta(L.map(el, { scrollWheelZoom: false, zoomControl: false, attributionControl: false })); P.peta = m;
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(m);
   const warna = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#F7941D", pts = [[d.lat, d.lng]];
   L.circleMarker([d.lat, d.lng], { radius: 9, color: "#fff", weight: 2, fillColor: warna, fillOpacity: 1 }).addTo(m);
   const kt = zonaKantor(); if (kt) { L.circle([kt.lat, kt.lng], { radius: kt.radius || 100, color: "#1d5fd6", weight: 2, fillOpacity: 0.12 }).addTo(m); pts.push([kt.lat, kt.lng]); }
-  pts.length > 1 ? m.fitBounds(L.latLngBounds(pts), { padding: [24, 24], maxZoom: 16 }) : m.setView(pts[0], 15);
-  requestAnimationFrame(() => m.invalidateSize());
+  pts.length > 1 ? m.fitBounds(L.latLngBounds(pts), { padding: [24, 24], maxZoom: 16, animate: false }) : m.setView(pts[0], 15, { animate: false });
+  requestAnimationFrame(() => { if (el.isConnected) m.invalidateSize(); });
 }
 async function putuskan(id, setuju) {
   const d = P.daftar.find((x) => x.id === id); if (!d || P.sibuk) return;
@@ -180,7 +181,7 @@ async function putuskan(id, setuju) {
 function rerender() { gambar(); if (hp() && document.querySelector("#mr-layer .aa-detail")) { const d = P.daftar.find((x) => x.id === P.pilih); if (d) { const l = document.querySelector("#mr-layer .aa-isi"); if (l) l.innerHTML = htmlDetail(d); petaDetail(); } } }
 function bukaDetailHp(id) {
   P.pilih = id; const d = P.daftar.find((x) => x.id === id); if (!d) return;
-  bukaLayer(`<header class="mr-panel__kepala"><div><h2>Pengajuan dinas luar</h2></div><button type="button" class="mr-ikonbtn" data-aksi="tutup-layer" aria-label="Tutup">${ikon("tutup", 18)}</button></header><div class="mr-panel__isi aa-isi">${htmlDetail(d)}</div>`, { onTutup: () => { if (P.peta) { try { P.peta.remove(); } catch (er) { /* sudah dilepas */ } P.peta = null; } } });
+  bukaLayer(`<header class="mr-panel__kepala"><div><h2>Pengajuan dinas luar</h2></div><button type="button" class="mr-ikonbtn" data-aksi="tutup-layer" aria-label="Tutup">${ikon("tutup", 18)}</button></header><div class="mr-panel__isi aa-isi">${htmlDetail(d)}</div>`, { onTutup: () => lepasPeta(document.getElementById("mr-layer")) });
   petaDetail();
 }
 

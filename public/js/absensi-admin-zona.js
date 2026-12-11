@@ -4,12 +4,12 @@ import { e, toast, bukaLayer, tutupLayer, konfirmasiKetik } from "./ui.js";
 import { ikon } from "./ikon.js";
 import { db } from "./firebase-config.js";
 import { collection, doc, setDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
-import { K, muatDasar, zonaDari, jumlahOrang, templateKaryawanId } from "./absensi-admin-data.js";
+import { K, muatDasar, zonaDari, jumlahOrang, templateKaryawanId, catatPeta, lepasPeta } from "./absensi-admin-data.js";
 import { NAMA_HARI } from "./absensi-admin-hitung.js";
 import { muatLeaflet, petaPin } from "./peta-pin.js";
 import { gambar } from "./absensi-admin.js";
 
-const Z = { peta: null, dlg: null }; // dlg: peta dan lingkaran di dialog zona
+const Z = { dlg: null }; // dlg: peta dan lingkaran di dialog zona
 const jam = (t) => `${t.mulai.replace(":", ".")}–${t.selesai.replace(":", ".")}`;
 const namaZona = (t) => (t.bebasLokasi ? "Semua lokasi (tanpa zona)" : (t.zonaIds || []).map((i) => (zonaDari(i) || {}).nama).filter(Boolean).join(", ") || "Belum ada zona");
 const idBaru = (kol) => doc(collection(db, kol)).id;
@@ -38,13 +38,13 @@ export async function sesudahZona() {
   const el = document.getElementById("aa-zpeta"); if (!el) return;
   let L; try { L = await muatLeaflet(); } catch (er) { el.innerHTML = '<p class="aa-cat galat-otomatis">Peta belum bisa dimuat.</p>'; return; }
   if (!el.isConnected) return;
-  if (Z.peta) { try { Z.peta.remove(); } catch (er) { /* sudah dilepas */ } }
-  const m = L.map(el, { scrollWheelZoom: false, attributionControl: false }); Z.peta = m;
+  lepasPeta(el.parentElement);
+  const m = catatPeta(L.map(el, { scrollWheelZoom: false, zoomControl: false, attributionControl: false }));
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(m);
   const css = getComputedStyle(document.documentElement), wr = [css.getPropertyValue("--navy").trim() || "#0A3D66", css.getPropertyValue("--accent").trim() || "#F7941D"], pts = [];
   K.zona.forEach((z, i) => { L.circle([z.lat, z.lng], { radius: z.radius, color: wr[i % 2], weight: 2, fillOpacity: 0.15 }).bindTooltip(e(z.nama)).addTo(m); pts.push([z.lat, z.lng]); });
-  pts.length ? m.fitBounds(L.latLngBounds(pts).pad(0.6), { maxZoom: 16 }) : m.setView([-2.5, 118], 4);
-  requestAnimationFrame(() => m.invalidateSize());
+  pts.length ? m.fitBounds(L.latLngBounds(pts).pad(0.6), { maxZoom: 16, animate: false }) : m.setView([-2.5, 118], 4, { animate: false });
+  requestAnimationFrame(() => { if (el.isConnected) m.invalidateSize(); });
 }
 
 /* ---------- penugasan, toleransi ---------- */

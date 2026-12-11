@@ -52,7 +52,7 @@ export async function ambilData({ dari, sampai, uid }) {
   return { dari, sampai, rows, dinas, karyawan, hariIni: H.hariIniWib(), penugasan: K.penugasan, templates: K.template };
 }
 const lokasi = (a, dinas) => {
-  if (!a || !a.masuk) return "–";
+  if (!a || !a.masuk) return "—";
   const m = a.masuk, z = zonaDari(m.zonaId), jarak = m.jarak != null ? H.fmtJarak(m.jarak) : "";
   if (a.status === "dinas") { const d = dinas[a.dinasId]; return `${(d && d.namaTujuan) || "Dinas luar"} (dinas luar)`; }
   return z ? `${z.nama}${jarak ? " · " + jarak : ""}` : "Semua lokasi";
@@ -79,7 +79,7 @@ const ML = 12, W = 186, ATAS = 31, BAWAH = 279, KR = 190;
 const pot = (t, n) => { t = String(t || ""); return t.length > n ? t.slice(0, n - 1) + "…" : t; };
 
 /** Muat foto kecil (data URL JPEG ±64 px) untuk jalur Storage; yang gagal dilewati. */
-async function muatThumbs(jalur) {
+export async function muatThumbs(jalur) {
   const hasil = new Map(), daftar = [...new Set(jalur)].slice(0, 400);
   const satu = async (p) => {
     try {
