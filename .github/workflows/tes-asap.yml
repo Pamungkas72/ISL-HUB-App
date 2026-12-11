@@ -123,6 +123,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/tes/node_modules
         run: node tests/asap/uji-qt-ringkas.js
+      - name: Uji sinkron delta (buka ulang hanya unduh dokumen berubah, cek jumlah, salinan 7 hari)
+        env:
+          NODE_PATH: ${{ runner.temp }}/tes/node_modules
+        run: node tests/asap/uji-sinkron-delta.js
       - name: Uji animasi indikator persen (HP dan desktop)
         env:
           NODE_PATH: ${{ runner.temp }}/tes/node_modules

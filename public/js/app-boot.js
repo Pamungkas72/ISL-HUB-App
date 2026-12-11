@@ -30,6 +30,7 @@ import { buatKunci, slug } from "./kunci.js";
 import { URUTAN_LINI } from "./standar.js";
 import * as store from "./app-store.js";
 import { ambilSalinan, simpanSalinan, bannerSinkron } from "./cache-lokal.js";
+import { bukaBuku, penuhDari } from "./sinkron-delta.js";
 import { hapusLatarGambar, kecilkanBerkas, BATAS_BERKAS, BATAS_MENTAH, fmtUkuran, muatPdfjs } from "./gambar.js";
 window.__islFile = { kecilkan: kecilkanBerkas, BATAS: BATAS_BERKAS, MENTAH: BATAS_MENTAH, fmt: fmtUkuran, pdfjs: muatPdfjs }; // pemampat unggahan, dipakai app-core.js
 window.__islHapusLatar = hapusLatarGambar; // dipakai app-core.js dan sales.js untuk tanda tangan dan cap
@@ -62,6 +63,11 @@ function bangunMR({ mr, ref }, user) {
     satuan: mr.satuan, ref: { zona: [], lokasiDistribusi: [], depo: [], warehouse: [], openYard: [], ...ref, gagal: !!ref.gagal }, user: { email: user.email },
   };
 }
+/* Lonceng (notifikasi.js) membaca ulang data yang sama; ia memakai buku hasil login ini supaya ikut delta, bukan baca penuh. */
+let bukuSiap;
+const resetBuku = () => { window.__islBukuSinkron = null; window.__islBukuSiap = new Promise((ok) => { bukuSiap = ok; }); }; // login/ganti akun: buku akun lama tidak boleh terpakai
+resetBuku();
+const catatBuku = (d) => { window.__islBukuSinkron = d.buku; bukuSiap(); };
 /* Setelah salinan lokal dipakai: ambil data terbaru dari server, lalu ganti isi layar dan buka simpan. */
 async function segarkanDiBelakang(kunci, serverP, user) {
   try {
@@ -70,7 +76,8 @@ async function segarkanDiBelakang(kunci, serverP, user) {
     window.__ISL_DATA = d.fase2;
     window.__islMuatCU(d.fase2);
     window.__islMuatQT(d.fase2);
-    simpanSalinan(kunci, d);
+    simpanSalinan(kunci, d, penuhDari(d.buku));
+    catatBuku(d);
     window.__islSegar = true;
     if (window.__islSeedJikaPerlu) window.__islSeedJikaPerlu();
     if (window.__islMigrasiAset) window.__islMigrasiAset(); // jalur salinan: migrasi TTD/cap setelah data server tiba
@@ -104,7 +111,7 @@ function mulaiAnggotaDJ(user, profil) {
 let mulai = false;
 watchAuthState(
   async (user, profil) => {
-    if (mulai) return; mulai = true;
+    if (mulai) return; mulai = true; resetBuku();
     setTimeout(() => import("./passkey.js").then((m) => m.tawarkanBila(user)).catch(() => {}), 2500); // tawaran biometrik sekali setelah login sandi
     document.getElementById("user-email").textContent = labelAkun(user.email, user.displayName, profil); mulaiNamaAkun(user, profil);
     try {
@@ -160,12 +167,14 @@ watchAuthState(
       // Data dibaca dari server (Master Rate dan Fase 2 bersamaan). Kalau ada salinan lokal dari kunjungan sebelumnya,
       // halaman tampil dari salinan dulu; server dibaca di belakang layar dan simpan diblokir sampai data itu tiba.
       const kunci = "app:" + user.uid + ":" + (master ? "m" : admin ? "a" : sales ? "s" : "l");
-      const ambilServer = async () => {
+      // dasar = buku dari salinan lokal: koleksi yang ada di buku hanya mengunduh dokumen berubah (sinkron-delta.js)
+      const ambilServer = async (dasar) => {
+        const buku = bukaBuku(dasar);
         const [[mr, ref], fase2] = await Promise.all([
-          Promise.all([MRDB.muatSemua(), MRDB.muatReferensi().catch(() => ({ zona: [], lokasiDistribusi: [], depo: [], warehouse: [], openYard: [], gagal: true }))]),
-          store.muatSemua({ master, sales, admin, uid: user.uid }),
+          Promise.all([MRDB.muatSemua({ buku }), MRDB.muatReferensi({ buku }).catch(() => ({ zona: [], lokasiDistribusi: [], depo: [], warehouse: [], openYard: [], gagal: true }))]),
+          store.muatSemua({ master, sales, admin, uid: user.uid, buku }),
         ]);
-        return { mr, ref, fase2 };
+        return { mr, ref, fase2, buku: buku.ekspor() };
       };
       const pasangData = (d) => { window.__islMR = bangunMR(d, user); window.__ISL_DATA = d.fase2; };
       /* Koleksi yang ditolak aturan untuk akun ini: sebutkan namanya, halaman lain tetap berjalan. */
@@ -188,14 +197,14 @@ watchAuthState(
       /* Data dan skrip besar diambil bersamaan; rute tidak menunggu (kerangka tampil sampai isl:data-siap). */
       const siapkan = async () => {
         window.__islDataGalat = false; sinyal("isl:data-memuat");
-        const serverP = batas(ambilServer()); serverP.catch(() => {});
+        const serverP = batas(ambilServer(salinan && salinan.buku)); serverP.catch(() => {});
         try {
           if (salinan) {
             await muatSkrip(); terapkan(salinan); bannerSinkron("Menampilkan data tersimpan. Memperbarui dari server…", "info", 10); tampilkanTidakTerbaca(); tandaiSiap();
             segarkanDiBelakang(kunci, serverP, user);
           } else {
             const [d] = await Promise.all([serverP, muatSkrip()]);
-            terapkan(d); simpanSalinan(kunci, d); window.__islSegar = true;
+            terapkan(d); simpanSalinan(kunci, d, penuhDari(d.buku)); catatBuku(d); window.__islSegar = true;
             if (window.__islSeedJikaPerlu) window.__islSeedJikaPerlu();
             if (window.__islMigrasiAset) window.__islMigrasiAset();
             tampilkanTidakTerbaca(); tandaiSiap();

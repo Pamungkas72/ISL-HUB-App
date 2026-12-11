@@ -1148,3 +1148,36 @@ describe("Ringkas quotation: baca seperti quotation, tulis hanya bersama quotati
   it("sales menulis batch 25 quotation + ringkas diterima", () => assertSucceeds(massal(sales(), "uid-sales", 25)));
   it("sales menulis batch 10 quotation + ringkas diterima", () => assertSucceeds(massal(sales(), "uid-sales", 10)));
 });
+
+describe("Penanda sinkron delta (diubahServer): tulis biasa tetap lolos di aturan yang membatasi kunci", () => {
+  before(async () => { await env.withSecurityRulesDisabled(async (c) => {
+    const db = c.firestore(), isi = (p, d) => setDoc(doc(db, p), d);
+    await isi("qt_quotations/ds-terkirim", { pemilikUid: "uid-sales", status: "terkirim", nomor: "DS/QL", customerId: "c1", baris: [] });
+    await isi("cu_customers/ds-prospek", { nama: "PT DS", status: "prospek", persetujuan: "disetujui" });
+    await isi("cu_rates/ds-r", { cid: "c1", quotationId: "q-sales", jual: 1000, pemilikUid: "uid-sales" });
+    await isi("harga_standar/ds-hs", { lini: "depo", kunci: "depo|ds|", harga: 1000, diubahOleh: "Ega", diubahPada: new Date() });
+  }); });
+  it("harga_standar menerima diubahServer = waktu server, menolak nilai lain", async () => {
+    const sah = { lini: "depo", kunci: "depo|ds|", harga: 1200, diubahOleh: "Ega", diubahPada: serverTimestamp() };
+    await assertSucceeds(setDoc(doc(master(), "harga_standar/ds-hs"), { ...sah, diubahServer: serverTimestamp() }));
+    await assertFails(setDoc(doc(master(), "harga_standar/ds-hs"), { ...sah, diubahServer: new Date("2020-01-01") }));
+  });
+  it("sales menaikkan prospek menjadi aktif beserta diubahServer", () => assertSucceeds(updateDoc(doc(sales(), "cu_customers/ds-prospek"), { status: "aktif", diubahServer: serverTimestamp() })));
+  it("sales menandai rate miliknya digantikan beserta diubahServer", () => assertSucceeds(updateDoc(doc(sales(), "cu_rates/ds-r"), { digantikanOleh: "r2", diubahServer: serverTimestamp() })));
+  it("diubahServer tidak membuka field lain untuk sales", async () => {
+    await assertFails(updateDoc(doc(sales(), "cu_rates/ds-r"), { jual: 5, diubahServer: serverTimestamp() }));
+    await assertFails(updateDoc(doc(sales(), "cu_customers/ds-prospek"), { nama: "X", diubahServer: serverTimestamp() }));
+  });
+  it("admin menandai quotation terkirim tidak dipakai beserta diubahServer", () => assertSucceeds(updateDoc(doc(admin(), "qt_quotations/ds-terkirim"), { status: "tidak_dipakai", ditandaiPada: serverTimestamp(), ditandaiOleh: "admin@isl.test", diubahServer: serverTimestamp() })));
+  it("diubahServer bernilai lain (masa depan/angka) ditolak di semua koleksi login; hapus tetap boleh", async () => {
+    for (const nilai of [9999, new Date("2099-01-01")]) {
+      await assertFails(setDoc(doc(master(), "master_tarif/ds-t"), { nama: "x", diubahServer: nilai }));
+      await assertFails(setDoc(doc(master(), "cu_customers/ds-c"), { nama: "x", diubahServer: nilai }));
+      await assertFails(setDoc(doc(master(), "qt_ringkas/ds-r"), { pemilikUid: "uid-master", diubahServer: nilai }));
+      await assertFails(setDoc(doc(master(), "qt_quotations_modal/ds-m"), { nilai: {}, diubahServer: nilai }));
+    }
+    await assertSucceeds(setDoc(doc(master(), "master_tarif/ds-t"), { nama: "x", diubahServer: serverTimestamp() }));
+    await assertSucceeds(setDoc(doc(master(), "qt_counters/ds-n"), { nilai: 1, diubahServer: serverTimestamp() }));
+    await assertSucceeds(deleteDoc(doc(master(), "master_tarif/ds-t")));
+  });
+});

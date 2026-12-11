@@ -77,6 +77,10 @@ service cloud.firestore {
     }
     function baca(m) { return lvl(m) >= 1; }
     function kelola(m) { return lvl(m) >= 2; }
+    // Penanda sinkron delta (diubahServer) hanya boleh berisi waktu server, agar klien tidak bisa menyuntik tanggal masa depan.
+    function penandaSah() {
+      return request.resource == null || !('diubahServer' in request.resource.data) || request.resource.data.diubahServer == request.time;
+    }
     function milikSaya(data) {
       return data.pemilikUid == request.auth.uid;
     }
@@ -85,11 +89,11 @@ service cloud.firestore {
     // Modal tarif: HANYA master (sales membaca master_tarif.hargaMin saja)
     match /master_modal/{id} {
       allow read: if baca('mr') && (isKelola());
-      allow write: if kelola('mr') && (isKelola());
+      allow write: if penandaSah() && (kelola('mr') && (isKelola()));
     }
     match /master_tarif/{id} {
       allow read: if (baca('mr') || baca('qt')) && (aktif());
-      allow create, update, delete: if kelola('mr') && (isKelola());
+      allow create, update, delete: if penandaSah() && (kelola('mr') && (isKelola()));
     }
     match /master_tarif_riwayat/{id} {
       allow read: if baca('mr') && (isKelola());
@@ -98,19 +102,19 @@ service cloud.firestore {
     }
     match /vendor/{id} {
       allow read: if (baca('mr') || baca('qt')) && (aktif());
-      allow create, update, delete: if kelola('mr') && (isKelola());
+      allow create, update, delete: if penandaSah() && (kelola('mr') && (isKelola()));
     }
     match /vendor_rahasia/{id} {
       allow read, write: if isMaster();
     }
     match /lini_bisnis/{id} {
       allow read: if (baca('mr') || baca('qt')) && (aktif());
-      allow create, update, delete: if kelola('mr') && (isKelola());
+      allow create, update, delete: if penandaSah() && (kelola('mr') && (isKelola()));
     }
     // Harga jual standar per layanan (kunci dari harga-standar.js): dibaca semua akun Master Rate/Quotation (tanpa modal), ditulis hanya master/admin.
     // Daftar field dan tipe dikunci; harga angka > 0 dan <= 1e12; diubahOleh = nama akun (bukan email); diubahPada = waktu server.
     function hargaStandarSah(d) {
-      return d.keys().hasOnly(['lini', 'kunci', 'harga', 'diubahOleh', 'diubahPada'])
+      return d.keys().hasOnly(['lini', 'kunci', 'harga', 'diubahOleh', 'diubahPada', 'diubahServer'])
         && d.keys().hasAll(['lini', 'kunci', 'harga', 'diubahOleh', 'diubahPada'])
         && d.lini is string && d.lini.size() > 0 && d.lini.size() <= 100
         && d.kunci is string && d.kunci.size() > 0 && d.kunci.size() <= 600
@@ -120,33 +124,33 @@ service cloud.firestore {
     }
     match /harga_standar/{id} {
       allow read: if (baca('mr') || baca('qt')) && (aktif());
-      allow create, update: if kelola('mr') && isKelola() && hargaStandarSah(request.resource.data);
+      allow create, update: if penandaSah() && (kelola('mr') && isKelola() && hargaStandarSah(request.resource.data));
       allow delete: if isMaster();   // admin boleh mengisi/mengubah, tidak menghapus (aturan penghapusan hanya master, 3 Nov 2026)
     }
     match /satuan_baku/{id} {
       allow read: if (baca('mr') || baca('qt')) && (aktif());
-      allow create, update: if kelola('mr') && (isKelola());
+      allow create, update: if penandaSah() && (kelola('mr') && (isKelola()));
       allow delete: if isMaster();   // admin boleh menambah dan mengubah nama satuan, tidak menghapus (3 Nov 2026)
     }
     match /trucking_trailer_zona/{id} {
       allow read: if (baca('mr') || baca('qt')) && (aktif());
-      allow create: if kelola('mr') && (isKelola());
-      allow update, delete: if false;
+      allow create: if penandaSah() && (kelola('mr') && (isKelola()));
+      allow update, delete: if penandaSah() && (false);
     }
     match /distribusi_kecil_lokasi/{id} {
       allow read: if (baca('mr') || baca('qt')) && (aktif());
-      allow create: if kelola('mr') && (isKelola());
-      allow update, delete: if false;
+      allow create: if penandaSah() && (kelola('mr') && (isKelola()));
+      allow update, delete: if penandaSah() && (false);
     }
     match /open_yard_lokasi/{id} {
       allow read: if (baca('mr') || baca('qt')) && (aktif());
-      allow create, update: if kelola('mr') && (isKelola());
+      allow create, update: if penandaSah() && (kelola('mr') && (isKelola()));
       allow delete: if isMaster();   // hanya master yang menghapus lokasi (3 Des 2026)
     }
     // Profil fasilitas (Master Rate > Lokasi): depo, open yard, gudang dry, chiller, cold room, frozen
     match /profil_fasilitas/{id} {
       allow read: if (baca('mr') || baca('qt')) && (aktif());
-      allow create, update: if kelola('mr') && (isKelola());
+      allow create, update: if penandaSah() && (kelola('mr') && (isKelola()));
       allow delete: if isMaster();   // hanya master yang menghapus lokasi (3 Des 2026)
     }
     match /depo_lokasi/{id}         { allow read: if (baca('mr') || baca('qt')) && (aktif()); }
@@ -157,16 +161,16 @@ service cloud.firestore {
     // Sales boleh mengubah status customer (prospek menjadi aktif) saat quotation disetujui, dan mengubah draf miliknya sendiri.
     match /cu_customers/{id} {
       allow read: if (baca('cu') || baca('qt')) && (aktif());
-      allow create: if (kelola('cu') || kelola('qt')) && (isStaf()
-        || (isSales() && request.resource.data.persetujuan == 'menunggu' && request.resource.data.diajukanUid == request.auth.uid));
-      allow update: if (kelola('cu') || kelola('qt')) && (isStaf()
+      allow create: if penandaSah() && ((kelola('cu') || kelola('qt')) && (isStaf()
+        || (isSales() && request.resource.data.persetujuan == 'menunggu' && request.resource.data.diajukanUid == request.auth.uid)));
+      allow update: if penandaSah() && ((kelola('cu') || kelola('qt')) && (isStaf()
         || (isSales() && (
               (resource.data.diajukanUid == request.auth.uid && resource.data.persetujuan == 'menunggu'
                  && request.resource.data.persetujuan == 'menunggu' && request.resource.data.diajukanUid == request.auth.uid)
               // customer yang sudah disetujui: sales hanya boleh menaikkan status prospek menjadi aktif (saat quotation disetujui)
-              || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'belumMaksimal', 'diubahPada'])
+              || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'belumMaksimal', 'diubahPada', 'diubahServer'])
                   && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['status'])
-                      || (resource.data.status == 'prospek' && request.resource.data.status == 'aktif'))))));
+                      || (resource.data.status == 'prospek' && request.resource.data.status == 'aktif')))))));
       // Sales boleh menghapus draf customer yang diajukannya sendiri dan belum disetujui; selebihnya master.
       allow delete: if (kelola('cu') || kelola('qt')) && (isMaster() || (isSales() && resource.data.persetujuan == 'menunggu' && resource.data.diajukanUid == request.auth.uid));
     }
@@ -184,25 +188,25 @@ service cloud.firestore {
     // Rate dan paket: sales hanya membaca miliknya (query WAJIB memakai where pemilikUid == uid; harga negosiasi sales lain tertutup).
     match /cu_rates/{id} {
       allow read: if baca('qt') && (isMaster() || isAdmin() || isLihat() || (isSales() && milikSaya(resource.data)));
-      allow create: if kelola('qt') && (isStaf()
+      allow create: if penandaSah() && (kelola('qt') && (isStaf()
         || (isSales() && exists(/databases/$(database)/documents/qt_quotations/$(request.resource.data.quotationId))
-            && get(/databases/$(database)/documents/qt_quotations/$(request.resource.data.quotationId)).data.pemilikUid == request.auth.uid));
-      allow update: if kelola('qt') && (isStaf()
-        || (isSales() && milikSaya(resource.data) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['digantikanOleh'])));
+            && get(/databases/$(database)/documents/qt_quotations/$(request.resource.data.quotationId)).data.pemilikUid == request.auth.uid)));
+      allow update: if penandaSah() && (kelola('qt') && (isStaf()
+        || (isSales() && milikSaya(resource.data) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['digantikanOleh', 'diubahServer']))));
       allow delete: if kelola('qt') && (isMaster());
     }
     match /cu_paket/{id} {
       allow read: if baca('qt') && (isMaster() || isAdmin() || isLihat() || (isSales() && milikSaya(resource.data)));
-      allow create: if kelola('qt') && (isStaf()
+      allow create: if penandaSah() && (kelola('qt') && (isStaf()
         || (isSales() && exists(/databases/$(database)/documents/qt_quotations/$(request.resource.data.quotationId))
-            && get(/databases/$(database)/documents/qt_quotations/$(request.resource.data.quotationId)).data.pemilikUid == request.auth.uid));
-      allow update: if kelola('qt') && (isStaf());
+            && get(/databases/$(database)/documents/qt_quotations/$(request.resource.data.quotationId)).data.pemilikUid == request.auth.uid)));
+      allow update: if penandaSah() && (kelola('qt') && (isStaf()));
       allow delete: if kelola('qt') && (isMaster());
     }
     // Modal dokumen Fase 2 (kembaran koleksi di atas): master dan admin
     match /{kol}/{id} {
       allow read: if baca('qt') && (isStaf() && kol in ['cu_rates_modal', 'cu_paket_modal', 'qt_quotations_modal', 'qt_templates_modal', 'layanan_tambahan_modal']);
-      allow write: if kelola('qt') && (isStaf() && kol in ['cu_rates_modal', 'cu_paket_modal', 'qt_quotations_modal', 'qt_templates_modal', 'layanan_tambahan_modal']);
+      allow write: if penandaSah() && (kelola('qt') && (isStaf() && kol in ['cu_rates_modal', 'cu_paket_modal', 'qt_quotations_modal', 'qt_templates_modal', 'layanan_tambahan_modal']));
     }
 
     // ---------------- Uang Jalan (biaya internal armada sendiri): master dan admin ----------------
@@ -323,8 +327,8 @@ service cloud.firestore {
     match /qt_quotations/{id} {
       // Sales hanya membaca miliknya (query WAJIB memakai where pemilikUid == uid).
       allow read: if baca('qt') && (isMaster() || isAdmin() || isLihat() || (isSales() && milikSaya(resource.data)));
-      allow create: if kelola('qt') && (isStaf()
-        || (isSales() && milikSaya(request.resource.data) && request.resource.data.status in ['draf', 'terkirim']));
+      allow create: if penandaSah() && (kelola('qt') && (isStaf()
+        || (isSales() && milikSaya(request.resource.data) && request.resource.data.status in ['draf', 'terkirim'])));
       // Ganti nomor (master, mis. bentrok dengan quotation manual): nomor lama wajib tercatat di nomorLama
       // dan isi dokumen yang dibekukan hanya boleh berubah di nomornya.
       function gantiNomorSah() {
@@ -338,14 +342,14 @@ service cloud.firestore {
                   && request.resource.data.dokumenModel.diff(resource.data.dokumenModel).affectedKeys().hasOnly(['nomor'])));
       }
       // Admin hanya membersihkan: quotation terkirim yang diabaikan ditandai 'tidak_dipakai'. Isi dan nomornya tidak berubah.
-      allow update: if kelola('qt') && (isAdmin() && resource.data.status == 'terkirim' && request.resource.data.status == 'tidak_dipakai'
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'ditandaiPada', 'ditandaiOleh']));
+      allow update: if penandaSah() && (kelola('qt') && (isAdmin() && resource.data.status == 'terkirim' && request.resource.data.status == 'tidak_dipakai'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'ditandaiPada', 'ditandaiOleh', 'diubahServer'])));
       // Draf bebas diubah. Setelah terbit: nomor dan isi dokumen dibekukan (status, riwayat, dan dokumen persetujuan tetap bisa bertambah).
-      allow update: if kelola('qt') && ((isStaf() || (isSales() && milikSaya(resource.data) && milikSaya(request.resource.data)))
+      allow update: if penandaSah() && (kelola('qt') && ((isStaf() || (isSales() && milikSaya(resource.data) && milikSaya(request.resource.data)))
         && (resource.data.status == 'draf'
             || (request.resource.data.nomor == resource.data.nomor
                 && request.resource.data.dokumenModel == resource.data.dokumenModel)
-            || (isStaf() && gantiNomorSah())));
+            || (isStaf() && gantiNomorSah()))));
       // Hapus permanen: master untuk semua status kecuali disetujui (punya Rate Disetujui). Sales hanya boleh menghapus DRAF miliknya.
       // Admin TIDAK boleh menghapus (kesepakatan 3 Nov 2026: akun admin dipakai staf; penghapusan hanya lewat master). Admin tetap boleh mengubah.
       allow delete: if kelola('qt') && ((isMaster() && resource.data.status != 'disetujui')
@@ -363,7 +367,7 @@ service cloud.firestore {
         return isSales() && milikSaya(r) && q.pemilikUid == request.auth.uid
           && r.get('nomor', null) == q.get('nomor', null) && r.get('status', null) == q.get('status', null);
       }
-      allow create, update: if kelola('qt') && (isStaf() || ringkasSalesSah());
+      allow create, update: if penandaSah() && (kelola('qt') && (isStaf() || ringkasSalesSah()));
       allow delete: if kelola('qt') && (isStaf() || resource == null
         || (isSales() && milikSaya(resource.data) && !existsAfter(/databases/$(database)/documents/qt_quotations/$(id))));
     }
@@ -404,27 +408,27 @@ service cloud.firestore {
     }
     match /qt_counters/{id} {
       allow read: if baca('qt') && (aktif());
-      allow create: if kelola('qt') && (isStaf() || isSales());
-      allow update: if kelola('qt') && (((isStaf() || isSales()) && request.resource.data.nilai >= resource.data.nilai) || isKelola());
+      allow create: if penandaSah() && (kelola('qt') && (isStaf() || isSales()));
+      allow update: if penandaSah() && (kelola('qt') && (((isStaf() || isSales()) && request.resource.data.nilai >= resource.data.nilai) || isKelola()));
       allow delete: if false;
     }
     // Order dan laba: hanya master
     match /qt_orders/{id} {
       allow read: if baca('qt') && (isStaf());
-      allow create, update: if kelola('qt') && (isStaf());
+      allow create, update: if penandaSah() && (kelola('qt') && (isStaf()));
       allow delete: if kelola('qt') && (isMaster());
     }
     // Template milik pembuatnya: master untuk semua. Admin membaca semua (untuk memeriksa modal sebelum menyetujui sales), tetapi hanya mengubah miliknya; sales hanya miliknya.
     match /qt_templates/{id} {
       allow read: if baca('qt') && (isMaster() || isAdmin() || (aktif() && milikSaya(resource.data)));
-      allow create: if kelola('qt') && (isMaster() || ((isAdmin() || isSales()) && milikSaya(request.resource.data)));
-      allow update: if kelola('qt') && (isMaster() || ((isAdmin() || isSales()) && milikSaya(resource.data) && milikSaya(request.resource.data)));
+      allow create: if penandaSah() && (kelola('qt') && (isMaster() || ((isAdmin() || isSales()) && milikSaya(request.resource.data))));
+      allow update: if penandaSah() && (kelola('qt') && (isMaster() || ((isAdmin() || isSales()) && milikSaya(resource.data) && milikSaya(request.resource.data))));
       // Admin boleh membuat dan mengubah template miliknya, tetapi tidak menghapus (3 Nov 2026); sales hanya miliknya.
       allow delete: if kelola('qt') && (isMaster() || (isSales() && milikSaya(resource.data)));
     }
     match /qt_pengaturan/{id} {
       allow read: if baca('qt') && (aktif());
-      allow create, update: if kelola('qt') && (isKelola());
+      allow create, update: if penandaSah() && (kelola('qt') && (isKelola()));
       allow delete: if kelola('qt') && (isMaster());
     }
 
@@ -432,22 +436,22 @@ service cloud.firestore {
     // Katalog layanan tambahan dari formulir penawaran per lini (dipakai lagi di penawaran berikutnya)
     match /layanan_tambahan/{id} {
       allow read: if baca('qt') && (aktif());
-      allow create, update: if kelola('qt') && (isKelola());
+      allow create, update: if penandaSah() && (kelola('qt') && (isKelola()));
       allow delete: if kelola('qt') && (isMaster());
     }
     // Format lini bisnis buatan sendiri (definisi tabel dan kolom)
     match /format_lini/{id} {
       allow read: if baca('qt') && (aktif());
-      allow create, update: if kelola('qt') && (isKelola());
+      allow create, update: if penandaSah() && (kelola('qt') && (isKelola()));
       allow delete: if kelola('qt') && (isMaster());
     }
     // Riwayat quotation PDF yang dikirim di luar sistem (status dan pengingat 3 hari).
     // Sales boleh menghapus riwayat miliknya sendiri (tombol "Hapus dari riwayat" di halaman Riwayat).
     match /qt_riwayat/{id} {
       allow read: if baca('qt') && (isStaf() || isLihat() || (isSales() && milikSaya(resource.data)));
-      allow create: if kelola('qt') && (isStaf() || (isSales() && milikSaya(request.resource.data)));
+      allow create: if penandaSah() && (kelola('qt') && (isStaf() || (isSales() && milikSaya(request.resource.data))));
       // Sales hanya mengubah riwayat miliknya (milik lama dan baru), tidak memindahkan atau mengambil alih riwayat orang lain.
-      allow update: if kelola('qt') && (isStaf() || (isSales() && milikSaya(resource.data) && milikSaya(request.resource.data)));
+      allow update: if penandaSah() && (kelola('qt') && (isStaf() || (isSales() && milikSaya(resource.data) && milikSaya(request.resource.data))));
       // Hapus: master, atau sales untuk riwayat miliknya. Admin tidak boleh menghapus (3 Nov 2026).
       allow delete: if kelola('qt') && (isMaster() || (isSales() && milikSaya(resource.data)));
     }
