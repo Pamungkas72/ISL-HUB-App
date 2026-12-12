@@ -1,0 +1,51 @@
+# Kesepakatan (draf): Tally umum + profil tally per customer (12 Des 2026)
+
+Status: **tahap 1 disetujui** (ringkasan). Tahap 2: gambar + prototipe klik dikirim, menunggu koreksi pemilik. Belum boleh dibangun.
+Prototipe: https://claude.ai/artifact/WjFKqRUXsD1WpTqD6ArKpE · Gambar: `gambar/tally-profil/` (HP + desktop tiap langkah).
+Acuan lama yang tetap berlaku: `tally-puma-dsr.md` (tally umum H2, impor SPM, pindai, DSR desain C).
+
+## Ringkasan (disetujui)
+1. Halaman Tally berisi **Tally umum** (desain H2, bawaan, tidak bisa dihapus) dan **profil tally per customer** (alur khusus sampai DSR).
+2. **Puma = profil pertama**. Impor SPM, Bagi mobil, Pindai, DSR berada di halaman profil Puma.
+3. Halaman Tally: kartu Tally umum, kartu tiap profil, tombol **+ Buat profil**. Profil dibuka → tab sesuai isi profil.
+4. Peran: **Admin dan Master** membuat/ubah/duplikat profil; **Ops** memakai (impor, bagi mobil, cetak); **Checker** mengisi/memindai.
+5. **Buat profil** = 6 langkah pilihan dengan pratinjau A4 langsung: Customer · Data & hitung · Isi lembar · Pemeriksaan · Laporan · Tinjau.
+6. Tab profil mengikuti pilihan (tanpa impor → tanpa tab Impor, dst.).
+7. **Profil berversi**: perubahan hanya untuk tally baru; dokumen terbit tetap memakai versinya.
+8. Dokumen tetap A4, operasional (tanpa kop, aksen), entitas ISL/LPCL.
+9. Tidak termasuk: editor desain bebas, regex/rumus manual, integrasi API/EDI customer, penagihan, stok gudang.
+
+## Keputusan tambahan
+- Hak akses profil: **Admin dan Master** (12 Des 2026).
+- Profil dibuka dari **halaman Tally dan tautan di Master › Customer** (12 Des 2026).
+- Impor perintah muat: sheet dipilih otomatis dari judul kolom; setiap file diarsipkan (lihat `tally-puma-dsr.md`).
+
+## Isi langkah Buat profil
+| Langkah | Pilihan |
+|---|---|
+| 1 Customer | customer (dari Master customer), nama profil, mulai dari Tally umum / salin profil lain, entitas bawaan |
+| 2 Data & hitung | sumber: tanpa impor / impor Excel perintah muat; cara hitung: tulis tangan / input jumlah di aplikasi / pindai barcode (pola dari contoh kode); satuan handling dan isi |
+| 3 Isi lembar | kolom header (katalog 12), kolom tabel (katalog 11, urutan naik/turun), kolom kustom (teks/angka/pilihan), baris per lembar 5–30, pihak TTD 2–4 |
+| 4 Pemeriksaan | jumlah ≠ perintah muat, dobel, tidak di daftar, sudah terkirim, salah mobil; bagi mobil aktif/tidak |
+| 5 Laporan | tanpa / DSR; blok resume per mobil, rekap, pengecualian, lampiran pindai; format PDF dan/atau Excel |
+| 6 Tinjau | ringkasan semua pilihan, simpan sebagai v1 (atau v+1 saat ubah) |
+
+## Tabel logika (tahap 3, draf)
+| Jika | Maka |
+|---|---|
+| Peran Ops/Checker membuka halaman Tally | tombol Buat profil, Ubah, Duplikat tidak aktif; profil tetap bisa dipakai |
+| Checker di profil Puma | hanya pindai dan lihat DSR; impor dan bagi mobil khusus Ops/Admin/Master |
+| Sumber data = tanpa impor | tab Impor dan Bagi mobil tidak muncul; cek jumlah/tidak di daftar/terkirim/salah mobil tidak bisa dipilih |
+| Cara hitung = pindai | wajib contoh kode; pola dibuat otomatis (mis. `IDB2B + 12 angka + -R`); tab Pindai muncul; cek dobel bisa dipilih |
+| Cara hitung ≠ pindai | cek dobel dan blok Lampiran hasil pindai tidak bisa dipilih |
+| Bagi mobil tidak aktif | cek salah mobil tidak bisa dipilih |
+| Laporan = DSR | tab Laporan (DSR) muncul; minimal satu format kirim |
+| Kolom tabel < 2 atau TTD di luar 2–4 | tidak bisa lanjut; pesan galat (toast) |
+| Profil diubah | versi naik (v3 → v4), riwayat mencatat tanggal, nama, ringkasan; tally/DSR lama tetap versi lama |
+| Profil diduplikat | salinan v1 dengan nama "(salinan)", lalu customer/isi diubah |
+| Satu customer butuh dua format | boleh lebih dari satu profil per customer (nama profil berbeda) |
+| Tally umum | tidak bisa diubah atau dihapus dari halaman ini |
+
+## Pertanyaan terbuka
+- Menonaktifkan/menghapus profil: perlu atau cukup nonaktif?
+- Kolom "Pilihan" pada kolom kustom: daftar pilihan diisi di langkah 3?
