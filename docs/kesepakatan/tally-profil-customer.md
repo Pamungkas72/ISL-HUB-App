@@ -24,7 +24,12 @@ Acuan lama yang tetap berlaku: `tally-puma-dsr.md` (tally umum H2, impor SPM, pi
 - Tally umum mode "Terisi dari job": kartu "Isian dari job" bisa diubah, pratinjau ikut berubah, tombol "Ambil ulang dari job" (12 Des 2026).
 - Judul kolom ringkas dan tidak turun baris: No., Deskripsi barang, Kemasan, Jumlah isi, Kondisi, Keterangan, Palet ke-, Jumlah karton, No. batch, Kedaluwarsa, Berat (kg), Kode barang, No. DN/PO (12 Des 2026).
 - Profil bisa **dikunci ke satu entitas** ("Hanya entitas ini" di langkah 1); **Puma hanya ISL**, tanpa pilihan LPCL saat cetak (12 Des 2026).
-- **Lembar tally Puma = verifikasi muat per palet**: tabel Palet ke- | Jumlah karton | Keterangan, total palet dan karton, jumlah handling palet per mobil. Tanpa No. DN/PO, kode barang, dan baris satuan (12 Des 2026). Terbuka: Pindai per karton tetap atau diganti input jumlah per palet; cukup tidaknya 24 baris.
+- **Lembar tally Puma = verifikasi muat per palet**: tabel Palet ke- | Jumlah karton | Keterangan, total palet dan karton, jumlah handling palet per mobil. Tanpa No. DN/PO, kode barang, dan baris satuan (12 Des 2026). Terbuka: Pindai per karton tetap atau diganti input jumlah per palet.
+- Lembar Puma: tabel palet 3 lajur = **72 palet per lembar**, TTD Checker/Admin gudang/Driver tetap satu lembar; lebih dari 72 lanjut lembar berikut dengan nomor tally sama (12 Des 2026).
+- Kotak tanda tangan lembar tally hanya **TTD** (tanpa cap) (12 Des 2026).
+- **Tab Bagi mobil dihapus**: satu mobil = satu lembar tally (Tally 001 · Mobil 1 · nopol, dst.); lembar punya kolom "Mobil ke-"; DN tercatat ke mobil saat karton pertamanya dipindai; DSR merangkum per mobil (12 Des 2026). Terbuka: aturan satu DN tidak dipecah ke dua mobil.
+- **Pindai digabung ke DSR** (tab "Pindai & DSR"): pilih mobil → pindai (scanner USB/Bluetooth/Wi-Fi ke kolom Case ID, kamera HP dengan bingkai fokus Case ID, impor Excel hasil scan) → ringkasan DSR (12 Des 2026).
+- Arsip SPM: 3 opsi tampilan (kartu ringkas, tabel, per tanggal) menunggu pilihan pemilik; rekomendasi tabel.
 
 ## Isi langkah Buat profil
 | Langkah | Pilihan |
