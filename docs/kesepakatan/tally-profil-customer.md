@@ -25,11 +25,16 @@ Acuan lama yang tetap berlaku: `tally-puma-dsr.md` (tally umum H2, impor SPM, pi
 - Judul kolom ringkas dan tidak turun baris: No., Deskripsi barang, Kemasan, Jumlah isi, Kondisi, Keterangan, Palet ke-, Jumlah karton, No. batch, Kedaluwarsa, Berat (kg), Kode barang, No. DN/PO (12 Des 2026).
 - Profil bisa **dikunci ke satu entitas** ("Hanya entitas ini" di langkah 1); **Puma hanya ISL**, tanpa pilihan LPCL saat cetak (12 Des 2026).
 - **Lembar tally Puma = verifikasi muat per palet**: tabel Palet ke- | Jumlah karton | Keterangan, total palet dan karton, jumlah handling palet per mobil. Tanpa No. DN/PO, kode barang, dan baris satuan (12 Des 2026). Terbuka: Pindai per karton tetap atau diganti input jumlah per palet.
-- Lembar Puma: tabel palet 3 lajur = **72 palet per lembar**, TTD Checker/Admin gudang/Driver tetap satu lembar; lebih dari 72 lanjut lembar berikut dengan nomor tally sama (12 Des 2026).
+- Lembar Puma: tabel palet **2 blok = 48 palet per lembar**, TTD Checker/Admin gudang/Driver di lembar yang sama dan lebih lega (tinggi 144 px); lebih dari 48 lanjut lembar berikut dengan nomor tally sama (12 Des 2026).
 - Kotak tanda tangan lembar tally hanya **TTD** (tanpa cap) (12 Des 2026).
 - **Tab Bagi mobil dihapus**: satu mobil = satu lembar tally (Tally 001 · Mobil 1 · nopol, dst.); lembar punya kolom "Mobil ke-"; DN tercatat ke mobil saat karton pertamanya dipindai; DSR merangkum per mobil (12 Des 2026). Terbuka: aturan satu DN tidak dipecah ke dua mobil.
 - **Pindai digabung ke DSR** (tab "Pindai & DSR"): pilih mobil → pindai (scanner USB/Bluetooth/Wi-Fi ke kolom Case ID, kamera HP dengan bingkai fokus Case ID, impor Excel hasil scan) → ringkasan DSR (12 Des 2026).
-- Arsip SPM: 3 opsi tampilan (kartu ringkas, tabel, per tanggal) menunggu pilihan pemilik; rekomendasi tabel.
+- Arsip SPM: **Opsi C per tanggal** dipilih; status teks (bukan tombol); aksi "Unduh Excel" = file SPM asli (12 Des 2026).
+- Profil berentitas tetap (Puma = ISL): bagian "Atas nama perusahaan" **disembunyikan** (12 Des 2026).
+- **Lembar muat dan bongkar dipisah**: cetak Muat + bongkar (bawaan) / Muat saja / Bongkar saja; nomor …-M / …-B; header Lokasi/Jam muat vs bongkar; kolom Customer dihapus dari lembar Puma (12 Des 2026).
+- Pindai fase **Muat · scan in** dan **Bongkar · scan out** (cocok dengan data muat mobil yang sama); foto muat/bongkar per mobil (12 Des 2026).
+- PDF DSR: info lokasi + checker muat/bongkar, ringkasan Case ID (SPM, scan in, scan out, belum ditemukan), resume dan rekap per mobil (scan in/out), pengecualian, foto muat/bongkar, lampiran Case ID per mobil per DN (penanda B = cocok bongkar) (12 Des 2026). Terbuka: Case ID lengkap atau 7 digit; foto di PDF atau tautan galeri.
+- **DSR terbit**: daftar per tanggal (gaya arsip SPM), Bagikan = tautan pendek `<domain>/r/<token>`, WhatsApp, Email, Unduh PDF; halaman Pindai & DSR punya bilah langkah lengket (12 Des 2026). Terbuka: masa berlaku tautan.
 
 ## Isi langkah Buat profil
 | Langkah | Pilihan |
