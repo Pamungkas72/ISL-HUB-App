@@ -125,7 +125,7 @@ sk('Tarif berlaku untuk shipment dengan chargeable weight sesuai estimasi.', 'Ku
 
 /* 7. Format bebas */
 const W3c = [379, 149, 158];
-Q2.daftar({ id: 'bebas', grup: 'lini', nama: 'Format bebas', ket: 'Lintas lini, harga per layanan', status: 'diseragamkan', catatan: 'Dari tabel biru tebal bertingkat per lini ke kartu ringan per bagian lini.', halaman: H([
+Q2.daftar({ id: 'bebas', grup: 'lini', nama: 'Format bebas', ket: 'Lintas lini, harga per layanan', status: 'diseragamkan', catatan: 'Dari tabel biru tebal bertingkat per lini ke kartu ringan per bagian lini.', halaman: Q2.halaman([
 BUKA('layanan lintas lini') +
 sec('A', 'Depo', 'Layanan depo kontainer') +
 kartu(W3c, ['Layanan', 'Satuan', 'Harga satuan'], [
@@ -136,8 +136,8 @@ sec('B', 'Customs Clearance', 'Tanjung Priok') +
 kartu(W3c, ['Layanan', 'Satuan', 'Harga satuan'], [
  [nm('PIB'), 'per dokumen', r(500000)],
  [nm('Penjaluran dan pemeriksaan'), 'per kegiatan', r(750000)]]) +
-sk('Operasional depo 24 jam.', 'Jam operasional customs Senin – Jumat 08:00 – 17:00.', PJK, UBAH, biaya, BYR) + TUTUP + Q2.ttd()
-], { perihal: 'Penawaran Layanan Logistik' }) });
+sk('Operasional depo 24 jam; customs Senin – Jumat 08:00 – 17:00.', PJK, UBAH, 'Pembayaran 30 hari setelah invoice diterima, transfer ke Bank Mandiri 120-001117384-1.') + Q2.ttd()
+].map(x => x.replace('\u0001', '')), { perihal: 'Penawaran Layanan Logistik' }) });
 
 /* 8. Format bebas, total project */
 const pA = [['LOLO FULL', 'per kontainer', 2, 150000], ['PIB', 'per dokumen', 1, 500000]];

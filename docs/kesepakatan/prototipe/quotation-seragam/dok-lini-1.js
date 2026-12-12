@@ -63,15 +63,15 @@
     halaman: Q2.halaman([buka('tarif trucking trailer per trip untuk layanan Import, Export, REPO, dan Domestik') + trA + trR, trB + trSK + tutup + Q2.ttd()], { perihal: 'Penawaran Tarif Trucking Trailer' }) });
 
   /* 4. TRUCKING DISTRIBUSI */
+  const tutup2 = '<p class="isl-p">Penawaran ini berlaku sampai dengan <b>12 Januari 2027</b>. Demikian penawaran ini kami sampaikan; atas perhatian dan kepercayaannya, kami ucapkan terima kasih.</p>';
   const dW = [186, 100, 100, 100, 100, 100];
   const sv = x => `<span class="q2-l${x === 'Express' ? ' q2-l--biru' : ''}">${x}</span>`;
   const dr = (t, s, a, b, c, d) => `<tr><td>${nm(t)}</td><td class="r">${sv(s)}</td><td class="r">${r(a)}</td><td class="r">${r(b)}</td><td class="r">${r(c)}</td><td class="r">${r(d)}</td></tr>`;
   const dH = hd('Tujuan', 'Layanan', 'CDE', 'CDD', 'FUSO', 'TRONTON');
   const dist = '<div class="q2-info"><span>Tipe unit <b>CDE, CDD, FUSO, TRONTON</b></span><span>Satuan <b>per ritase</b></span></div>'
     + '<div class="q2-pita q2-pita--oranye">Pick up Jakarta (Gudang Marunda)</div>' + kt(dW, dH,
-      dr('Bekasi', 'Reguler', 650000, 850000, 1300000, 1900000) + dr('Tangerang', 'Reguler', 700000, 900000, 1400000, 2000000) + dr('Bogor', 'Express', 950000, 1250000, 1900000, 2700000) + dr('Bandung', 'Reguler', 1450000, 1850000, 2900000, 4100000))
-    + '<p class="q2-catat">Harga belum termasuk PPN. Express: pengiriman prioritas hari yang sama.</p>';
-  const distSK = ['Tarif per ritase, belum termasuk PPN, tol, dan parkir.', 'Permintaan armada paling lambat H-1; pembatalan sepihak pada hari H dikenakan denda Rp 500.000.', 'Waktu bongkar muat maksimal 8 jam; kelebihan dikenakan biaya inap per 24 jam.', 'Kerusakan dan keamanan barang selama perjalanan menjadi tanggung jawab PT Indo Sukses Logistik. Perubahan harga dapat terjadi bila ada perubahan tarif vendor, BBM, atau kebijakan pemerintah.', bank];
+      dr('Bekasi', 'Reguler', 650000, 850000, 1300000, 1900000) + dr('Tangerang', 'Reguler', 700000, 900000, 1400000, 2000000) + dr('Bogor', 'Express', 950000, 1250000, 1900000, 2700000) + dr('Bandung', 'Reguler', 1450000, 1850000, 2900000, 4100000));
+  const distSK = ['Tarif per ritase, belum termasuk PPN, tol, dan parkir. Express: pengiriman prioritas hari yang sama.', 'Order armada paling lambat H-1; pembatalan sepihak hari H didenda Rp 500.000.', 'Waktu bongkar muat maksimal 8 jam; kelebihan dikenakan biaya inap per 24 jam.', 'Keamanan barang selama perjalanan tanggung jawab kami; harga dapat berubah bila tarif vendor atau BBM berubah.', 'Pembayaran 30 hari setelah invoice diterima, transfer ke Bank Mandiri 120-001117384-1 a.n PT Indo Sukses Logistik.'];
   Q2.daftar({ id: 'distribusi', grup: 'lini', nama: 'Trucking Distribusi', ket: 'Tarif per ritase CDE/CDD/FUSO/TRONTON', status: 'diseragamkan', catatan: 'Diseragamkan ke kartu ringan v2: chip tipe unit dan satuan, pita per asal pick up, lencana Reguler/Express.',
-    halaman: Q2.halaman([buka('tarif trucking distribusi per ritase') + dist + SK + Q2.sk(distSK) + tutup + Q2.ttd()], { perihal: 'Penawaran Tarif Trucking Distribusi' }) });
+    halaman: Q2.halaman([buka('tarif trucking distribusi per ritase') + dist + SK + Q2.sk(distSK) + tutup2 + Q2.ttd()], { perihal: 'Penawaran Tarif Trucking Distribusi' }) });
 }
