@@ -34,7 +34,8 @@ nav h2{margin:6px 4px 2px;font:700 12px ISLInt,sans-serif;color:var(--ab)}
 .kep{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 auto 14px;max-width:794px}
 .kep h3{margin:0;font:800 18px ISLPJS,sans-serif;flex:1 1 auto}
 .kep p{margin:0;flex-basis:100%;color:var(--ab);font-size:14px}
-.lembar{margin:0 auto 18px;width:794px;box-shadow:0 2px 14px rgba(16,35,63,.14);border-radius:2px;overflow:hidden;background:#fff}
+.bingkai{margin:0 auto 18px;overflow:hidden}
+.lembar{width:794px;transform-origin:0 0;box-shadow:0 2px 14px rgba(16,35,63,.14);border-radius:2px;overflow:hidden;background:#fff}
 @media(max-width:760px){
   main{display:block}
   nav{position:static;max-height:none;flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--gr);padding:10px 16px;scroll-snap-type:x mandatory}
@@ -68,12 +69,12 @@ nav h2{margin:6px 4px 2px;font:700 12px ISLInt,sans-serif;color:var(--ab)}
   const GR = { project: 'Quotation Project', lini: 'Per lini bisnis' };
   const docs = window.DOKS;
   if (!docs.find(d => d.id === pilih)) pilih = docs[0] ? docs[0].id : '';
-  const skala = () => { const w = lihat.clientWidth - (innerWidth <= 760 ? 32 : 40); const z = Math.min(1, w / 794); lihat.querySelectorAll('.lembar').forEach(l => { l.style.zoom = z; }); };
+  const skala = () => { const w = lihat.clientWidth - (innerWidth <= 760 ? 32 : 40); const z = Math.min(1, w / 794); lihat.querySelectorAll('.bingkai').forEach(b => { b.style.width = 794 * z + 'px'; b.style.height = 1123 * z + 'px'; b.firstElementChild.style.transform = `scale(${z})`; }); };
   const gambar = () => {
     nav.innerHTML = Object.keys(GR).map(g => { const ds = docs.filter(d => d.grup === g); return ds.length ? `<h2>${GR[g]}</h2>` + ds.map(d => `<button class="dk" data-id="${d.id}" aria-current="${d.id === pilih}"><b>${d.nama}<span class="st st--${d.status}">${ST[d.status] || ''}</span></b><small>${d.ket || ''}</small></button>`).join('') : ''; }).join('');
     const d = docs.find(x => x.id === pilih); if (!d) { lihat.innerHTML = '<p>Belum ada dokumen.</p>'; return; }
     const hal = en && d.halamanEn ? d.halamanEn : d.halaman;
-    lihat.innerHTML = `<div class="kep"><h3>${d.nama}</h3><span class="st st--${d.status}">${ST[d.status] || ''}</span><p>${d.catatan || d.ket || ''}${en && !d.halamanEn ? ' · Versi English belum dibuat di prototipe ini.' : ''}</p></div>` + hal.map(h => `<div class="lembar" data-no-i18n>${h}</div>`).join('');
+    lihat.innerHTML = `<div class="kep"><h3>${d.nama}</h3><span class="st st--${d.status}">${ST[d.status] || ''}</span><p>${d.catatan || d.ket || ''}${en && !d.halamanEn ? ' · Versi English belum dibuat di prototipe ini.' : ''}</p></div>` + hal.map(h => `<div class="bingkai"><div class="lembar" data-no-i18n>${h}</div></div>`).join('');
     skala();
   };
   nav.addEventListener('click', e => { const b = e.target.closest('.dk'); if (!b) return; pilih = b.dataset.id; history.replaceState(null, '', '#' + pilih); gambar(); lihat.scrollIntoView({ block: 'start' }); });

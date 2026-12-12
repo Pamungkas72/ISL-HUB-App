@@ -1,7 +1,7 @@
 # Quotation seragam + Quotation Project (draf kesepakatan, 12 Des 2026)
 
 Status: **tahap prototipe 1** (desain dokumen). Belum disetujui untuk dibangun.
-Prototipe: `docs/kesepakatan/prototipe/quotation-seragam/` (index.html; terbit juga sebagai Artifact).
+Prototipe: `docs/kesepakatan/prototipe/quotation-seragam/` (index.html); Artifact: https://claude.ai/artifact/EFZWBQhPzaHrxbqehQLP4q
 
 ## Masalah awal (analisis 12 Des 2026)
 - Formulir terlalu panjang dan ramai: CC desktop ±8.500 px, HP ±10.000 px; Depo ±3.700 px. Hal internal (kelompok tabel per layanan, markup, peringatan modal) tampil di depan sales baru; S&K dan kalimat pembuka sebagai kotak teks besar di alur utama; tidak ada urutan langkah.
