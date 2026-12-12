@@ -3730,3 +3730,17 @@ body:has(.mr-lokbar) #mr-isi { padding-bottom: 130px; }
 .st-cari-h small.st-cari-j { color: var(--sky); font-weight: 600; font-size: 12px; }
 .st-cari-h mark { background: color-mix(in srgb, var(--accent) 30%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
 .st-sorot { outline: 2px solid var(--sky); outline-offset: 2px; box-shadow: 0 0 0 6px var(--sky-soft); transition: outline-color .3s, box-shadow .3s; }
+
+/* Pengaturan › Fitur aplikasi: baris saklar (area sentuh 56x44) */
+.fi-baris { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
+.fi-teks { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.fi-judul { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .fi-judul b { font-size: 17px; color: var(--mr-ink); }
+.fi-chip { padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--mr-navy-soft); color: var(--mr-muted); } .fi-chip.is-on { background: var(--mr-ok-bg); color: var(--mr-ok); }
+.fi-sw { flex: none; position: relative; width: 56px; height: 44px; border: 0; padding: 0; background: none; cursor: pointer; }
+.fi-sw::before { content: ""; position: absolute; left: 6px; top: 9px; width: 44px; height: 26px; border-radius: 999px; background: var(--mr-border); transition: background .15s; }
+.fi-sw i { position: absolute; left: 9px; top: 12px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: left .15s; box-shadow: 0 1px 2px rgba(0, 0, 0, .25); }
+.fi-sw.is-on::before { background: var(--mr-ok); } .fi-sw.is-on i { left: 33px; }
+.fi-sw:disabled { opacity: .6; cursor: default; } .fi-sw:focus-visible { outline: 2px solid var(--mr-navy); outline-offset: 2px; border-radius: 12px; }
+.fi-dampak { margin: 16px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; color: var(--mr-muted); font-size: 14px; }
+.fi-akhir { margin: 16px 0 0; }
+@media (prefers-reduced-motion: reduce) { .fi-sw::before, .fi-sw i { transition: none; } }

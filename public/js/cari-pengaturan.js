@@ -20,6 +20,7 @@ const INDEKS = [
   ["akses", "", "Cabut login biometrik anggota", "Buka akun anggota, lalu Cabut login biometrik", "Revoke member biometric sign-in", "Open the member account, then revoke biometric sign-in", "biometrik biometric cabut revoke sidik jari fingerprint perangkat device"],
   ["akses", "", "Nonaktifkan akun anggota", "Buka akun anggota, lalu Nonaktifkan", "Deactivate member account", "Open the member account, then deactivate", "nonaktif deactivate blokir block hapus delete akun account"],
   ["notifikasi", "", "Notifikasi email ke customer", "Isi, waktu, riwayat", "Customer email notifications", "Content, timing, history", "notifikasi notification email surel pengingat reminder customer"],
+  ["fitur", "", "Fitur aplikasi", "Nyalakan atau matikan Absensi untuk semua akun", "App features", "Turn Attendance on or off for all accounts", "fitur feature saklar switch toggle absensi absen attendance aktif nonaktif nyalakan matikan"],
   ["integrasi", "", "Kunci Google Maps", "Jarak dan tol", "Google Maps key", "Distance and tolls", "integrasi integration google maps api kunci key jarak distance tol toll"],
   ["ttd", "", "Tanda tangan email", "Nama, kontak, layanan di bawah email otomatis", "Email signature", "Name, contact, services under automatic emails", "tanda tangan signature email ttd"],
   ["sistem", "st-modal", "Keamanan modal", "Modal disimpan terpisah, khusus master", "Cost security", "Cost is stored separately, master only", "modal cost keamanan security pisah separate"],

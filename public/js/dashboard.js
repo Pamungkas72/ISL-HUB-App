@@ -5,6 +5,7 @@ import { mulaiNamaAkun } from "./nama-akun.js";
 import { itemTersembunyi, levelAkses, MODUL_NAV } from "./akses.js";
 import { semuaItem, muatUlang, bukaTujuan } from "./notifikasi.js";
 import { db } from "./firebase-config.js";
+import { absensiAktif } from "./fitur.js";
 import * as H from "./daily-job-hitung.js";
 import { collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 
@@ -130,5 +131,5 @@ export async function mulaiBeranda(u, profil) {
   delete root.dataset.sudahMasuk; renderNav("beranda"); gambar(); // buka ulang Beranda: kartu muncul berurutan lagi
   try { await muatUlang(false); St.notif = semuaItem(); gambar(); } catch (e) { console.warn("Pemberitahuan Beranda belum termuat:", e); }
   try { St.dj = await muatDJ(profil, !!window.__ISL_KELOLA); gambar(); } catch (e) { console.warn("Daily Job Beranda belum termuat:", e); }
-  try { St.abs = await (await import("./absensi-karyawan.js")).ringkasHariIni(u.uid); gambar(); } catch (e) { console.warn("Absen hari ini belum termuat:", e); }
+  try { if (await absensiAktif()) { St.abs = await (await import("./absensi-karyawan.js")).ringkasHariIni(u.uid); gambar(); } else St.abs = null; } catch (e) { console.warn("Absen hari ini belum termuat:", e); }
 }

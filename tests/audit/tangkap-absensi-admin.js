@@ -20,7 +20,7 @@ awal.pengguna = Object.fromEntries(orang.map(([id, nama, jabatan, peran]) => [id
 awal.absensi_zona = { z1: { nama: 'Kantor Pusat', lat: -6.1214, lng: 106.8833, radius: 100 }, z2: { nama: 'Gudang PT Sentosa', lat: -6.2951, lng: 107.1465, radius: 150 } };
 awal.absensi_template = { kantor: { nama: 'Kantor', mulai: '09:00', selesai: '17:00', hari: [1, 2, 3, 4, 5], zonaIds: ['z1'], bebasLokasi: false }, t2: { nama: 'Checker gudang', mulai: '14:00', selesai: '22:00', hari: [1, 2, 3, 4, 5], zonaIds: ['z2'], bebasLokasi: false }, t3: { nama: 'Marketing lapangan', mulai: '09:00', selesai: '17:00', hari: [1, 2, 3, 4, 5], zonaIds: [], bebasLokasi: true } };
 awal.absensi_penugasan = { 'u-dewi': { templateId: 't2' }, 'u-rina': { templateId: 't3' }, 'u-fajar': { templateId: 't3' } };
-awal.pengaturan = { absensi: { toleransi: 15 } };
+awal.pengaturan = { absensi: { toleransi: 15 }, fitur: { absensi: true } };
 const ts = (tgl, hm) => { const [h, m] = hm.split(':').map(Number); return new Date(Date.parse(tgl + 'T00:00:00Z') + ((h - 7) * 60 + m) * 6e4).toISOString(); };
 const lampiran = (u, id) => [`absensi_dinas/${u}/${id}/undangan.jpg`, `absensi_dinas/${u}/${id}/surat.pdf`];
 awal.absensi_dinas = {

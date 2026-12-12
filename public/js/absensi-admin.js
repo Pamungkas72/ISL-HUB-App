@@ -6,6 +6,7 @@
 import { e, toast, bukaLayer, tutupLayer } from "./ui.js";
 import { ikon } from "./ikon.js";
 import { db } from "./firebase-config.js";
+import { absensiAktif } from "./fitur.js";
 import { collection, getDocs, query, where, limit } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 import { K, muatDasar, urlBerkas, panggil, zonaDari, zonaKantor, catatPeta, lepasPeta } from "./absensi-admin-data.js";
 import { hariIniWib, tglHari, tglPenuh, hariKe, NAMA_HARI, ringkasHariIni, jamWib, labelStatus, nadaStatus, fmtJarak, jarakM } from "./absensi-admin-hitung.js";
@@ -25,6 +26,7 @@ const nama = (uid, cadangan) => (karyawanDari(uid) || {}).nama || cadangan || "T
 export async function mulaiAbsensi(user, profil) {
   const root = document.getElementById("modul-absensi"); if (!root) return;
   K.u = user; K.profil = profil;
+  absensiAktif().then((on) => { if (K.fitur !== on) { K.fitur = on; gambar(); } }); // banner hanya setelah terbukti nonaktif (tanpa kedipan)
   if (K.root !== root) { K.root = root; pasangAksi(root); const lapis = document.getElementById("mr-layer"); if (lapis) { pasangAksi(lapis); lapis.addEventListener("click", (ev) => { if (ev.target.closest('[data-aksi="tutup-layer"]')) tutupLayer({ pengguna: true }); }); } }
   const dari = (location.hash.split("/")[1] || "").trim();
   if (TAB.some(([id]) => id === dari)) K.tab = dari;
@@ -46,7 +48,7 @@ export function gambar() {
   else isi = K.tab === "hari" ? htmlHari() : K.tab === "setuju" ? htmlSetuju() : K.tab === "zona" ? gambarZona() : gambarLaporan();
   const aktifId = document.activeElement && document.activeElement.id;
   lepasPeta(r);
-  r.innerHTML = `<div class="aa"><p class="aa-tgl">${e(tglPenuhHari(hariIniWib()))}</p><div class="aa-tabs" role="tablist" aria-label="Bagian Absensi">${tabs}</div>${isi}</div>`;
+  r.innerHTML = `<div class="aa">${K.fitur === false ? `<div class="mr-banner" role="status"><span>Absensi nonaktif. Karyawan tidak melihat tombol absen dan tidak menerima pengingat. Aktifkan di Pengaturan › Fitur aplikasi.</span></div>` : ""}<p class="aa-tgl">${e(tglPenuhHari(hariIniWib()))}</p><div class="aa-tabs" role="tablist" aria-label="Bagian Absensi">${tabs}</div>${isi}</div>`;
   if (aktifId) { const el = document.getElementById(aktifId); if (el) el.focus({ preventScroll: true }); }
   if (K.siap && !K.galat) { if (K.tab === "hari") muatFoto(r); if (K.tab === "setuju") petaDetail(); if (K.tab === "zona") sesudahZona(); }
 }

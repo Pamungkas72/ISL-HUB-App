@@ -2,6 +2,7 @@ import { loginUser, loginIdentitas, daftarUser, mapAuthError, watchAuthState, ki
 import { usernameValid } from "./daily-job-hitung.js";
 import { muatProfil } from "./akses.js";
 import { auth } from "./firebase-config.js";
+import { absensiAktif } from "./fitur.js";
 import { catatAktif } from "./sesi.js";
 import * as PK from "./passkey.js";
 import { WA_ADMIN_TAMPILAN, linkWaAdmin, pesanDaftarSales, normalisasiWa } from "./kontak-admin.js";
@@ -11,6 +12,7 @@ const errorBox = document.getElementById("login-error");
 const btnSubmit = document.getElementById("btn-submit"), btnAbsen = document.getElementById("btn-absen");
 
 // Kalau sudah login, langsung lempar ke dashboard.
+absensiAktif().then((on) => { if (on) btnAbsen.classList.remove("hidden"); }); // tombol tersembunyi bawaan: muncul hanya bila Absensi aktif (tanpa kedipan)
 const K_ABSEN = "islhub-absen"; // tombol "Absen hari ini": setelah masuk, buka layar absen, bukan Beranda
 const tujuanMasuk = () => { try { if (sessionStorage.getItem(K_ABSEN) === "1") { sessionStorage.removeItem(K_ABSEN); return "app.html#absen"; } } catch (_) { /* tanpa penyimpanan: ke Beranda */ } return "app.html#beranda"; };
 let sedangDaftar = false; // selama mendaftar, jangan pindah halaman sebelum nama akun selesai disimpan

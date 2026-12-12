@@ -26,6 +26,7 @@ const jam = (tgl, hm) => `${tgl}T${hm}:00+07:00`;
 const dok = (tgl, st, m, p, telat = 0, x = {}) => ({ uid: UID, nama: 'Ega', tanggal: tgl, templateId: 'kantor', status: st, telatMenit: telat, pulangStatus: p ? 'normal' : null, dinasId: null, bebasTelat: false, dibatalkan: false, masuk: { jam: jam(tgl, m), lat: ZONA.lat, lng: ZONA.lng, akurasi: 12, zonaId: st === 'dinas' ? null : 'zk', jarak: 30, foto: '' }, pulang: p ? { jam: jam(tgl, p), lat: ZONA.lat, lng: ZONA.lng, akurasi: 14, zonaId: 'zk', jarak: 28, foto: '' } : null, ...x });
 const DATA = () => {
   const d = JSON.parse(JSON.stringify(awal));
+  d.pengaturan = { fitur: { absensi: true } }; // saklar Absensi aktif (Pengaturan › Fitur aplikasi)
   d.absensi_zona = { zk: { nama: 'Kantor Pusat', ...ZONA, radius: 100 } };
   d.absensi_template = { kantor: { nama: 'Kantor', mulai: '09:00', selesai: '17:00', hari: [1, 2, 3, 4, 5], zonaIds: ['zk'], bebasLokasi: false } };
   d.absensi = {};
