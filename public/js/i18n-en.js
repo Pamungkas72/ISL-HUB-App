@@ -4109,6 +4109,24 @@
     "Bukti belum bisa diunggah. Periksa koneksi lalu coba lagi.": "The proof could not be uploaded. Check your connection and try again.",
     "Belum tersambung ke server. Coba lagi.": "Could not reach the server. Try again.",
     /* /K-BIAYA */
+    /* K-FITUR */
+    "Fitur aplikasi": "App features",
+    "Absensi aktif/nonaktif": "Attendance on/off",
+    "Nyalakan atau matikan fitur untuk semua akun. Hanya master dan admin.": "Turn features on or off for all accounts. Master and admin only.",
+    "Absen masuk/pulang dengan foto dan lokasi, dinas luar, laporan kehadiran.": "Clock in/out with photo and location, off-site duty, attendance reports.",
+    "Disembunyikan: tombol Absen hari ini (login, Daily Job), kartu Absen di Beranda, menu Absensi untuk pengurus.": "Hidden: the Attendance today button (login, Daily Job), the Attendance card on Home, the Attendance menu for managers.",
+    "Pengingat absen, setuju otomatis, dan penandaan \"tidak hadir\" berhenti.": "Attendance reminders, auto-approval, and \"absent\" marking stop.",
+    "Data, zona, dan template jadwal tetap tersimpan; aktifkan lagi kapan saja.": "Data, zones, and schedule templates stay saved; turn it back on anytime.",
+    "Terakhir diubah": "Last changed by",
+    "Aktifkan Absensi?": "Turn on Attendance?",
+    "Karyawan mulai melihat tombol absen dan menerima pengingat.": "Employees start seeing the clock-in button and receiving reminders.",
+    "Absensi diaktifkan.": "Attendance turned on.",
+    "Absensi dinonaktifkan.": "Attendance turned off.",
+    "Pengaturan fitur belum bisa dibaca. Periksa koneksi, lalu buka ulang bagian ini.": "Feature settings could not be read. Check your connection, then reopen this section.",
+    "Pengaturan belum tersimpan.": "Settings were not saved.",
+    "Absensi sedang nonaktif.": "Attendance is currently off.",
+    "Absensi nonaktif. Karyawan tidak melihat tombol absen dan tidak menerima pengingat. Aktifkan di Pengaturan › Fitur aplikasi.": "Attendance is off. Employees do not see the clock-in button and receive no reminders. Turn it on in Settings › App features.",
+    /* /K-FITUR */
 /*K-AKHIR*/
   });
   var H = { Senin: "Monday", Selasa: "Tuesday", Rabu: "Wednesday", Kamis: "Thursday", Jumat: "Friday", Sabtu: "Saturday", Minggu: "Sunday" };

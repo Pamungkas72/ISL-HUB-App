@@ -677,7 +677,10 @@ service cloud.firestore {
       allow delete: if pengurusAbsen();
     }
     match /pengaturan/{id} {
-      allow read: if aktifDJ();
+      // saklar fitur aplikasi: baca publik (halaman login menyembunyikan tombol sebelum masuk); tulis master/admin
+      allow read: if id == 'fitur' || aktifDJ();
+      allow create, update: if id == 'fitur' && isKelola() && request.resource.data.keys().hasOnly(['absensi', 'diubah', 'diubahOleh', 'diubahOlehNama'])
+        && request.resource.data.absensi is bool && request.resource.data.diubahOleh == request.auth.uid;
       allow create, update: if pengurusAbsen() && id == 'absensi' && request.resource.data.keys().hasOnly(['toleransi', 'diubah', 'diubahOleh'])
         && request.resource.data.toleransi is number && request.resource.data.toleransi >= 0 && request.resource.data.toleransi <= 120;
       allow delete: if false;

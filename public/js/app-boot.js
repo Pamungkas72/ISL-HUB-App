@@ -35,6 +35,7 @@ import { hapusLatarGambar, kecilkanBerkas, BATAS_BERKAS, BATAS_MENTAH, fmtUkuran
 window.__islFile = { kecilkan: kecilkanBerkas, BATAS: BATAS_BERKAS, MENTAH: BATAS_MENTAH, fmt: fmtUkuran, pdfjs: muatPdfjs }; // pemampat unggahan, dipakai app-core.js
 window.__islHapusLatar = hapusLatarGambar; // dipakai app-core.js dan sales.js untuk tanda tangan dan cap
 import { toast } from "./ui.js";
+import { absensiAktif } from "./fitur.js";
 import "./riwayat.js";
 
 /* Halaman yang dipulihkan dari riwayat (tombol kembali) bisa tampil dari memori tanpa memeriksa login lagi.
@@ -106,15 +107,15 @@ function mulaiAnggotaDJ(user, profil) {
     document.title = (absen ? "Absen" : "Daily Job") + " — ISL HUB"; window.__rute = absen ? "absen" : "dailyjob"; renderNav("dailyjob");
   };
   const mulaiAbsen = () => import("./absensi-karyawan.js").then((m) => m.mulaiAbsen(user, profil)).catch((err) => { console.error(err); toast("Absen belum bisa dibuka. Muat ulang aplikasi.", "bahaya"); });
+  const absenMati = () => { toast("Absensi sedang nonaktif.", "peringatan"); location.hash = "#dailyjob"; };
   window.addEventListener("hashchange", () => {
-    if (diAbsen()) { tampil(); mulaiAbsen(); return; }
+    if (diAbsen()) { absensiAktif().then((on) => { if (!diAbsen()) return; if (on) { tampil(); mulaiAbsen(); } else absenMati(); }); return; }
     if (!diDJ()) { location.hash = "#dailyjob"; return; }
     const dariAbsen = !document.getElementById("modul-absen")?.classList.contains("hidden"); tampil();
     if (dariAbsen || location.hash.includes("/")) import("./daily-job.js").then((m) => m.mulaiDailyJob(user, profil));
   });
   if (!diDJ() && !diAbsen()) location.hash = "#dailyjob";
-  tampil();
-  if (diAbsen()) mulaiAbsen();
+  if (diAbsen()) absensiAktif().then((on) => { if (on) { tampil(); mulaiAbsen(); } else absenMati(); }); else tampil();
   import("./daily-job.js").then((m) => { m.mulaiDailyJob(user, profil); m.pasangPengingat(user, profil); }).catch((err) => { console.error(err); toast("Daily Job belum bisa dibuka. Muat ulang aplikasi.", "bahaya"); });
 }
 
@@ -278,6 +279,7 @@ watchAuthState(
           if (id === "legal" && !kelola && !sales) { location.hash = "#beranda"; return; } // Legal: master, admin, dan sales (MOM)
           if (id === "pemberitahuan" && !kelola) { location.hash = "#beranda"; return; } // halaman penuh hanya untuk master dan admin
           if (id === "master-rate" && !window.__islDataSiap) return tampilMuat(id, "Memuat data…");
+          if (id === "absen") return absensiAktif().then((on) => { if (location.hash.slice(1).split("/")[0] !== "absen") return; if (on) tampilModul(id); else { toast("Absensi sedang nonaktif.", "peringatan"); location.hash = "#beranda"; } });
           return tampilModul(id);
         }
         Object.values(MODUL).forEach((x) => document.getElementById(x.kontainer)?.classList.add("hidden"));

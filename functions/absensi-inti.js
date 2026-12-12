@@ -93,4 +93,9 @@ function validasiDinas(d, uid, hariIni) {
   };
 }
 
-module.exports = { GalatInput, MAKS_AKURASI, jarakM, cekZona, tanggalWib, menitWib, hhmmKeMenit, tanggalSah, tambahHari, hariIso, msWib, lewatTengahMalam, selesaiMs, batasPulangMs, statusMasuk, noPengingat, fotoSah, fotoSegar, tanggalDokMasuk, menitMasukDok, langsungSetuju, koordinat, str, validasiDinas };
+/** Saklar Absensi: hanya `absensi === true` yang mengaktifkan; dokumen/field hilang = nonaktif. */
+const saklarAbsensi = (d) => !!d && d.absensi === true;
+/** Cache nilai {v, t} masih berlaku (ttl ms) pada waktu now. */
+const cacheMasihBerlaku = (c, now, ttl) => !!c && now - c.t >= 0 && now - c.t < ttl;
+
+module.exports = { saklarAbsensi, cacheMasihBerlaku, GalatInput, MAKS_AKURASI, jarakM, cekZona, tanggalWib, menitWib, hhmmKeMenit, tanggalSah, tambahHari, hariIso, msWib, lewatTengahMalam, selesaiMs, batasPulangMs, statusMasuk, noPengingat, fotoSah, fotoSegar, tanggalDokMasuk, menitMasukDok, langsungSetuju, koordinat, str, validasiDinas };

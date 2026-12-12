@@ -12,6 +12,18 @@ const jadwal = (schedule) => ({ schedule, timeZone: "Asia/Jakarta", region: "asi
 const KANTOR = { id: "kantor", nama: "Kantor", mulai: "09:00", selesai: "17:00", hari: [1, 2, 3, 4, 5], zonaIds: [], bebasLokasi: false, semuaZona: true };
 const TOLERANSI_AWAL = 15;
 
+const PESAN_NONAKTIF = "Absensi sedang nonaktif.";
+let cacheAktif = null; // {v, t}: saklar pengaturan/fitur.absensi, dibaca ulang tiap 60 detik per instance
+/** Saklar Absensi (Pengaturan › Fitur aplikasi); dokumen/field tidak ada = nonaktif. */
+async function absensiAktif(db) {
+  const now = Date.now();
+  if (I.cacheMasihBerlaku(cacheAktif, now, 60e3)) return cacheAktif.v;
+  const v = I.saklarAbsensi((await db.doc("pengaturan/fitur").get()).data());
+  cacheAktif = { v, t: now };
+  return v;
+}
+const wajibAktif = async (db) => { if (!(await absensiAktif(db))) throw new HttpsError("failed-precondition", PESAN_NONAKTIF); };
+
 const wajibLogin = (req) => { if (!req.auth) throw new HttpsError("unauthenticated", "Masuk dulu."); return req.auth.uid; };
 const dokId = (uid, tgl) => `${uid}_${tgl}`;
 const ts = (ms) => admin.firestore.Timestamp.fromMillis(ms);
@@ -86,7 +98,8 @@ async function cekFoto(foto, uid, jenis, tgl, nowMs) {
 }
 
 const absenMasuk = onCall(opsi, async (req) => {
-  const db = admin.firestore(), p = await pemanggil(db, req), d = req.data || {}, uid = p.uid;
+  const db = admin.firestore(); await wajibAktif(db);
+  const p = await pemanggil(db, req), d = req.data || {}, uid = p.uid;
   cekTitik(d);
   const now = Date.now(), tpl = await ambilTemplate(db, bacaDb(db), uid), tgl = I.tanggalDokMasuk(now, tpl), menit = I.menitMasukDok(now, tgl);
   await cekFoto(d.foto, uid, "masuk", tgl, now);
@@ -122,7 +135,8 @@ const absenMasuk = onCall(opsi, async (req) => {
 });
 
 const absenPulang = onCall(opsi, async (req) => {
-  const db = admin.firestore(), p = await pemanggil(db, req), d = req.data || {}, uid = p.uid;
+  const db = admin.firestore(); await wajibAktif(db);
+  const p = await pemanggil(db, req), d = req.data || {}, uid = p.uid;
   cekTitik(d);
   const now = Date.now(), tgl = I.tanggalWib(now);
   return db.runTransaction(async (t) => {
@@ -144,7 +158,8 @@ const absenPulang = onCall(opsi, async (req) => {
 });
 
 const ajukanDinas = onCall(opsi, async (req) => {
-  const db = admin.firestore(), p = await pemanggil(db, req), now = Date.now(), tgl = I.tanggalWib(now);
+  const db = admin.firestore(); await wajibAktif(db);
+  const p = await pemanggil(db, req), now = Date.now(), tgl = I.tanggalWib(now);
   const dn = input(() => I.validasiDinas(req.data, p.uid, tgl));
   const ref = dn.id ? db.doc(`absensi_dinas/${dn.id}`) : db.collection("absensi_dinas").doc();
   await db.runTransaction(async (t) => {
@@ -191,7 +206,8 @@ const absensiKaryawan = onCall(opsi, async (req) => {
 
 /** 14.00 WIB: pengajuan dinas hari ini yang belum ditanggapi disetujui otomatis. */
 const absenSetujuOtomatis = onSchedule(jadwal("0 14 * * *"), async () => {
-  const db = admin.firestore(), now = Date.now(), tgl = I.tanggalWib(now);
+  const db = admin.firestore(); if (!(await absensiAktif(db))) return;
+  const now = Date.now(), tgl = I.tanggalWib(now);
   const s = (await db.collection("absensi_dinas").where("tanggal", "==", tgl).get()).docs.filter((x) => x.get("status") === "menunggu");
   await Promise.all(s.map((x) => x.ref.update({ status: "disetujui", otomatis: true, diputusOleh: null, diputusPada: ts(now) })));
   await Promise.all(s.map((x) => kirimPush(db, [x.get("uid")], { title: "Dinas luar disetujui", body: `Dinas luar ${tglId(tgl)} disetujui otomatis.`, tag: "absensi-dinas-putus", url: "app.html#absen" })));
@@ -199,7 +215,8 @@ const absenSetujuOtomatis = onSchedule(jadwal("0 14 * * *"), async () => {
 
 /** Tiap 30 menit: yang sudah masuk tetapi belum pulang diingatkan pada jam selesai dan +30 menit. */
 const absenPengingat = onSchedule(jadwal("*/30 * * * *"), async () => {
-  const db = admin.firestore(), now = Date.now(), tgl = I.tanggalWib(now), cache = new Map();
+  const db = admin.firestore(); if (!(await absensiAktif(db))) return;
+  const now = Date.now(), tgl = I.tanggalWib(now), cache = new Map();
   const dokumen = [...(await db.collection("absensi").where("tanggal", "==", tgl).get()).docs, ...(await db.collection("absensi").where("tanggal", "==", I.tambahHari(tgl, -1)).get()).docs]
     .filter((x) => x.get("masuk") && !x.get("pulang") && !x.get("dibatalkan"));
   const perlu = [];
@@ -214,7 +231,8 @@ const absenPengingat = onSchedule(jadwal("*/30 * * * *"), async () => {
 
 /** 06.00 WIB: tutup hari kemarin (tidak absen pulang; hari kerja tanpa masuk = tidak hadir). */
 const absenTutupHari = onSchedule(jadwal("0 6 * * *"), async () => {
-  const db = admin.firestore(), now = Date.now(), kemarin = I.tambahHari(I.tanggalWib(now), -1), cache = new Map();
+  const db = admin.firestore(); if (!(await absensiAktif(db))) return;
+  const now = Date.now(), kemarin = I.tambahHari(I.tanggalWib(now), -1), cache = new Map();
   const tplDari = async (id) => { if (!cache.has(id)) { const s = await db.doc(`absensi_template/${id}`).get(); cache.set(id, s.exists && templateSah(s.data()) ? templateDari(id, s.data()) : KANTOR); } return cache.get(id); };
   // kemarin dan lusa: shift lewat tengah malam baru lewat batasnya (selesai + 6 jam) setelah lari 06.00 berikutnya
   for (const tgl of [I.tambahHari(kemarin, -1), kemarin]) {

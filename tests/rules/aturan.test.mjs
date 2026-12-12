@@ -1228,6 +1228,19 @@ describe("Absensi (11 Des 2026)", () => {
     await assertFails(setDoc(doc(hrd(), "pengaturan/absensi"), { toleransi: 999 }));
     await assertFails(setDoc(doc(hrd(), "pengaturan/lain"), { toleransi: 5 }));
   });
+  it("pengaturan/fitur: baca publik; tulis hanya master/admin dengan kunci dan tipe sah", async () => {
+    const f = (uid, x = {}) => ({ absensi: true, diubah: serverTimestamp(), diubahOleh: uid, diubahOlehNama: "Ega", ...x });
+    await assertSucceeds(getDoc(doc(env.unauthenticatedContext().firestore(), "pengaturan/fitur")));
+    await assertSucceeds(setDoc(doc(master(), "pengaturan/fitur"), f("uid-master")));
+    await assertSucceeds(setDoc(doc(admin(), "pengaturan/fitur"), f("uid-admin", { absensi: false })));
+    await assertFails(setDoc(doc(hrd(), "pengaturan/fitur"), f("uid-hrd")));
+    await assertFails(setDoc(doc(kar(), "pengaturan/fitur"), f("uid-kar")));
+    await assertFails(setDoc(doc(master(), "pengaturan/fitur"), f("uid-lain")));
+    await assertFails(setDoc(doc(master(), "pengaturan/fitur"), f("uid-master", { absensi: "ya" })));
+    await assertFails(setDoc(doc(master(), "pengaturan/fitur"), f("uid-master", { ekstra: 1 })));
+    await assertFails(deleteDoc(doc(master(), "pengaturan/fitur")));
+    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), "pengaturan/absensi"))); // dokumen lain tetap tertutup
+  });
   it("absensi_token: pemilik aktif (termasuk peran dj) mendaftar tokennya sendiri saja", async () => {
     const t = (uid) => ({ uid, token: "tok", agen: "uji", diubah: serverTimestamp() });
     await assertSucceeds(setDoc(doc(kar(), "absensi_token/uid-kar_abc"), t("uid-kar")));

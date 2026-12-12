@@ -71,3 +71,9 @@ gagal({ ...ok, lampiran: ["absensi_dinas/u2/x/a.jpg"] }); gagal({ ...ok, lampira
 gagal({ ...ok, id: "pendek" }); gagal(null);
 // dinas-ditolak dan absenPulang ditegakkan di absensi.js (butuh Firestore); batas pulang malam diuji lewat batasPulangMs di atas
 console.log("absensi-inti: lulus");
+// saklar Absensi: hanya true yang aktif; cache 60 detik
+assert.strictEqual(I.saklarAbsensi({ absensi: true }), true);
+for (const v of [undefined, null, {}, { absensi: false }, { absensi: "true" }, { absensi: 1 }]) assert.strictEqual(I.saklarAbsensi(v), false);
+assert.strictEqual(I.cacheMasihBerlaku(null, 1000, 60e3), false);
+assert.strictEqual(I.cacheMasihBerlaku({ v: true, t: 1000 }, 60999, 60e3), true);
+assert.strictEqual(I.cacheMasihBerlaku({ v: true, t: 1000 }, 61000, 60e3), false);
