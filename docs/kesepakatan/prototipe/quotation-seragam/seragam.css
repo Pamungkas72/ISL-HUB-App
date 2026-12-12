@@ -49,3 +49,7 @@
 .q2-skg{display:flex;align-items:center;gap:7px;margin:9px 0 3px;font-family:ISLPJS,Arial;font-weight:800;font-size:10px;color:var(--nv)}
 .q2-skg i{width:16px;height:16px;line-height:16px;border-radius:50%;background:var(--or);color:#fff;font-style:normal;font-size:8px;text-align:center}
 .q2-skg i.u{background:var(--bl)}
+
+/* Kartu kunci-nilai tanpa kolom harga (spesifikasi): tanpa arsir kolom, teks rata kiri */
+.isl-page .isl-kartu.q2-polos:not(.isl-mx):not(.isl-kisi) tbody tr td{background:#fff !important;text-align:left;font-weight:500;font-size:11px}
+.isl-page .isl-kartu.q2-polos:not(.isl-mx) thead th{text-align:left}

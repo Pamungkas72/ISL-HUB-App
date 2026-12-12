@@ -7,8 +7,9 @@ const kartu = (w, th, rows, tf = '') => `<table class="isl-t isl-kartu"><colgrou
 const nm = (b, s) => `<b>${b}</b>${s ? `<small class="isl-sat">${s}</small>` : ''}`;
 const hrg = (b, s, ...p) => [nm(b, s), ...p.map(r)];
 const PJK = 'Tarif belum termasuk PPN dan pajak yang timbul.';
-const H = (a, o) => Q2.halaman(a.flatMap(s => s.split("\u0001")), o);
-const sk = (...a) => `\u0001<div class="isl-h4">Syarat dan Ketentuan</div>${Q2.sk(a)}`;
+/* S&K mengalir: o.n butir pertama di halaman ini, sisanya lanjut (nomor berlanjut) di halaman berikut; o.cut = pindah halaman setelah butir terakhir */
+const H = (a, o) => Q2.halaman(a.flatMap(s => { const m = s.match(/\u0004([^\u0004]*)\u0004/); if (!m) return [s]; const it = m[1].split('\u0003'), n = Math.min(o.n || 99, it.length), A = s.slice(0, m.index), Z = s.slice(m.index + m[0].length), hd = '<div class="isl-h4">Syarat dan Ketentuan</div>' + Q2.sk(it.slice(0, n)); if (n < it.length) return [A + hd, Q2.sk(it.slice(n), n + 1) + Z]; return o.cut ? [A + hd, Z] : [A + hd + Z]; }), o);
+const sk = (...a) => `\u0004${a.join('\u0003')}\u0004`;
 const TUTUP = '<p class="isl-p">Demikian penawaran ini kami sampaikan. Atas perhatian dan kerja samanya, kami ucapkan terima kasih.</p>';
 const BYR = 'Pembayaran 30 hari setelah invoice dan bukti kegiatan diterima, melalui transfer ke Bank Mandiri, Account No. 120-001117384-1, a.n PT Indo Sukses Logistik.';
 const UBAH = 'Perubahan harga dapat terjadi apabila terdapat perubahan tarif vendor, BBM, atau kebijakan pemerintah.';
@@ -76,7 +77,7 @@ sk('Operasional PLB Senin – Jumat 08:00 – 17:00.', 'Barang mengikuti ketentu
 ], { perihal: 'Penawaran Jasa Gudang PLB' }) });
 
 /* 4. Sewa container */
-Q2.daftar({ id: 'sewa-container', grup: 'lini', nama: 'Sewa Container Empty', ket: 'Tarif harian, mingguan, bulanan', status: 'diseragamkan', catatan: 'Dari tabel biru tebal ke kartu ringan tiga kolom tarif.', halaman: Q2.halaman([
+Q2.daftar({ id: 'sewa-container', grup: 'lini', nama: 'Sewa Container Empty', ket: 'Tarif harian, mingguan, bulanan', status: 'diseragamkan', catatan: 'Dari tabel biru tebal ke kartu ringan tiga kolom tarif.', halaman: H([
 BUKA('sewa container kosong') +
 sec('A', 'Tarif sewa container', 'Per unit') +
 kartu([230, 152, 152, 152], ['Tipe container', 'Harian', 'Mingguan', 'Bulanan'], [
@@ -85,7 +86,7 @@ kartu([230, 152, 152, 152], ['Tipe container', 'Harian', 'Mingguan', 'Bulanan'],
  hrg('40 HC', 'High cube 40 ft', 60000, 360000, 1300000),
  hrg('20 Reefer', 'Berpendingin 20 ft', 150000, 900000, 3200000)]) +
 sk('Sewa minimum 1 hari; kondisi container dicek bersama saat serah terima.', 'Kerusakan atau kehilangan ditanggung penyewa.', PJK, UBAH, BYR) + Q2.ttd()
-].map(x => x.replace('\u0001', '')), { perihal: 'Penawaran Sewa Container Empty' }) });
+], { perihal: 'Penawaran Sewa Container Empty' }) });
 
 /* 5. Open Yard */
 const lahan = [['Area A (paving)', 1000, 45000], ['Area B (beton)', 500, 55000]];
@@ -106,7 +107,7 @@ sec('C', 'Spesifikasi lahan', 'Kondisi fasilitas') +
 kartu([190, 153, 190, 153], ['Spesifikasi', 'Keterangan', 'Spesifikasi', 'Keterangan'], [
  [nm('Permukaan'), 'Beton', nm('Akses'), '24 jam'],
  [nm('Penerangan'), 'Lampu sorot', nm('Keamanan'), 'CCTV dan satpam'],
- [nm('Drainase'), 'Tersedia', nm('Pagar'), 'Tembok keliling']].map(x => x)) +
+ [nm('Drainase'), 'Tersedia', nm('Pagar'), 'Tembok keliling']].map(x => x)).replace('isl-kartu"', 'isl-kartu q2-polos"') +
 sk('Masa sewa minimum 12 bulan, dibayar di muka per 3 bulan.', 'Deposit 2 bulan sewa dikembalikan di akhir masa sewa.', 'Minimum luas sewa 1.000 m².', 'Penyewa wajib menjaga kebersihan dan keselamatan area.', PJK, UBAH, BYR) + TUTUP + Q2.ttd()
 ], { perihal: 'Penawaran Sewa Open Yard' }) });
 
@@ -125,7 +126,7 @@ sk('Tarif berlaku untuk shipment dengan chargeable weight sesuai estimasi.', 'Ku
 
 /* 7. Format bebas */
 const W3c = [379, 149, 158];
-Q2.daftar({ id: 'bebas', grup: 'lini', nama: 'Format bebas', ket: 'Lintas lini, harga per layanan', status: 'diseragamkan', catatan: 'Dari tabel biru tebal bertingkat per lini ke kartu ringan per bagian lini.', halaman: Q2.halaman([
+Q2.daftar({ id: 'bebas', grup: 'lini', nama: 'Format bebas', ket: 'Lintas lini, harga per layanan', status: 'diseragamkan', catatan: 'Dari tabel biru tebal bertingkat per lini ke kartu ringan per bagian lini.', halaman: H([
 BUKA('layanan lintas lini') +
 sec('A', 'Depo', 'Layanan depo kontainer') +
 kartu(W3c, ['Layanan', 'Satuan', 'Harga satuan'], [
@@ -137,7 +138,7 @@ kartu(W3c, ['Layanan', 'Satuan', 'Harga satuan'], [
  [nm('PIB'), 'per dokumen', r(500000)],
  [nm('Penjaluran dan pemeriksaan'), 'per kegiatan', r(750000)]]) +
 sk('Operasional depo 24 jam; customs Senin – Jumat 08:00 – 17:00.', PJK, UBAH, 'Pembayaran 30 hari setelah invoice diterima, transfer ke Bank Mandiri 120-001117384-1.') + Q2.ttd()
-].map(x => x.replace('\u0001', '')), { perihal: 'Penawaran Layanan Logistik' }) });
+], { perihal: 'Penawaran Layanan Logistik' }) });
 
 /* 8. Format bebas, total project */
 const pA = [['LOLO FULL', 'per kontainer', 2, 150000], ['PIB', 'per dokumen', 1, 500000]];

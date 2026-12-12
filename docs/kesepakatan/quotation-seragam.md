@@ -1,0 +1,45 @@
+# Quotation seragam + Quotation Project (draf kesepakatan, 12 Des 2026)
+
+Status: **tahap prototipe 1** (desain dokumen). Belum disetujui untuk dibangun.
+Prototipe: `docs/kesepakatan/prototipe/quotation-seragam/` (index.html; terbit juga sebagai Artifact).
+
+## Masalah awal (analisis 12 Des 2026)
+- Formulir terlalu panjang dan ramai: CC desktop ±8.500 px, HP ±10.000 px; Depo ±3.700 px. Hal internal (kelompok tabel per layanan, markup, peringatan modal) tampil di depan sales baru; S&K dan kalimat pembuka sebagai kotak teks besar di alur utama; tidak ada urutan langkah.
+- PDF punya 3 bahasa visual: kartu ringan (Depo, CC, Trailer, Distribusi, Open Yard), tabel biru tebal + bilah total navy (Format bebas, FF), kunci-nilai tanpa tabel (Sewa Unit, Gudang, Sewa Container, PLB).
+- Satu customer butuh 2–3 lini dalam satu penawaran; tabel lini berbeda saling berbenturan.
+
+## Rencana bertahap
+1. **Prototipe 1 (sekarang)**: komponen tabel PDF seragam "Kartu ringan v2" untuk semua lini + template **Quotation Project**.
+2. **Prototipe 2**: alur pembuatan bertahap (Customer → Pilih layanan → Harga → Dokumen → Terbitkan); pilih 1 lini = quotation lini, ≥ 2 lini = Project; hal internal dilipat; pratinjau langsung di desktop. 3 opsi desain bergambar HP + desktop.
+3. Kesepakatan final → bangun.
+
+## Keputusan pemilik
+| Tanggal | Keputusan |
+|---|---|
+| 12 Des 2026 | Mulai dari desain PDF + Quotation Project; alur pembuatan menyusul. |
+| 12 Des 2026 | Harga Project: **rincian per lini + ringkasan estimasi total** per skenario (mis. per kontainer 20/40 ft). |
+| 12 Des 2026 | S&K Project: **Umum sekali di atas, lalu Khusus per lini**; butir ganda digabung; nomor berlanjut 1…N. |
+
+## Komponen "Kartu ringan v2" (`seragam.css`)
+- `.q2-sec`: judul bagian lini (lencana huruf oranye, nama, keterangan, meta kanan).
+- `.q2-pita` (+ `--hijau/--merah/--oranye`): sub-kelompok di atas kartu (jalur CC, asal pick up, jenis pengiriman).
+- `.q2-info`: chip kunci-nilai (port, tipe/masa sewa, rute, basis) menggantikan baris info lama.
+- `table.isl-t.isl-kartu`: kartu tabel (kolom harga berarsir, `Rp` kecil); total di `tfoot` (bukan bilah navy).
+- `.q2-l`: lencana kecil (buntut, service). `.q2-catat`: catatan miring. `.q2-polos`: kartu spesifikasi tanpa arsir.
+- Project: `.q2-alur` (tahap bernomor, garis gradien biru→oranye), `.q2-ring` (ringkasan estimasi), `.q2-skg` (kelompok S&K Umum/Khusus).
+- Kop, bingkai tema-b, A4, kaki, TTD tetap dari `DOC_CSS` asli.
+
+## Susunan Quotation Project
+Kop → pembuka → Alur layanan → Ringkasan estimasi (per tahap + total, catatan asumsi) → Bagian A, B, C (tabel khas lini masing-masing) → S&K Umum + Khusus per lini → penutup → TTD. Versi English penuh.
+
+## Tabel logika (draf, dilengkapi di prototipe 2)
+| Jika | Maka |
+|---|---|
+| Sales memilih 1 lini | Quotation lini biasa (tabel khas lini, gaya v2) |
+| Sales memilih ≥ 2 lini | Quotation Project: alur + ringkasan estimasi + bagian per lini |
+| Baris ringkasan estimasi | Jumlah tarif terpilih tiap lini untuk skenario (asumsi tertulis di catatan) |
+| Butir S&K sama di 2 lini | Tampil sekali di Umum |
+| Bahasa English | Semua teks statis English, isian bebas tetap |
+
+## Tidak termasuk prototipe 1
+Alur/formulir pembuatan, Word/docx, data Firebase, perubahan kode aplikasi.
