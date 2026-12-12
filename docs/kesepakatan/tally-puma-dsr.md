@@ -18,6 +18,8 @@ Status: **tahap 1 disetujui (ringkasan)**. Berikutnya: gambar alur HP + desktop 
 - **Raw Data**: kepala SPM (No. kendaraan, driver, jenis truk, transporter, telepon) dan tabel per DN: No, Type, DN Number, ShiptoCompany, ShiptoCity, Address, Qty Pcs, Qty Karton, Qty Palet, Qty CBM, PLD (tanggal muat), PLT (jam muat), No SPM, RDD (tanggal kirim diminta), Remark.
 - **List Case ID**: per DN (OrderRefNo) daftar Case ID/DropID karton (format `IDB2B…-R`) dan qty pcs. **Case ID = barcode karton yang dipindai.**
 - Sheet lain (Summary DN, Master_Orca, Lembar1, Sheet3/ZLM) tidak dipakai sebagai sumber; kode ZLM diabaikan.
+- **Pilih sheet otomatis** (komentar prototipe, 12 Des 2026): file berisi banyak sheet tetap bisa diimpor. Sistem memilih Raw Data dan List Case ID dari **judul kolom** (DN Number/Qty Karton/PLD; OrderRefNo/Case ID), bukan nama atau urutan sheet; sheet lain ditampilkan "Diabaikan". Bila kolom wajib tidak ditemukan, Ops memilih sheet sendiri.
+- **Arsip file SPM** (komentar prototipe, 12 Des 2026): setiap file SPM yang diimpor disimpan utuh (file asli, SPM, jumlah DN/karton, waktu, pengimpor), termasuk versi yang diganti (status Aktif/Diganti/Selesai), untuk pengumpulan data dan bukti. File asli bisa diunduh ulang.
 
 ## Pemeriksaan otomatis (permintaan pemilik)
 Masalah lapangan: Raw Data kadang sudah diperbarui sementara List Case ID masih versi lama, sehingga harus meminta ulang atau konfirmasi. Sistem wajib mendeteksi:
