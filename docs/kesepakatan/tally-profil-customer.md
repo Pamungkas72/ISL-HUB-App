@@ -21,6 +21,10 @@ Acuan lama yang tetap berlaku: `tally-puma-dsr.md` (tally umum H2, impor SPM, pi
 - Profil **bisa dihapus bila belum pernah dipakai**; yang sudah punya tally hanya bisa **dinonaktifkan** (riwayat tetap terbuka) (12 Des 2026).
 - Kolom kustom jenis **Pilihan**: daftar pilihan diisi di langkah 3 saat menambah kolom, dipisah koma (12 Des 2026).
 - Impor perintah muat: sheet dipilih otomatis dari judul kolom; setiap file diarsipkan (lihat `tally-puma-dsr.md`).
+- Tally umum mode "Terisi dari job": kartu "Isian dari job" bisa diubah, pratinjau ikut berubah, tombol "Ambil ulang dari job" (12 Des 2026).
+- Judul kolom ringkas dan tidak turun baris: No., Deskripsi barang, Kemasan, Jumlah isi, Kondisi, Keterangan, Palet ke-, Jumlah karton, No. batch, Kedaluwarsa, Berat (kg), Kode barang, No. DN/PO (12 Des 2026).
+- Profil bisa **dikunci ke satu entitas** ("Hanya entitas ini" di langkah 1); **Puma hanya ISL**, tanpa pilihan LPCL saat cetak (12 Des 2026).
+- **Lembar tally Puma = verifikasi muat per palet**: tabel Palet ke- | Jumlah karton | Keterangan, total palet dan karton, jumlah handling palet per mobil. Tanpa No. DN/PO, kode barang, dan baris satuan (12 Des 2026). Terbuka: Pindai per karton tetap atau diganti input jumlah per palet; cukup tidaknya 24 baris.
 
 ## Isi langkah Buat profil
 | Langkah | Pilihan |
