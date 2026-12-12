@@ -1,6 +1,6 @@
 # Kesepakatan (draf): Tally umum + profil tally per customer (12 Des 2026)
 
-Status: **tahap 1 disetujui** (ringkasan). Tahap 2: gambar + prototipe klik dikirim, menunggu koreksi pemilik. Belum boleh dibangun.
+Status: **tahap 1–2 disetujui** (ringkasan, gambar + prototipe, 12 Des 2026). Tahap 3: tabel logika menunggu persetujuan. Belum boleh dibangun.
 Prototipe: https://claude.ai/artifact/WjFKqRUXsD1WpTqD6ArKpE · Gambar: `gambar/tally-profil/` (HP + desktop tiap langkah).
 Acuan lama yang tetap berlaku: `tally-puma-dsr.md` (tally umum H2, impor SPM, pindai, DSR desain C).
 
@@ -18,6 +18,8 @@ Acuan lama yang tetap berlaku: `tally-puma-dsr.md` (tally umum H2, impor SPM, pi
 ## Keputusan tambahan
 - Hak akses profil: **Admin dan Master** (12 Des 2026).
 - Profil dibuka dari **halaman Tally dan tautan di Master › Customer** (12 Des 2026).
+- Profil **bisa dihapus bila belum pernah dipakai**; yang sudah punya tally hanya bisa **dinonaktifkan** (riwayat tetap terbuka) (12 Des 2026).
+- Kolom kustom jenis **Pilihan**: daftar pilihan diisi di langkah 3 saat menambah kolom, dipisah koma (12 Des 2026).
 - Impor perintah muat: sheet dipilih otomatis dari judul kolom; setiap file diarsipkan (lihat `tally-puma-dsr.md`).
 
 ## Isi langkah Buat profil
@@ -45,7 +47,6 @@ Acuan lama yang tetap berlaku: `tally-puma-dsr.md` (tally umum H2, impor SPM, pi
 | Profil diduplikat | salinan v1 dengan nama "(salinan)", lalu customer/isi diubah |
 | Satu customer butuh dua format | boleh lebih dari satu profil per customer (nama profil berbeda) |
 | Tally umum | tidak bisa diubah atau dihapus dari halaman ini |
-
-## Pertanyaan terbuka
-- Menonaktifkan/menghapus profil: perlu atau cukup nonaktif?
-- Kolom "Pilihan" pada kolom kustom: daftar pilihan diisi di langkah 3?
+| Profil belum pernah dipakai (0 tally) | Admin/Master bisa Hapus, dengan konfirmasi menyebut nama profil |
+| Profil sudah punya tally | hanya Nonaktifkan: hilang dari daftar dan pilihan Ops; tally/DSR lama tetap bisa dibuka; bisa diaktifkan lagi |
+| Kolom kustom jenis Pilihan | wajib isi minimal 2 pilihan (dipisah koma); di lembar cetak tampil sebagai kotak centang tiap pilihan |
