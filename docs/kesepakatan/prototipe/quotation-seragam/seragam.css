@@ -1,0 +1,50 @@
+/* Komponen "Kartu ringan v2": satu bahasa desain untuk semua tabel quotation (dibangun di atas .isl-kartu tema-b). */
+.isl-page{--nv:#10233F;--bl:#2B7BBF;--or:#F2994A;--ab:#7a8794;--gr:#dde6ef;--gr2:#eef2f7;--k1:#F3F8FD;--k2:#E8F2FB}
+
+/* Judul bagian lini: lencana huruf oranye + nama lini + keterangan kecil + meta kanan */
+.q2-sec{display:flex;align-items:center;gap:9px;margin:14px 0 7px;font-family:ISLPJS,Arial;color:var(--nv)}
+.q2-sec>i{flex:none;width:24px;height:24px;line-height:24px;border-radius:50%;background:var(--or);color:#fff;font-style:normal;font-weight:800;font-size:11.5px;text-align:center}
+.q2-sec>b{font-weight:800;font-size:13.5px}
+.q2-sec>small{font-family:ISLInt,Arial;font-weight:500;font-size:9.6px;color:var(--ab)}
+.q2-sec>span{margin-left:auto;font-family:ISLInt,Arial;font-size:9.4px;color:var(--ab)}
+.q2-sec:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--gr),transparent)}
+.q2-sec>span~*,.q2-sec:has(>span):after{display:none}
+
+/* Pita sub-kelompok di atas kartu (jalur CC, asal pick up, jenis pengiriman) */
+.q2-pita{display:flex;align-items:center;gap:7px;margin:8px 0 4px;font-family:ISLPJS,Arial;font-weight:800;font-size:9px;letter-spacing:.5px;text-transform:uppercase;color:var(--nv)}
+.q2-pita:before{content:"";width:3px;height:12px;border-radius:2px;background:var(--bl)}
+.q2-pita small{font-family:ISLInt,Arial;font-weight:500;font-size:9px;letter-spacing:0;text-transform:none;color:var(--ab)}
+.q2-pita--hijau:before{background:#1F9D60}.q2-pita--merah:before{background:#D64545}.q2-pita--oranye:before{background:var(--or)}
+
+/* Chip informasi kunci-nilai (port, tipe sewa, masa kontrak, rute FF) */
+.q2-info{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 9px}
+.q2-info span{display:inline-flex;gap:5px;align-items:baseline;padding:3px 10px;border-radius:999px;background:var(--k1);border:1px solid var(--gr);font-size:9.4px;color:var(--ab)}
+.q2-info b{color:var(--nv);font-weight:700;font-size:10px}
+
+/* Lencana kecil di dalam sel (buntut, service, opsi) */
+.q2-l{display:inline-block;font-family:ISLPJS,Arial;font-weight:800;font-size:7.6px;letter-spacing:.5px;text-transform:uppercase;padding:2px 7px;border-radius:9px;color:#56657A;background:#EDF0F4;vertical-align:middle}
+.q2-l--oranye{color:#B9640E;background:#FDEBD7}.q2-l--hijau{color:#1A7A4D;background:#E3F3EA}.q2-l--biru{color:#1F5F96;background:#E1EEF9}
+
+/* Baris total di dalam kartu */
+.isl-kartu tfoot td{padding:6px 14px !important;background:var(--k2) !important;color:var(--nv);font-family:ISLPJS,Arial;font-weight:800;font-size:11px;border:1px solid var(--gr);border-top:0}
+.isl-kartu tfoot td:first-child{border-bottom-left-radius:10px}.isl-kartu tfoot td:last-child{border-bottom-right-radius:10px}
+.isl-kartu tfoot td.r{font-size:12.5px}
+.isl-kartu:has(tfoot) tbody tr:last-child td{border-radius:0 !important}
+.q2-catat{font-family:ISLPop,Arial;font-style:italic;font-weight:300;font-size:9.4px;color:var(--ab);margin:2px 0 10px}
+
+/* Quotation Project: alur layanan (tahap bernomor dengan garis gradien) */
+.q2-alur{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:0;margin:6px 0 12px;position:relative}
+.q2-alur:before{content:"";position:absolute;left:calc(100%/(var(--n,3)*2));right:calc(100%/(var(--n,3)*2));top:15px;height:2px;background:linear-gradient(90deg,var(--bl),var(--or))}
+.q2-alur>div{position:relative;text-align:center;padding:0 8px}
+.q2-alur i{display:block;margin:0 auto 6px;width:32px;height:32px;line-height:28px;border-radius:50%;background:#fff;border:2px solid var(--bl);color:var(--nv);font-style:normal;font-family:ISLPJS,Arial;font-weight:800;font-size:12px}
+.q2-alur>div:last-child i{border-color:var(--or)}
+.q2-alur b{display:block;font-family:ISLPJS,Arial;font-weight:800;font-size:11px;color:var(--nv)}
+.q2-alur small{display:block;font-size:9px;color:var(--ab);line-height:1.35}
+
+/* Ringkasan estimasi: kartu dengan kolom skenario; baris tahap + total */
+.q2-ring td:first-child .bd{display:inline-block;width:17px;height:17px;line-height:17px;border-radius:50%;background:var(--or);color:#fff;font-style:normal;font-weight:800;font-size:8.6px;text-align:center;margin-right:7px;vertical-align:middle}
+
+/* S&K berkelompok: Umum, lalu Khusus per lini */
+.q2-skg{display:flex;align-items:center;gap:7px;margin:9px 0 3px;font-family:ISLPJS,Arial;font-weight:800;font-size:10px;color:var(--nv)}
+.q2-skg i{width:16px;height:16px;line-height:16px;border-radius:50%;background:var(--or);color:#fff;font-style:normal;font-size:8px;text-align:center}
+.q2-skg i.u{background:var(--bl)}

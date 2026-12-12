@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipe quotation seragam</title>
+<meta name="claude:search" content="Prototipe dokumen surat penawaran (quotation) logistik dalam satu bahasa desain kartu ringan. Pilih dokumen di daftar untuk melihat lembar A4: quotation project lintas lini bisnis dan contoh tiap lini. Tampilan seperti penampil PDF dengan kop surat, tabel kartu, dan syarat ketentuan.">
+<link rel="stylesheet" href="font.css">
+<link rel="stylesheet" href="doc.css">
+<link rel="stylesheet" href="seragam.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef2f7,#0d1726);--pn:light-dark(#ffffff,#13213a);--ink:light-dark(#10233f,#e6edf6);--ab:light-dark(#5f6f82,#93a4ba);--gr:light-dark(#dbe3ec,#22324d);--bl:#2B7BBF;--or:#F2994A;--sel:light-dark(#e6f0fa,#1b3152)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 ISLInt,system-ui,sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:14px max(16px,3vw);background:var(--pn);border-bottom:1px solid var(--gr);position:sticky;top:0;z-index:20}
+header h1{margin:0;font:800 19px/1.2 ISLPJS,sans-serif}
+header p{margin:0;color:var(--ab);font-size:13px;flex:1 1 260px}
+.seg{display:inline-flex;background:var(--bg);border:1px solid var(--gr);border-radius:12px;padding:3px}
+.seg button{border:0;background:none;color:var(--ab);font:600 14px ISLInt,sans-serif;padding:8px 14px;min-height:40px;border-radius:9px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--pn);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+button:focus-visible{outline:2px solid var(--bl);outline-offset:2px}
+main{display:grid;grid-template-columns:290px minmax(0,1fr);gap:0;min-height:calc(100% - 70px)}
+nav{border-right:1px solid var(--gr);background:var(--pn);padding:14px;display:flex;flex-direction:column;gap:8px;position:sticky;top:70px;align-self:start;max-height:calc(100vh - 70px);overflow:auto}
+nav h2{margin:6px 4px 2px;font:700 12px ISLInt,sans-serif;color:var(--ab)}
+.dk{display:block;width:100%;text-align:left;border:1px solid var(--gr);background:var(--pn);color:var(--ink);border-radius:12px;padding:10px 12px;cursor:pointer;font:inherit}
+.dk b{display:block;font:700 14px ISLPJS,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dk small{display:block;color:var(--ab);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dk[aria-current=true]{border-color:var(--bl);background:var(--sel)}
+.st{display:inline-block;font:700 11px ISLInt,sans-serif;padding:1px 8px;border-radius:999px;margin-left:6px;vertical-align:2px}
+.st--baru{background:#FDEBD7;color:#9a520b}.st--diseragamkan{background:#E1EEF9;color:#1F5F96}.st--tetap{background:#E3F3EA;color:#1A7A4D}
+#lihat{padding:18px max(16px,2vw) 40px}
+.kep{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 auto 14px;max-width:794px}
+.kep h3{margin:0;font:800 18px ISLPJS,sans-serif;flex:1 1 auto}
+.kep p{margin:0;flex-basis:100%;color:var(--ab);font-size:14px}
+.lembar{margin:0 auto 18px;width:794px;box-shadow:0 2px 14px rgba(16,35,63,.14);border-radius:2px;overflow:hidden;background:#fff}
+@media(max-width:760px){
+  main{display:block}
+  nav{position:static;max-height:none;flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--gr);padding:10px 16px;scroll-snap-type:x mandatory}
+  nav h2{display:none}
+  .dk{flex:0 0 72%;scroll-snap-align:start}
+  #lihat{padding:14px 16px 32px}
+  header{position:static}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Quotation seragam</h1>
+  <p>Prototipe desain dokumen: satu bahasa kartu ringan untuk semua lini, plus template Quotation Project lintas lini. Data contoh.</p>
+  <div class="seg" role="group" aria-label="Bahasa dokumen"><button id="b-id" aria-pressed="true">ID</button><button id="b-en" aria-pressed="false">EN</button></div>
+</header>
+<main>
+  <nav id="daftar" aria-label="Daftar dokumen"></nav>
+  <section id="lihat" aria-live="polite"></section>
+</main>
+<script src="logo.js"></script>
+<script src="kerangka.js"></script>
+<script src="dok-project.js"></script>
+<script src="dok-lini-1.js"></script>
+<script src="dok-lini-2.js"></script>
+<script>
+{
+  const nav = document.getElementById('daftar'), lihat = document.getElementById('lihat');
+  let pilih = (location.hash || '').slice(1), en = false;
+  const ST = { baru: 'Baru', diseragamkan: 'Diseragamkan', tetap: 'Gaya tetap' };
+  const GR = { project: 'Quotation Project', lini: 'Per lini bisnis' };
+  const docs = window.DOKS;
+  if (!docs.find(d => d.id === pilih)) pilih = docs[0] ? docs[0].id : '';
+  const skala = () => { const w = lihat.clientWidth - (innerWidth <= 760 ? 32 : 40); const z = Math.min(1, w / 794); lihat.querySelectorAll('.lembar').forEach(l => { l.style.zoom = z; }); };
+  const gambar = () => {
+    nav.innerHTML = Object.keys(GR).map(g => { const ds = docs.filter(d => d.grup === g); return ds.length ? `<h2>${GR[g]}</h2>` + ds.map(d => `<button class="dk" data-id="${d.id}" aria-current="${d.id === pilih}"><b>${d.nama}<span class="st st--${d.status}">${ST[d.status] || ''}</span></b><small>${d.ket || ''}</small></button>`).join('') : ''; }).join('');
+    const d = docs.find(x => x.id === pilih); if (!d) { lihat.innerHTML = '<p>Belum ada dokumen.</p>'; return; }
+    const hal = en && d.halamanEn ? d.halamanEn : d.halaman;
+    lihat.innerHTML = `<div class="kep"><h3>${d.nama}</h3><span class="st st--${d.status}">${ST[d.status] || ''}</span><p>${d.catatan || d.ket || ''}${en && !d.halamanEn ? ' · Versi English belum dibuat di prototipe ini.' : ''}</p></div>` + hal.map(h => `<div class="lembar" data-no-i18n>${h}</div>`).join('');
+    skala();
+  };
+  nav.addEventListener('click', e => { const b = e.target.closest('.dk'); if (!b) return; pilih = b.dataset.id; history.replaceState(null, '', '#' + pilih); gambar(); lihat.scrollIntoView({ block: 'start' }); });
+  const bhs = v => { en = v; document.getElementById('b-id').setAttribute('aria-pressed', !v); document.getElementById('b-en').setAttribute('aria-pressed', v); gambar(); };
+  document.getElementById('b-id').onclick = () => bhs(false); document.getElementById('b-en').onclick = () => bhs(true);
+  addEventListener('hashchange', () => { const h = location.hash.slice(1); if (docs.find(d => d.id === h)) { pilih = h; gambar(); } });
+  const ro = new ResizeObserver(skala); ro.observe(lihat);
+  gambar();
+}
+</script>
+</body>
+</html>

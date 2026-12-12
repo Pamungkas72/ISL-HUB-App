@@ -1,0 +1,24 @@
+/* Pembantu halaman A4 prototipe: kop penuh (hal. 1), kop lanjutan, kaki "Hal i/n", TTD. Disalin dari keluaran renderDok asli (tema-b). */
+window.DOKS = [];
+window.Q2 = (() => {
+  const L = () => window.__ISL_LOGO || '';
+  const ik = {
+    al: '<path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z"></path><circle cx="12" cy="10" r="2.6"></circle>',
+    tl: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"></path>',
+    em: '<rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3 7 9 6 9-6"></path>'
+  };
+  const it = (k, v, c = '') => `<span class="it${c}"><svg viewBox="0 0 24 24" aria-hidden="true">${ik[k]}</svg><span>${v}</span></span>`;
+  const rp = n => `<em class="rp">Rp</em>${Number(n).toLocaleString('id-ID')}`;
+  /* o: { judul, sub, nomor, tgl, perihal, kepada, alamat, up, en } */
+  const kop = o => `<div class="isl-kopA"><img class="lg" src="${L()}" alt=""><span class="dv"></span><div class="ki"><b>PT INDO SUKSES LOGISTIK</b><span class="tg">Container Yard, Warehousing, Transportation</span><div class="kk">${it('al', 'Jl. Sulawesi No.01, Tanjung Priok, Jakarta Utara, DKI Jakarta', ' al')}${it('tl', '(62) 21-22495947')}${it('em', 'market@indosukseslogistik.com')}</div></div></div><div class="isl-kopA-garis"></div>
+<div class="isl-hd"><div><h1>${o.judul || (o.en ? 'Quotation Letter' : 'Surat Penawaran')}</h1>${o.en ? '' : `<div class="s">${o.sub || 'Quotation Letter'}</div>`}</div><div class="n"><small>${o.en ? 'Number' : 'Nomor'}</small><b>${o.nomor || '—'}</b><span>Jakarta, ${o.tgl || (o.en ? '12 December 2026' : '12 Desember 2026')}</span></div></div>
+<div class="isl-two"><div class="isl-two__pr"><span class="l">${o.en ? 'Subject' : 'Perihal'}</span><b>${o.perihal || ''}</b></div><div class="l">${o.en ? 'To' : 'Kepada Yth.'}</div><b>${o.kepada || 'PT Sinar Makmur Abadi'}</b><div class="isl-two__al">${o.alamat || 'Jl. Raya Cakung Cilincing No. 12, Jakarta Utara'}</div><div class="isl-two__meta"><span><span class="l">${o.en ? 'Attn' : 'UP'}</span><b>${o.up || 'Budi Santoso'}</b></span></div></div>`;
+  const kop2 = o => `<div class="isl-kop2"><img class="lg2" src="${L()}" alt=""><div class="k2"><b>${o.en ? 'Quotation Letter No.' : 'Surat Penawaran No.'} ${o.nomor || '—'}</b><span>${o.kepada || 'PT Sinar Makmur Abadi'} · ${o.en ? 'Continued' : 'Lanjutan'}</span></div></div>`;
+  /* isi: array HTML per halaman (pemecahan halaman ditulis manual di prototipe) */
+  const halaman = (isi, o = {}) => isi.map((h, i) => `<div class="isl-page d0 tema-b${i ? ' isl-lanjut' : ''}"><div class="isl-top"></div><div class="isl-body">${i ? kop2(o) : kop(o)}${h}</div><div class="isl-foot"><span>PT Indo Sukses Logistik · ${o.en ? 'Quotation Letter No.' : 'Surat Penawaran No.'} ${o.nomor || '—'}</span><span>${o.en ? `Page ${i + 1} of ${isi.length}` : `Halaman ${i + 1} dari ${isi.length}`}</span></div><div class="isl-bot"></div></div>`);
+  const ttd = (o = {}) => `<div class="isl-ttd"><div class="col"><div class="lbl"><b>${o.en ? 'Sincerely,' : 'Hormat kami,'}</b><br>PT Indo Sukses Logistik</div><div class="sg"></div><div class="rA">Ega Mulya Pamungkas</div><div class="rB">Marketing</div></div><div class="col"><div class="lbl"><b>${o.en ? 'Approved by customer,' : 'Disetujui oleh customer,'}</b><br>${o.kepada || 'PT Sinar Makmur Abadi'}</div><div class="sg kos">${o.en ? 'Company signature and stamp' : 'Tanda tangan dan cap perusahaan'}</div><div class="rA">&nbsp;</div><div class="rB rBt"><span>${o.en ? '(Full name and title)' : '(Nama jelas dan jabatan)'}</span><span class="tgl">${o.en ? 'Date' : 'Tanggal'} :<i></i></span></div></div></div>`;
+  const sk = (arr, mulai = 1) => arr.map((t, i) => `<div class="isl-ti"><span class="n">${mulai + i}.</span><span>${t}</span></div>`).join('');
+  /* daftarkan dokumen: { id, grup:'project'|'lini', nama, ket, status:'baru'|'diseragamkan'|'tetap', halaman:[...], halamanEn:[...] } */
+  const daftar = d => window.DOKS.push(d);
+  return { kop, kop2, halaman, ttd, sk, rp, daftar };
+})();
