@@ -53,14 +53,14 @@
     + tr('Karawang', 'Head Tronton', r(2400000), r(2900000))
     + tr('Cibitung, Bekasi', 'Head Tronton', bt(1850000, 'oranye', 'Flatbed') + bt(2250000, 'hijau', 'Lowbed'), bt(2300000, 'oranye', 'Flatbed') + bt(2700000, 'hijau', 'Lowbed'))
     + tr('Cileungsi, Bogor', 'Head Tronton', r(2100000), r(2600000)));
-  const trB = sec('B', 'REPO', 'Pemindahan kontainer antar depo atau pelabuhan') + kt(trW, hd('Rute', '20 ft', '40 ft'),
-    tr('Depo Marunda → Tanjung Priok', 'Head Tronton', r(750000), r(950000)) + tr('Depo Cakung → Tanjung Priok', 'Head Tronton', r(900000), r(1150000)) + tr('Tanjung Priok → Depo Cikarang', 'Head Tronton', r(1450000), r(1800000)))
-    + sec('C', 'Domestik', 'Pengiriman antar kota') + kt(trW, hd('Rute', '20 ft', '40 ft'),
+  const trR = sec('B', 'REPO', 'Pemindahan kontainer antar depo atau pelabuhan') + kt(trW, hd('Rute', '20 ft', '40 ft'),
+    tr('Depo Marunda → Tanjung Priok', 'Head Tronton', r(750000), r(950000)) + tr('Depo Cakung → Tanjung Priok', 'Head Tronton', r(900000), r(1150000)) + tr('Tanjung Priok → Depo Cikarang', 'Head Tronton', r(1450000), r(1800000)));
+  const trB = sec('C', 'Domestik', 'Pengiriman antar kota') + kt(trW, hd('Rute', '20 ft', '40 ft'),
     tr('Jakarta → Surabaya', 'Head Tronton, include solar dan tol', r(9500000), r(11500000)) + tr('Jakarta → Semarang', 'Head Tronton, include solar dan tol', r(6800000), r(8300000)) + tr('Jakarta → Medan', 'via Tol Trans Sumatera, include solar dan tol', r(14500000), r(17500000)))
     + '<p class="q2-catat">Harga di atas belum termasuk PPN.</p>';
   const trSK = SK + Q2.sk(['Tarif di atas belum termasuk pajak yang berlaku, asuransi kargo, TKBM, handling pelabuhan, dan pemilihan container empty.', 'Informasi order (permintaan armada) wajib disampaikan paling lambat H-1 sebelum jadwal pemuatan.', 'Biaya inap per 24 jam: hari pertama 50%, hari kedua 75%, hari ketiga dan seterusnya 100% dari nilai tagihan.', 'Pembatalan order secara sepihak pada hari pelaksanaan (hari H) dikenakan denda Rp 1.000.000.', 'Pembatalan muat akibat kesalahan pemilik barang, tarif dibebankan penuh kepada pemilik barang.', 'Kerusakan dan keamanan barang selama perjalanan menjadi tanggung jawab PT Indo Sukses Logistik.', 'Perubahan harga dapat terjadi apabila terdapat perubahan tarif vendor, BBM, atau kebijakan pemerintah.', bank]);
   Q2.daftar({ id: 'trailer', grup: 'lini', nama: 'Trucking Trailer', ket: 'Import/Export, REPO, Domestik per trip', status: 'tetap', catatan: 'Gaya kartu ringan Desain A + D2 sudah dipakai; dirapikan: bagian A/B/C memakai .q2-sec, rute REPO dengan panah, buntut Flatbed/Lowbed sebagai lencana.',
-    halaman: Q2.halaman([buka('tarif trucking trailer per trip untuk layanan Import, Export, REPO, dan Domestik') + trA, trB + trSK + tutup + Q2.ttd()], { perihal: 'Penawaran Tarif Trucking Trailer' }) });
+    halaman: Q2.halaman([buka('tarif trucking trailer per trip untuk layanan Import, Export, REPO, dan Domestik') + trA + trR, trB + trSK + tutup + Q2.ttd()], { perihal: 'Penawaran Tarif Trucking Trailer' }) });
 
   /* 4. TRUCKING DISTRIBUSI */
   const dW = [186, 100, 100, 100, 100, 100];
@@ -69,9 +69,9 @@
   const dH = hd('Tujuan', 'Layanan', 'CDE', 'CDD', 'FUSO', 'TRONTON');
   const dist = '<div class="q2-info"><span>Tipe unit <b>CDE, CDD, FUSO, TRONTON</b></span><span>Satuan <b>per ritase</b></span></div>'
     + '<div class="q2-pita q2-pita--oranye">Pick up Jakarta (Gudang Marunda)</div>' + kt(dW, dH,
-      dr('Bekasi', 'Reguler', 650000, 850000, 1300000, 1900000) + dr('Tangerang', 'Reguler', 700000, 900000, 1400000, 2000000) + dr('Bogor', 'Express', 950000, 1250000, 1900000, 2700000) + dr('Bandung', 'Reguler', 1450000, 1850000, 2900000, 4100000) + dr('Cikarang', 'Express', 1100000, 1400000, 2200000, 3100000))
-    + '<p class="q2-catat">Harga di atas belum termasuk PPN. Reguler: pengiriman terjadwal; Express: pengiriman prioritas di hari yang sama.</p>';
-  const distSK = ['Tarif per ritase, belum termasuk PPN, tol, dan biaya parkir yang timbul.', 'Permintaan armada disampaikan paling lambat H-1 sebelum jadwal pemuatan; pembatalan sepihak pada hari H dikenakan denda Rp 500.000.', 'Waktu bongkar muat maksimal 8 jam; kelebihan waktu dikenakan biaya inap per 24 jam.', 'Kerusakan dan keamanan barang selama perjalanan menjadi tanggung jawab PT Indo Sukses Logistik.', 'Perubahan harga dapat terjadi apabila terdapat perubahan tarif vendor, BBM, atau kebijakan pemerintah.', bank];
+      dr('Bekasi', 'Reguler', 650000, 850000, 1300000, 1900000) + dr('Tangerang', 'Reguler', 700000, 900000, 1400000, 2000000) + dr('Bogor', 'Express', 950000, 1250000, 1900000, 2700000) + dr('Bandung', 'Reguler', 1450000, 1850000, 2900000, 4100000))
+    + '<p class="q2-catat">Harga belum termasuk PPN. Express: pengiriman prioritas hari yang sama.</p>';
+  const distSK = ['Tarif per ritase, belum termasuk PPN, tol, dan parkir.', 'Permintaan armada paling lambat H-1; pembatalan sepihak pada hari H dikenakan denda Rp 500.000.', 'Waktu bongkar muat maksimal 8 jam; kelebihan dikenakan biaya inap per 24 jam.', 'Kerusakan dan keamanan barang selama perjalanan menjadi tanggung jawab PT Indo Sukses Logistik. Perubahan harga dapat terjadi bila ada perubahan tarif vendor, BBM, atau kebijakan pemerintah.', bank];
   Q2.daftar({ id: 'distribusi', grup: 'lini', nama: 'Trucking Distribusi', ket: 'Tarif per ritase CDE/CDD/FUSO/TRONTON', status: 'diseragamkan', catatan: 'Diseragamkan ke kartu ringan v2: chip tipe unit dan satuan, pita per asal pick up, lencana Reguler/Express.',
-    halaman: Q2.halaman([buka('tarif trucking distribusi per ritase') + dist + SK + Q2.sk(distSK.slice(0, 3)), Q2.sk(distSK.slice(3), 4) + tutup + Q2.ttd()], { perihal: 'Penawaran Tarif Trucking Distribusi' }) });
+    halaman: Q2.halaman([buka('tarif trucking distribusi per ritase') + dist + SK + Q2.sk(distSK) + tutup + Q2.ttd()], { perihal: 'Penawaran Tarif Trucking Distribusi' }) });
 }

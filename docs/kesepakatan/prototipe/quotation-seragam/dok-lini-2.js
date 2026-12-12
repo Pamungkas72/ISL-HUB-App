@@ -76,7 +76,7 @@ sk('Operasional PLB Senin – Jumat 08:00 – 17:00.', 'Barang mengikuti ketentu
 ], { perihal: 'Penawaran Jasa Gudang PLB' }) });
 
 /* 4. Sewa container */
-Q2.daftar({ id: 'sewa-container', grup: 'lini', nama: 'Sewa Container Empty', ket: 'Tarif harian, mingguan, bulanan', status: 'diseragamkan', catatan: 'Dari tabel biru tebal ke kartu ringan tiga kolom tarif.', halaman: H([
+Q2.daftar({ id: 'sewa-container', grup: 'lini', nama: 'Sewa Container Empty', ket: 'Tarif harian, mingguan, bulanan', status: 'diseragamkan', catatan: 'Dari tabel biru tebal ke kartu ringan tiga kolom tarif.', halaman: Q2.halaman([
 BUKA('sewa container kosong') +
 sec('A', 'Tarif sewa container', 'Per unit') +
 kartu([230, 152, 152, 152], ['Tipe container', 'Harian', 'Mingguan', 'Bulanan'], [
@@ -84,8 +84,8 @@ kartu([230, 152, 152, 152], ['Tipe container', 'Harian', 'Mingguan', 'Bulanan'],
  hrg('40 GP', 'General purpose 40 ft', 55000, 330000, 1200000),
  hrg('40 HC', 'High cube 40 ft', 60000, 360000, 1300000),
  hrg('20 Reefer', 'Berpendingin 20 ft', 150000, 900000, 3200000)]) +
-sk('Sewa minimum 1 hari.', 'Kondisi container dicek bersama saat serah terima.', 'Container dikembalikan dalam kondisi bersih dan tidak rusak.', 'Kerusakan atau kehilangan ditanggung penyewa.', PJK, UBAH, BYR) + TUTUP + Q2.ttd()
-], { perihal: 'Penawaran Sewa Container Empty' }) });
+sk('Sewa minimum 1 hari; kondisi container dicek bersama saat serah terima.', 'Kerusakan atau kehilangan ditanggung penyewa.', PJK, UBAH, BYR) + Q2.ttd()
+].map(x => x.replace('\u0001', '')), { perihal: 'Penawaran Sewa Container Empty' }) });
 
 /* 5. Open Yard */
 const lahan = [['Area A (paving)', 1000, 45000], ['Area B (beton)', 500, 55000]];
@@ -101,7 +101,7 @@ sec('B', 'Layanan tambahan', 'Di luar sewa lahan') +
 kartu([330, 178, 178], ['Uraian', 'Satuan', 'Harga'], [
  [nm('Listrik dan air', 'Berdasarkan meteran'), 'sesuai pemakaian', 'Sesuai pemakaian'],
  [nm('Keamanan tambahan', 'Penjaga khusus'), 'per bulan', r(6500000)],
- [nm('Alat berat (forklift / reach stacker)', 'Termasuk operator'), 'per jam', r(450000)]]),
+ [nm('Alat berat (forklift / reach stacker)', 'Termasuk operator'), 'per jam', r(450000)]]) +
 sec('C', 'Spesifikasi lahan', 'Kondisi fasilitas') +
 kartu([190, 153, 190, 153], ['Spesifikasi', 'Keterangan', 'Spesifikasi', 'Keterangan'], [
  [nm('Permukaan'), 'Beton', nm('Akses'), '24 jam'],
