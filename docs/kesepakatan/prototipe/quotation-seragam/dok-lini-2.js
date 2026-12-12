@@ -8,7 +8,7 @@ const nm = (b, s) => `<b>${b}</b>${s ? `<small class="isl-sat">${s}</small>` : '
 const hrg = (b, s, ...p) => [nm(b, s), ...p.map(r)];
 const PJK = 'Tarif belum termasuk PPN dan pajak yang timbul.';
 /* S&K mengalir: o.n butir pertama di halaman ini, sisanya lanjut (nomor berlanjut) di halaman berikut; o.cut = pindah halaman setelah butir terakhir */
-const H = (a, o) => Q2.halaman(a.flatMap(s => { const m = s.match(/\u0004([^\u0004]*)\u0004/); if (!m) return [s]; const it = m[1].split('\u0003'), n = Math.min(o.n || 99, it.length), A = s.slice(0, m.index), Z = s.slice(m.index + m[0].length), hd = '<div class="isl-h4">Syarat dan Ketentuan</div>' + Q2.sk(it.slice(0, n)); if (n < it.length) return [A + hd, Q2.sk(it.slice(n), n + 1) + Z]; return o.cut ? [A + hd, Z] : [A + hd + Z]; }), o);
+const H = (a, o) => Q2.halaman(a.flatMap(s => { const m = s.match(/\u0004([^\u0004]*)\u0004/); if (!m) return [s]; const it = m[1].split('\u0003'), n = o.n === 0 ? 0 : Math.min(o.n || 99, it.length), A = s.slice(0, m.index), Z = s.slice(m.index + m[0].length), h4 = '<div class="isl-h4">Syarat dan Ketentuan</div>'; if (n === 0) return [A, h4 + Q2.sk(it) + Z]; if (n < it.length) return [A + h4 + Q2.sk(it.slice(0, n)), Q2.sk(it.slice(n), n + 1) + Z]; return o.cut ? [A + h4 + Q2.sk(it), Z] : [A + h4 + Q2.sk(it) + Z]; }), o);
 const sk = (...a) => `\u0004${a.join('\u0003')}\u0004`;
 const TUTUP = '<p class="isl-p">Demikian penawaran ini kami sampaikan. Atas perhatian dan kerja samanya, kami ucapkan terima kasih.</p>';
 const BYR = 'Pembayaran 30 hari setelah invoice dan bukti kegiatan diterima, melalui transfer ke Bank Mandiri, Account No. 120-001117384-1, a.n PT Indo Sukses Logistik.';
@@ -31,7 +31,7 @@ kartu([306, 190, 190], ['Uraian', 'Satuan', 'Tarif'], [
  [nm('Overtime', 'Di atas 10 jam per hari'), 'per jam', r(50000)],
  [nm('Helper', 'Opsional'), 'per bulan', r(3200000)]]) +
 sk('Sewa lepas kunci: BBM, tol, dan parkir ditanggung penyewa.', 'Kendaraan dikembalikan dalam kondisi baik sesuai berita acara serah terima.', 'Perawatan berkala ditanggung PT Indo Sukses Logistik.', 'Kerusakan akibat kelalaian penyewa ditanggung penyewa.', PJK, UBAH, BYR) + TUTUP + Q2.ttd()
-], { perihal: 'Penawaran Sewa Unit' }) });
+], { n: 99, cut: true, perihal: 'Penawaran Sewa Unit' }) });
 
 /* 2. Gudang */
 Q2.daftar({ id: 'gudang', grup: 'lini', nama: 'Gudang', ket: 'Storage, handling, value added', status: 'diseragamkan', catatan: 'Dari tabel biru tebal dengan baris kunci-nilai ke chip info dan tiga kartu ringan.', halaman: H([
@@ -50,7 +50,7 @@ kartu([379, 149, 158], ['Layanan', 'Satuan', 'Tarif'], [
  [nm('Labeling', 'Termasuk stiker'), 'per pcs', r(1500)],
  [nm('Wrapping', 'Stretch film'), 'per pallet', r(15000)]]) +
 sk('Operasional gudang Senin – Sabtu 08:00 – 17:00.', 'Storage dihitung per hari, termasuk hari masuk dan keluar.', 'Barang berbahaya (DG) tidak diterima tanpa persetujuan tertulis.', 'Barang wajib diasuransikan oleh pemilik barang.', PJK, UBAH, BYR) + TUTUP + Q2.ttd()
-], { perihal: 'Penawaran Jasa Pergudangan' }) });
+], { n: 5, cut: true, perihal: 'Penawaran Jasa Pergudangan' }) });
 
 /* 3. PLB */
 const W4 = [330, 190, 166];
@@ -74,7 +74,7 @@ kartu(W4, ['Layanan', 'Basis', 'Tarif'], [
  [nm('Pemeriksaan fisik barang', 'Didampingi petugas Bea Cukai'), 'per kegiatan', r(750000)],
  [nm('Laporan mutasi barang', 'Bulanan'), 'per laporan', r(500000)]]) +
 sk('Operasional PLB Senin – Jumat 08:00 – 17:00.', 'Barang mengikuti ketentuan kepabeanan yang berlaku.', 'Biaya pihak ketiga (otoritas, pelabuhan) ditagih sesuai bukti.', PJK, UBAH, biaya, BYR) + TUTUP + Q2.ttd()
-], { perihal: 'Penawaran Jasa Gudang PLB' }) });
+], { n: 0, cut: true, perihal: 'Penawaran Jasa Gudang PLB' }) });
 
 /* 4. Sewa container */
 Q2.daftar({ id: 'sewa-container', grup: 'lini', nama: 'Sewa Container Empty', ket: 'Tarif harian, mingguan, bulanan', status: 'diseragamkan', catatan: 'Dari tabel biru tebal ke kartu ringan tiga kolom tarif.', halaman: H([
@@ -109,7 +109,7 @@ kartu([190, 153, 190, 153], ['Spesifikasi', 'Keterangan', 'Spesifikasi', 'Ketera
  [nm('Penerangan'), 'Lampu sorot', nm('Keamanan'), 'CCTV dan satpam'],
  [nm('Drainase'), 'Tersedia', nm('Pagar'), 'Tembok keliling']].map(x => x)).replace('isl-kartu"', 'isl-kartu q2-polos"') +
 sk('Masa sewa minimum 12 bulan, dibayar di muka per 3 bulan.', 'Deposit 2 bulan sewa dikembalikan di akhir masa sewa.', 'Minimum luas sewa 1.000 m².', 'Penyewa wajib menjaga kebersihan dan keselamatan area.', PJK, UBAH, BYR) + TUTUP + Q2.ttd()
-], { perihal: 'Penawaran Sewa Open Yard' }) });
+], { n: 5, cut: true, perihal: 'Penawaran Sewa Open Yard' }) });
 
 /* 6. Freight Forwarding */
 const ff = [['Ocean/Air freight', 'USD 3,50 / kg', 'Chargeable weight', 800, 3.5 * 16000], ['Origin handling', 'USD 120 / shipment', 'Per shipment', 1, 120 * 16000], ['Customs clearance', 'IDR', 'Per dokumen', 1, 1500000], ['Delivery CGK ke gudang', 'IDR', 'Per shipment', 1, 2250000]];
@@ -122,7 +122,7 @@ kartu([200, 130, 130, 56, 170], ['Komponen biaya', 'Tarif (asal)', 'Basis', 'Qty
  `<tr><td colspan="4">Total biaya pengiriman</td><td class="r">${r(ffj.reduce((a, b) => a + b, 0))}</td></tr>`) +
 '<p class="q2-catat">Jumlah dan total bersifat perkiraan berdasarkan kurs dan berat terukur; penagihan sesuai realisasi.</p>' +
 sk('Tarif berlaku untuk shipment dengan chargeable weight sesuai estimasi.', 'Kurs mengikuti kurs pajak (KMK) pada tanggal pengajuan dokumen.', 'Biaya pihak ketiga (bea masuk, pajak impor) ditagih sesuai bukti.', PJK, UBAH, biaya, BYR) + TUTUP + Q2.ttd()
-], { perihal: 'Penawaran Freight Forwarding' }) });
+], { n: 99, cut: true, perihal: 'Penawaran Freight Forwarding' }) });
 
 /* 7. Format bebas */
 const W3c = [379, 149, 158];
@@ -154,5 +154,5 @@ sec('B', 'Customs Clearance', 'Tanjung Priok') +
 kartu(W5, ['Layanan', 'Satuan', 'Jml', 'Harga satuan', 'Total'], bar(pB), `<tr><td colspan="4">Total project (belum termasuk PPN)</td><td class="r">${r(pj)}</td></tr>`) +
 `<p class="q2-catat">Terbilang: Dua juta delapan ratus ribu rupiah. Jumlah dan total bersifat perkiraan volume project; penagihan sesuai realisasi.</p>` +
 sk('Operasional depo 24 jam.', PJK, UBAH, biaya, 'Dengan menyetujui penawaran ini, customer dianggap menyetujui syarat dan ketentuan di atas.', BYR) + TUTUP + Q2.ttd()
-], { perihal: 'Penawaran Project Layanan Logistik' }) });
+], { cut: true, perihal: 'Penawaran Project Layanan Logistik' }) });
 }
