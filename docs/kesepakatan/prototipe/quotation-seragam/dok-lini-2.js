@@ -151,7 +151,7 @@ BUKA('project layanan logistik') +
 sec('A', 'Depo', 'Layanan depo kontainer') +
 kartu(W5, ['Layanan', 'Satuan', 'Jml', 'Harga satuan', 'Total'], bar(pA)) +
 sec('B', 'Customs Clearance', 'Tanjung Priok') +
-kartu(W5, ['Layanan', 'Satuan', 'Jml', 'Harga satuan', 'Total'], bar(pB), `<tr><td colspan="4">Total project (belum termasuk PPN)</td><td class="r">${r(pj)}</td></tr>`) +
+kartu(W5, ['Layanan', 'Satuan', 'Jml', 'Harga satuan', 'Total'], bar(pB), `<tr><td colspan="4">Total project</td><td class="r">${r(pj)}</td></tr>`) +
 `<p class="q2-catat">Terbilang: Dua juta delapan ratus ribu rupiah. Jumlah dan total bersifat perkiraan volume project; penagihan sesuai realisasi.</p>` +
 sk('Operasional depo 24 jam.', PJK, UBAH, biaya, 'Dengan menyetujui penawaran ini, customer dianggap menyetujui syarat dan ketentuan di atas.', BYR) + TUTUP + Q2.ttd()
 ], { cut: true, perihal: 'Penawaran Project Layanan Logistik' }) });
