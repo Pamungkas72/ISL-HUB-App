@@ -35,6 +35,9 @@ Acuan lama yang tetap berlaku: `tally-puma-dsr.md` (tally umum H2, impor SPM, pi
 - Pindai fase **Muat · scan in** dan **Bongkar · scan out** (cocok dengan data muat mobil yang sama); foto muat/bongkar per mobil (12 Des 2026).
 - PDF DSR: info lokasi + checker muat/bongkar, ringkasan Case ID (SPM, scan in, scan out, belum ditemukan), resume dan rekap per mobil (scan in/out), pengecualian, foto muat/bongkar, lampiran Case ID per mobil per DN (penanda B = cocok bongkar) (12 Des 2026). Terbuka: Case ID lengkap atau 7 digit; foto di PDF atau tautan galeri.
 - **DSR terbit**: daftar per tanggal (gaya arsip SPM), Bagikan = tautan pendek `<domain>/r/<token>`, WhatsApp, Email, Unduh PDF; halaman Pindai & DSR punya bilah langkah lengket (12 Des 2026). Terbuka: masa berlaku tautan.
+- **Impor SPM digabung ke Pindai & DSR** (tab Impor SPM dihapus): langkah 1 SPM (kartu SPM aktif + Rincian & validasi) → 2 Mobil → 3 Pindai → 4 DSR → DSR terbit → Arsip SPM, satu halaman (13 Des 2026). Gambar 33–35.
+- Bon muat dan bon bongkar = **dokumen terpisah, masing-masing 1 lembar "Hal 1/1"** dengan TTD di lembar yang sama (48 palet muat) (13 Des 2026).
+- Kaki lembar tally memuat **kontak Admin tracking dan Head tracking** (diisi Admin per profil; nomor asli dari pemilik) (13 Des 2026). Gambar 32.
 
 ## Isi langkah Buat profil
 | Langkah | Pilihan |
