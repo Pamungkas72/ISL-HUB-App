@@ -99,6 +99,15 @@ Berlaku untuk **fitur, konsep, menu, atau logika baru** (bukan perbaikan bug kec
 - Halaman HTML baru wajib memuat `<script src="js/animasi-progres.js" defer></script>` setelah `sentry.js` (dijaga `uji-galat-otomatis.js`). Indikator baru: tambahkan selektornya ke `INDIKATOR` di skrip itu, atau beri atribut `data-animasi-persen`. Jangan membuat animasi persen sendiri per halaman.
 - **Angka di kartu angka (KPI) ikut berhitung dari 0** saat halaman/tab/segmen dibuka (aturan pemilik, 6 Des 2026), lewat skrip yang sama: daftarkan selektor elemen angkanya ke `INDIKATOR` jenis `angka`, atau beri atribut `data-animasi-angka`. Ganti filter dengan nilai sama tidak mengulang animasi.
 
+## Revisi hemat token (aturan pemilik, 13 Des 2026)
+Revisi (komentar prototipe, koreksi tampilan, bug kecil) harus jauh lebih efisien:
+1. **Revisi kecil = Opus edit langsung** (CSS/teks/satu fungsi), tanpa sub-agent dan tanpa membaca ulang berkas besar; cari baris dengan `grep`, ubah dengan Edit/sed.
+2. **Uji dan tangkapan dilimpahkan ke Haiku**; Opus hanya menerima ringkasan lolos/gagal. Opus melihat **paling banyak satu gambar gabungan** per revisi (potong area yang berubah, `deviceScaleFactor: 1`, bukan halaman penuh).
+3. **Opsi desain (3 gambar)**: satu sub-agent Sonnet membuat ketiga opsi + gambar gabungan HP/desktop; Opus memeriksa gambar gabungan sekali, lalu kirim ke pemilik.
+4. **Pakai ulang alat**, jangan menulis skrip uji baru: `docs/kesepakatan/prototipe/alat/` (`tangkap.js`, `cek-luapan.js`), harness `tests/audit/`. Skrip baru yang berguna disimpan ke sana.
+5. **Prompt sub-agent ringkas dan tertutup**: sebut berkas yang boleh diubah, berkas acuan kecil (jangan arahkan ke berkas ber-base64/ratusan KB), kriteria selesai, dan format laporan ≤ 10 baris.
+6. **Komentar prototipe dibalas sekali** setelah selesai (bukan per langkah); beberapa komentar sekaligus dikerjakan dalam satu putaran edit → uji → terbit.
+
 ## Orkestrator Opus dan sub-agent (aturan pemilik, 27 Nov 2026)
 - **Opus = orkestrator** (model bawaan sesi, `.claude/settings.json`). Opus memecah tugas dan memilih agent yang paling cocok dengan kemampuan dan karakternya, demi efisiensi token.
 - Pembagian bawaan:
