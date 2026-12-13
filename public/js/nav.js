@@ -17,9 +17,10 @@ const IKON_TEMA = {
   terang: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   gelap: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>',
 };
-// Sidebar desktop: rel ikon (melebar saat disorot) atau disematkan penuh. Pilihan disimpan per perangkat; tanpa pilihan, penuh hanya di layar >= 1280px.
+// Sidebar desktop: < 1280px selalu rel ikon (melebar saat disorot); >= 1280px penuh kecuali pengguna melipatnya (disimpan per perangkat).
 const KUNCI_SIDEBAR = "islhub-sidebar";
-const sidebarLipat = () => { try { const s = localStorage.getItem(KUNCI_SIDEBAR); return s ? s !== "buka" : innerWidth < 1280; } catch (e) { return true; } };
+const pilihanLipat = () => { try { return localStorage.getItem(KUNCI_SIDEBAR) === "lipat"; } catch (e) { return false; } };
+const sidebarLipat = () => innerWidth < 1280 || pilihanLipat();
 const simpanSidebar = (lipat) => { try { localStorage.setItem(KUNCI_SIDEBAR, lipat ? "lipat" : "buka"); } catch (e) { /* abaikan: browser tanpa penyimpanan */ } };
 /* Status dilipat dipegang di <html> (kelas sb-lipat, sudah dipasang skrip di head), jadi tidak ada lompatan lebar saat pindah halaman. */
 function aturSidebar(lipat) {
@@ -128,7 +129,8 @@ export function renderNav(activeId) {
   for (const h of new Set(navItems.map((i) => i.href).filter((h) => h && h !== "#").map((h) => h.split("#")[0]))) {
     if (!document.querySelector(`link[rel="prefetch"][href="${h}"]`)) { const l = document.createElement("link"); l.rel = "prefetch"; l.href = h; document.head.appendChild(l); }
   }
-  for (const id of ["btn-sidebar", "btn-sidebar-pin"]) document.getElementById(id).addEventListener("click", () => { const baru = !sidebarLipat(); simpanSidebar(baru); aturSidebar(baru); });
+  for (const id of ["btn-sidebar", "btn-sidebar-pin"]) document.getElementById(id).addEventListener("click", () => { const baru = !pilihanLipat(); simpanSidebar(baru); aturSidebar(sidebarLipat()); });
+  if (!window.__sbUkur) { window.__sbUkur = 1; matchMedia("(min-width:1280px)").addEventListener("change", () => aturSidebar(sidebarLipat())); } // jendela dibelah/dilebarkan: ikut otomatis
   // tab aktif digeser ke tengah bilah (HP)
   const list = nav.querySelector(".app-nav__list"), aktif = list.querySelector(".is-active");
   if (aktif && list.scrollWidth > list.clientWidth) list.scrollLeft = aktif.offsetLeft - (list.clientWidth - aktif.offsetWidth) / 2;
