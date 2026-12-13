@@ -46,6 +46,11 @@ Acuan lama yang tetap berlaku: `tally-puma-dsr.md` (tally umum H2, impor SPM, pi
   - Layar pindai dan layar DSR terpisah dan fokus, masing-masing dengan tombol Kembali ke sesi.
   - DSR terbit dan Arsip SPM selalu di bawah pusat (2 kolom desktop, bertumpuk di HP).
   - Gambar pd-b-*.
+- **DSR dari file scan Excel** (13 Des 2026), untuk checker yang memindai ke Excel di luar aplikasi. SPM tetap diimpor dulu sebagai pembanding. Layar "Buat DSR dari file scan Excel":
+  1. Info sesi: tanggal, lokasi muat/bongkar dipilih dari riwayat (+ lokasi baru), checker dengan saran nama; terisi dari sesi terakhir dan draf tersimpan otomatis.
+  2. File scan muat dan bongkar per mobil: hanya kolom Case ID yang dibaca, sheet dipilih otomatis; hasil langsung menampilkan jumlah cocok dan yang tidak ada di SPM.
+  3. Ringkasan lalu Buat DSR (pratinjau dan terbit seperti biasa); nama checker dan lokasi masuk ke PDF.
+  - Terbuka: Case ID yang tertukar mobil dipindah otomatis atau cukup ditandai. Gambar x1/x2.
 
 ## Isi langkah Buat profil
 | Langkah | Pilihan |
