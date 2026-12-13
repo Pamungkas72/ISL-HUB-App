@@ -70,3 +70,6 @@
 .isl-page .isl-kopA-garis{margin:9px 0 7px}
 .q2-pl{display:flex;justify-content:space-between;align-items:center;margin:0 0 12px;padding:4px 12px;border-radius:999px;background:#F3F8FD;border:1px solid #dde6ef;font:700 8.6px ISLPJS,Arial;color:#0E5A82;letter-spacing:.3px;white-space:nowrap}
 .q2-pl i{width:4px;height:4px;border-radius:50%;background:#F89000}
+
+/* Kontak marketing penerbit di kaki tiap halaman (13 Des 2026) */
+.isl-foot .q2-kt{color:#4a5866}.isl-foot .q2-kt b{color:#0E5A82;font-weight:700}
