@@ -74,3 +74,16 @@
 /* Kontak marketing penerbit di kaki tiap halaman (13 Des 2026) */
 
 .isl-foot.q2fC{align-items:center;gap:10px;padding-top:5px}.q2fC .kl{white-space:nowrap;flex:none}.q2fC .chip{display:flex;align-items:center;gap:7px;min-width:0;background:#F3F8FD;border:1px solid #dde6ef;border-radius:999px;padding:2.5px 10px;font-size:7.6px;color:#4a5866}.q2fC .chip .it{display:inline-flex;align-items:center;gap:2px;white-space:nowrap;min-width:0}.q2fC .chip .x{overflow:hidden;text-overflow:ellipsis;display:block;white-space:nowrap}.q2fC .chip .it.x{flex:0 1 auto}.q2fC svg{width:8px;height:8px;fill:none;stroke:#0E5A82;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;margin-right:2px;flex:none}
+
+/* TTD customer: kolom ISL dan customer sejajar bawah */
+.isl-ttd .col{display:flex;flex-direction:column}.isl-ttd .col>.sg{flex:1}
+.isl-ttd .tc .sg{flex:none}.isl-ttd .tc .rA,.isl-ttd .tc .rB,.isl-ttd .tc .rC,.isl-ttd .tc{opacity:1}
+.isl-ttd .tc .sk{font-size:8.6px;color:#8a97a4;text-align:center;margin:0 0 3px;line-height:1.2}
+.isl-ttd .tc .fr span,.isl-ttd .tc .f span,.isl-ttd .tc .rC,.isl-ttd .tc .lb{color:#4a5866}
+.isl-ttd .tcB .bx{border:1px solid #b4bfca;border-radius:4px;margin:0 6px;padding:0 8px 6px;display:flex;flex-direction:column}
+.isl-ttd .tcB .sg{height:100px;margin:0}
+.isl-ttd .tcB .gr{display:grid;grid-template-columns:1fr 1fr;gap:3px 12px;border-top:1px solid #dfe5ea;padding-top:4px}
+.isl-ttd .tcB .f{display:flex;flex-direction:column-reverse;height:21px;text-align:left}.isl-ttd .tcB .f.w{grid-column:1/3}
+.isl-ttd .tcB .f span{font-size:7.4px;letter-spacing:.7px;text-transform:uppercase;color:#8a97a4;line-height:9px;font-weight:600}
+.isl-ttd .tcB .f i{display:block;height:12px;border-bottom:1px solid #10233F}
+.isl-ttd .col.tc .rA,.isl-ttd .col.tc .rB,.isl-ttd .col.tc .rC,.isl-ttd .col.tc:last-child .rA,.isl-ttd .col:last-child.tc .rB,.isl-ttd .col:last-child.tc .rC{opacity:1}

@@ -22,6 +22,7 @@ Prototipe: `docs/kesepakatan/prototipe/quotation-seragam/` (index.html); Artifac
 | 13 Des 2026 | **Kop layanan (opsi B)** untuk semua dokumen: tagline "Integrated Logistics Services", alamat ringkas 2 baris (teks kop maks 290 px, bebas dari pita diagonal), pita 7 layanan (Customs Clearance, Depo Container, Gudang & PLB, Open Yard, Trucking, Sewa Unit & Container, Freight Forwarding) di bawah garis gradien. Jarak kop dirapatkan agar tinggi dokumen tetap. Komponen `.q2-ad`, `.q2-pl`. |
 | 13 Des 2026 | **Kontak marketing penerbit** di kaki setiap halaman semua quotation terbit, desain **C (chip)**: kiri "Surat Penawaran No. … · Hal i/n", kanan chip bulat "☏ <WA> | ✉ <email>" dari profil akun penerbit (sales/admin/master; nama tidak diulang karena sudah ada di TTD); email panjang dipotong "…" dengan title. EN: "Quotation Letter No. … · Page i/n". Akun tanpa WA/email: telepon/email kantor dari kop. |
 | 13 Des 2026 | **PPN/pajak hanya di S&K umum** semua quotation: tidak ada catatan "belum termasuk PPN" di bawah tabel atau di label total. |
+| 13 Des 2026 | **Kolom TTD customer = kotak formulir (opsi B)** semua quotation: kotak tipis berisi area tanda tangan + cap, di bawahnya isian berlabel NAMA (selebar penuh), JABATAN dan TANGGAL berdampingan (label kapital kecil di atas garis). EN: Name, Position/Title, Date. Kolom ISL sejajar bawah. |
 | 12 Des 2026 | S&K Project: **Umum sekali di atas, lalu Khusus per lini**; butir ganda digabung; nomor berlanjut 1…N. |
 
 ## Komponen "Kartu ringan v2" (`seragam.css`)
