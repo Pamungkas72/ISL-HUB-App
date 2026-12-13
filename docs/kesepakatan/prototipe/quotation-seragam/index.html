@@ -75,7 +75,7 @@ nav h2{margin:6px 4px 2px;font:700 12px ISLInt,sans-serif;color:var(--ab)}
     const d = docs.find(x => x.id === pilih); if (!d) { lihat.innerHTML = '<p>Belum ada dokumen.</p>'; return; }
     const hal = en && d.halamanEn ? d.halamanEn : d.halaman;
     lihat.innerHTML = `<div class="kep"><h3>${d.nama}</h3><span class="st st--${d.status}">${ST[d.status] || ''}</span><p>${d.catatan || d.ket || ''}${en && !d.halamanEn ? ' · Versi English belum dibuat di prototipe ini.' : ''}</p></div>` + hal.map(h => `<div class="bingkai"><div class="lembar" data-no-i18n>${h}</div></div>`).join('');
-    skala();
+    Q2.pas(lihat); skala();
   };
   nav.addEventListener('click', e => { const b = e.target.closest('.dk'); if (!b) return; pilih = b.dataset.id; history.replaceState(null, '', '#' + pilih); gambar(); lihat.scrollIntoView({ block: 'start' }); });
   const bhs = v => { en = v; document.getElementById('b-id').setAttribute('aria-pressed', !v); document.getElementById('b-en').setAttribute('aria-pressed', v); gambar(); };

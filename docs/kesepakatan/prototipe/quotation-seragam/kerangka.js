@@ -12,7 +12,7 @@ window.Q2 = (() => {
   /* o: { judul, sub, nomor, tgl, perihal, kepada, alamat, up, en } */
   const kop = o => `<div class="isl-kopA"><img class="lg" src="${L()}" alt=""><span class="dv"></span><div class="ki"><b>PT INDO SUKSES LOGISTIK</b><span class="tg">Container Yard, Warehousing, Transportation</span><div class="kk">${it('al', 'Jl. Sulawesi No.01, Tanjung Priok, Jakarta Utara, DKI Jakarta', ' al')}${it('tl', '(62) 21-22495947')}${it('em', 'market@indosukseslogistik.com')}</div></div></div><div class="isl-kopA-garis"></div>
 <div class="isl-hd"><div><h1>${o.judul || (o.en ? 'Quotation Letter' : 'Surat Penawaran')}</h1>${o.en ? '' : `<div class="s">${o.sub || 'Quotation Letter'}</div>`}</div><div class="n"><small>${o.en ? 'Number' : 'Nomor'}</small><b>${o.nomor || '—'}</b><span>Jakarta, ${o.tgl || (o.en ? '12 December 2026' : '12 Desember 2026')}</span></div></div>
-<div class="isl-two"><div class="isl-two__pr"><span class="l">${o.en ? 'Subject' : 'Perihal'}</span><b>${o.perihal || ''}</b></div><div class="l">${o.en ? 'To' : 'Kepada Yth.'}</div><b>${o.kepada || 'PT Sinar Makmur Abadi'}</b><div class="isl-two__al">${o.alamat || 'Jl. Raya Cakung Cilincing No. 12, Jakarta Utara'}</div><div class="isl-two__meta"><span><span class="l">${o.en ? 'Attn' : 'UP'}</span><b>${o.up || 'Budi Santoso'}</b></span></div></div>`;
+<div class="q2-kp"><span class="l">${o.en ? 'Subject' : 'Perihal'}</span><b class="q2-fit pr">${o.perihal || ''}</b><span class="l">${o.en ? 'To' : 'Kepada Yth.'}</span><b class="q2-fit nm">${o.kepada || 'PT Sinar Makmur Abadi'}</b><span class="l">${o.en ? 'Address' : 'Alamat'}</span><span class="q2-fit al">${o.alamat || 'Jl. Raya Cakung Cilincing No. 12, Jakarta Utara'}</span><span class="l">${o.en ? 'Attn' : 'UP'}</span><b class="q2-fit">${o.up || 'Budi Santoso'}</b></div>`;
   const kop2 = o => `<div class="isl-kop2"><img class="lg2" src="${L()}" alt=""><div class="k2"><b>${o.en ? 'Quotation Letter No.' : 'Surat Penawaran No.'} ${o.nomor || '—'}</b><span>${o.kepada || 'PT Sinar Makmur Abadi'} · ${o.en ? 'Continued' : 'Lanjutan'}</span></div></div>`;
   /* isi: array HTML per halaman (pemecahan halaman ditulis manual di prototipe) */
   const halaman = (isi, o = {}) => isi.map((h, i) => `<div class="isl-page d0 tema-b${i ? ' isl-lanjut' : ''}"><div class="isl-top"></div><div class="isl-body">${i ? kop2(o) : kop(o)}${h}</div><div class="isl-foot"><span>PT Indo Sukses Logistik · ${o.en ? 'Quotation Letter No.' : 'Surat Penawaran No.'} ${o.nomor || '—'}</span><span>${o.en ? `Page ${i + 1} of ${isi.length}` : `Halaman ${i + 1} dari ${isi.length}`}</span></div><div class="isl-bot"></div></div>`);
@@ -20,5 +20,7 @@ window.Q2 = (() => {
   const sk = (arr, mulai = 1) => arr.map((t, i) => `<div class="isl-ti"><span class="n">${mulai + i}.</span><span>${t}</span></div>`).join('');
   /* daftarkan dokumen: { id, grup:'project'|'lini', nama, ket, status:'baru'|'diseragamkan'|'tetap', halaman:[...], halamanEn:[...] } */
   const daftar = d => window.DOKS.push(d);
-  return { kop, kop2, halaman, ttd, sk, rp, daftar };
+  /* kepala tetap: teks yang tidak muat mengecil bertahap (batas 8,6 px), sisanya dipotong "…" oleh line-clamp */
+  const pas = akar => akar.querySelectorAll('.q2-fit').forEach(e => { let z = parseFloat(getComputedStyle(e).fontSize); while (e.scrollHeight > e.clientHeight + 1 && z > 8.6) { z -= 0.3; e.style.fontSize = z + 'px'; } });
+  return { kop, kop2, halaman, ttd, sk, rp, daftar, pas };
 })();

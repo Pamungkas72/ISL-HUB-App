@@ -18,6 +18,7 @@ Prototipe: `docs/kesepakatan/prototipe/quotation-seragam/` (index.html); Artifac
 |---|---|
 | 12 Des 2026 | Mulai dari desain PDF + Quotation Project; alur pembuatan menyusul. |
 | 12 Des 2026 | Harga Project: **rincian per lini + ringkasan estimasi total** per skenario (mis. per kontainer 20/40 ft). |
+| 13 Des 2026 | **Kepala surat tetap (opsi C)** untuk semua quotation terbit: baris berlabel Perihal, Kepada Yth., Alamat, UP; kotak tinggi 124 px dan lebar tetap; Perihal/nama/UP maks 1 baris, alamat maks 2 baris; teks panjang mengecil otomatis sampai 8,6 px lalu dipotong "…". Komponen `.q2-kp` + `Q2.pas`. |
 | 12 Des 2026 | S&K Project: **Umum sekali di atas, lalu Khusus per lini**; butir ganda digabung; nomor berlanjut 1…N. |
 
 ## Komponen "Kartu ringan v2" (`seragam.css`)

@@ -53,3 +53,11 @@
 /* Kartu kunci-nilai tanpa kolom harga (spesifikasi): tanpa arsir kolom, teks rata kiri */
 .isl-page .isl-kartu.q2-polos:not(.isl-mx):not(.isl-kisi) tbody tr td{background:#fff !important;text-align:left;font-weight:500;font-size:11px}
 .isl-page .isl-kartu.q2-polos:not(.isl-mx) thead th{text-align:left}
+
+/* Kepala surat tetap (opsi C, 13 Des 2026): baris berlabel, tinggi 124 px untuk semua isi */
+.q2-kp{display:grid;grid-template-columns:78px minmax(0,1fr);row-gap:5px;align-content:start;height:124px;overflow:hidden;margin-bottom:12px;padding:10px 16px;border-radius:10px;background:#EEF8FD;border-left:5px solid #1E8FC0;font-size:11px;color:var(--nv)}
+.q2-kp .l{padding-top:2px;font-size:8.6px;letter-spacing:1.3px;text-transform:uppercase;color:#1E8FC0;font-weight:700;white-space:nowrap}
+.q2-kp b{font-family:ISLPJS,Arial;font-weight:700;font-size:11.6px}
+.q2-kp .pr{font-size:12px}.q2-kp .nm{font-size:12.5px}
+.q2-fit{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;line-height:1.35}
+.q2-kp .al{-webkit-line-clamp:2}
