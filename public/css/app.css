@@ -492,7 +492,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
   --mr-rl: var(--radius-lg, 12px);
 }
 
-.mr { max-width: 1280px; color: var(--mr-ink); }
+.mr { color: var(--mr-ink); } /* lebar isi dibatasi 1440px oleh .app-content (tambahan.css) */
 .mr *, .mr-layer *, .mr-konfirm *, .mr-toasts * { box-sizing: border-box; }
 .mr-ikon { flex-shrink: 0; }
 .mr code, .mr-layer code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }

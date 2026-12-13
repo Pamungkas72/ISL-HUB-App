@@ -17,18 +17,19 @@ const IKON_TEMA = {
   terang: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   gelap: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>',
 };
-// Sidebar desktop bisa dilipat (hanya ikon) atau dipin terbuka. Pilihan disimpan per perangkat; awalnya dilipat.
+// Sidebar desktop: rel ikon (melebar saat disorot) atau disematkan penuh. Pilihan disimpan per perangkat; tanpa pilihan, penuh hanya di layar >= 1280px.
 const KUNCI_SIDEBAR = "islhub-sidebar";
-const sidebarLipat = () => { try { return localStorage.getItem(KUNCI_SIDEBAR) !== "buka"; } catch (e) { return true; } };
+const sidebarLipat = () => { try { const s = localStorage.getItem(KUNCI_SIDEBAR); return s ? s !== "buka" : innerWidth < 1280; } catch (e) { return true; } };
 const simpanSidebar = (lipat) => { try { localStorage.setItem(KUNCI_SIDEBAR, lipat ? "lipat" : "buka"); } catch (e) { /* abaikan: browser tanpa penyimpanan */ } };
 /* Status dilipat dipegang di <html> (kelas sb-lipat, sudah dipasang skrip di head), jadi tidak ada lompatan lebar saat pindah halaman. */
 function aturSidebar(lipat) {
   document.documentElement.classList.toggle("sb-lipat", lipat);
-  const tombol = document.getElementById("btn-sidebar");
+  const tombol = document.getElementById("btn-sidebar"), pin = document.getElementById("btn-sidebar-pin");
   if (!tombol) return;
   tombol.setAttribute("aria-expanded", lipat ? "false" : "true");
   tombol.title = lipat ? "Buka menu" : "Lipat menu";
   tombol.setAttribute("aria-label", tombol.title);
+  if (pin) { pin.setAttribute("aria-pressed", lipat ? "false" : "true"); pin.title = lipat ? "Sematkan menu" : "Lepas sematan menu"; pin.setAttribute("aria-label", pin.title); }
 }
 // Ikon garis untuk bilah bawah HP (desktop tetap memakai ikon isi dari nav-config).
 const IKON_HP = {
@@ -81,7 +82,8 @@ export function renderNav(activeId) {
   const navItems = semuaNav.filter((i) => !itemTersembunyi(profilNav, i) && !(MODUL_NAV[i.id] && profilNav && levelAkses(profilNav, MODUL_NAV[i.id]) === 0)); // izin per modul: yang dimatikan tidak tampil
 
   const lipat = sidebarLipat();
-  const brand = `<button type="button" class="app-nav__brand" id="btn-sidebar" aria-expanded="${lipat ? "false" : "true"}" title="${lipat ? "Buka menu" : "Lipat menu"}">ISL <span>HUB</span></button>`;
+  const brand = `<button type="button" class="app-nav__brand" id="btn-sidebar" aria-expanded="${lipat ? "false" : "true"}" title="${lipat ? "Buka menu" : "Lipat menu"}">ISL <span>HUB</span></button>
+    <button type="button" class="nav-pin" id="btn-sidebar-pin" aria-pressed="${lipat ? "false" : "true"}">${svg('<path d="M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3z"/>')}</button>`;
 
   const items = navItems
     .map((item) => {
@@ -113,7 +115,7 @@ export function renderNav(activeId) {
     .join("");
 
   const footer = `<div class="app-nav__footer">
-    <button class="nav-item" id="btn-logout" type="button" title="Keluar">
+    <button class="nav-item" id="btn-logout" type="button" title="Keluar" aria-label="Keluar">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${logoutIcon}</svg>
       <span class="app-nav__footer-label">Keluar</span>
     </button>
@@ -126,7 +128,7 @@ export function renderNav(activeId) {
   for (const h of new Set(navItems.map((i) => i.href).filter((h) => h && h !== "#").map((h) => h.split("#")[0]))) {
     if (!document.querySelector(`link[rel="prefetch"][href="${h}"]`)) { const l = document.createElement("link"); l.rel = "prefetch"; l.href = h; document.head.appendChild(l); }
   }
-  document.getElementById("btn-sidebar").addEventListener("click", () => { const baru = !sidebarLipat(); simpanSidebar(baru); aturSidebar(baru); });
+  for (const id of ["btn-sidebar", "btn-sidebar-pin"]) document.getElementById(id).addEventListener("click", () => { const baru = !sidebarLipat(); simpanSidebar(baru); aturSidebar(baru); });
   // tab aktif digeser ke tengah bilah (HP)
   const list = nav.querySelector(".app-nav__list"), aktif = list.querySelector(".is-active");
   if (aktif && list.scrollWidth > list.clientWidth) list.scrollLeft = aktif.offsetLeft - (list.clientWidth - aktif.offsetWidth) / 2;

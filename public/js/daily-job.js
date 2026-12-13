@@ -219,9 +219,9 @@ function barisJob(j, now) {
 /** Tabel job (desktop): Job, Kategori, PIC, Target (tanggal + posisi), ⋯. Kotak centang hanya saat mode pilih. */
 function htmlTabelJob(l, now) {
   const ada = pilihAktif(), ing = !ada && l.some(bolehIng), semua = l.length > 0 && l.every((j) => S.pilih.has(j.id));
-  return `<div class="mr-kartu dj-kartu dj-tbw"><table class="dj-tb"><thead><tr>${ada ? `<th class="dj-tb__c mr-th-cek">${cbx(semua, "cb-semua")}</th>` : `<th class="dj-tb__c"></th>`}<th>Job</th><th>Kategori</th><th>PIC</th><th>Target</th>${ing ? '<th class="dj-tb__ing">Ingatkan</th>' : ""}<th class="dj-tb__m"></th></tr></thead><tbody>
+  return `<div class="mr-kartu dj-kartu dj-tbw"><table class="dj-tb dj-tb--job"><thead><tr>${ada ? `<th class="dj-tb__c mr-th-cek">${cbx(semua, "cb-semua")}</th>` : `<th class="dj-tb__c"></th>`}<th>Job</th><th class="dj-tb__k">Kategori</th><th>PIC</th><th>Target</th>${ing ? '<th class="dj-tb__ing">Ingatkan</th>' : ""}<th class="dj-tb__m"></th></tr></thead><tbody>
   ${l.map((j, i) => `<tr class="${S.pilih.has(j.id) ? "is-pilih" : ""}" data-dj="buka" data-id="${e(j.id)}" tabindex="0">${ada ? `<td class="dj-tb__c mr-td-cek">${cbx(S.pilih.has(j.id), "cb", j.id)}</td>` : `<td class="dj-tb__c"><button type="button" class="dj-cb0" data-dj="cb0" data-id="${e(j.id)}" title="Pilih job" aria-label="Pilih job"></button></td>`}
-    <td><div class="dj-tb__j">${ikonSt(j, now, true)}<div><b>${e(j.judul)}</b><small>${e(j.customer || "")}${infoJob(j)}</small></div></div></td><td><span class="dj-chip dj-chip--info">${e(katJob(j) || "–")}</span></td>
+    <td><div class="dj-tb__j">${ikonSt(j, now, true)}<div><b>${e(j.judul)}</b><small>${e(j.customer || "")}${infoJob(j)}</small>${katJob(j) ? `<span class="dj-chip dj-chip--info dj-tb__kat">${e(katJob(j))}</span>` : ""}</div></div></td><td class="dj-tb__k"><span class="dj-chip dj-chip--info">${e(katJob(j) || "–")}</span></td>
     <td><span class="dj-pic">${avatar(j.pic)} ${e(j.pic || "–")}</span></td><td class="dj-tb__t"><span>${tglPendek(j)}</span>${badgeTarget(j, now)}</td>${ing ? `<td class="dj-tb__ing">${bolehIng(j) ? IG.htmlIkonIngat(j) : ""}</td>` : ""}<td class="dj-tb__m">${ada ? "" : menuJob(j, l.length > 3 && i >= l.length - 2)}</td></tr>`).join("")}</tbody></table></div>`;
 }
 
