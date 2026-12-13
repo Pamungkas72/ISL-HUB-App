@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipe Cari Unit</title>
+<meta name="claude:search" content="Prototipe klik fitur Cari Unit untuk tim Tracking: menyiarkan order muatan ke mitra truk retail lewat grup WA dan tautan pendek. Tujuh layar dalam tampilan HP dan desktop, mulai dari data mitra, membuat siaran, halaman pengambilan, pendaftaran dan kontrak, sampai pemilihan unit utama dan cadangan.">
+<style>
+/* VOICE alat kerja Tracking, rapi seperti ISL Hub · PICTURE aplikasi di bingkai HP/desktop + halaman publik tanpa login
+   COLOUR tema ISL Hub (navy, oranye aksen, hijau, merah) · TYPE Inter/system · LAYOUT bilah kendali di atas, bingkai perangkat */
+:root{color-scheme:light dark;--bg:light-dark(#F3F7FB,#0e1622);--sf:light-dark(#fff,#162131);--sf2:light-dark(#eef3f9,#1b2839);--bd:light-dark(#DCE5EF,#263449);--ink:light-dark(#13283D,#e6ecf3);--mu:light-dark(#5D7085,#94a4b8);--nv:light-dark(#0A3D66,#4b82c4);--nvs:light-dark(#E8F4FD,#1c2c43);--ac:light-dark(#F7941D,#f2a65a);--acs:light-dark(#fff1df,#33260f);--ok:light-dark(#2E9E6D,#4cc38a);--oks:light-dark(#e3f5ec,#12301f);--no:light-dark(#D64545,#ff7b6b);--nos:light-dark(#fde8e8,#3a1a1a);--info:light-dark(#1f6fb8,#7db4f0);--wa:#25a05a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:12px max(16px,3vw);border-bottom:1px solid var(--bd);background:var(--sf)}
+.ctl h1{font-size:19px;margin:0 auto 0 0;letter-spacing:-.01em}
+.ctl small{color:var(--mu);display:block;font-weight:400;font-size:12.5px}
+.seg{display:inline-flex;background:var(--sf2);border:1px solid var(--bd);border-radius:10px;padding:3px;flex-wrap:wrap}
+.seg button{border:0;background:none;padding:6px 11px;border-radius:7px;min-height:34px;color:var(--mu);font-weight:500;font-size:13.5px}
+.seg button.on{background:var(--nv);color:#fff}
+.sub{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px max(16px,3vw) 0}
+.sub b{font-size:12.5px;color:var(--mu)}
+.stage{padding:18px max(16px,3vw) 36px;display:flex;justify-content:center}
+.dev{width:100%;max-width:1280px;background:var(--bg);border:1px solid var(--bd);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.dev.hp{max-width:390px;border-radius:30px;border-width:8px;border-color:light-dark(#1d2a3a,#03070c)}
+.note{max-width:1280px;margin:0 auto;padding:0 max(16px,3vw) 30px;color:var(--mu);font-size:13px}
+/* kerangka aplikasi */
+.app{display:flex;flex:1}
+.side{width:210px;background:var(--sf);border-right:1px solid var(--bd);padding:14px 10px;display:flex;flex-direction:column;gap:2px;flex:none}
+.side .lg{font-weight:800;font-size:17px;padding:4px 10px 12px;color:var(--nv)}.side .lg i{color:var(--ac);font-style:normal}
+.side a{display:flex;gap:9px;padding:9px 10px;border-radius:9px;color:var(--mu);font-size:14px;font-weight:500}
+.side a.on{background:var(--nvs);color:var(--nv);font-weight:700}
+.side small{padding:12px 10px 4px;color:var(--mu);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+.main{flex:1;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:10px;padding:12px 20px;background:var(--sf);border-bottom:1px solid var(--bd)}
+.top b{font-size:17px}.top .kel{color:var(--ac);font-size:13px;font-weight:600}
+.top .r{margin-left:auto;display:flex;gap:8px;align-items:center}
+.av{width:32px;height:32px;border-radius:50%;background:var(--nv);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700}
+.hp .top{padding:11px 14px;background:light-dark(#0A3D66,var(--sf));color:light-dark(#fff,var(--ink));border-bottom:3px solid var(--ac)}.hp .top b{color:inherit;font-size:16px}.hp .top .kel{color:light-dark(#ffd9a3,var(--ac))}.hp .av{background:light-dark(#E8780C,var(--nv))}
+.body{padding:20px;display:grid;gap:14px;align-content:start;flex:1}
+.hp .body{padding:14px}
+.bnav{position:sticky;bottom:0;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--sf);border-top:1px solid var(--bd);padding:7px 4px 10px;text-align:center}
+.bnav span{color:var(--mu);font-size:10.5px;display:grid;justify-items:center}.bnav i{font-style:normal;font-size:18px}.bnav .on{color:light-dark(#c96a00,var(--ac));font-weight:700}
+.crumb{font-size:12.5px;color:var(--mu)}.crumb b{color:var(--ink)}
+h2.pt{margin:0;font-size:20px;letter-spacing:-.01em}.hp h2.pt{font-size:18px}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:14px 16px}
+.hp .card{padding:12px 13px}
+.card h3{margin:0 0 10px;font-size:13px;color:var(--mu);font-weight:600}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.hp .grid2,.hp .grid3{grid-template-columns:1fr}
+.cols{display:grid;grid-template-columns:1.5fr 1fr;gap:14px;align-items:start}.hp .cols{grid-template-columns:1fr}
+.btn{border:1px solid var(--bd);background:var(--sf);border-radius:10px;padding:8px 14px;min-height:42px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.btn.p{background:var(--nv);border-color:var(--nv);color:#fff}.btn.a{background:var(--ac);border-color:var(--ac);color:#1b1205}.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}.btn.wa{background:var(--wa);border-color:var(--wa);color:#fff}
+.btn.no{color:var(--no);border-color:var(--no)}.btn.s{min-height:34px;padding:4px 10px;font-size:13px}.btn.big{width:100%;min-height:52px;font-size:16px;border-radius:14px}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:2px 9px;border-radius:20px;background:var(--sf2);color:var(--mu);white-space:nowrap}
+.chip.ok{background:var(--oks);color:var(--ok)}.chip.w{background:var(--acs);color:var(--ac)}.chip.no{background:var(--nos);color:var(--no)}.chip.i{background:var(--nvs);color:var(--info)}
+button.chip{border:1px solid var(--bd);min-height:34px;padding:3px 12px;font-size:13px}button.chip.on{background:var(--nv);color:#fff;border-color:var(--nv)}
+label.f{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--mu)}
+.in{width:100%;border:1px solid var(--bd);background:var(--sf2);border-radius:9px;padding:9px 11px;min-height:42px;color:var(--ink);font-weight:400}
+textarea.in{min-height:70px;resize:none}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sp{margin-left:auto}
+.mu{color:var(--mu)}.sm{font-size:12.5px}
+.opt{display:flex;gap:10px;border:1.5px solid var(--bd);border-radius:11px;padding:10px 12px;background:var(--sf);cursor:pointer;text-align:left;width:100%}
+.opt.on{border-color:var(--nv);background:var(--nvs)}.opt .rd{width:18px;height:18px;border-radius:50%;border:2px solid var(--bd);flex:none;margin-top:2px}.opt.on .rd{border:5px solid var(--nv)}
+.opt b{display:block;font-size:14px}.opt span{font-size:12.5px;color:var(--mu)}
+table.t{width:100%;border-collapse:collapse;font-size:13.5px}.t th{text-align:left;color:var(--mu);font-weight:600;font-size:12px;padding:6px 8px;border-bottom:1px solid var(--bd)}.t td{padding:9px 8px;border-bottom:1px solid var(--bd)}
+.urow{display:grid;grid-template-columns:1.3fr .7fr .7fr auto;gap:8px;align-items:end}.hp .urow{grid-template-columns:1fr 1fr}
+.vc{display:grid;grid-template-rows:22px 20px 24px;gap:3px;border:1px solid var(--bd);background:var(--sf);border-radius:12px;padding:10px 13px;height:104px}
+.vc .l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;gap:8px;align-items:center}
+.vc .l b{overflow:hidden;text-overflow:ellipsis}
+.chs{display:flex;gap:5px;overflow:hidden;align-items:center}
+.pc{display:grid;grid-template-rows:22px 20px 26px 34px;gap:3px;border:1px solid var(--bd);background:var(--sf);border-radius:12px;padding:10px 13px;height:128px;border-left:4px solid var(--ac)}
+.pc.u{border-left-color:var(--ok)}.pc.c{border-left-color:var(--info)}.pc.x{border-left-color:var(--no);opacity:.7}
+.pc .acts{display:flex;gap:6px;overflow:hidden}
+.kuota{display:flex;gap:10px}.kuota>div{flex:1;border-radius:11px;padding:9px 12px;background:var(--sf2);border:1px solid var(--bd)}.kuota b{font-size:20px;display:block;line-height:1.2}.kuota span{font-size:12px;color:var(--mu);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{height:7px;border-radius:5px;background:var(--sf2);overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
+.kosong{text-align:center;padding:36px 16px;color:var(--mu)}.kosong b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}
+/* gelembung WA */
+.wac{background:light-dark(#e5ddd5,#0b141a);border-radius:12px;padding:14px}
+.bub{background:light-dark(#d9fdd3,#005c4b);color:light-dark(#111,#e9edef);border-radius:10px 10px 2px 10px;padding:10px 12px;font-size:13.5px;line-height:1.5;max-width:100%;white-space:pre-wrap;margin-left:auto;box-shadow:0 1px 1px rgba(0,0,0,.15)}
+.bub u{color:light-dark(#027eb5,#53bdeb)}
+/* halaman publik */
+.br{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--sf2);border-bottom:1px solid var(--bd);font-size:12.5px;color:var(--mu)}
+.br .url{flex:1;background:var(--sf);border:1px solid var(--bd);border-radius:20px;padding:3px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pub{flex:1;padding:18px;display:grid;gap:14px;align-content:start}.pub .wrap{width:100%;max-width:1040px;margin:0 auto;display:grid;gap:14px}.hp .pub{padding:12px}
+.phead{border-radius:14px;padding:16px 18px;color:#fff;background:linear-gradient(150deg,#0A3D66,#1462A3 70%,#1E8FC0);position:relative;overflow:hidden}
+.phead:after{content:'';position:absolute;right:-10px;top:0;width:90px;height:100%;background:linear-gradient(115deg,transparent 0 40%,#F89000 40% 50%,transparent 50%)}
+.phead small{opacity:.85}.phead b{font-size:20px;display:block}
+.harga{font-size:22px;font-weight:800;color:var(--ok)}
+.upl{border:1.5px dashed var(--bd);border-radius:10px;padding:8px 10px;display:flex;align-items:center;gap:8px;background:var(--sf2);width:100%;text-align:left;min-height:46px}
+.upl.ok{border-style:solid;border-color:var(--ok);background:var(--oks)}
+.em{font-size:44px;text-align:center}
+.kertas{background:#fff;color:#13283D;border:1px solid #cfd8e3;border-radius:6px;padding:20px 22px;font-size:12.5px;line-height:1.55}
+.kertas .kop{display:flex;gap:10px;align-items:center;border-bottom:3px solid;border-image:linear-gradient(90deg,#1E8FC0,#F89000) 1;padding-bottom:8px;margin-bottom:10px}
+.kertas .kop i{width:38px;height:38px;border-radius:8px;background:#0A3D66;color:#fff;display:grid;place-items:center;font-style:normal;font-weight:800}
+.kertas .kop b{font-size:15px}.kertas .kop span{font-size:11px;color:#5D7085;display:block}
+.kertas ol{margin:6px 0;padding-left:20px}
+canvas.ttd{width:100%;height:110px;border:1.5px dashed var(--bd);border-radius:10px;background:#fff;touch-action:none;display:block}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:10px;font-size:14px;z-index:20}
+.alur{display:grid;gap:6px;font-size:13px}
+.dtl{display:grid;grid-template-columns:130px 1fr;gap:4px 10px;font-size:14px}.dtl dt{color:var(--mu)}.dtl dd{margin:0;font-weight:600}.hp .dtl{grid-template-columns:100px 1fr}
+</style>
+</head>
+<body>
+<div class="ctl">
+  <h1>Prototipe Cari Unit<small>Data contoh · Tracking · siaran order ke mitra vendor retail lewat grup WA + tautan pendek tanpa login</small></h1>
+  <div class="seg" id="layar"><button data-v="hp">HP</button><button data-v="desktop">Desktop</button></div>
+  <div class="seg" id="tema"><button data-t="light">Terang</button><button data-t="dark">Gelap</button></div>
+  <button class="btn s" id="reset">Atur ulang</button>
+</div>
+<div class="ctl" style="border-top:0">
+  <div class="seg" id="nav"></div>
+</div>
+<div class="sub" id="sub"></div>
+<div class="stage"><div class="dev" id="dev"></div></div>
+<p class="note">Prototipe: tidak ada yang benar-benar terkirim (WA, unggah, TTD). Tautan di layar hanya contoh bentuk pendek.</p>
+<script>
+const $=s=>document.querySelector(s);
+const LAYAR=[['1','Master Vendor'],['2','Buat siaran'],['3','Pratinjau WA'],['4','Halaman publik'],['5','Daftar + kontrak'],['6','Admin pengambil'],['7','Konfirmasi H-1']];
+const SUBS={1:[['form','Form vendor'],['daftar','Daftar vendor']],4:[['ringkas','Ringkasan'],['form','Form "Saya ambil"'],['penuh','Kuota penuh'],['kadaluwarsa','Kedaluwarsa'],['berhasil','Berhasil']],5:[['form','Data + kontrak'],['sukses','Setelah TTD']],6:[['ada','Ada pengambil'],['kosong','Belum ada']],7:[['h1','Konfirmasi H-1'],['job','Job terisi']]};
+const TIPE=['Blind Van','CDE','CDD','Fuso','Tronton','Trailer'];
+const MITRA=['Korporat','Retail pemilik-sopir','Retail pemilik armada / broker (1–10 unit)'];
+const DOKS=['SIM','KTP','STNK','Pajak','KIR'];
+const init=()=>({s:1,d:'hp',t:'light',sub:{1:'form',4:'ringkas',5:'form',6:'ada',7:'h1'},tipeMitra:1,viaRef:true,filT:'Semua',filU:'Semua',vTab:'CDD',
+ units:[['CDD',5,2],['Fuso',2,1]],grup:true,
+ doc:{},ref:true,setuju:false,ttd:false,ent:'ISL',err:'',
+ P:[
+  {n:'Budi Santoso',np:'B 9123 XYZ',tp:'CDD',via:'',reg:1,dok:[1,1,1,1,1],st:'utama'},
+  {n:'Eko Prasetyo',np:'B 9455 KQ',tp:'CDD',via:'CV Maju Jaya Trans',reg:1,dok:[1,1,1,1,0],st:'utama'},
+  {n:'Slamet Riyadi',np:'B 9011 TRN',tp:'CDD',via:'',reg:1,dok:[1,1,1,1,1],st:'utama'},
+  {n:'Agus Wibowo',np:'D 8120 AB',tp:'CDD',via:'Hendra Kurnia',reg:0,dok:[1,1,1,1,1],st:'utama'},
+  {n:'Dedi Kurniawan',np:'B 9777 PLA',tp:'CDD',via:'',reg:1,dok:[1,1,1,1,1],st:'utama'},
+  {n:'Rudi Hartono',np:'B 9312 UC',tp:'CDD',via:'CV Maju Jaya Trans',reg:1,dok:[1,1,1,1,1],st:'cadangan'},
+  {n:'Joko Susilo',np:'B 9640 OX',tp:'CDD',via:'',reg:0,dok:[1,1,0,1,0],st:'cadangan'},
+  {n:'Fajar Nugroho',np:'L 8821 KA',tp:'Fuso',via:'Hendra Kurnia',reg:1,dok:[1,1,1,1,1],st:'baru'},
+  {n:'Bambang Heru',np:'B 9555 FS',tp:'Fuso',via:'',reg:0,dok:[1,1,1,0,0],st:'baru'}],
+ K:null});
+let S=init();
+S.K=S.P.filter(p=>p.tp=='CDD'&&p.st!='baru').map(p=>({...p,h:''}));
+const toast=m=>{const e=document.createElement('div');e.className='toast';e.textContent=m;document.body.append(e);setTimeout(()=>e.remove(),2200)};
+const chip=(t,c='')=>`<span class="chip ${c}">${t}</span>`;
+const f=(l,v,x='')=>`<label class="f">${l}<input class="in" value="${v}" ${x}></label>`;
+const sel=(l,opts,v)=>`<label class="f">${l}<select class="in">${opts.map(o=>`<option ${o==v?'selected':''}>${o}</option>`).join('')}</select></label>`;
+
+function app(ttl,crumb,body,aksi=''){
+ const nav=[['🏠','Beranda'],['📋','Daily Job'],['🚚','Master'],['📊','Performa'],['⚙️','Pengaturan']];
+ const aktif=S.s==1?2:1;
+ const top=`<div class="top">${S.d=='hp'?'':''}<div><b>${S.d=='hp'?ttl:'ISL Hub'}</b> <span class="kel">Tracking</span></div><div class="r"><span class="sm mu">${S.d=='hp'?'':'Rina (Admin Tracking)'}</span><div class="av">RN</div></div></div>`;
+ const side=S.d=='hp'?'':`<div class="side"><div class="lg">ISL<i>Hub</i></div>${nav.map((n,i)=>`<a class="${i==aktif?'on':''}">${n[0]} ${n[1]}</a>`).join('')}<small>Master</small><a class="${S.s==1?'on':''}">🤝 Vendor</a><a>🛣️ Rute</a></div>`;
+ const bn=S.d=='hp'?`<div class="bnav">${nav.map((n,i)=>`<span class="${i==aktif?'on':''}"><i>${n[0]}</i>${n[1]}</span>`).join('')}</div>`:'';
+ return `<div class="app">${side}<div class="main">${top}<div class="body"><div class="crumb">${crumb}</div><div class="row"><h2 class="pt">${ttl}</h2><span class="sp">${aksi}</span></div>${body}</div>${bn}</div></div>`;
+}
+
+/* 1 */
+function s1(){
+ if(S.sub[1]=='daftar'){
+  const V=[['Budi Santoso',1,'CDD ×1','Jabodetabek','B 9123 XYZ'],['CV Maju Jaya Trans',2,'CDE ×2, CDD ×3, Fuso ×1','Jabodetabek, Jateng','6 unit'],['PT Nusantara Cargo',0,'Fuso ×6, Tronton ×4, Trailer ×2','Nasional','12 unit'],['Slamet Riyadi',1,'Blind Van ×1','Bekasi, Karawang','B 9011 TRN'],['Hendra Kurnia',2,'CDD ×2, Fuso ×2','Jatim','4 unit'],['Dedi Kurniawan',1,'CDD ×1','Tangerang','B 9777 PLA']]
+   .filter(v=>(S.filT=='Semua'||MITRA[v[1]].startsWith(S.filT))&&(S.filU=='Semua'||v[2].includes(S.filU)));
+  const tp=['Semua','Korporat','Retail pemilik-sopir','Retail pemilik armada'];
+  return app('Master Vendor','Master › <b>Vendor</b>',`
+  <div class="card"><div class="row"><b class="sm mu">Tipe mitra</b>${tp.map(x=>`<button class="chip ${S.filT==x?'on':''}" data-a="filT" data-v="${x}">${x}</button>`).join('')}</div>
+  <div class="row" style="margin-top:8px"><b class="sm mu">Tipe unit</b>${['Semua',...TIPE].map(x=>`<button class="chip ${S.filU==x?'on':''}" data-a="filU" data-v="${x}">${x}</button>`).join('')}</div></div>
+  <div class="${S.d=='hp'?'':'grid2'}" style="display:grid;gap:10px">${V.length?V.map(v=>`<div class="vc"><div class="l"><b>${v[0]}</b></div><div class="l mu sm">${v[2]} · ${v[3]}</div><div class="chs">${chip(['Korporat','Pemilik-sopir','Broker'][v[1]],['i','','w'][v[1]])}${chip('Grup WA ✓','ok')}${chip(v[4])}</div></div>`).join(''):`<div class="card kosong"><b>Tidak ada vendor cocok</b>Ubah filter tipe mitra atau tipe unit.<br><br><button class="btn s" data-a="resetFil">Hapus filter</button></div>`}</div>`,
+  `<button class="btn p s" data-a="sub" data-n="1" data-v="form">+ Tambah vendor</button>`);
+ }
+ const m=S.tipeMitra;
+ return app('Form vendor','Master › Vendor › <b>Budi Santoso</b>',`
+ <div class="card"><h3>Tipe mitra</h3><div style="display:grid;gap:8px">${MITRA.map((x,i)=>`<button class="opt ${m==i?'on':''}" data-a="tm" data-v="${i}"><i class="rd"></i><div><b>${x}</b><span>${['Perusahaan, kontrak dan TOP sendiri (tidak lewat Cari Unit retail)','Memiliki dan mengemudikan sendiri 1 unit','Memiliki 1–10 unit, punya tautan referral untuk sopirnya'][i]}</span></div></button>`).join('')}</div></div>
+ <div class="card"><h3>Data vendor</h3><div class="grid2">${f('Nama pemilik / usaha','Budi Santoso')}${f('No. WA','0812-3456-7890')}${sel('Area basis',['Jabodetabek','Jawa Tengah','Jawa Timur','Nasional'],'Jabodetabek')}${f('Kota basis','Bekasi')}</div></div>
+ <div class="card"><h3>Daftar unit</h3><div style="display:grid;gap:8px">
+  ${[['CDD',1,'B 9123 XYZ'],...(m==2?[['CDE',2,''],['Fuso',1,'']]:[])].map(u=>`<div class="urow">${sel('Tipe unit',TIPE,u[0])}${f('Jumlah',u[1],'inputmode="numeric"')}${f('Nopol (opsional)',u[2])}<button class="btn s no" style="margin-bottom:4px">Hapus</button></div>`).join('')}
+  <button class="btn s" style="justify-self:start">+ Tambah unit</button></div>
+  ${m==0?'<p class="sm mu">Korporat: jumlah unit boleh lebih dari 10.</p>':m==2?'<p class="sm mu">Batas 1–10 unit untuk tipe armada / broker.</p>':''}</div>
+ <div class="card"><h3>Grup WA per tipe unit</h3><div class="grid2">${sel('Grup WA CDD',['Grup Mitra CDD Jabodetabek','Grup Mitra CDD Jateng'],'Grup Mitra CDD Jabodetabek')}${m==2?sel('Grup WA CDE',['Grup Mitra CDE Jabodetabek'],'Grup Mitra CDE Jabodetabek'):''}</div>
+ <p class="sm mu" style="margin:8px 0 0">Siaran memilih grup otomatis sesuai tipe unit yang dibutuhkan.</p></div>
+ <div class="row"><button class="btn p" data-a="toast" data-v="Vendor disimpan (contoh)">Simpan vendor</button><button class="btn" data-a="sub" data-n="1" data-v="daftar">Lihat daftar vendor</button></div>`);
+}
+/* 2 */
+function s2(){
+ const tot=S.units.reduce((a,u)=>a+u[1]+u[2],0);
+ return app('Buat siaran','Daily Job › Order JKT-0412 › <b>Cari unit</b>',`
+ <div class="${S.d=='hp'?'':'cols'}" style="display:grid;gap:14px">
+ <div style="display:grid;gap:14px">
+ <div class="card"><h3>Order</h3><dl class="dtl" style="margin:0"><dt>No. order</dt><dd>JKT-0412 · PT Sinar Elektro</dd><dt>Rute</dt><dd>Jakarta (Cakung) → Surabaya (Rungkut)</dd><dt>Muat</dt><dd>15 Des 2026, 07:00</dd></dl></div>
+ <div class="card"><h3>Kebutuhan unit</h3><div style="display:grid;gap:10px">
+  ${S.units.map((u,i)=>`<div class="urow" style="grid-template-columns:${S.d=='hp'?'1fr 1fr':'1.2fr .6fr .6fr .8fr auto'}">${sel('Tipe unit',TIPE,u[0])}${f('Butuh',u[1])}${f('Cadangan',u[2])}${f('Harga / unit (Rp)',u[0]=='CDD'?'4.850.000':'7.200.000')}<button class="btn s no" style="margin-bottom:4px" data-a="delU" data-v="${i}">Hapus</button></div>`).join('')}
+  <button class="btn s" style="justify-self:start" data-a="addU">+ Tambah tipe unit</button></div>
+  <p class="sm mu" style="margin:10px 0 0">Cadangan diisi manual per siaran (mis. butuh 5 + cadangan 2). Harga ditentukan ISL, tanpa tawar, tampil di posting.</p></div>
+ <div class="card"><h3>Ketentuan pengiriman</h3><label class="f">Karakter muatan dan syarat<textarea class="in">Muatan elektronik dikemas karton, tidak boleh ditumpuk. Wajib terpal + tali pengikat. Bongkar max 1×24 jam di tujuan. Uang jalan sesuai ketentuan ISL.</textarea></label></div>
+ </div>
+ <div style="display:grid;gap:14px">
+ <div class="card"><h3>Grup WA tujuan (otomatis sesuai tipe unit)</h3><div style="display:grid;gap:8px">
+  ${S.units.map(u=>`<div class="row">${chip('✓ Grup Mitra '+u[0]+' Jabodetabek','ok')}<span class="sm mu sp">${u[0]=='CDD'?'38':'21'} anggota</span></div>`).join('')}</div></div>
+ <div class="card"><h3>Mitra cocok</h3><div class="row"><b style="font-size:26px">${S.units.length==2?'47':'38'}</b><span class="sm mu">mitra di Master Vendor dengan tipe unit dan area basis cocok</span></div>
+  <p class="sm mu" style="margin:6px 0 0">Total slot siaran: ${tot} unit (${S.units.reduce((a,u)=>a+u[1],0)} utama, ${S.units.reduce((a,u)=>a+u[2],0)} cadangan).</p></div>
+ <button class="btn p big" data-a="go" data-v="3">Buat siaran →</button></div></div>`);
+}
+/* 3 */
+function s3(){
+ const teks=`📢 CARI UNIT · JKT-0412
+Jakarta (Cakung) → Surabaya (Rungkut)
+Muat: 15 Des 2026, 07:00
+
+• CDD  : butuh 5 (+2 cadangan) · Rp 4.850.000/unit
+• Fuso : butuh 2 (+1 cadangan) · Rp 7.200.000/unit
+Harga tetap, tanpa tawar.
+
+Muatan elektronik, wajib terpal + tali. Bongkar max 1×24 jam.
+
+Ambil di sini 👉 <u>isl.example/t/AB12cd</u>
+(isi data + foto SIM, KTP, STNK, pajak, KIR)`;
+ return app('Pratinjau posting','Daily Job › Order JKT-0412 › Cari unit › <b>Pratinjau</b>',`
+ <div class="${S.d=='hp'?'':'cols'}" style="display:grid;gap:14px">
+ <div class="card"><h3>Gelembung di grup WA</h3><div class="wac"><div class="bub">${teks}</div></div>
+  <div class="row" style="margin-top:12px"><button class="btn p" data-a="toast" data-v="Teks disalin">📋 Salin teks</button><button class="btn wa" data-a="toast" data-v="Membuka grup WA (contoh)">Buka grup WA</button></div></div>
+ <div style="display:grid;gap:14px">
+ <div class="card"><h3>Kirim satu-satu (wa.me, berurutan)</h3><div style="display:grid;gap:7px">
+  ${[['Budi Santoso','Utama'],['Slamet Riyadi','Utama'],['Rudi Hartono','Cadangan']].map((m,i)=>`<div class="row"><span class="sm" style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${i+1}. ${m[0]}</span>${chip(m[1],m[1]=='Utama'?'ok':'i')}<button class="btn s wa" data-a="toast" data-v="Membuka wa.me/${m[0].split(' ')[0]} (contoh)">Kirim</button></div>`).join('')}
+  <button class="btn s" style="justify-self:start" data-a="toast" data-v="Lanjut ke mitra berikutnya (contoh)">Berikutnya →</button></div></div>
+ <div class="card"><h3>Tautan referral broker</h3><div style="display:grid;gap:7px">
+  ${[['CV Maju Jaya Trans','MJT48'],['Hendra Kurnia','HK310']].map(b=>`<div class="row"><b class="sm" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${b[0]}</b><code class="sm" style="white-space:nowrap">isl.example/r/${b[1]}</code><button class="btn s" data-a="toast" data-v="Tautan disalin">Salin</button></div>`).join('')}</div>
+  <p class="sm mu" style="margin:8px 0 0">Pengambil lewat tautan ini tercatat "via broker X".</p></div>
+ <button class="btn big" data-a="go" data-v="6">Lihat pengambil →</button></div></div>`);
+}
+/* 4 */
+function pubShell(inner,url){
+ return `<div class="br"><span>🔒</span><div class="url">${url}</div></div><div class="pub"><div class="wrap">${inner}</div></div>`;
+}
+function ringkas(mode){
+ const penuh=mode=='penuh';
+ const ringkasan=`<div class="phead"><small>Cari unit · PT Indo Sukses Logistik</small><b>Jakarta → Surabaya</b><small>Muat 15 Des 2026, 07:00 · Elektronik dikemas karton</small></div>
+ <div class="card"><h3>Kuota dan harga</h3><div style="display:grid;gap:12px">
+ ${[['CDD',5,2,penuh?5:3,penuh?2:0,'4.850.000'],['Fuso',2,1,penuh?2:1,penuh?1:0,'7.200.000']].map(u=>`<div><div class="row"><b>${u[0]}</b><span class="harga sp">Rp ${u[5]}</span></div>
+  <div class="bar" style="margin:6px 0"><i style="width:${u[3]/u[1]*100}%"></i></div>
+  <div class="sm mu">${penuh?'<b style="color:var(--no)">Kuota penuh</b>':`Sisa utama <b>${u[1]-u[3]}</b> dari ${u[1]} · cadangan ${u[2]-u[4]} dari ${u[2]}`}</div></div>`).join('')}</div>
+ <p class="sm mu" style="margin:10px 0 0">Harga tetap per unit, tanpa tawar.</p></div>`;
+ const ket=`<div class="card"><h3>Ketentuan pengiriman</h3><div class="sm">Muatan elektronik dikemas karton, tidak boleh ditumpuk. Wajib terpal + tali pengikat. Bongkar max 1×24 jam. Utama berangkat sesuai jadwal; cadangan siaga dan dikonfirmasi H-1, dilepas bila utama hadir.</div></div>
+ <div class="card"><h3>Butuh bantuan? Hubungi admin Tracking</h3><div class="row"><div class="av">RN</div><div style="flex:1"><b>Rina</b><div class="sm mu">Admin Tracking · 08.00–20.00</div></div></div>
+  <div class="row" style="margin-top:10px"><button class="btn wa s" data-a="toast" data-v="Membuka WhatsApp (contoh)">WhatsApp</button><button class="btn s" data-a="toast" data-v="Memanggil (contoh)">📞 Telepon</button></div>
+  <div class="sm mu" style="margin-top:8px">Kepala Tracking: Bagas · 0811-2233-4455</div></div>`;
+ const cta=penuh?`<div class="card" style="border-color:var(--no)"><b>Kuota sudah penuh</b><div class="sm mu">Semua unit utama dan cadangan sudah terisi. Tunggu siaran berikutnya di grup WA.</div><button class="btn big" style="margin-top:10px" disabled>Kuota penuh</button></div>`:`<button class="btn a big" data-a="sub" data-n="4" data-v="form">Saya ambil</button>`;
+ return S.d=='hp'?pubShell(ringkasan+cta+ket,'isl.example/t/AB12cd'):pubShell(`<div class="cols"><div style="display:grid;gap:14px">${ringkasan}${cta}</div><div style="display:grid;gap:14px">${ket}</div></div>`,'isl.example/t/AB12cd');
+}
+function formAmbil(){
+ const via=S.viaRef;
+ const frm=`<div class="card"><h3>Data unit dan sopir</h3>
+  ${via?`<div class="chip i" style="margin-bottom:10px">Via broker CV Maju Jaya Trans (dari tautan referral)</div>`:''}
+  <div class="grid2">${sel('Tipe unit',['CDD','Fuso'],'CDD')}${f('Nopol','B 9455 KQ')}${f('Nama sopir','Eko Prasetyo')}${f('No. HP','0813-5566-7788','inputmode="tel"')}
+  ${f('Nama broker',via?'CV Maju Jaya Trans':'', via?'readonly':'placeholder="Kosongkan bila tanpa broker"')}</div>
+  <p class="sm mu" style="margin:8px 0 0">${via?'Terisi otomatis dari tautan referral.':'Isi bila Anda diajak broker.'}</p></div>
+  <div class="card"><h3>Dokumen (foto atau PDF)</h3><div class="grid2">${DOKS.map(d=>`<button class="upl ${S.doc[d]?'ok':''}" data-a="doc" data-v="${d}"><span>${S.doc[d]?'✅':'📷'}</span><b class="sm">${d}</b><span class="sm mu sp">${S.doc[d]?'terunggah':'Unggah'}</span></button>`).join('')}</div></div>
+  ${S.err?`<div class="card galat" style="border-color:var(--no);background:var(--nos);color:var(--no)">${S.err}</div>`:''}
+  <button class="btn a big" data-a="kirim">Kirim data pengambilan</button>
+  <p class="sm mu" style="text-align:center;margin:0">Belum terdaftar? Anda akan diminta melengkapi pendaftaran + TTD kontrak sekali.</p>`;
+ const ring=`<div class="card"><h3>Muatan</h3><b>Jakarta → Surabaya</b><div class="sm mu">15 Des 2026, 07:00</div><div class="harga" style="margin-top:6px">CDD Rp 4.850.000</div><div class="sm mu">Sisa utama 2 · cadangan 2</div></div>`;
+ return S.d=='hp'?pubShell(ring+frm,'isl.example/t/AB12cd'):pubShell(`<div class="cols" style="grid-template-columns:1fr 1.6fr"><div style="display:grid;gap:14px">${ring}</div><div style="display:grid;gap:14px">${frm}</div></div>`,'isl.example/r/MJT48');
+}
+function s4(){
+ const k=S.sub[4];
+ let h;
+ if(k=='ringkas')h=ringkas('');else if(k=='penuh')h=ringkas('penuh');else if(k=='form')h=formAmbil();
+ else if(k=='kadaluwarsa')h=pubShell(`<div class="card kosong"><div class="em">⏳</div><b>Tautan sudah kedaluwarsa</b>Siaran ini sudah ditutup (muat 15 Des 2026 lewat atau order dibatalkan). Lihat siaran terbaru di grup WA atau hubungi admin Tracking.<br><br><button class="btn wa" data-a="toast" data-v="Membuka WhatsApp admin (contoh)">Hubungi admin Tracking</button></div>`,'isl.example/t/AB12cd');
+ else h=pubShell(`<div class="card kosong"><div class="em">✅</div><b>Data terkirim</b>Terima kasih, Eko Prasetyo. Admin Tracking akan menghubungi Anda lewat WhatsApp untuk menetapkan status <b>utama</b> atau <b>cadangan</b>.<br><br>${chip('Via broker CV Maju Jaya Trans','i')} ${chip('Dokumen lengkap','ok')}<div class="sm" style="margin-top:14px">Belum terdaftar sebagai vendor? <a data-a="go" data-v="5" style="color:var(--info);text-decoration:underline;cursor:pointer">Lengkapi pendaftaran + TTD kontrak</a></div></div>`,'isl.example/t/AB12cd');
+ return h;
+}
+/* 5 */
+function s5(){
+ if(S.sub[5]=='sukses')return pubShell(`<div class="card kosong"><div class="em">🎉</div><b>Pendaftaran selesai</b>Kontrak vendor retail ${S.ent} sudah ditandatangani. Anda tercatat sebagai <b>vendor draf</b> sampai diverifikasi admin Tracking.<br><br><button class="btn p" data-a="sub" data-n="5" data-v="form">Kembali</button></div>`,'isl.example/t/AB12cd/daftar');
+ const kop=S.ent=='ISL'?['ISL','PT INDO SUKSES LOGISTIK','Jl. Contoh Raya No. 1, Jakarta']:['LP','PT LIANI PRIMA CAHAYA LOGISTIK','Jl. Contoh Niaga No. 8, Jakarta'];
+ const frm=`<div class="card"><h3>Data diri / usaha</h3><div class="grid2">${f('Nama lengkap / usaha','Eko Prasetyo')}${f('NIK / NPWP','3275 0112 8800 0003')}${f('Alamat','Jl. Mawar 12, Bekasi')}${f('No. HP / WA','0813-5566-7788')}</div></div>
+ <div class="card"><h3>Rekening pembayaran</h3><div class="grid2">${sel('Bank',['BCA','Mandiri','BRI','BNI'],'BCA')}${f('No. rekening','8201 2345 67')}${f('Atas nama','Eko Prasetyo')}</div></div>`;
+ const kon=`<div class="card"><div class="row"><h3 style="margin:0">Kontrak vendor retail</h3><div class="seg sp"><button class="${S.ent=='ISL'?'on':''}" data-a="ent" data-v="ISL">ISL</button><button class="${S.ent=='LPCL'?'on':''}" data-a="ent" data-v="LPCL">LPCL</button></div></div>
+  <div class="kertas" style="margin-top:10px"><div class="kop"><i>${kop[0]}</i><div><b>${kop[1]}</b><span>${kop[2]}</span></div></div>
+  <b>KONTRAK KERJA SAMA VENDOR RETAIL</b><ol><li>Vendor mengangkut muatan sesuai order dan harga tetap yang tertera di siaran.</li><li>Vendor wajib hadir sesuai jadwal; unit cadangan siaga dan dilepas tanpa kompensasi bila unit utama hadir.</li><li>Dokumen SIM, KTP, STNK, pajak, dan KIR wajib sah dan aktif.</li><li>Pembayaran ke rekening vendor setelah dokumen pengiriman lengkap.</li></ol>
+  <div style="display:flex;justify-content:flex-end"><div style="text-align:center;width:160px">Vendor<br><span style="font-size:11px;color:#5D7085">${S.ttd?'<b style="font-size:20px;font-style:italic;color:#0A3D66">Eko P.</b>':'(belum TTD)'}</span></div></div></div></div>
+ <div class="card"><h3>Tanda tangan digital</h3><canvas class="ttd" id="cv" width="600" height="220"></canvas><div class="row" style="margin-top:8px"><button class="btn s" data-a="clr">Hapus</button><span class="sm mu">Gambar tanda tangan dengan jari atau mouse</span></div>
+  <label class="row" style="margin-top:12px;align-items:flex-start;gap:8px"><input type="checkbox" data-a="setuju" ${S.setuju?'checked':''} style="width:20px;height:20px;margin-top:2px"><span class="sm">Saya sudah membaca dan menyetujui kontrak vendor retail ini.</span></label>
+  ${S.err?`<div class="chip no" style="margin-top:8px">${S.err}</div>`:''}
+  <button class="btn a big" style="margin-top:12px" data-a="daftar">Daftar dan tanda tangani</button></div>`;
+ const pg=S.d=='hp'?frm+kon:`<div class="cols" style="grid-template-columns:1fr 1.2fr"><div style="display:grid;gap:14px">${frm}</div><div style="display:grid;gap:14px">${kon}</div></div>`;
+ return pubShell(`<div class="phead"><small>Pendaftaran mitra baru</small><b>Lengkapi sekali, lalu ambil unit</b></div>`+pg,'isl.example/t/AB12cd/daftar');
+}
+/* 6 */
+function s6(){
+ const T=S.vTab,L=S.P.filter(p=>p.tp==T);
+ const n=st=>L.filter(p=>p.st==st).length,kuU=T=='CDD'?5:2,kuC=T=='CDD'?2:1;
+ if(S.sub[6]=='kosong')return app('Pengambil siaran','Order JKT-0412 › Cari unit › <b>Pengambil</b>',`<div class="card kosong"><div class="em">📭</div><b>Belum ada yang mengambil</b>Siaran baru dikirim. Bagikan ulang ke grup WA atau kirim satu-satu ke mitra.<br><br><button class="btn p" data-a="go" data-v="3">Buka pratinjau posting</button></div>`);
+ return app('Pengambil siaran','Order JKT-0412 › Cari unit › <b>Pengambil</b>',`
+ <div class="row">${['CDD','Fuso'].map(x=>`<button class="chip ${T==x?'on':''}" data-a="vTab" data-v="${x}">${x}</button>`).join('')}</div>
+ <div class="kuota"><div><b>${n('utama')}/${kuU}</b><span>Utama${n('utama')==kuU?' ✓':''}</span></div><div><b>${n('cadangan')}/${kuC}</b><span>Cadangan${n('cadangan')==kuC?' ✓':''}</span></div><div><b>${n('baru')}</b><span>Menunggu</span></div></div>
+ <div style="display:grid;gap:10px;${S.d=='hp'?'':'grid-template-columns:1fr 1fr'}">
+ ${L.map((p,i)=>{const kur=p.dok.map((v,j)=>v?'':DOKS[j]).filter(Boolean);const ix=S.P.indexOf(p);
+  return `<div class="pc ${{utama:'u',cadangan:'c',ditolak:'x'}[p.st]||''}"><div class="l" style="display:flex;gap:8px;align-items:center;overflow:hidden"><b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.n}</b><span class="mu sm" style="white-space:nowrap">${p.np}</span><span class="sp">${chip({baru:'Menunggu',utama:'Utama',cadangan:'Cadangan',ditolak:'Ditolak'}[p.st],{baru:'w',utama:'ok',cadangan:'i',ditolak:'no'}[p.st])}</span></div>
+  <div class="sm mu" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.via?'Via broker '+p.via:'Langsung (tanpa broker)'}</div>
+  <div class="chs">${kur.length?chip('Kurang: '+kur.join(', '),'no'):chip('Dokumen lengkap','ok')}${chip(p.reg?'Terdaftar':'Baru',p.reg?'':'w')}</div>
+  <div class="acts"><button class="btn s wa" data-a="toast" data-v="Membuka WhatsApp ${p.n} (contoh)">Hubungi</button><button class="btn s" data-a="st" data-i="${ix}" data-v="utama">Utama</button><button class="btn s" data-a="st" data-i="${ix}" data-v="cadangan">Cadangan</button><button class="btn s no" data-a="st" data-i="${ix}" data-v="ditolak">Tolak</button></div></div>`}).join('')}</div>
+ <p class="sm mu" style="margin:0">Dokumen mitra dapat dilihat semua anggota kelompok Tracking.</p>
+ <button class="btn p big" data-a="go" data-v="7">Lanjut ke konfirmasi H-1 →</button>`);
+}
+/* 7 */
+function s7(){
+ if(S.sub[7]=='job')return app('Job terisi vendor','Daily Job › Order JKT-0412 › <b>Terisi</b>',`<div class="card" style="border-color:var(--ok)"><div class="row"><b>✅ JKT-0412 terisi</b>${chip('5 unit CDD hadir','ok')}</div></div>
+ <div class="card"><h3>Vendor terpasang</h3><table class="t"><tr><th>Sopir</th><th>Nopol</th><th>Asal</th><th>Tautan driver</th></tr>${S.K.filter(k=>k.h!='tidak'&&k.st=='utama').map((k,i)=>`<tr><td>${k.n}</td><td>${k.np}</td><td>${k.st=='utama'&&k.naik?'Naik dari cadangan':'Utama'}</td><td><code class="sm">isl.example/d/${['Qx7Kp2','Lm4Ra9','Tn2Vb6','Zc8Hd3','Wy5Jf1','Pe3Sg7'][i]}</code></td></tr>`).join('')}</table></div>
+ <button class="btn" data-a="sub" data-n="7" data-v="h1" style="justify-self:start">← Kembali</button>`);
+ const U=S.K.filter(k=>k.st=='utama'),C=S.K.filter(k=>k.st=='cadangan');
+ const semua=U.every(k=>k.h=='hadir');
+ const kartu=(k,i)=>`<div class="pc ${k.st=='utama'?'u':'c'}" style="height:112px;grid-template-rows:22px 20px 34px 0"><div style="display:flex;gap:8px;align-items:center;overflow:hidden"><b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${k.n}</b><span class="sp">${chip(k.st=='utama'?(k.naik?'Utama (naik)':'Utama'):'Siaga',k.st=='utama'?'ok':'i')}</span></div>
+ <div class="sm mu" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${k.np} · ${k.h=='hadir'?'✔ Hadir':k.h=='tidak'?'✖ Tidak datang':'Belum dikonfirmasi'}</div>
+ <div class="acts">${k.st=='utama'?(k.h?'':`<button class="btn s ok" data-a="hadir" data-i="${i}">Hadir</button><button class="btn s no" data-a="tidak" data-i="${i}">Tidak datang → naikkan cadangan</button>`):(semua?`<button class="btn s" data-a="lepas" data-i="${i}">Lepas cadangan</button>`:'<span class="sm mu">Siaga menunggu utama</span>')}</div></div>`;
+ return app('Konfirmasi H-1','Daily Job › Order JKT-0412 › <b>Konfirmasi</b>',`
+ <div class="card"><div class="row"><b>CDD · muat 15 Des 2026</b><span class="sp">${chip(U.filter(k=>k.h=='hadir').length+'/5 utama hadir','ok')}</span></div><p class="sm mu" style="margin:6px 0 0">Cadangan dilepas tanpa kompensasi bila semua utama hadir.</p></div>
+ <h3 style="margin:0;font-size:13px;color:var(--mu)">Utama</h3><div style="display:grid;gap:10px;${S.d=='hp'?'':'grid-template-columns:1fr 1fr'}">${S.K.map((k,i)=>k.st=='utama'?kartu(k,i):'').join('')}</div>
+ <h3 style="margin:0;font-size:13px;color:var(--mu)">Siaga</h3>${C.length?`<div style="display:grid;gap:10px;${S.d=='hp'?'':'grid-template-columns:1fr 1fr'}">${S.K.map((k,i)=>k.st=='cadangan'?kartu(k,i):'').join('')}</div>`:'<div class="card sm mu">Tidak ada cadangan siaga.</div>'}
+ <button class="btn p big" data-a="sub" data-n="7" data-v="job" ${U.every(k=>k.h)?'':'style="opacity:.55"'}>Isi job + buat tautan driver →</button>`);
+}
+/* render */
+function draw(){
+ document.documentElement.dataset.theme=S.t;
+ $('#dev').className='dev '+(S.d=='hp'?'hp':'');
+ $('#layar').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v==S.d));
+ $('#tema').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t==S.t));
+ $('#nav').innerHTML=LAYAR.map(l=>`<button class="${S.s==l[0]?'on':''}" data-a="go" data-v="${l[0]}">${l[0]}. ${l[1]}</button>`).join('');
+ const sb=SUBS[S.s];$('#sub').innerHTML=sb?`<b>Keadaan:</b><div class="seg">${sb.map(x=>`<button class="${S.sub[S.s]==x[0]?'on':''}" data-a="sub" data-n="${S.s}" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>`+(S.s==4&&S.sub[4]=='form'?`<button class="chip ${S.viaRef?'on':''}" data-a="viaRef">Via referral broker</button>`:''):'';
+ $('#dev').innerHTML=[0,s1,s2,s3,s4,s5,s6,s7][S.s]();
+ const cv=$('#cv');if(cv)ttd(cv);
+}
+function ttd(cv){const c=cv.getContext('2d');c.lineWidth=4;c.lineCap='round';c.strokeStyle='#0A3D66';let d=0;
+ if(S.ttd){c.beginPath();c.moveTo(60,150);c.bezierCurveTo(120,40,160,190,230,90);c.bezierCurveTo(290,20,300,170,400,100);c.stroke();}
+ const p=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]};
+ cv.onpointerdown=e=>{d=1;S.ttd=1;const[x,y]=p(e);c.beginPath();c.moveTo(x,y)};
+ cv.onpointermove=e=>{if(!d)return;const[x,y]=p(e);c.lineTo(x,y);c.stroke()};
+ cv.onpointerup=()=>{d=0};
+}
+document.addEventListener('click',e=>{
+ const el=e.target.closest('[data-a],[data-v]');if(!el)return;
+ const a=el.dataset.a,v=el.dataset.v,i=+el.dataset.i;
+ if(el.closest('#layar')&&!a){S.d=v;return draw()}
+ if(el.closest('#tema')&&!a){S.t=v;return draw()}
+ const sc=()=>scrollTo(0,0);
+ if(a=='go'){S.s=+v;S.err='';draw();sc()}
+ else if(a=='sub'){S.sub[+el.dataset.n]=v;if(+el.dataset.n!=S.s)S.s=+el.dataset.n;S.err='';draw()}
+ else if(a=='tm'){S.tipeMitra=+v;draw()}
+ else if(a=='filT'){S.filT=v;draw()}else if(a=='filU'){S.filU=v;draw()}else if(a=='resetFil'){S.filT=S.filU='Semua';draw()}
+ else if(a=='toast')toast(v);
+ else if(a=='addU'){S.units.push(['Tronton',1,0]);draw()}else if(a=='delU'){S.units.splice(i,1);draw()}
+ else if(a=='viaRef'){S.viaRef=!S.viaRef;draw()}
+ else if(a=='doc'){S.doc[v]=!S.doc[v];draw()}
+ else if(a=='kirim'){const k=DOKS.filter(d=>!S.doc[d]);if(k.length){S.err='Dokumen belum lengkap: '+k.join(', ')+'. Unggah lalu kirim lagi.';draw()}else{S.err='';S.sub[4]='berhasil';draw()}}
+ else if(a=='ent'){S.ent=v;draw()}
+ else if(a=='clr'){S.ttd=0;draw()}
+ else if(a=='setuju'){S.setuju=el.checked}
+ else if(a=='daftar'){if(!S.ttd||!S.setuju){S.err=!S.ttd?'Tanda tangan dulu di kotak di atas.':'Centang persetujuan kontrak.';draw()}else{S.err='';S.sub[5]='sukses';draw()}}
+ else if(a=='vTab'){S.vTab=v;draw()}
+ else if(a=='st'){const p=S.P[i];const kuU=p.tp=='CDD'?5:2,kuC=p.tp=='CDD'?2:1;
+  if(v=='utama'&&S.P.filter(x=>x.tp==p.tp&&x.st=='utama'&&x!=p).length>=kuU)toast('Kuota utama sudah penuh');
+  else if(v=='cadangan'&&S.P.filter(x=>x.tp==p.tp&&x.st=='cadangan'&&x!=p).length>=kuC)toast('Kuota cadangan sudah penuh');
+  else{p.st=v;draw()}}
+ else if(a=='hadir'){S.K[i].h='hadir';draw()}
+ else if(a=='tidak'){const k=S.K[i];k.h='tidak';k.st='keluar';const c=S.K.find(x=>x.st=='cadangan');if(c){c.st='utama';c.naik=1;c.h='';toast(c.n+' naik dari cadangan')}draw()}
+ else if(a=='lepas'){S.K[i].st='lepas';S.K=S.K.filter(x=>x.st!='lepas');toast('Cadangan dilepas tanpa kompensasi');draw()}
+});
+$('#reset').onclick=()=>{const{d,t,s}=S;S=init();S.K=S.P.filter(p=>p.tp=='CDD'&&p.st!='baru').map(p=>({...p,h:''}));Object.assign(S,{d,t,s});draw()};
+const H=new URLSearchParams(location.hash.slice(1));
+if(H.get('d'))S.d=H.get('d');if(H.get('t'))S.t=H.get('t');if(H.get('s'))S.s=+H.get('s');
+if(H.get('sub'))S.sub[S.s]=H.get('sub');
+if(H.get('x')=='hadir'){S.K.filter(k=>k.st=='utama').forEach(k=>k.h='hadir')}
+draw();
+</script>
+</body>
+</html>

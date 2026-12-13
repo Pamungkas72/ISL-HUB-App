@@ -21,4 +21,4 @@ Tipe mitra: Korporat · Retail pemilik-sopir · Retail pemilik armada/broker (1�
 11. Foto SIM/KTP/STNK/pajak/KIR dilihat **semua anggota kelompok Tracking** (+ master); kelompok lain tidak.
 
 ## Langkah berikut
-Tahap 2: gambar alur HP + desktop tiap langkah + prototipe klik (fitur besar). Lalu tabel logika, "Sepakat, bangun".
+Tahap 2 berjalan: prototipe `prototipe/cari-unit.html` (https://claude.ai/artifact/Rwio2NsDTPYGvMd5YjouEj), gambar `gambar/cu-*.png`. Berikut: revisi pemilik → tabel logika → "Sepakat, bangun".
