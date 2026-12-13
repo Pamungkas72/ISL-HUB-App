@@ -87,3 +87,7 @@
 .isl-ttd .tcB .f span{font-size:7.4px;letter-spacing:.7px;text-transform:uppercase;color:#8a97a4;line-height:9px;font-weight:600}
 .isl-ttd .tcB .f i{display:block;height:12px;border-bottom:1px solid #10233F}
 .isl-ttd .col.tc .rA,.isl-ttd .col.tc .rB,.isl-ttd .col.tc .rC,.isl-ttd .col.tc:last-child .rA,.isl-ttd .col:last-child.tc .rB,.isl-ttd .col:last-child.tc .rC{opacity:1}
+
+/* Petunjuk isian TTD customer: kapital, sangat pudar agar bisa ditimpa tulisan tangan */
+.isl-ttd .tcB .sg{display:flex;align-items:center;justify-content:center;font-size:8px;letter-spacing:1.2px;text-transform:uppercase;font-weight:600;color:#10233F;opacity:.18}
+.isl-ttd .tcB .f span{color:#10233F;opacity:.28}
