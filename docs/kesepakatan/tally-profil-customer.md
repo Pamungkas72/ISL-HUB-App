@@ -38,7 +38,7 @@ Acuan lama yang tetap berlaku: `tally-puma-dsr.md` (tally umum H2, impor SPM, pi
 - **Impor SPM digabung ke Pindai & DSR** (tab Impor SPM dihapus): langkah 1 SPM (kartu SPM aktif + Rincian & validasi) → 2 Mobil → 3 Pindai → 4 DSR → DSR terbit → Arsip SPM, satu halaman (13 Des 2026). Gambar 33–35.
 - Bon muat dan bon bongkar = **dokumen terpisah, masing-masing 1 lembar "Hal 1/1"** dengan TTD di lembar yang sama (48 palet muat) (13 Des 2026).
 - Kaki lembar tally memuat **hanya kontak Head tracking**, **satu baris di garis kaki** (tanpa nama PT) di antara nomor dokumen dan Hal; kotak TTD tanpa "Jam" (diisi Admin per profil; nomor asli dari pemilik) (13 Des 2026). Gambar kontak-a.
-- Bon muat/bongkar Puma **selalu 1 lembar** dengan TTD, tanpa lembar lanjutan hanya untuk tanda tangan; baris palet dirapatkan (19 px) agar 48 palet + TTD + kontak muat (13 Des 2026).
+- Bon muat/bongkar Puma **selalu 1 lembar** dengan TTD, tanpa lembar lanjutan hanya untuk tanda tangan; sisa ruang kosong A4 otomatis dibagi ke baris tabel palet (prioritas tabel isian, lebih lega), TTD tetap 144 px (13 Des 2026). Gambar lembar-penuh.
 
 ## Isi langkah Buat profil
 | Langkah | Pilihan |
