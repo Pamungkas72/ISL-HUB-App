@@ -193,13 +193,35 @@ for (const id of ["password", "df-pass"]) {
 /* Masuk biometrik: ikon tampil hanya bila perangkat mendukung dan sudah diaktifkan di perangkat ini. */
 const btnBio = document.getElementById("btn-bio");
 const namaMasuk = () => PK.layarHp() ? "Masuk dengan sidik jari / Face ID" : "Masuk dengan Windows Hello / Touch ID";
+const baruKeluar = (() => { try { const v = sessionStorage.getItem("islhub-keluar") === "1"; sessionStorage.removeItem("islhub-keluar"); return v; } catch (_) { return false; } })();
 PK.didukung().then((ok) => {
   if (!ok || !PK.adaPenanda()) return;
   const t = namaMasuk(); btnBio.title = t; btnBio.setAttribute("aria-label", t); btnBio.classList.remove("hidden");
+  if (!baruKeluar) masukBio(true); // pemindai langsung muncul saat halaman dibuka, kecuali baru saja keluar
 });
-btnBio.addEventListener("click", async () => {
+btnBio.addEventListener("click", () => masukBio(false));
+async function masukBio(otomatis) {
+  if (btnBio.disabled) return;
   errorBox.classList.add("hidden"); btnBio.disabled = true;
   try { await PK.masuk(); catatAktif(); try { sessionStorage.removeItem("islhub-tutup"); sessionStorage.removeItem("islhub-notif-cache"); sessionStorage.setItem("islhub-login", String(Date.now())); } catch (_) {} } // pindah halaman dilakukan watchAuthState
-  catch (err) { errorBox.textContent = PK.pesanGalatMasuk(err); errorBox.classList.remove("hidden"); if (err && err.code === "passkey-dicabut") btnBio.classList.add("hidden"); }
+  catch (err) {
+    const batal = !err || err.name === "NotAllowedError" || err.name === "SecurityError";
+    if (!(otomatis && batal)) { errorBox.textContent = PK.pesanGalatMasuk(err); errorBox.classList.remove("hidden"); } // otomatis dibatalkan/ditolak browser: diam, tombol tetap ada
+    if (err && err.code === "passkey-dicabut") btnBio.classList.add("hidden");
+  }
   btnBio.disabled = false;
+}
+
+/* Isi otomatis pengelola sandi (sidik jari browser/HP): begitu username + sandi terisi, langsung masuk. */
+const inEmail = document.getElementById("email"), inSandi = document.getElementById("password");
+let kirimOtomatis = 0;
+const dariIsiOtomatis = (e) => !(e instanceof InputEvent) || e.inputType === "insertReplacementText" || e.inputType === undefined;
+for (const inp of [inEmail, inSandi]) inp.addEventListener("input", (e) => {
+  if (!dariIsiOtomatis(e) || btnSubmit.disabled) return;
+  clearTimeout(kirimOtomatis);
+  kirimOtomatis = setTimeout(() => {
+    const aktifPengguna = !navigator.userActivation || navigator.userActivation.hasBeenActive; // isi diam saat halaman dimuat tidak dikirim
+    if (aktifPengguna && inEmail.value.trim() && inSandi.value && !btnSubmit.disabled) form.requestSubmit(btnSubmit);
+  }, 250);
 });
+for (const inp of [inEmail, inSandi]) inp.addEventListener("keydown", () => clearTimeout(kirimOtomatis)); // mengetik manual membatalkan kirim otomatis

@@ -42,7 +42,7 @@ export async function loginIdentitas(masukan, password) {
 }
 
 export function logoutUser() {
-  try { sessionStorage.removeItem("islhub-tutup"); sessionStorage.removeItem("islhub-notif-cache"); sessionStorage.removeItem("islhub-login"); } catch (e) {}
+  try { sessionStorage.removeItem("islhub-tutup"); sessionStorage.removeItem("islhub-notif-cache"); sessionStorage.removeItem("islhub-login"); sessionStorage.setItem("islhub-keluar", "1"); } catch (e) {} // halaman login tidak langsung memunculkan pemindai setelah keluar
   bersihkanSesi();
   hapusSemuaSalinan();
   return signOut(auth);
