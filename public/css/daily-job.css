@@ -407,4 +407,38 @@ body.jp { margin: 0; background: var(--bg); color: var(--text); font-family: var
 .dj-ing__b:hover::after, .dj-ing__b:focus-visible::after { opacity: 1; }
 
 /* Desktop sempit (761–1279): detail job satu kolom (pratinjau tidak terjepit), tabel merapat dan sel target boleh turun baris */
-@media (min-width: 761px) and (max-width: 1279px) { .dj-dt, .jp__dt { grid-template-columns: minmax(0, 1fr); } .dj-tb td, .dj-tb th { padding-left: 8px; padding-right: 8px; } .dj-tb__t { white-space: normal; } .dj-tb__j > div { min-width: 0; } .dj-tb__j b, .dj-tb__j small { overflow-wrap: anywhere; } }
+@media (min-width: 761px) and (max-width: 1279px) { .dj-dt, .jp__dt { grid-template-columns: minmax(0, 1fr); } .dj-tb td, .dj-tb th { padding-left: 8px; padding-right: 8px; } }
+
+
+/* Daftar job mengikuti lebar kartunya (container query), bukan lebar jendela: tabel penuh >= 1010px, tanpa kolom Kategori (jadi chip di bawah judul) < 1010px, daftar kartu < 860px */
+@media (min-width: 761px) { .dj-tbw { container-type: inline-size; } }
+.dj-tb--job .dj-tb__j { min-width: 0; } .dj-tb--job .dj-tb__j > div { min-width: 0; flex: 1 1 auto; }
+.dj-tb--job .dj-tb__j b, .dj-tb--job .dj-tb__j small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dj-tb--job td:nth-child(2) { width: 100%; max-width: 0; min-width: 180px; }
+.dj-tb--job .dj-tb__kat { display: none; margin-top: 3px; width: max-content; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+@container (max-width: 1009px) {
+  .dj-tb--job .dj-tb__k { display: none; } .dj-tb--job .dj-tb__kat { display: block; }
+}
+@container (max-width: 859px) {
+  .dj-tb--job, .dj-tb--job tbody { display: block; width: 100%; } .dj-tb--job thead { display: none; }
+  .dj-tb--job tbody tr { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto auto; grid-template-areas: "c j j m" ". p t i"; gap: 4px 10px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  .dj-tb--job tbody tr:last-child { border-bottom: 0; }
+  .dj-tb--job tbody td { display: block; padding: 0; border: 0; min-width: 0; max-width: none; width: auto; }
+  .dj-tb--job td:nth-child(1) { grid-area: c; } .dj-tb--job td:nth-child(2) { grid-area: j; } .dj-tb--job td:nth-child(4) { grid-area: p; }
+  .dj-tb--job td.dj-tb__t { grid-area: t; display: flex; gap: 8px; align-items: center; justify-self: end; } .dj-tb--job td.dj-tb__t > span { margin: 0; }
+  .dj-tb--job td.dj-tb__ing { grid-area: i; justify-self: end; } .dj-tb--job td.dj-tb__m { grid-area: m; }
+}
+/* Desktop: baris yang digeser membuka aksi dengan menyempit (bukan terdorong keluar), supaya tanggal dan lencana di kanan tetap terlihat */
+@media (min-width: 761px) {
+  .dj-job2 { transition: margin .22s ease; }
+  .dj-job2.is-geser-aksi { transform: none; margin-left: var(--dj-wa, 186px); } .dj-job2.is-geser-hapus { transform: none; margin-right: var(--dj-wh, 80px); } .dj-job2.is-intip { transform: none; margin-left: 46px; }
+}
+
+/* Performa dan Pengaturan Daily Job: kolom grid boleh menyempit (tabel di dalamnya menggulir), baris ajuan dan isian tidak memeras teks */
+@media (min-width: 761px) {
+  .dj-grid2e > *, .dj-grid2 > * { min-width: 0; }
+  .dj-grid2e { grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); }
+  div.dj-org > span:first-child { min-width: 0; } div.dj-org > .mr-ruang { display: none; } div.dj-org { flex-wrap: wrap; }
+  .dj-tgtk__r { flex-wrap: wrap; } .dj-tgtk__r span { flex: 1 1 100px; }
+  .dj-katbaru input { min-width: 0; } .dj-katbaru .mr-btn { flex: none; white-space: nowrap; }
+}

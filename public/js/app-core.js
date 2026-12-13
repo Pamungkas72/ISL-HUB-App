@@ -6802,7 +6802,10 @@ function isiPenawaran() {
   <div class="mr-kartu mr-tabelkartu" style="margin-top:14px"><div class="qt-sec" style="padding:12px 16px 0"><h3 style="margin:0">Per lini bisnis</h3><small class="mr-sub">satu penawaran lintas lini dihitung di tiap lininya</small></div>${Gl.length ? `<table class="mr-table"><thead><tr><th>Lini</th><th class="cu-r">Dikirim</th><th class="cu-r">Disetujui</th><th class="cu-r">Ditolak</th><th class="cu-r">Win rate</th></tr></thead><tbody>${Gl.map(g => `<tr><td class="mr-td-nama"><b>${esc(g.nama)}</b></td><td data-label="Dikirim" class="cu-r">${g.kirim}</td><td data-label="Disetujui" class="cu-r">${g.setuju}</td><td data-label="Ditolak" class="cu-r">${g.tolak}</td><td data-label="Win rate" class="cu-r">${g.win === null ? '—' : fmtPct(g.win)}</td></tr>`).join('')}</tbody></table>` : '<div class="mr-kosong" style="padding:20px"><p>Tidak ada data.</p></div>'}</div>
   ${D.menunggu.length ? `<div class="mr-kartu mr-tabelkartu" style="margin-top:14px"><div class="qt-sec" style="padding:12px 16px 0"><h3 style="margin:0">Menunggu keputusan</h3></div><table class="mr-table"><thead><tr><th>Quotation</th><th>Customer</th><th class="cu-r">Nilai</th><th>Hari tanpa kabar</th></tr></thead><tbody>${D.menunggu.sort((x, y) => (R.hariTanpaKabar(y) || 0) - (R.hariTanpaKabar(x) || 0)).map(q => `<tr><td class="mr-td-nama"><b>${esc(namaQ(q))}</b><div class="mr-sub">${esc(q.judul)}</div></td><td data-label="Customer">${esc(namaCust(q))}</td><td data-label="Nilai" class="cu-r">${rp(rgQ(q).totalJual)}</td><td data-label="Hari">${R.hariTanpaKabar(q)} hari${perluTL(q) !== null ? ' <span class="cu-st cu-st--warn">perlu tindak lanjut</span>' : ''}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
 }
-function laporanGambar() { const r = $('#lp-root'); if (!r) return; const y = window.scrollY; r.innerHTML = viewLaporan(); window.scrollTo(0, y); }
+// pilihan filter di dekat tepi kanan layar dibuka ke kiri agar tidak keluar layar
+const lpPosisi = () => requestAnimationFrame(() => document.querySelectorAll('.lp-ms').forEach(d => { d.classList.remove('lp-ms--kanan'); if (d.getBoundingClientRect().left + 242 > innerWidth) d.classList.add('lp-ms--kanan'); }));
+addEventListener('resize', lpPosisi);
+function laporanGambar() { const r = $('#lp-root'); if (!r) return; const y = window.scrollY; r.innerHTML = viewLaporan(); window.scrollTo(0, y); lpPosisi(); }
 
 /* ---------- ekspor Excel laporan ---------- */
 function eksporLaporan() {
@@ -6928,7 +6931,7 @@ document.addEventListener('change', ev => {
 document.addEventListener('input', ev => { const t = ev.target; if (t.closest && t.closest('.qt-or') && t.dataset.o) orderBaca(t); });
 document.addEventListener('click', ev => { const e = ev.target.closest('[data-im]'); if (!e || e.tagName === 'SELECT') return; const a = e.dataset.im; if (a === 'sumber') { IM.sumber = e.dataset.v; $$('[data-im=sumber]').forEach(x => x.classList.toggle('is-aktif', x === e)); } else if (a === 'template') imTemplate(); else if (a === 'harga') { IM.harga = e.dataset.v; imRender(); } else if (a === 'simpan') aksiImSimpan(e); });
 document.addEventListener('focusout', ev => { const t = ev.target; if (t && t.matches && t.matches('.qt-or [data-o=modal],.qt-or [data-o=jual]')) { const n = angkaRp(t.value); if (n !== null) t.value = fmtRpIn(n); } });
-document.addEventListener('toggle', ev => { const d = ev.target; if (d && d.dataset && d.dataset.lpms && d.open) LP.buka = d.dataset.lpms; else if (d && d.dataset && d.dataset.lpms && LP.buka === d.dataset.lpms) LP.buka = ''; }, true);
+document.addEventListener('toggle', ev => { const d = ev.target; if (d && d.dataset && d.dataset.lpms && d.open) { LP.buka = d.dataset.lpms; lpPosisi(); } else if (d && d.dataset && d.dataset.lpms && LP.buka === d.dataset.lpms) LP.buka = ''; }, true);
 
 /* =============================== H. PINTU MASUK DATA KEGIATAN: IMPORT EXCEL, REKAP BULANAN, PENANDA BELUM DIPAKAI =============================== */
 const pad2 = n => String(n).padStart(2, '0');

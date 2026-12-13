@@ -5,7 +5,7 @@
   const INDIKATOR = [
     ['.mr-pf-skor__bar > i', 'lebar', '.mr-pf-skor'], // bilah kelengkapan customer/vendor/lokasi
     ['.mr-m-bar > i', 'lebar', '.mr-m-vr__b'], // kelengkapan vendor di daftar Master Rate (HP)
-    ['.cu-mini', 'var', 'self'], // cincin kecil kelengkapan customer
+    ['span.cu-mini', 'var', 'self'], // cincin kecil kelengkapan customer
     ['.lg-ring', 'var', null], // cincin kelengkapan dokumen Legal
     ['.bd-bar > i', 'lebar', null], // dashboard (target, omzet, tepat waktu)
     ['.dj-bar > i', 'lebar', null], // Daily Job: status job
