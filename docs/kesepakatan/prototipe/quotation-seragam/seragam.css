@@ -133,3 +133,8 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .q2-mx .gj th.pt .pr{display:flex;align-items:baseline;gap:7px;white-space:nowrap}
 .q2-mx .gj th.pt .pl{display:inline-block;width:38px;flex:none}
 .q2-mx .gj th.pt b{font-size:10.5px}
+/* Kop lanjutan (hal. 2 dst.), opsi B 14 Des 2026: logo 44 px + nama perusahaan di kiri */
+.isl-kop2{height:62px;min-height:62px;max-height:62px;gap:10px}
+.isl-kop2 .lg2{height:44px}
+.isl-kop2 .nm{border-left:1px solid #dfe4ea;padding-left:10px;font:800 11px ISLPJS,Arial;color:#10233F;line-height:1.25;white-space:nowrap}
+.isl-kop2 .nm small{display:block;font:italic 600 8.5px ISLInt,Arial;color:#F2994A}
