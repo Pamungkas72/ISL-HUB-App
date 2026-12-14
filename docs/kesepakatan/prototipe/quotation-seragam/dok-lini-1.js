@@ -76,27 +76,32 @@
   ik.rute = '<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h8"/>';
   ik.peta = '<path d="M1 6l7-3 8 3 7-3v15l-7 3-8-3-7 3z"/><path d="M8 3v15M16 6v15"/>';
   ik.pin = '<path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z"/><circle cx="12" cy="10" r="2.6"/>';
-  const PA = [['Cakung, Jakarta Timur', 1350000, 1700000], ['Cikarang, Bekasi', 1900000, 2350000], ['Karawang', 2400000, 2900000], ['CIB'], ['Cileungsi, Bogor', 2100000, 2600000]];
-  const CIB = [['Flatbed', 'oranye', 1850000, 2300000], ['Lowbed', 'hijau', 2250000, 2700000]];
-  const PB = [['Depo Marunda', 'Tanjung Priok', 750000, 950000], ['Depo Cakung', 'Tanjung Priok', 900000, 1150000], ['Tanjung Priok', 'Depo Cikarang', 1450000, 1800000]];
-  const PC = [['Jakarta', 'Surabaya', 'Head Tronton, include solar dan tol', 9500000, 11500000], ['Jakarta', 'Semarang', 'Head Tronton, include solar dan tol', 6800000, 8300000], ['Jakarta', 'Medan', 'via Tol Trans Sumatera, include solar dan tol', 14500000, 17500000]];
   const ARW = '<svg class="pn" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg>';
-  const lb = (w, n) => `<span class="q2-l q2-l--${w}">${n}</span>`;
   const bdt = (k, t, s, c) => `<tr class="bd ${c}"><td colspan="3"><span class="bi">${ic(ik[k])}</span><b>${t}</b><small>${s}</small></td></tr>`;
-
-  /* Opsi C: rute chip asal → tujuan, kolom 20 ft biru dan 40 ft oranye, zebra tipis */
   const tC = body => `<table class="q2-mx tq tc"><colgroup><col style="width:326px"><col style="width:180px"><col style="width:180px"></colgroup><thead><tr class="gj"><th class="pt">Rute<small>asal → tujuan, jenis armada</small></th><th class="c20">20 ft</th><th class="c40">40 ft</th></tr></thead><tbody>${body}</tbody></table>`;
+
+  /* Head dan sasis dipilih user: default PDF tanpa head dan sasis Skeleton tanpa emblem; sasis berat (Flatbed/Lowbed/Dolly) beremblem; head tampil bila dipilih (opsi A, 14 Des) */
+  ik.flat = '<path d="M2 14h20M5 14v3M19 14v3"/><circle cx="7" cy="19" r="1.6"/><circle cx="17" cy="19" r="1.6"/>';
+  ik.low = '<path d="M2 15h7l1-3h12M5 15v2"/><circle cx="7" cy="19" r="1.6"/><circle cx="17" cy="19" r="1.6"/>';
+  ik.dolly = '<circle cx="7" cy="16" r="3"/><circle cx="17" cy="16" r="3"/><path d="M10 16h4M7 13V8h10v5"/>';
+  const EM = { Flatbed: ['oranye', 'flat'], Lowbed: ['hijau', 'low'], Dolly: ['ungu', 'dolly'] };
+  const em = n => `<span class="q2-l q2-l--${EM[n][0]} q2-em">${ic(ik[EM[n][1]], 10)}${n}</span>`;
+  const hdc = (st, h, ket) => (st === 3 && h ? `<span class="q2-hd">${ic(ik.truk, 10)}Head ${h}</span>` : '') + (ket || '');
+  const subk = (st, h, ket) => { const t = hdc(st, h, ket && st === 3 && h ? ' · ' + ket : ket); return t ? `<small class="isl-sat">${t}</small>` : ''; };
   let zi = 0;
-  const rC = (o, d, s, a, b, l) => `<tr class="rt${(zi++) % 2 ? ' z' : ''}"><td><span class="rc"><span class="cp o">${o}</span>${ARW}<span class="cp d">${d}</span>${l || ''}</span><small class="isl-sat">${s}</small></td>${mc(a, 'c20')}${mc(b, 'c40')}</tr>`;
-  const sub = c => `<tr class="sb2"><td>${lb(c[1], c[0])}<small class="isl-sat">buntut</small></td>${mc(c[2], 'c20')}${mc(c[3], 'c40')}</tr>`;
-  zi = 0;
-  const cA = bdt('truk', 'A &nbsp;Import dan Export', 'per trip', 'b1') + PA.map(p => p[0] === 'CIB' ? `<tr class="rt${(zi++) % 2 ? ' z' : ''}"><td><span class="rc"><span class="cp o">Tj. Priok</span>${ARW}<span class="cp d">Cibitung, Bekasi</span></span><small class="isl-sat">Head Tronton</small></td><td class="r mt" colspan="2">harga per jenis buntut</td></tr>` + CIB.map(sub).join('') : rC('Tj. Priok', p[0], 'Head Tronton', p[1], p[2])).join('')
-    + bdt('rute', 'B &nbsp;REPO', 'antar depo atau pelabuhan', 'b2') + PB.map(p => rC(p[0], p[1], 'Head Tronton', p[2], p[3])).join('');
-  zi = 0;
-  const cC = bdt('peta', 'C &nbsp;Domestik', 'antar kota', 'b3') + PC.map(p => rC(p[0], p[1], p[2], p[3], p[4])).join('');
-  const optC = [buka('tarif trucking trailer per trip untuk layanan Import, Export, REPO, dan Domestik') + tC(cA), tC(cC) + trSK + tutup + Q2.ttd()];
-  Q2.daftar({ id: 'trailer', grup: 'lini', nama: 'Trucking Trailer', ket: 'Import/Export, REPO, Domestik per trip', status: 'diseragamkan', catatan: 'Tabel harga opsi C (rute berpita, 14 Des): chip asal → tujuan, kolom 20 ft biru dan 40 ft oranye, zebra tipis, Flatbed/Lowbed sub-baris di Cibitung. Kop, badan, S&K tidak berubah.',
-    halaman: Q2.halaman(optC, { perihal: 'Penawaran Tarif Trucking Trailer' }) });
+  const rA = (o, d, s, a, b, e) => `<tr class="rt${(zi++) % 2 ? ' z' : ''}"><td><span class="rc"><span class="cp o">${o}</span>${ARW}<span class="cp d">${d}</span>${e ? em(e) : ''}</span>${s}</td>${mc(a, 'c20')}${mc(b, 'c40')}</tr>`;
+  const trailer = st => {
+    zi = 0; const x = (n, h, a, b, e) => rA('Tj. Priok', n, subk(st, h), a, b, e);
+    const A = [x('Cakung, Jakarta Timur', 'Engkel', 1350000, 1700000), x('Cikarang, Bekasi', 'Engkel', 1900000, 2350000), x('Karawang', 'Tronton', 2400000, 2900000)]
+      .concat(st === 1 ? [x('Cibitung, Bekasi', 'Tronton', 1600000, 2000000)] : [x('Cibitung, Bekasi', 'Tronton', 1850000, 2300000, 'Flatbed'), x('Cibitung, Bekasi', 'Tronton', 2250000, 2700000, 'Lowbed'), x('Cibitung, Bekasi', 'Tronton', 2050000, 2500000, 'Dolly')])
+      .concat([x('Cileungsi, Bogor', 'Tronton', 2100000, 2600000)]).join('');
+    const PB = [['Depo Marunda', 'Tanjung Priok', 750000, 950000], ['Depo Cakung', 'Tanjung Priok', 900000, 1150000], ['Tanjung Priok', 'Depo Cikarang', 1450000, 1800000]];
+    const B = PB.map(p => rA(p[0], p[1], subk(st, 'Tronton'), p[2], p[3])).join('');
+    zi = 0; const PC = [['Jakarta', 'Surabaya', 'include solar dan tol', 9500000, 11500000], ['Jakarta', 'Semarang', 'include solar dan tol', 6800000, 8300000], ['Jakarta', 'Medan', 'via Tol Trans Sumatera, include solar dan tol', 14500000, 17500000]];
+    const C = PC.map(p => rA(p[0], p[1], subk(st, 'Tronton', p[2]) || `<small class="isl-sat">${p[2]}</small>`, p[3], p[4])).join('');
+    return [buka('tarif trucking trailer per trip untuk layanan Import, Export, REPO, dan Domestik') + tC(bdt('truk', 'A &nbsp;Import dan Export', 'per trip', 'b1') + A + bdt('rute', 'B &nbsp;REPO', 'antar depo atau pelabuhan', 'b2') + B), tC(bdt('peta', 'C &nbsp;Domestik', 'antar kota', 'b3') + C) + trSK + tutup + Q2.ttd()];
+  };
+  [[1, 'trailer', 'Trucking Trailer', 'Default: head dan sasis Skeleton tidak ditampilkan'], [2, 'trailer-sasis', 'Trailer: sasis berat', 'Flatbed, Lowbed, Dolly beremblem'], [3, 'trailer-head', 'Trailer: head + sasis', 'Head Engkel/Tronton ikut tampil']].forEach(([st, id, nama, ket]) => Q2.daftar({ id, grup: 'lini', nama, ket, status: 'diseragamkan', catatan: 'Tabel harga rute berpita + opsi A head/sasis (14 Des): head tampil hanya bila dipilih; sasis Skeleton default tanpa emblem; Flatbed/Lowbed/Dolly beremblem pipih senada lencana lain (.q2-l). Kop, badan, S&K tidak berubah.', halaman: Q2.halaman(trailer(st), { perihal: 'Penawaran Tarif Trucking Trailer' }) }));
 
   /* 4. TRUCKING DISTRIBUSI */
   const tutup2 = '<p class="isl-p">Penawaran ini berlaku sampai dengan <b>12 Januari 2027</b>. Demikian penawaran ini kami sampaikan; atas perhatian dan kepercayaannya, kami ucapkan terima kasih.</p>';
