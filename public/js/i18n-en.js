@@ -4149,6 +4149,31 @@
     "Absensi sedang nonaktif.": "Attendance is currently off.",
     "Absensi nonaktif. Karyawan tidak melihat tombol absen dan tidak menerima pengingat. Aktifkan di Pengaturan › Fitur aplikasi.": "Attendance is off. Employees do not see the clock-in button and receive no reminders. Turn it on in Settings › App features.",
     /* /K-FITUR */
+    /* K-FORM-CC-PITA (formulir Depo/CC disamakan dengan PDF) */
+    "Tarif laut FCL": "Sea freight FCL",
+    "Tarif laut LCL": "Sea freight LCL",
+    "Tarif udara": "Air freight",
+    "Kepabeanan PIB / PEB": "Customs PIB / PEB",
+    "Dokumen & layanan lain": "Other documents & services",
+    "per pengiriman dan per CBM": "per shipment and per CBM",
+    "handling utama + tambahan per KG": "main handling + additional per KG",
+    "satu tarif, tidak per jalur": "one rate, not per lane",
+    "satu harga, tidak per jalur": "one price, not per lane",
+    "Green line": "Green line",
+    "Red line": "Red line",
+    "Customs clearance": "Customs clearance",
+    "Tambahan kontainer": "Additional container",
+    "LCL handling": "LCL handling",
+    "Tambahan LCL": "Additional LCL",
+    "Airport handling": "Airport handling",
+    "Tambahan handling": "Additional handling",
+    "di bawah # CBM": "under # CBM",
+    "# KG pertama": "first # KG",
+    "per shipment": "per shipment",
+    "per CBM": "per CBM",
+    "per KG": "per KG",
+    "per item": "per item",
+    /* /K-FORM-CC-PITA */
 /*K-AKHIR*/
   });
   var H = { Senin: "Monday", Selasa: "Tuesday", Rabu: "Wednesday", Kamis: "Thursday", Jumat: "Friday", Sabtu: "Saturday", Minggu: "Sunday" };
@@ -4237,6 +4262,7 @@
     [/^Akun (.+) dibuat$/, "Account $1 created"],
     /* /K-AKUN-TIM-POLA */
     /*POLA-MULAI*/
+    [/^Margin (.+?)( ▼)?$/, "Margin $1$2"],
     [/^(\d+) perangkat dicabut\.$/, "$1 devices revoked."],
     [/^Berlaku (.+)$/, "Expires $1"],
     [/^Tren Tepat SLA persen per minggu, target (\d+) persen$/, "On-time SLA trend, percent per week, target $1 percent"],

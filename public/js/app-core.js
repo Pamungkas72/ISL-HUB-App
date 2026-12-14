@@ -1814,13 +1814,13 @@ const LBL = {
   id: { judul: 'Surat Penawaran', sub: 'Quotation Letter', ket: 'Keterangan', termasukKet: 'Sudah termasuk: ', komHarga: 'Komponen harga', dan: ' dan ', sebesar: ' sebesar ', no: 'Nomor', subj: 'Perihal', to: 'Kepada Yth.', up: 'UP', salam: 'Dengan hormat,', npwp: 'NPWP',
     thP: ['No', 'Uraian Layanan', 'Satuan', 'Jml', 'Harga Satuan (Rp)', 'Total (Rp)'], thS: ['No', 'Uraian Layanan', 'Satuan', 'Harga Satuan (Rp)'],
     subT: 'Subtotal', tnc: 'Syarat dan Ketentuan', umum: 'Umum', khusus: 'Khusus ', reg: 'Hormat kami,', appr: 'Disetujui oleh customer,', capnm: '(Nama jelas dan jabatan)', tg: 'Tanggal :',
-    sg: 'Tanda tangan dan cap perusahaan', note: 'Catatan', hal: (a, n) => `Halaman ${a} dari ${n}`, halF: (a, n) => `Hal ${a}/${n}`, sgF: 'Tanda tangan & cap perusahaan', addr: 'Alamat', fNama: 'Nama', fJab: 'Jabatan', fTgl: 'Tanggal', mx: { lay: 'Layanan', gr: 'Green line', rd: 'Red line' }, bagTamb: 'BIAYA TAMBAHAN', totalWord: 'Terbilang: ',
+    sg: 'Tanda tangan dan cap perusahaan', note: 'Catatan', hal: (a, n) => `Halaman ${a} dari ${n}`, halF: (a, n) => `Hal ${a}/${n}`, sgF: 'Tanda tangan & cap perusahaan', addr: 'Alamat', fNama: 'Nama', fJab: 'Jabatan', fTgl: 'Tanggal', mx: { lay: 'Layanan', gr: 'Green line', rd: 'Red line' }, rt: { r: 'Rute', s: 'asal → tujuan, jenis armada' }, bagTamb: 'BIAYA TAMBAHAN', totalWord: 'Terbilang: ',
     ppn: { exclude: 'belum termasuk PPN', include: 'sudah termasuk PPN', tanpa: 'tanpa PPN' }, totalProj: 'TOTAL PROJECT', hrgNote: 'Harga di atas', lanjut: 'Lanjutan', wm: 'DRAF', fasR: 'Ringkasan fasilitas', fasT: 'Fasilitas tambahan', fasJ: 'Jam operasional',
     catTotal: 'Jumlah dan total bersifat perkiraan volume project; penagihan sesuai realisasi.', yth: 'Yth.' },
   en: { judul: 'Quotation Letter', sub: '', ket: 'Remarks', termasukKet: 'Includes: ', komHarga: 'Included charges', dan: ' and ', sebesar: ' amounting to ', no: 'Ref. No.', subj: 'Subject', to: 'To', up: 'Attn', salam: 'Dear Sir/Madam,', npwp: 'Tax ID (NPWP)',
     thP: ['No', 'Service Description', 'Unit', 'Qty', 'Unit Price (IDR)', 'Total (IDR)'], thS: ['No', 'Service Description', 'Unit', 'Unit Price (IDR)'],
     subT: 'Subtotal', tnc: 'Terms and Conditions', umum: 'General', khusus: '', reg: 'Sincerely,', appr: 'Approved by customer,', capnm: '(Full name and title)', tg: 'Date :',
-    sg: 'Signature and company stamp', note: 'Note', hal: (a, n) => `Page ${a} of ${n}`, halF: (a, n) => `Page ${a}/${n}`, sgF: 'Signature & company stamp', addr: 'Address', fNama: 'Name', fJab: 'Position/Title', fTgl: 'Date', mx: { lay: 'Services', gr: 'Green line', rd: 'Red line' }, bagTamb: 'ADDITIONAL CHARGES', totalWord: 'In words: ',
+    sg: 'Signature and company stamp', note: 'Note', hal: (a, n) => `Page ${a} of ${n}`, halF: (a, n) => `Page ${a}/${n}`, sgF: 'Signature & company stamp', addr: 'Address', fNama: 'Name', fJab: 'Position/Title', fTgl: 'Date', mx: { lay: 'Services', gr: 'Green line', rd: 'Red line' }, rt: { r: 'Route', s: 'origin → destination, vehicle type' }, bagTamb: 'ADDITIONAL CHARGES', totalWord: 'In words: ',
     ppn: { exclude: 'excluding VAT', include: 'including VAT', tanpa: 'no VAT' }, totalProj: 'PROJECT TOTAL', hrgNote: 'Prices above are', lanjut: 'Continued', wm: 'DRAFT', fasR: 'Facility summary', fasT: 'Additional facilities', fasJ: 'Operating hours',
     catTotal: 'Quantities and totals are volume estimates for the project; invoicing is based on actuals.', yth: 'To' }
 };
@@ -2227,7 +2227,11 @@ R.presetAktif = q => q.presetId ? ((PENG.presetKalimat || []).find(x => x.id ===
 R.kalimatDasar = (q, jenis) => {
   const b = q.bahasa === 'en' ? 'en' : 'id', pr = R.presetAktif(q);
   if (pr) { const t = (pr[jenis] || {}), v = String(t[b] || '').trim(); if (v) return v; if (b === 'en') { const tr = terjemahOtomatis(t.id); if (tr) return tr; } else if (String(t.id || '').trim()) return t.id; }
-  if (q.formLini && q.formLini.lini) { const v = R.kalimatLiniEfektif(q.formLini.lini, jenis, b); if (v) return v; }
+  if (q.formLini && q.formLini.lini) {
+    /* Trailer: rincian pembuka mengikuti blok yang terbit (14 Des 2026) */
+    const rn = jenis === 'pembuka' && window.ISLFL && window.ISLFL.rincianDok ? window.ISLFL.rincianDok(q.formLini) : null; if (rn) return KAL_PEMBUKA[b].replace('{rincian}', rn[b === 'en' ? 1 : 0]);
+    const v = R.kalimatLiniEfektif(q.formLini.lini, jenis, b); if (v) return v;
+  }
   const l = R.liniGaya(q); return (l && R.kalimatLiniEfektif(l, jenis, b)) || PENG[jenis][b];
 };
 /* teks yang dicetak; kalimat "tulis sendiri" untuk English: isian manual > kamus > template */
@@ -3339,8 +3343,29 @@ async function renderDok(m, aset, o = {}) {
         if (lewat()) { u.forEach(x => x.remove()); if (!tbody.children.length) tb.remove(); if (halBerisi()) halamanBaru(); tb = buat(); tbody = tb.querySelector('tbody'); u.forEach(x => tbody.appendChild(x)); }
       });
     };
+    /* tabel Trailer (14 Des 2026): pita bagian berikon + baris rute berchip; kolom 20/40 ft lebar tetap; kepala diulang di halaman lanjutan */
+    const taruhRt = bk => {
+      const svg = d => `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+      const IK = { trailer: '<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M3.5 5h17A1.5 1.5 0 0 1 22 6.5v9a1.5 1.5 0 0 1-1.5 1.5h-17A1.5 1.5 0 0 1 2 15.5v-9A1.5 1.5 0 0 1 3.5 5ZM5.4 7.2v7.6h1.2V7.2ZM9.4 7.2v7.6h1.2V7.2ZM13.4 7.2v7.6h1.2V7.2ZM17.4 7.2v7.6h1.2V7.2Z"/><circle fill="currentColor" stroke="none" cx="7" cy="19.5" r="1.6"/><circle fill="currentColor" stroke="none" cx="17" cy="19.5" r="1.6"/>', rute: '<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h8"/>', peta: '<path d="M1 6l7-3 8 3 7-3v15l-7 3-8-3-7 3z"/><path d="M8 3v15M16 6v15"/>' };
+      const ARW = '<svg class="pn" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg>';
+      const sel = (v, kl) => v == null || v === '' || v === '—' ? `<td class="r x ${kl}">—</td>` : `<td class="r ${kl}">${/^[\d.,]+$/.test(String(v)) ? '<em class="rp">Rp</em>' : ''}${esc(v)}</td>`;
+      const tr = r => r.p ? htmlTr(`<tr class="bd ${esc(r.w)}"><td colspan="3"><span class="bi">${svg(IK[r.p] || IK.rute)}</span><b>${r.h ? esc(r.h) + ' &nbsp;' : ''}${esc(r.t)}</b>${r.s ? `<small>${esc(r.s)}</small>` : ''}</td></tr>`)
+        : htmlTr(`<tr class="rt${r.z ? ' z' : ''}"><td><span class="rc">${(r.ch || []).map((c, i) => `<span class="cp ${i ? 'd' : 'o'}">${esc(c)}</span>`).join(ARW)}${r.em ? `<span class="q2-l q2-l--oranye q2-em">${esc(r.em)}</span>` : ''}</span>${r.hd || r.ket ? `<small class="isl-sat">${r.hd ? `<span class="q2-hd">${esc(r.hd)}</span>${r.ket ? ' · ' : ''}` : ''}${esc(r.ket || '')}</small>` : ''}</td>${sel(r.a, 'c20')}${sel(r.b, 'c40')}</tr>`);
+      const W = body.clientWidth || 686, nw = 130, cg = `<colgroup><col style="width:${W - 2 * nw}px"><col style="width:${nw}px"><col style="width:${nw}px"></colgroup>`;
+      const kepala = `<thead><tr class="gj"><th class="pt">${esc(L.rt.r)}<small>${esc(L.rt.s)}</small></th><th class="c20">20 ft</th><th class="c40">40 ft</th></tr></thead>`;
+      const units = []; let buka = null;   /* pita ikut baris pertama di bawahnya */
+      bk.baris.forEach(r => { const t = tr(r); if (r.p) { buka = [t]; units.push(buka); } else if (buka) { buka.push(t); buka = null; } else units.push([t]); });
+      const buat = () => { const t = htmlEl(`<table class="q2-mx tq tc">${cg}${kepala}<tbody></tbody></table>`); body.appendChild(t); return t; };
+      let tb = null;
+      units.forEach(u => {
+        if (!tb || tb.parentNode !== body) tb = buat();
+        let tbody = tb.querySelector('tbody'); u.forEach(x => tbody.appendChild(x));
+        if (lewat()) { u.forEach(x => x.remove()); if (!tbody.children.length) tb.remove(); if (halBerisi()) halamanBaru(); tb = buat(); tbody = tb.querySelector('tbody'); u.forEach(x => tbody.appendChild(x)); }
+      });
+    };
     fl.blok.forEach(bk => {
       if (bk.jenis === 'mx') taruhMx(bk);
+      else if (bk.jenis === 'rt') taruhRt(bk);
       else if (bk.jenis === 'tabel') tabelFL(bk, false);
       else if (bk.jenis === 'kv') tabelFL(bk, true);
       else if (bk.jenis === 'chip') taruh([htmlEl(`<div class="isl-oychip">${(bk.baris || []).map(r => `<span>${esc(r.k)} <b>${esc(r.v)}</b></span>`).join('')}</div>`)]);
@@ -5969,6 +5994,7 @@ const DOK_EN = new Map(Object.entries({
   'Listrik (kapasitas daya)': 'Electricity (power capacity)', 'Listrik (sesuai pemakaian)': 'Electricity (as used)', 'Air (sesuai pemakaian)': 'Water (as used)', 'Sumber air': 'Water source', 'Air bersih': 'Clean water', 'Pagar keliling': 'Perimeter fence', 'Security 24 jam': '24-hour security', 'Toilet / kamar mandi': 'Toilet / bathroom',
   'Penerangan lampu area': 'Area lighting', 'Akses truk / trailer 40 ft': '40 ft truck / trailer access', 'Timbangan truk': 'Truck scale', 'Pemadam kebakaran': 'Fire protection', 'Pemadam kebakaran (sprinkler / APAR)': 'Fire protection (sprinkler / extinguishers)', 'Parkir': 'Parking', 'Parkir truk': 'Truck parking', 'Ruang driver': 'Driver room',
   'Musholla': 'Prayer room', 'Genset (cadangan listrik)': 'Generator (backup power)', 'Loading dock (jumlah dan spesifikasi)': 'Loading dock (quantity and specifications)', 'Beton': 'Concrete', 'Aspal': 'Asphalt', 'Tanah merah / urugan': 'Compacted soil / fill', 'Lainnya': 'Others', 'Jalan, nomor, kawasan': 'Street, number, area',
+  'Domestik': 'Domestic', 'antar depo atau pelabuhan': 'between depots or ports', 'antar kota': 'between cities',
   'per hari': 'per day', 'Per hari per container': 'Per day per container', 'per ritase': 'per trip', 'Per Ritase': 'Per Trip', 'per kontainer': 'per container', 'per bulan': 'per month', 'per dokumen': 'per document', 'per m² · bulanan': 'per m² · monthly', 'Per hari': 'Per day', 'Per bulan': 'Per month', 'per minggu': 'per week',
   'Satuan tarif per ritase.': 'Rates are per trip.', 'Tarif per trip. Tarif impor dan ekspor sama untuk rute yang sama.': 'Rates are per trip. Import and export rates are the same for the same route.',
   'Tarif sewa container': 'Container rental rate', 'Open top, pakai terpal': 'Open top, with tarpaulin', 'Open top, tanpa terpal': 'Open top, without tarpaulin', 'Tarif periode bulanan sudah termasuk LOLO.': 'Monthly rates include LOLO.', 'Tarif periode harian dan mingguan belum termasuk LOLO.': 'Daily and weekly rates exclude LOLO.',
@@ -6040,7 +6066,7 @@ R.terjemahFL = (d, b) => {
   return {
     ...d, info: (d.info || []).map(kv), catatan: (d.catatan || []).map(T), ...(d.lampiran ? { lampiran: d.lampiran.map(l => ({ ...l, cap: T(l.cap) })) } : {}),
     blok: (d.blok || []).map(k => ({ ...k, ...(k.cap ? { cap: T(k.cap) } : {}), ...(k.sub ? { sub: T(k.sub) } : {}), ...(k.teks && !k.teksEn ? { teks: T(k.teks) } : {}),
-      ...(k.kolom ? { kolom: k.kolom.map(c => ({ ...c, ...(c.h && !c.hEn ? { h: T(c.h) } : {}) })) } : {}), ...(k.baris ? { baris: k.baris.map(r => r && Array.isArray(r.c) ? { ...r, c: r.c.map(sel) } : r && Array.isArray(r.tot) ? { ...r, tot: r.tot.map(S) } : (r && typeof r === 'object' && 'k' in r ? kv(r) : r)) } : {}) , ...(k.jenis === 'mx' ? { baris: k.baris.map(r => ({ ...r, ...(r.n ? { n: S(r.n) } : {}), ...(r.s ? { s: S(r.s) } : {}), ...(r.t ? { t: S(r.t) } : {}) })) } : {}) }))
+      ...(k.kolom ? { kolom: k.kolom.map(c => ({ ...c, ...(c.h && !c.hEn ? { h: T(c.h) } : {}) })) } : {}), ...(k.baris ? { baris: k.baris.map(r => r && Array.isArray(r.c) ? { ...r, c: r.c.map(sel) } : r && Array.isArray(r.tot) ? { ...r, tot: r.tot.map(S) } : (r && typeof r === 'object' && 'k' in r ? kv(r) : r)) } : {}) , ...(k.jenis === 'mx' ? { baris: k.baris.map(r => ({ ...r, ...(r.n ? { n: S(r.n) } : {}), ...(r.s ? { s: S(r.s) } : {}), ...(r.t ? { t: S(r.t) } : {}) })) } : {}), ...(k.jenis === 'rt' ? { baris: k.baris.map(r => ({ ...r, ...(r.sEn ? { s: r.sEn } : r.s ? { s: S(r.s) } : {}), ...(r.tEn ? { t: r.tEn } : r.t ? { t: S(r.t) } : {}) })) } : {}) }))
   };
 };
 function terjemahOtomatis(teksId) {
