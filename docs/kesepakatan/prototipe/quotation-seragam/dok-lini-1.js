@@ -88,8 +88,8 @@
   ik.dolly = '<circle cx="7" cy="16" r="3"/><circle cx="17" cy="16" r="3"/><path d="M10 16h4M7 13V8h10v5"/>';
   const EM = { Flatbed: ['oranye', 'flat'], Lowbed: ['hijau', 'low'], Dolly: ['ungu', 'dolly'] };
   const em = n => `<span class="q2-l q2-l--${EM[n][0]} q2-em">${ic(ik[EM[n][1]], 10)}${n}</span>`;
-  const hdc = (st, h, ket) => (st && h ? `<span class="q2-hd">Head ${h}</span>` : '') + (ket || '');
-  const subk = (st, h, ket) => { const t = hdc(st, h, ket && st && h ? ' · ' + ket : ket); return t ? `<small class="isl-sat">${t}</small>` : ''; };
+  const hdc = (st, h, ket) => (st && h === 'Tronton' ? `<span class="q2-hd">Head ${h}</span>` : '') + (ket || '');
+  const subk = (st, h, ket) => { const t = hdc(st, h, ket && st && h === 'Tronton' ? ' · ' + ket : ket); return t ? `<small class="isl-sat">${t}</small>` : ''; };
   let zi = 0;
   const rA = (o, d, s, a, b, e) => `<tr class="rt${(zi++) % 2 ? ' z' : ''}"><td><span class="rc"><span class="cp o">${o}</span>${ARW}<span class="cp d">${d}</span>${e ? em(e) : ''}</span>${s}</td>${mc(a, 'c20')}${mc(b, 'c40')}</tr>`;
   const trailer = (st, ss, blok = 'ABC') => {
@@ -109,8 +109,8 @@
     return [b1, p2 + trSK + tutup + Q2.ttd()];
   };
   Q2.daftar({ id: 'trailer', grup: 'lini', nama: 'Trucking Trailer', ket: 'Satu template; head dan sasis dipilih di form', status: 'diseragamkan',
-    catatan: 'Satu template. Di form pembuatan quotation user memilih: tampilkan head (Engkel/Tronton) atau tidak, dan sasis (Skeleton default tanpa emblem; Flatbed/Lowbed/Dolly beremblem). Pilih di bilah bawah judul untuk melihat hasilnya (khusus prototipe). Paragraf pembuka mengikuti blok tarif yang terbit.',
-    opsi: [{ k: 'head', label: 'Head', pil: [[0, 'Tidak tampil (default)'], [1, 'Tampil (Engkel/Tronton)']] }, { k: 'sasis', label: 'Sasis', pil: [[0, 'Skeleton saja (default)'], [1, 'Flatbed, Lowbed, Dolly']] }],
+    catatan: 'Satu template. Di form pembuatan quotation user memilih: pilih head: Engkel (default, tidak ditampilkan) atau Tronton (label "Head Tronton" tampil), dan sasis (Skeleton default tanpa emblem; Flatbed/Lowbed/Dolly beremblem). Pilih di bilah bawah judul untuk melihat hasilnya (khusus prototipe). Paragraf pembuka mengikuti blok tarif yang terbit.',
+    opsi: [{ k: 'head', label: 'Head', pil: [[0, 'Engkel (default, tidak tampil)'], [1, 'Tronton (tampil)']] }, { k: 'sasis', label: 'Sasis', pil: [[0, 'Skeleton saja (default)'], [1, 'Flatbed, Lowbed, Dolly']] }],
     buat: o => Q2.halaman(trailer(+o.head, +o.sasis), { perihal: 'Penawaran Tarif Trucking Trailer' }), halaman: Q2.halaman(trailer(0, 0), { perihal: 'Penawaran Tarif Trucking Trailer' }) });
 
   /* 4. TRUCKING DISTRIBUSI */
