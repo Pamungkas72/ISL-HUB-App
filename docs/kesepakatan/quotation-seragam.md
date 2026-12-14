@@ -31,7 +31,7 @@ Serah terima/titik lanjut: `quotation-seragam-progres.md`. Prototipe: `docs/kese
 | 14 Des 2026 | **LCL = pita sendiri** "Tarif laut LCL · per ton atau CBM, mana yang lebih tinggi" (LCL handling minimum di atas, Tambahan LCL per ton/CBM kelebihan di bawah; angka contoh, Red "—"). Urutan pita CC: Laut FCL, Laut LCL, Udara. |
 | 14 Des 2026 | **Sel pojok header = blok navy Port Tanjung Priok** (label "Port" + nama); chip "Port/Jalur" di atas tabel dihapus (teks jalur dibuang). |
 | 14 Des 2026 | **Warna tabel CC = opsi C "putih bersih"** (menggantikan pita navy): pita bagian putih dengan ikon bulat berwarna dan garis warna di bawah judul (Laut FCL biru, Laut LCL teal, Udara oranye); sel Port putih beraksen oranye; header Green/Red tetap hijau/merah. |
-| 14 Des 2026 | **LCL dan Udara punya Green dan Red line**; semua nominal dan sub-header 20/40 ft **rata tengah** di dalam blok Green/Red. Red LCL (Rp 1.100.000 / 700.000) angka contoh. |
+| 14 Des 2026 | **LCL dan Udara punya Green dan Red line**; nominal **rata kanan** (rata tengah dicoba lalu dikembalikan atas permintaan pemilik). Red LCL (Rp 1.100.000 / 700.000) angka contoh. |
 | 12 Des 2026 | S&K Project: **Umum sekali di atas, lalu Khusus per lini**; butir ganda digabung; nomor berlanjut 1…N. |
 
 ## Komponen "Kartu ringan v2" (`seragam.css`)
