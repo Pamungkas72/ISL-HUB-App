@@ -143,3 +143,5 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .o3{display:flex;gap:6px;align-items:center;white-space:nowrap}
 .o3 .ch{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font:800 10px ISLPJS,Arial;color:var(--nv)}
 .o3 .k{background:#E1EEF9}.o3 .k svg{color:#2B7BBF}.o3 .u{background:#FDEBD7}.o3 .u svg{color:#E8831F}
+/* Pita PIB/PEB (ungu) dan Dokumen lain (abu) di matriks CC (14 Des 2026) */
+.q2-mx tr.b4{--c:#7A5AD6}.q2-mx tr.b5{--c:#6B7B8C}

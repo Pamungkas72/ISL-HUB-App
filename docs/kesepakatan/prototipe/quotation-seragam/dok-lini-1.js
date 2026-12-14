@@ -35,19 +35,24 @@
   const bd = (k, t, s, c) => `<tr class="bd ${c}"><td colspan="5"><span class="bi"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ik[k]}</svg></span><b>${t}</b><small>${s}</small></td></tr>`;
   const mx2 = (n, s, g, m) => `<tr><td>${mn(n, s)}</td><td class="r hj" colspan="2">${r(g)}</td><td class="r mr" colspan="2">${r(m)}</td></tr>`;
   const mxg = (n, s, g, m) => `<tr><td>${mn(n, s)}</td><td class="r hj" colspan="2">${r(g)}</td><td class="r mr" colspan="2">${r(m)}</td></tr>`;
-  const ccA = '<table class="q2-mx"><thead><tr class="gj"><th class="pt"><div class="o3"><span class="ch k"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l2 3h14l2-3-9-3-9 3z"/><path d="M12 14V4l5 5"/></svg>Tj. Priok</span><span class="ch u"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 16l20-6-3-3-8 3-5-3-2 2 4 3-3 2z"/></svg>CGK</span></div></th><th class="hj" colspan="2">Green line</th><th class="mr" colspan="2">Red line</th></tr></thead><tbody>'
-    + bd('laut', 'Tarif laut FCL', 'per kontainer', 'b1') + '<tr class="uk"><th>Layanan</th><th>20 ft</th><th>40 ft</th><th>20 ft</th><th>40 ft</th></tr>'
+  const ccHead = '<thead><tr class="gj"><th class="pt"><div class="o3"><span class="ch k"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l2 3h14l2-3-9-3-9 3z"/><path d="M12 14V4l5 5"/></svg>Tj. Priok</span><span class="ch u"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 16l20-6-3-3-8 3-5-3-2 2 4 3-3 2z"/></svg>CGK</span></div></th><th class="hj" colspan="2">Green line</th><th class="mr" colspan="2">Red line</th></tr></thead>';
+  const ccT = body => '<table class="q2-mx">' + ccHead + '<tbody>' + body + '</tbody></table>';
+  ik.pib = '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>'; ik.dok = '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/>';
+  const ccA = ccT(
+    bd('laut', 'Tarif laut FCL', 'per kontainer', 'b1') + '<tr class="uk"><th>Layanan</th><th>20 ft</th><th>40 ft</th><th>20 ft</th><th>40 ft</th></tr>'
     + `<tr><td>${mn('Customs clearance', 'per kontainer pertama')}</td>${mc(300000, 'hj')}${mc(350000, 'hj')}${mc(800000, 'mr')}${mc(1000000, 'mr')}</tr>`
     + `<tr><td>${mn('Tambahan kontainer', 'per kontainer berikutnya')}</td>${mc(100000, 'hj')}${mc(150000, 'hj')}${mc(600000, 'mr')}${mc(800000, 'mr')}</tr>`
     + bd('laut', 'Tarif laut LCL', 'per ton atau CBM, mana yang lebih tinggi', 'b2')
     + mxg('LCL handling', 'minimum 1 ton / CBM (mana lebih tinggi)', 800000, 1100000) + mxg('Tambahan LCL', 'per ton / CBM kelebihan', 500000, 700000)
     + bd('udara', 'Tarif udara', 'handling utama + tambahan per kg', 'b3')
     + mx2('Airport handling', '50 kg pertama', 800000, 1200000) + mx2('Tambahan handling', 'per kg setelah 50 kg', 8000, 12000)
-    + '</tbody></table>';
-  const ccB = '<div class="q2-pita q2-pita--oranye">PIB/PEB &amp; dokumen <small>layanan satu harga</small></div><table class="q2-mx"><thead><tr class="gj"><th class="kn" colspan="5">Layanan satu harga</th></tr></thead><tbody>'
-    + mx1('PIB / PEB', 'kurang dari 15 item', 250000) + mx1('Tambahan item', 'per item di atas 15 item', 5000) + mx1('COO elektronik', 'per dokumen', 250000) + mx1('Karantina', 'per dokumen', 800000) + mx1('Fee administrasi', 'per dokumen', 100000) + '</tbody></table>';
+    + bd('pib', 'Kepabeanan PIB / PEB', 'handling dokumen + tambahan per item', 'b4')
+    + mx2('PIB / PEB', 'kurang dari 15 item', 250000, 450000) + mx2('Tambahan item', 'per item di atas 15 item', 5000, 8000));
+  const ccB = ccT(
+    bd('dok', 'Dokumen &amp; layanan lain', 'satu harga, tidak per jalur', 'b5')
+    + mx1('COO elektronik', 'per dokumen', 250000) + mx1('Karantina', 'per dokumen', 800000) + mx1('Fee administrasi', 'per dokumen', 100000));
   const ccSK = SK + Q2.sk(['Tarif belum termasuk PPN, bea masuk, pajak impor, dan biaya lain yang ditetapkan instansi pemerintah.', 'Dokumen lengkap (BL, invoice, packing list) wajib diterima paling lambat 1 hari kerja sebelum kapal tiba.', 'Jalur pemeriksaan ditentukan oleh Bea dan Cukai; tarif menyesuaikan jalur yang ditetapkan.', 'Biaya tambahan di luar penawaran akan dikonfirmasi terlebih dahulu.', 'Perubahan harga dapat terjadi apabila terdapat perubahan tarif vendor atau kebijakan pemerintah.', 'Kerugian akibat ketidaksesuaian data dokumen dari customer menjadi tanggung jawab customer.', bank, 'Keterlambatan pembayaran dikenakan denda 2% per bulan dari nilai invoice.']);
-  Q2.daftar({ id: 'cc', grup: 'lini', nama: 'Customs Clearance', ket: 'Green/Red line, airport, PIB/PEB', status: 'tetap', catatan: 'Tabel harga opsi A (matriks jalur, 14 Des; sel Port Tanjung Priok di pojok, LCL pita sendiri): Green/Red berdampingan, 20/40 ft sejajar; Airport handling ikut di matriks (harga hijau/merah contoh); layanan satu harga mulai dari PIB/PEB. Kop, badan, S&K tidak berubah.',
+  Q2.daftar({ id: 'cc', grup: 'lini', nama: 'Customs Clearance', ket: 'Green/Red line, airport, PIB/PEB', status: 'tetap', catatan: 'Tabel harga opsi A (matriks jalur, 14 Des; sel Port Tanjung Priok di pojok, LCL pita sendiri): Green/Red berdampingan, 20/40 ft sejajar; Airport handling ikut di matriks (harga hijau/merah contoh); PIB/PEB ikut matriks (hijau/merah, 14 Des); COO, Karantina, Fee admin pita satu harga. Kop, badan, S&K tidak berubah.',
     halaman: Q2.halaman([buka('tarif customs clearance (Port Tanjung Priok)') + ccA, ccB + ccSK + tutup + Q2.ttd()], { perihal: 'Penawaran Tarif Customs Clearance' }) });
 
   /* 3. TRUCKING TRAILER */
