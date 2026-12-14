@@ -146,3 +146,19 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .o3 .k{background:#E1EEF9}.o3 .k svg{color:#2B7BBF}.o3 .u{background:#FDEBD7}.o3 .u svg{color:#E8831F}
 /* Pita PIB/PEB (ungu) dan Dokumen lain (abu) di matriks CC (14 Des 2026) */
 .q2-mx tr.b4{--c:#7A5AD6}.q2-mx tr.b5{--c:#6B7B8C}
+
+/* === Tabel Trailer (rute berpita, 14 Des) === */
+.q2-mx.tq .gj th.kh{background:#fff;color:var(--nv);font:800 11px ISLPJS,Arial;letter-spacing:.3px;text-transform:none;text-align:right;padding:4px 10px;border-bottom:1px solid #e3eaf2}
+.q2-mx.tq td{height:36px;padding:4px 10px}
+.q2-mx.tq .t1{display:flex;align-items:center;gap:6px;white-space:nowrap}.q2-mx.tq .t1 b{display:inline-flex;align-items:center;gap:5px}
+.pn{color:var(--or);flex:none;vertical-align:-1px}
+.tc .gj th.pt{font:800 11px ISLPJS,Arial;text-transform:none;letter-spacing:.2px}.tc .gj th.pt small{display:block;font:500 8.5px ISLInt,Arial;color:var(--ab)}
+.tc .gj th.c20,.tc .gj th.c40{color:#fff;text-align:right;padding:6px 10px;font-size:11px}.tc .gj th.c20{background:var(--bl)}.tc .gj th.c40{background:var(--or)}
+.tc td.c20{background:#F4F8FC}.tc td.c40{background:#FEF8F0}
+.tc tr.z td{background:#F8FAFC}.tc tr.z td.c20{background:#E9F2FA}.tc tr.z td.c40{background:#FCEFDD}
+.rc{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.rc .cp{padding:2px 8px;border-radius:999px;font:700 10.5px ISLPJS,Arial;color:var(--nv)}.rc .cp.o{background:#E1EEF9}.rc .cp.d{background:#EEF1F5}
+.tc td.mt{font:italic 500 9.5px ISLInt,Arial;color:var(--ab);text-align:right}
+.tc tr.sb2 td{height:28px;padding:2px 10px 2px 34px;background:#fff}.tc tr.sb2 td.c20{background:#F4F8FC}.tc tr.sb2 td.c40{background:#FEF8F0}
+.tc tr.sb2 td:first-child{display:table-cell;border-left:3px solid #e3eaf2;margin-left:12px}.tc tr.sb2 .isl-sat{display:inline;margin-left:6px}
+.tc tr.sb2 td.r{font-size:12px}

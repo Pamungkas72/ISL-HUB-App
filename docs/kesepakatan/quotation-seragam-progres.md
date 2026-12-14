@@ -39,9 +39,9 @@ Baca berkas ini lebih dulu; tidak perlu membaca riwayat chat. Keputusan lengkap 
 **Terbuka**
 - Thread komentar `4bd75a68-c18a-424c-9c5f-eaa231dd4070` ("masih terpotong" di sel Rp 5.000): tidak bisa direproduksi, sudah ditanya perangkat/bahasa/bagian; menunggu jawaban pemilik.
 - Angka asli Red line LCL, Udara, minimum LCL belum diberikan (kini angka contoh).
-- Lini lain **belum** memakai gaya baru: Trailer, Distribusi, dan lainnya (`dok-lini-1.js`/`dok-lini-2.js`), plus tabel CC di dokumen Quotation Project (masih gaya lama).
+- Lini lain **belum** memakai gaya baru: Distribusi, dan lainnya (`dok-lini-1.js`/`dok-lini-2.js`), plus tabel CC di dokumen Quotation Project (masih gaya lama).
 
-**Langkah sesi berikut: seragamkan Tracking Trailer dan lini lain** (pemilik memilih Trailer berikutnya, 14 Des; minta digambar dulu 3 opsi HP + desktop sebelum memilih. Struktur tabel Trailer: A Import/Export per lokasi gudang 20/40 ft + Flatbed/Lowbed Cibitung, B REPO, C Domestik)
+**Trailer selesai diterapkan (opsi C, 14 Des), menunggu revisi komentar Artifact. Langkah sesi berikut: seragamkan lini lain (Distribusi dst.)** (pemilik memilih Trailer berikutnya, 14 Des; minta digambar dulu 3 opsi HP + desktop sebelum memilih. Struktur tabel Trailer: A Import/Export per lokasi gudang 20/40 ft + Flatbed/Lowbed Cibitung, B REPO, C Domestik)
 1. Baca berkas ini + `quotation-seragam.md`, lihat bagian CC di `dok-lini-1.js` (helper `mn, mc, mx1, mx2, mxg, bd, ik, ccHead, ccT`) dan komponen `.q2-mx` di `seragam.css` sebagai acuan.
 2. Per lini: tanyakan struktur harga lini itu (jalur/kolom apa, apa ada satuan tambahan), buat 3 opsi tabel (gambar HP + desktop, pop-up), baru terapkan; kop/badan/S&K tidak diubah kecuali diminta.
 3. Pelajaran: setelah mengedit `dok-lini-*.js` selalu jalankan `tangkap.js` (hanya ini yang menangkap galat JS, mis. deklarasi ganda) + `cek-luapan` + `cek-revisi`; skrip mockup scratchpad memuat CSS lewat `file://` (path literal). Font hanya ISLInt, ISLPJS, ISLScript (ISLPop italic, jangan dipakai).
