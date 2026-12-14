@@ -6,8 +6,8 @@ require("./admin-ns");
 admin.initializeApp();
 const { gantiUsername } = require("./akun-username");
 
-// Galat tak terduga dikirim ke klien beserta penyebabnya (bukan "internal" saja), dan dicatat di log fungsi.
-const onCallJelas = (opsi, fn) => onCall(opsi, async (req) => { try { return await fn(req); } catch (er) { if (er instanceof HttpsError) throw er; console.error(er); throw new HttpsError("internal", `${er.code || "galat"}: ${er.message || er}`); } });
+// Galat tak terduga: klien hanya menerima kodenya, rinciannya di log fungsi (review keamanan 14 Des 2026).
+const onCallJelas = (opsi, fn) => onCall(opsi, async (req) => { try { return await fn(req); } catch (er) { if (er instanceof HttpsError) throw er; console.error(er); throw new HttpsError("internal", `Galat di server (${er.code || "tak dikenal"}). Rincian ada di log fungsi.`); } });
 
 const EMAIL_MASTER = "codcodan1@gmail.com"; // sama dengan isMaster() di firestore.rules
 const BATAS_SESI_DETIK = 87000; // 24 jam 10 menit, sama dengan sesiBerlaku()

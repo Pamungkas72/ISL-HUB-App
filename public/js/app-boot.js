@@ -47,7 +47,8 @@ const hariIni = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta
 
 function tampilGalat(pesan) {
   const r = document.querySelector(".app-main");
-  r.innerHTML = `<div style="padding:40px;max-width:640px"><h2 style="margin:0 0 8px">Halaman belum bisa dimuat</h2><p style="color:#5b6977;line-height:1.6">${pesan}</p><p><button class="mr-btn mr-btn--utama" onclick="location.reload()">Muat ulang</button> <a class="mr-btn" href="dashboard.html">Ke Beranda</a></p></div>`;
+  r.innerHTML = `<div style="padding:40px;max-width:640px"><h2 style="margin:0 0 8px">Halaman belum bisa dimuat</h2><p style="color:#5b6977;line-height:1.6">${pesan}</p><p><button class="mr-btn mr-btn--utama" id="boot-muat-ulang">Muat ulang</button> <a class="mr-btn" href="dashboard.html">Ke Beranda</a></p></div>`;
+  r.querySelector("#boot-muat-ulang").addEventListener("click", () => location.reload()); // tanpa onclick: CSP skrip tanpa unsafe-inline
 }
 /* Skrip besar mulai diunduh sejak awal, bersamaan dengan data; dijalankan berurutan setelah data siap (pasangSkrip). */
 const SKRIP_BESAR = ["js/logo.js", "js/formulir-lini.js", "js/pembuat-format.js", "js/sales.js", "js/dok-inti.js", "js/app-core.js"];

@@ -3,7 +3,7 @@ import { describe, it, before, after } from "node:test";
 import { readFileSync } from "node:fs";
 import { initializeTestEnvironment, assertSucceeds, assertFails } from "@firebase/rules-unit-testing";
 import { doc, setDoc } from "firebase/firestore";
-import { ref, uploadBytes, getBytes } from "firebase/storage";
+import { ref, uploadBytes, getBytes, listAll } from "firebase/storage";
 
 const MASTER = "codcodan1@gmail.com";
 const sekarang = () => Math.floor(Date.now() / 1000);
@@ -148,5 +148,48 @@ describe("Storage Biaya sistem: bukti top up", () => {
     await assertFails(uploadBytes(ref(adm(), "biaya_topup/uid-adm/palsu.pdf"), kecil, gbr)); // tipe tidak cocok ekstensi
     await assertFails(uploadBytes(ref(adm(), "biaya_topup/uid-adm/palsu.jpg"), kecil, pdf));
     await assertFails(uploadBytes(ref(adm(), "biaya_topup/uid-adm/palsu.png"), kecil, gbr));
+  });
+});
+
+describe("Storage quotation: PDF hanya pemilik/staf; dokumen customer tidak ditimpa sales", () => {
+  const m = () => st("uid-m", MASTER), adm = () => st("uid-adm", "adm@isl.test"), sal = () => st("uid-sal", "sal@isl.test"), sal2 = () => st("uid-sal2", "sal2@isl.test"), lih = () => st("uid-lih", "lih@isl.test");
+  const pdf = { contentType: "application/pdf" };
+  before(async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await setDoc(doc(db, "pengguna/uid-adm"), { email: "adm@isl.test", peran: "admin", status: "aktif" });
+      await setDoc(doc(db, "pengguna/uid-sal"), { email: "sal@isl.test", peran: "sales", status: "aktif" });
+      await setDoc(doc(db, "pengguna/uid-sal2"), { email: "sal2@isl.test", peran: "sales", status: "aktif" });
+      await setDoc(doc(db, "pengguna/uid-lih"), { email: "lih@isl.test", peran: "lihat", status: "aktif" });
+      await setDoc(doc(db, "qt_quotations/qsal"), { pemilikUid: "uid-sal", status: "terkirim" });
+      await setDoc(doc(db, "qt_riwayat/rwsal"), { pemilikUid: "uid-sal" });
+      const s = c.storage();
+      for (const p of ["quotation_pdf/qsal.pdf", "quotation_riwayat/rwsal.pdf", "dokumen/dok_customer/c1/1_a.pdf"]) await uploadBytes(ref(s, p), kecil, pdf);
+    });
+  });
+  it("quotation_pdf: pemilik, staf, dan lihat saja membaca; sales lain ditolak", async () => {
+    for (const s of [sal(), m(), adm(), lih()]) await assertSucceeds(getBytes(ref(s, "quotation_pdf/qsal.pdf")));
+    await assertFails(getBytes(ref(sal2(), "quotation_pdf/qsal.pdf")));
+    await assertFails(listAll(ref(sal(), "quotation_pdf")));
+  });
+  it("quotation_pdf: pemilik menulis PDF dan -final; sales lain dan lihat saja ditolak", async () => {
+    await assertSucceeds(uploadBytes(ref(sal(), "quotation_pdf/qsal.pdf"), kecil, pdf));
+    await assertSucceeds(uploadBytes(ref(sal(), "quotation_pdf/qsal-final.pdf"), kecil, pdf));
+    await assertFails(uploadBytes(ref(sal2(), "quotation_pdf/qsal.pdf"), kecil, pdf));
+    await assertFails(uploadBytes(ref(sal2(), "quotation_pdf/qtidakada.pdf"), kecil, pdf));
+    await assertFails(uploadBytes(ref(lih(), "quotation_pdf/qsal.pdf"), kecil, pdf));
+    await assertSucceeds(uploadBytes(ref(adm(), "quotation_pdf/qsal.pdf"), kecil, pdf));
+  });
+  it("quotation_riwayat: sales membuat baru, tidak menimpa; sales lain tidak membaca", async () => {
+    await assertSucceeds(uploadBytes(ref(sal2(), "quotation_riwayat/rwbaru.pdf"), kecil, pdf));
+    await assertFails(uploadBytes(ref(sal2(), "quotation_riwayat/rwsal.pdf"), kecil, pdf));
+    await assertSucceeds(getBytes(ref(sal(), "quotation_riwayat/rwsal.pdf")));
+    await assertFails(getBytes(ref(sal2(), "quotation_riwayat/rwsal.pdf")));
+  });
+  it("dokumen customer: akun aktif membaca; sales menambah berkas baru tetapi tidak menimpa", async () => {
+    await assertSucceeds(getBytes(ref(sal2(), "dokumen/dok_customer/c1/1_a.pdf")));
+    await assertSucceeds(uploadBytes(ref(sal(), "dokumen/dok_customer/c1/2_b.pdf"), kecil, pdf));
+    await assertFails(uploadBytes(ref(sal(), "dokumen/dok_customer/c1/1_a.pdf"), kecil, pdf));
+    await assertSucceeds(uploadBytes(ref(adm(), "dokumen/dok_customer/c1/1_a.pdf"), kecil, pdf));
   });
 });

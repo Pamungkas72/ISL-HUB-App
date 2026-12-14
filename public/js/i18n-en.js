@@ -4159,6 +4159,7 @@
     [/^(.+) GB tersimpan$/, function (m) { return m[1].replace(",", ".") + " GB stored"; }],
     [/^(.+) GB transfer$/, function (m) { return m[1].replace(",", ".") + " GB transferred"; }],
     /* /K-BIAYA-POLA */
+    [/^Galat di server \((.+)\)\. Rincian ada di log fungsi\.$/, "Server error ($1). Details are in the function logs."],
     /* K-ABSEN-ADMIN-POLA */
     [/^(Sen|Sel|Rab|Kam|Jum|Sab|Min),? (\d+) (\w+)(?: (\d{4}))?$/, function (m) { var B = { Mei: "May", Agu: "Aug", Agt: "Aug", Okt: "Oct", Des: "Dec" }, D = { Sen: "Mon", Sel: "Tue", Rab: "Wed", Kam: "Thu", Jum: "Fri", Sab: "Sat", Min: "Sun" }; return D[m[1]] + ", " + m[2] + " " + (B[m[3]] || m[3]) + (m[4] ? " " + m[4] : ""); }],
     [/^Masuk (\S+) · Pulang (\S+)$/, "In $1 · Out $2"],

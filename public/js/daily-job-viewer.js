@@ -44,7 +44,7 @@ async function renderDocx(el, buf) {
 }
 
 async function renderXlsx(el, buf, csv) {
-  if (!window.XLSX) await muatSkrip("vendor/xlsx.full.min.js");
+  if (!window.XLSX) await muatSkrip("vendor/xlsx-0.20.3.full.min.js");
   const wb = csv ? window.XLSX.read(new TextDecoder().decode(buf), { type: "string" }) : window.XLSX.read(buf, { type: "array" }), nama = wb.SheetNames.slice(0, 8);
   const tampil = (i) => {
     const baris = window.XLSX.utils.sheet_to_json(wb.Sheets[nama[i]], { header: 1, raw: false, defval: "" }), maks = Math.min(baris.length, 200), kol = Math.min(30, Math.max(0, ...baris.slice(0, maks).map((r) => r.length)));
@@ -59,7 +59,7 @@ async function renderXlsx(el, buf, csv) {
 async function renderPdf(el, buf) {
   if (!window.pdfjsLib) await muatSkrip("vendor/pdf.min.js");
   window.pdfjsLib.GlobalWorkerOptions.workerSrc = "vendor/pdf.worker.min.js";
-  const pdf = await window.pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise, n = Math.min(pdf.numPages, 20);
+  const pdf = await window.pdfjsLib.getDocument({ data: new Uint8Array(buf), isEvalSupported: false }).promise, n = Math.min(pdf.numPages, 20);
   el.innerHTML = `<div class="dj-pdf">${Array.from({ length: n }, (_, i) => `<div class="dj-pdf__h"><canvas data-h="${i + 1}"></canvas><small>Halaman ${i + 1} dari ${pdf.numPages}</small></div>`).join("")}${pdf.numPages > n ? `<p class="mr-sub">${n} halaman pertama ditampilkan. Unduh berkas untuk melihat semuanya.</p>` : ""}</div>`;
   const lebar = Math.max(280, Math.min(900, el.clientWidth - 8 || 600)), dpr = Math.min(2, window.devicePixelRatio || 1);
   for (let i = 1; i <= n; i++) {
