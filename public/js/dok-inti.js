@@ -332,9 +332,9 @@ table.isl-fl{margin-top:12px}
 /* ---- Quotation seragam (kesepakatan 14 Des 2026, docs/kesepakatan/quotation-seragam.md): kop B, kepala A, kaki berkontak, TTD kotak formulir, matriks CC, judul bagian Depo ---- */
 .isl-page{--nv:#10233F;--bl:#2B7BBF;--or:#F2994A;--ab:#7a8794;--gr:#dde6ef;--k1:#F3F8FD;--k2:#E8F2FB;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* Kop B: alamat ringkas 2 baris (teks maks 290 px, bebas dari pita diagonal) + pita 7 layanan ISL di bawah garis */
-.isl-page .isl-kopA{height:82px;min-height:82px;max-height:82px}.isl-page .isl-kopA .lg{height:66px}.isl-page .isl-kopA .ki{max-width:290px}
+.isl-page .isl-kopA.kb{height:82px;min-height:82px;max-height:82px}.isl-page .isl-kopA.kb .lg{height:66px}.isl-page .isl-kopA.kb .ki{max-width:290px}
 .q2-ad{font-size:9px;line-height:1.45;color:#4a5866}.q2-ad span{white-space:nowrap}.q2-ad .al{white-space:normal}.q2-ad em{font-style:normal;color:#1E8FC0;margin:0 4px}
-.isl-page .isl-kopA-garis,.isl-page.d1 .isl-kopA-garis,.isl-page.d2 .isl-kopA-garis{margin:9px 0 7px}.isl-page .isl-kopA-garis.tp{margin-bottom:14px}
+.isl-page .isl-kopA-garis.kb,.isl-page.d1 .isl-kopA-garis.kb,.isl-page.d2 .isl-kopA-garis.kb{margin:9px 0 7px}.isl-page .isl-kopA-garis.kb.tp{margin-bottom:14px}
 .q2-pl{display:flex;justify-content:space-between;align-items:center;gap:7px;margin:0 0 12px;padding:4px 12px;border-radius:999px;background:#F3F8FD;border:1px solid #dde6ef;font:700 8.6px ISLPJS,Arial;color:#0E5A82;letter-spacing:.3px;white-space:nowrap}
 .q2-pl span,.q2-pl i{flex:none}.q2-pl i{width:4px;height:4px;border-radius:50%;background:#F89000}
 /* Kop lanjutan B: logo 44 px + garis pemisah + nama perusahaan di kiri, nomor dan customer di kanan */
@@ -404,10 +404,14 @@ const kopItem = (k, v, kelas = '') => String(v || '').trim() ? `<span class="it$
 /* Kop B (14 Des 2026): tagline seragam, alamat ringkas 2 baris, pita 7 layanan ISL (tidak untuk LPCL). Tagline lama bawaan dianggap kosong. */
 const KOP_TAGLINE = 'Integrated Logistics Services', KOP_TAGLINE_LAMA = 'Container Yard, Warehousing, Transportation';
 const KOP_LAYANAN = { id: ['Customs Clearance', 'Depo Container', 'Gudang & PLB', 'Open Yard', 'Trucking', 'Sewa Unit & Container', 'Freight Forwarding'], en: ['Customs Clearance', 'Container Depot', 'Warehouse & PLB', 'Open Yard', 'Trucking', 'Unit & Container Rental', 'Freight Forwarding'] };
-const kopSuratHtml = (kop, logo, ent = 'isl', en = false) => {
+const kopSuratHtml = (kop, logo, ent = 'isl', en = false, q2 = true) => {
+  if (!q2) {   /* susunan lama untuk dokumen terbit sebelum 14 Des 2026 */
+    const kopRinci = kopItem('pin', kop.alamat, ' al') + kopItem('tel', kop.telp) + kopItem('mail', kop.email) + kopItem('web', kop.web) + kopItem('npwp', kop.npwp);
+    return `<div class="isl-kopA"><img class="lg" src="${logo}" alt=""><span class="dv"></span><div class="ki"><b>${ent === 'lpc' ? ENTITAS.lpc.kop : 'PT INDO SUKSES LOGISTIK'}</b>${kop.tagline ? `<span class="tg">${esc(kop.tagline)}</span>` : ''}<div class="kk">${kopRinci}</div></div></div><div class="isl-kopA-garis"></div>`;
+  }
   const lpc = ent === 'lpc', tg = String(kop.tagline || '').trim(), tagline = lpc ? tg : (!tg || tg === KOP_TAGLINE_LAMA ? KOP_TAGLINE : tg);
   const t = v => String(v || '').trim(), sep = '<em>·</em>', kontak = [kop.telp, kop.email, kop.web, kop.npwp].map(t).filter(Boolean).map(v => `<span>${esc(v)}</span>`).join(sep);
-  return `<div class="isl-kopA"><img class="lg" src="${logo}" alt=""><span class="dv"></span><div class="ki"><b>${lpc ? ENTITAS.lpc.kop : 'PT INDO SUKSES LOGISTIK'}</b>${tagline ? `<span class="tg">${esc(tagline)}</span>` : ''}<div class="q2-ad">${t(kop.alamat) ? `<span class="al">${esc(t(kop.alamat))}</span>` : ''}${t(kop.alamat) && kontak ? '<br>' : ''}${kontak}</div></div></div><div class="isl-kopA-garis${lpc ? ' tp' : ''}"></div>${lpc ? '' : `<div class="q2-pl">${KOP_LAYANAN[en ? 'en' : 'id'].map((x, i) => (i ? '<i></i>' : '') + `<span>${esc(x)}</span>`).join('')}</div>`}`;
+  return `<div class="isl-kopA kb"><img class="lg" src="${logo}" alt=""><span class="dv"></span><div class="ki"><b>${lpc ? ENTITAS.lpc.kop : 'PT INDO SUKSES LOGISTIK'}</b>${tagline ? `<span class="tg">${esc(tagline)}</span>` : ''}<div class="q2-ad">${t(kop.alamat) ? `<span class="al">${esc(t(kop.alamat))}</span>` : ''}${t(kop.alamat) && kontak ? '<br>' : ''}${kontak}</div></div></div><div class="isl-kopA-garis kb${lpc ? ' tp' : ''}"></div>${lpc ? '' : `<div class="q2-pl">${KOP_LAYANAN[en ? 'en' : 'id'].map((x, i) => (i ? '<i></i>' : '') + `<span>${esc(x)}</span>`).join('')}</div>`}`;
 };
 /* Kop lanjutan B (hal. 2 dst.): logo 44 px, nama perusahaan, lalu judul/nomor di kanan. b dan s sudah di-escape pemanggil. */
 const kopLanjutHtml = (logo, ent, b, s) => `<div class="isl-kop2 k2b"><img class="lg2" src="${logo}" alt=""><div class="nm">${entDari(ent) === 'lpc' ? ENTITAS.lpc.kop : 'PT INDO SUKSES LOGISTIK'}<small>${esc(KOP_TAGLINE)}</small></div><div class="k2"><b>${b}</b><span>${s}</span></div></div>`;
