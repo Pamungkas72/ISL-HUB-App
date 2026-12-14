@@ -329,9 +329,65 @@ table.isl-fl{margin-top:12px}
 .isl-page.tema-b table.isl-t.isl-kartu--rapat:not(.isl-mx):not(.isl-kisi) td.r{font-size:9.6px;padding-left:1px;padding-right:5px}.isl-kartu--rapat td.r .rp{font-size:7px;margin-right:2px}.isl-page.tema-b table.isl-t.isl-kartu--rapat:not(.isl-mx):not(.isl-kisi) thead th{padding:0 5px 5px 0;letter-spacing:.3px;font-size:7.8px;white-space:normal}.isl-page.tema-b table.isl-t.isl-kartu--rapat:not(.isl-mx):not(.isl-kisi) thead th:first-child{padding-left:14px}.isl-kartu--rapat thead .isl-hsub{font-size:7px !important;white-space:normal !important;line-height:1.15}
 .isl-kartu--dst thead .isl-hsub{display:block;text-transform:none;letter-spacing:0;font-weight:500;font-size:7.8px;color:#8a97a5;margin-top:1px;white-space:nowrap}
 .isl-page.d1 .isl-kartu--dst tbody tr.bag td{padding-top:3px;padding-bottom:3px}.isl-page.d2 .isl-kartu--dst tbody tr.bag td{padding-top:2px;padding-bottom:2px;border-top-width:5px}
+/* ---- Quotation seragam (kesepakatan 14 Des 2026, docs/kesepakatan/quotation-seragam.md): kop B, kepala A, kaki berkontak, TTD kotak formulir, matriks CC, judul bagian Depo ---- */
+.isl-page{--nv:#10233F;--bl:#2B7BBF;--or:#F2994A;--ab:#7a8794;--gr:#dde6ef;--k1:#F3F8FD;--k2:#E8F2FB;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+/* Kop B: alamat ringkas 2 baris (teks maks 290 px, bebas dari pita diagonal) + pita 7 layanan ISL di bawah garis */
+.isl-page .isl-kopA{height:82px;min-height:82px;max-height:82px}.isl-page .isl-kopA .lg{height:66px}.isl-page .isl-kopA .ki{max-width:290px}
+.q2-ad{font-size:9px;line-height:1.45;color:#4a5866}.q2-ad span{white-space:nowrap}.q2-ad .al{white-space:normal}.q2-ad em{font-style:normal;color:#1E8FC0;margin:0 4px}
+.isl-page .isl-kopA-garis,.isl-page.d1 .isl-kopA-garis,.isl-page.d2 .isl-kopA-garis{margin:9px 0 7px}.isl-page .isl-kopA-garis.tp{margin-bottom:14px}
+.q2-pl{display:flex;justify-content:space-between;align-items:center;gap:7px;margin:0 0 12px;padding:4px 12px;border-radius:999px;background:#F3F8FD;border:1px solid #dde6ef;font:700 8.6px ISLPJS,Arial;color:#0E5A82;letter-spacing:.3px;white-space:nowrap}
+.q2-pl span,.q2-pl i{flex:none}.q2-pl i{width:4px;height:4px;border-radius:50%;background:#F89000}
+/* Kop lanjutan B: logo 44 px + garis pemisah + nama perusahaan di kiri, nomor dan customer di kanan */
+.isl-kop2.k2b{height:62px;min-height:62px;max-height:62px;gap:10px}.isl-kop2.k2b .lg2{height:44px}
+.isl-kop2 .nm{border-left:1px solid #dfe4ea;padding-left:10px;font:800 11px ISLPJS,Arial;color:#10233F;line-height:1.25;white-space:nowrap}
+.isl-kop2 .nm small{display:block;font:italic 600 8.5px ISLInt,Arial;color:#F2994A}
+/* Kepala surat A: baris berlabel, kotak tetap 96 px; teks panjang mengecil (pasKop) lalu dipotong "…" */
+.q2-kp{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:16px;row-gap:5px;align-content:start;height:96px;overflow:hidden;margin-bottom:10px;padding:9px 16px;border-radius:10px;background:#EEF8FD;border-left:5px solid #1E8FC0;font-size:11px;color:var(--nv)}
+.q2-kp .l{padding-top:2px;font-size:8.6px;letter-spacing:1.3px;text-transform:uppercase;color:#1E8FC0;font-weight:700;white-space:nowrap}
+.q2-kp b{font-family:ISLPJS,Arial;font-weight:700;font-size:11.6px}.q2-kp .pr{font-size:12px}.q2-kp .nm{font-size:12.5px}
+.q2-fit{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;line-height:1.35}.q2-kp .al{-webkit-line-clamp:2}
+.q2-kp .rr{display:flex;align-items:baseline;gap:14px;min-width:0}.q2-kp .rr .nm{flex:1;min-width:0}
+.q2-kp .u{flex:none;display:flex;gap:8px;align-items:baseline;max-width:190px;min-width:0;border-left:1px solid #b9dcee;padding-left:14px}.q2-kp .u .l{padding-top:0}
+/* Kaki: kiri nomor + halaman, kanan chip kontak marketing akun penerbit */
+.isl-foot.q2fC{align-items:center;gap:10px;padding-top:5px}.q2fC .kl{white-space:nowrap;flex:none}
+.q2fC .chip{display:flex;align-items:center;gap:7px;min-width:0;background:#F3F8FD;border:1px solid #dde6ef;border-radius:999px;padding:2.5px 10px;font-size:7.6px;color:#4a5866}
+.q2fC .chip .it{display:inline-flex;align-items:center;gap:2px;white-space:nowrap;min-width:0}.q2fC .chip .x{overflow:hidden;text-overflow:ellipsis;display:block;white-space:nowrap}.q2fC .chip .it.x{flex:0 1 auto}
+.q2fC svg{width:8px;height:8px;fill:none;stroke:#0E5A82;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;margin-right:2px;flex:none}
+/* TTD customer: kotak formulir (area TTD + cap, isian Nama/Jabatan/Tanggal); kolom ISL sejajar bawah */
+.isl-ttd .col{display:flex;flex-direction:column}.isl-ttd .col>.sg{flex:1}
+.isl-ttd .tcB .bx{border:1px solid #b4bfca;border-radius:4px;margin:0 6px;padding:0 8px 6px;display:flex;flex-direction:column}
+.isl-page .isl-ttd .tcB .sg{flex:none;height:100px;margin:0;display:flex;align-items:center;justify-content:center;font-family:ISLScript,cursive;font-size:15px;font-weight:500;color:#10233F;opacity:.22}
+.isl-page.d1 .isl-ttd .tcB .sg{height:84px}.isl-page.d2 .isl-ttd .tcB .sg{height:68px}
+.isl-ttd .tcB .gr{display:grid;grid-template-columns:1fr 1fr;gap:3px 12px;border-top:1px solid #dfe5ea;padding-top:4px}
+.isl-ttd .tcB .f{display:flex;flex-direction:column-reverse;height:25px;text-align:left}.isl-ttd .tcB .f.w{grid-column:1/3}
+.isl-ttd .tcB .f span{font-family:ISLScript,cursive;font-size:11.5px;font-weight:500;line-height:13px;color:#10233F;opacity:.3}
+.isl-ttd .tcB .f i{display:block;height:12px;border-bottom:1px solid #10233F}
+/* Judul bagian Depo (A-D): lencana huruf oranye + nama + keterangan, di dalam caption agar ikut tabelnya antar halaman */
+.q2-sec{display:flex;align-items:center;gap:9px;margin:0;font-family:ISLPJS,Arial;color:var(--nv)}
+.q2-sec>i{flex:none;width:24px;height:24px;line-height:24px;border-radius:50%;background:var(--or);color:#fff;font-style:normal;font-weight:800;font-size:11.5px;text-align:center}
+.q2-sec>b{font-weight:800;font-size:13.5px}.q2-sec>small{font-family:ISLInt,Arial;font-weight:500;font-size:9.6px;color:var(--ab)}
+.q2-sec:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--gr),transparent)}
+.isl-kartu caption .q2-sec{padding:6px 0 7px}
+/* Matriks tarif Customs Clearance: satu tabel Green/Red, pita bagian putih beraksen warna, nominal Jakarta rata kanan, sel pojok chip Tj. Priok dan CGK */
+.q2-mx{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;border:1px solid #e3eaf2;border-radius:10px;overflow:hidden;font-size:11px;margin-bottom:10px}
+.q2-mx th,.q2-mx td{padding:7px 10px;border-bottom:1px solid #eef2f7}.q2-mx tbody tr:last-child td{border-bottom:0}
+.q2-mx .gj th{font:800 10px ISLPJS,Arial;letter-spacing:.6px;text-transform:uppercase;text-align:center;color:#fff;padding:6px}
+.q2-mx .gj .hj{background:#1F9D60}.q2-mx .gj .mr{background:#D64545}
+.q2-mx .gj th.pt{background:#fff;color:var(--nv);text-align:left;padding:4px 10px;border-left:4px solid var(--or);border-bottom:1px solid #e3eaf2}
+.o3{display:flex;gap:6px;align-items:center;white-space:nowrap}.o3 .ch{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font:800 10px ISLPJS,Arial;color:var(--nv);text-transform:none;letter-spacing:.2px}
+.o3 .k{background:#E1EEF9}.o3 .k svg{color:#2B7BBF}.o3 .u{background:#FDEBD7}.o3 .u svg{color:#E8831F}
+.q2-mx .uk th{background:#fff;font:700 9.5px ISLInt,Arial;color:var(--ab);text-align:right}.q2-mx .uk th:first-child{text-align:left}
+.q2-mx td.r{text-align:right;font:700 13px ISLPJS,Arial;color:var(--nv);white-space:nowrap;font-variant-numeric:tabular-nums}
+.q2-mx td.r .rp{font:700 8px ISLPJS,Arial;color:var(--bl);margin-right:2px;vertical-align:5px;letter-spacing:.3px}
+.q2-mx td.hj{background:#F6FBF8}.q2-mx td.mr{background:#FEF8F8}.q2-mx td.r.x{color:#b8c2cd;font-weight:500}
+.q2-mx td b{font:700 11px ISLPJS,Arial;color:var(--nv)}
+.q2-mx tr.bd td{background:#fff;color:var(--nv);padding:10px 12px 6px;border-bottom:2px solid var(--c);font:800 10px ISLPJS,Arial;letter-spacing:.8px;text-transform:uppercase}
+.q2-mx tr.bd td b{font:800 10px ISLPJS,Arial;color:var(--nv)}.q2-mx tr.bd small{font:500 9px ISLInt,Arial;letter-spacing:0;text-transform:none;color:var(--ab);margin-left:8px}
+.q2-mx tr.bd .bi{display:inline-flex;width:22px;height:22px;border-radius:50%;background:var(--c);color:#fff;align-items:center;justify-content:center;vertical-align:middle;margin-right:8px}
+.q2-mx tr.b1{--c:#2B7BBF}.q2-mx tr.b2{--c:#17A2B8}.q2-mx tr.b3{--c:#F2994A}.q2-mx tr.b4{--c:#7A5AD6}.q2-mx tr.b5{--c:#6B7B8C}
 `;
 /* kop LPCL lebih pendek (logo melebar, 50 px) dan nama di kop tidak berubah ukuran */
-const DOC_CSS_LPC = `.isl-page.lpc .isl-kopA .lg{height:50px}.isl-page.lpc .isl-kop2 .lg2{height:26px}.isl-page.lpc .isl-kopA .ki b{font-size:12px;letter-spacing:.7px}.isl-page.lpc .isl-kopA{gap:12px}.isl-page.lpc .isl-kopA .kk{column-gap:10px}`;
+const DOC_CSS_LPC = `.isl-page.lpc .isl-kopA .lg{height:50px}.isl-page.lpc .isl-kop2 .lg2{height:26px}.isl-page.lpc .isl-kop2.k2b .lg2{height:34px}.isl-page.lpc .isl-kopA .ki b{font-size:12px;letter-spacing:.7px}.isl-page.lpc .isl-kopA{gap:12px}.isl-page.lpc .isl-kopA .kk{column-gap:10px}`;
 function pasangCssDok(ent) {
   if (!document.getElementById('isl-doc-css')) { const s = document.createElement('style'); s.id = 'isl-doc-css'; s.textContent = DOC_CSS; document.head.appendChild(s); }
   if (entDari(ent) === 'lpc' && !document.getElementById('isl-doc-css-lpc')) { const s = document.createElement('style'); s.id = 'isl-doc-css-lpc'; s.textContent = cssLpc(DOC_CSS) + DOC_CSS_LPC; document.head.appendChild(s); }
@@ -339,15 +395,26 @@ function pasangCssDok(ent) {
 let fontSiap = false;
 async function siapkanFont() {
   if (fontSiap || !document.fonts) return; fontSiap = true;
-  try { await Promise.all(['600 12px ISLPJS', '700 12px ISLPJS', '800 12px ISLPJS', '400 12px ISLInt', '500 12px ISLInt', '600 12px ISLInt', '700 12px ISLInt', 'italic 300 12px ISLPop', 'italic 500 12px ISLPop'].map(f => document.fonts.load(f))); await document.fonts.ready; } catch { }
+  try { await Promise.all(['500 12px ISLScript', '600 12px ISLPJS', '700 12px ISLPJS', '800 12px ISLPJS', '400 12px ISLInt', '500 12px ISLInt', '600 12px ISLInt', '700 12px ISLInt', 'italic 300 12px ISLPop', 'italic 500 12px ISLPop'].map(f => document.fonts.load(f))); await document.fonts.ready; } catch { }
 }
 const htmlEl = h => { const d = document.createElement('div'); d.innerHTML = h.trim(); return d.firstElementChild; };
 /* Kop surat quotation (logo, nama, deskripsi berikon, garis). Dipakai dokumen quotation dan dokumen lain (MOM). */
 const KOP_IKON = { pin: '<path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z"/><circle cx="12" cy="10" r="2.6"/>', tel: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/>', mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>', web: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>', npwp: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h4M7 14h6M15 10h2"/>' };
 const kopItem = (k, v, kelas = '') => String(v || '').trim() ? `<span class="it${kelas}"><svg viewBox="0 0 24 24" aria-hidden="true">${KOP_IKON[k]}</svg><span>${esc(String(v).trim())}</span></span>` : '';
-const kopSuratHtml = (kop, logo, ent = 'isl') => {
-  const kopRinci = kopItem('pin', kop.alamat, ' al') + kopItem('tel', kop.telp) + kopItem('mail', kop.email) + kopItem('web', kop.web) + kopItem('npwp', kop.npwp);
-  return `<div class="isl-kopA"><img class="lg" src="${logo}" alt=""><span class="dv"></span><div class="ki"><b>${ent === 'lpc' ? ENTITAS.lpc.kop : 'PT INDO SUKSES LOGISTIK'}</b>${kop.tagline ? `<span class="tg">${esc(kop.tagline)}</span>` : ''}<div class="kk">${kopRinci}</div></div></div><div class="isl-kopA-garis"></div>`;
+/* Kop B (14 Des 2026): tagline seragam, alamat ringkas 2 baris, pita 7 layanan ISL (tidak untuk LPCL). Tagline lama bawaan dianggap kosong. */
+const KOP_TAGLINE = 'Integrated Logistics Services', KOP_TAGLINE_LAMA = 'Container Yard, Warehousing, Transportation';
+const KOP_LAYANAN = { id: ['Customs Clearance', 'Depo Container', 'Gudang & PLB', 'Open Yard', 'Trucking', 'Sewa Unit & Container', 'Freight Forwarding'], en: ['Customs Clearance', 'Container Depot', 'Warehouse & PLB', 'Open Yard', 'Trucking', 'Unit & Container Rental', 'Freight Forwarding'] };
+const kopSuratHtml = (kop, logo, ent = 'isl', en = false) => {
+  const lpc = ent === 'lpc', tg = String(kop.tagline || '').trim(), tagline = lpc ? tg : (!tg || tg === KOP_TAGLINE_LAMA ? KOP_TAGLINE : tg);
+  const t = v => String(v || '').trim(), sep = '<em>·</em>', kontak = [kop.telp, kop.email, kop.web, kop.npwp].map(t).filter(Boolean).map(v => `<span>${esc(v)}</span>`).join(sep);
+  return `<div class="isl-kopA"><img class="lg" src="${logo}" alt=""><span class="dv"></span><div class="ki"><b>${lpc ? ENTITAS.lpc.kop : 'PT INDO SUKSES LOGISTIK'}</b>${tagline ? `<span class="tg">${esc(tagline)}</span>` : ''}<div class="q2-ad">${t(kop.alamat) ? `<span class="al">${esc(t(kop.alamat))}</span>` : ''}${t(kop.alamat) && kontak ? '<br>' : ''}${kontak}</div></div></div><div class="isl-kopA-garis${lpc ? ' tp' : ''}"></div>${lpc ? '' : `<div class="q2-pl">${KOP_LAYANAN[en ? 'en' : 'id'].map((x, i) => (i ? '<i></i>' : '') + `<span>${esc(x)}</span>`).join('')}</div>`}`;
+};
+/* Kop lanjutan B (hal. 2 dst.): logo 44 px, nama perusahaan, lalu judul/nomor di kanan. b dan s sudah di-escape pemanggil. */
+const kopLanjutHtml = (logo, ent, b, s) => `<div class="isl-kop2 k2b"><img class="lg2" src="${logo}" alt=""><div class="nm">${entDari(ent) === 'lpc' ? ENTITAS.lpc.kop : 'PT INDO SUKSES LOGISTIK'}<small>${esc(KOP_TAGLINE)}</small></div><div class="k2"><b>${b}</b><span>${s}</span></div></div>`;
+/* Kepala dan pita kop: teks yang tidak muat mengecil bertahap (batas 8,6 px), sisanya dipotong "…" (line-clamp); huruf pita dikecilkan bila browser memperbesar teks */
+const pasKop = akar => {
+  akar.querySelectorAll('.q2-fit').forEach(e => { let z = parseFloat(getComputedStyle(e).fontSize); while (e.scrollHeight > e.clientHeight + 1 && z > 8.6) { z -= 0.3; e.style.fontSize = z + 'px'; } });
+  akar.querySelectorAll('.q2-pl').forEach(e => { let z = parseFloat(getComputedStyle(e).fontSize); while (e.scrollWidth > e.clientWidth + 1 && z > 5) { z -= 0.2; e.style.fontSize = z + 'px'; } });
 };
 const tungguGambar = async host => { await Promise.all([...host.querySelectorAll('img')].map(i => i.decode ? i.decode().catch(() => { }) : Promise.resolve())); };
 /* ---------- dokumen umum bergaya quotation untuk modul lain (MOM di Legal): blok HTML mengalir ke halaman A4 berkop ---------- */
@@ -358,7 +425,7 @@ async function renderDokUmum(blok, { judul, lanjut, footer, hal, watermark = '',
   const baru = () => {
     const pg = htmlEl(`<div class="isl-page d0 tema-b${ent === 'lpc' ? ' lpc' : ''}${aksen ? ' aksen' : ''}${pages.length ? ' isl-lanjut' : ''}"><div class="isl-top"></div><div class="isl-wm">${esc(watermark)}</div><div class="isl-body"></div><div class="isl-foot"></div><div class="isl-bot"></div></div>`);
     host.appendChild(pg); pages.push(pg); body = pg.querySelector('.isl-body');
-    if (!(aksen && pages.length === 1)) body.insertAdjacentHTML('beforeend', pages.length === 1 ? kopSuratHtml(kopSrc, aset.logo, ent) : `<div class="isl-kop2"><img class="lg2" src="${aset.logo}" alt=""><div class="k2"><b>${esc(judul)}</b><span>${esc(lanjut)}</span></div></div>`);
+    if (!(aksen && pages.length === 1)) body.insertAdjacentHTML('beforeend', pages.length === 1 ? kopSuratHtml(kopSrc, aset.logo, ent) : kopLanjutHtml(aset.logo, ent, esc(judul), esc(lanjut)));
     if (pages.length === 1 && !aksen) { const kop = body.querySelector('.isl-kopA'), ki = kop.querySelector('.ki'), ruang = kop.clientHeight - 4, h = ki.offsetHeight; if (h > ruang && h > 0) ki.style.transform = `scale(${Math.max(0.62, ruang / h).toFixed(3)})`; }
   };
   const lewat = () => { const last = body.lastElementChild; return !!last && last.getBoundingClientRect().bottom > body.getBoundingClientRect().bottom + 0.5; };
@@ -370,7 +437,7 @@ async function renderDokUmum(blok, { judul, lanjut, footer, hal, watermark = '',
     if (lewat() && body.children.length > (pages.length > 1 || aksen ? 1 : 0)) { n.remove(); baru(); body.appendChild(n); }
   });
   pages.forEach((pg, i) => { pg.querySelector('.isl-foot').innerHTML = `<span>${esc(footer)}</span><span>${esc(hal(i + 1, pages.length))}</span>`; });
-  await tungguGambar(host);
+  await tungguGambar(host); pages.forEach(pasKop);
   return { host, pages, n: pages.length };
 }
 /* jsPDF dari halaman hasil renderDokUmum (tangkapan seperti PDF quotation) */
@@ -403,5 +470,5 @@ function buat(s) {
   };
 }
 
-window.ISLDokInti = { ENTITAS, entDari, warnaLpc, cssLpc, logoEntitas, pilihEntitas, DOC_CSS, DOC_CSS_LPC, pasangCssDok, siapkanFont, htmlEl, kopSuratHtml, tungguGambar, renderDokUmum, pdfDariHalaman, KOP_AWAL, REK_LPCL, rekLpcl, buat };
+window.ISLDokInti = { ENTITAS, entDari, warnaLpc, cssLpc, logoEntitas, pilihEntitas, DOC_CSS, DOC_CSS_LPC, pasangCssDok, siapkanFont, htmlEl, kopSuratHtml, kopLanjutHtml, pasKop, tungguGambar, renderDokUmum, pdfDariHalaman, KOP_AWAL, REK_LPCL, rekLpcl, buat };
 })();

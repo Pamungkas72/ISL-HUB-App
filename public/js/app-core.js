@@ -1489,7 +1489,7 @@ if (window.__ISL_DATA) window.__islMuatCU(window.__ISL_DATA);
 (() => {
 'use strict';
 /* Inti dokumen (entitas, kop, CSS, render halaman, PDF) ada di dok-inti.js supaya akun Daily Job saja bisa memakainya tanpa app-core */
-const { ENTITAS, entDari, warnaLpc, cssLpc, logoEntitas, DOC_CSS, DOC_CSS_LPC, pasangCssDok, siapkanFont, htmlEl, kopSuratHtml, tungguGambar, renderDokUmum, pdfDariHalaman, KOP_AWAL, REK_LPCL } = window.ISLDokInti;
+const { ENTITAS, entDari, warnaLpc, cssLpc, logoEntitas, DOC_CSS, DOC_CSS_LPC, pasangCssDok, siapkanFont, htmlEl, kopSuratHtml, kopLanjutHtml, pasKop, tungguGambar, renderDokUmum, pdfDariHalaman, KOP_AWAL, REK_LPCL } = window.ISLDokInti;
 const CU = window.__islCU;
 if (!CU) { console.error('Modul Customer belum siap'); return; }
 const { S, $, $$, esc, rp, rpS, tgl, fmtPct, fmtPoin, uid, norm, ik, IK, toast, bukaPanel, tutupPanel, konfirmasi, galatPanel, bacaFile, galatFile, BATAS_MENTAH, setV,
@@ -6887,7 +6887,7 @@ async function pdfLaporan() {
   }
   const host = document.createElement('div'); host.style.cssText = 'position:absolute;left:-12000px;top:0;width:794px'; document.body.appendChild(host);
   const pages = alirHalaman(host, [p1, p2].filter(Boolean).join(''), kopF, kopR(judul));
-  const n = pages.length; pages.forEach((pg, i) => { pg.querySelector('.isl-foot').innerHTML = `<span>PT Indo Sukses Logistik · ${esc(judul)} · ${esc(periodeTeks)}</span><span>${esc(LBL.id.hal(i + 1, n))}</span>`; });
+  const n = pages.length; pages.forEach((pg, i) => { pg.querySelector('.isl-foot').innerHTML = `<span>PT Indo Sukses Logistik · ${esc(judul)} · ${esc(periodeTeks)}</span><span>${esc(LBL.id.hal(i + 1, n))}</span>`; }); pages.forEach(pasKop);
   await tungguGambar(host);
   try {
     const { jsPDF } = window.jspdf || {}; if (!jsPDF || !window.html2canvas) throw new Error('Pustaka PDF tidak termuat.'); const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'p', compress: true });
@@ -7342,7 +7342,7 @@ async function unduhRatePdf(c, rs, pk, o = {}) {
   const judul = 'Rate Disetujui', sub = o.internal ? 'Internal · memuat modal dan margin' : 'Daftar rate untuk customer';
   const mgT = (j, m) => { const x = mg(j, m); return x.pct === null ? '—' : fmtPct(x.pct); };
   const aset = asetSekarang(), kopF = kopSuratHtml(PENG.kop, aset.logo);  /* dokumen formal ke customer: kop penuh seperti quotation */
-  const kopR = `<div class="isl-kop2">${aset.logo ? `<img class="lg2" src="${aset.logo}" alt="">` : ''}<div class="k2"><b>${judul}${o.nomor ? ' No. ' + esc(o.nomor) : ''}</b><span>${esc(c.nama)} · lanjutan</span></div></div>`;
+  const kopR = kopLanjutHtml(aset.logo, 'isl', `${judul}${o.nomor ? ' No. ' + esc(o.nomor) : ''}`, `${esc(c.nama)} · lanjutan`);
   const kepala = `<div class="isl-hd"><div><h1 style="font-size:22px">${judul}</h1><div class="s">${esc(sub)}</div></div><div class="n"><small>Customer</small><b style="font-size:12px">${esc(c.nama)}</b><span>Per ${tgl(HARI_INI())}</span></div></div>`;
   const grup = {}; rs.forEach(r => { (grup[r.lini] = grup[r.lini] || []).push(r); });
   const blok = [];
@@ -7352,7 +7352,7 @@ async function unduhRatePdf(c, rs, pk, o = {}) {
     rows: [...p.komponen.map(k => [esc(k.item), esc(k.satuan), '<b>' + rp(k.jual) + '</b>', ...(o.internal ? [rp(k.modal), mgT(k.jual, k.modal)] : []), tgl(p.appr), p.sampai ? tgl(p.sampai) : 'tanpa batas'])] }));
   const host = document.createElement('div'); host.style.cssText = 'position:absolute;left:-12000px;top:0;width:794px'; document.body.appendChild(host);
   const pages = alirHalaman(host, kepala + blok.map(b => `<div class="lp-h">${esc(b.judul)}</div>${tblLap(b.cols, b.rows)}`).join('') + '<div class="lp-note">Rate yang belum disetujui customer tidak ditampilkan.</div>', kopF, kopR), n = pages.length;
-  pages.forEach((pg, i) => { pg.querySelector('.isl-foot').innerHTML = `<span>PT Indo Sukses Logistik · ${judul}${o.nomor ? ' No. ' + esc(o.nomor) : ''} · ${esc(c.nama)}</span><span>${esc(LBL.id.hal(i + 1, n))}</span>`; });
+  pages.forEach((pg, i) => { pg.querySelector('.isl-foot').innerHTML = `<span>PT Indo Sukses Logistik · ${judul}${o.nomor ? ' No. ' + esc(o.nomor) : ''} · ${esc(c.nama)}</span><span>${esc(LBL.id.hal(i + 1, n))}</span>`; }); pages.forEach(pasKop);
   await tungguGambar(host);
   try {
     const { jsPDF } = window.jspdf || {}; if (!jsPDF || !window.html2canvas) throw new Error('Pustaka PDF tidak termuat.'); const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'p', compress: true });
