@@ -88,7 +88,7 @@
   ik.dolly = '<circle cx="7" cy="16" r="3"/><circle cx="17" cy="16" r="3"/><path d="M10 16h4M7 13V8h10v5"/>';
   const EM = { Flatbed: ['oranye', 'flat'], Lowbed: ['hijau', 'low'], Dolly: ['ungu', 'dolly'] };
   const em = n => `<span class="q2-l q2-l--${EM[n][0]} q2-em">${ic(ik[EM[n][1]], 10)}${n}</span>`;
-  const hdc = (st, h, ket) => (st && h ? `<span class="q2-hd">${ic(ik.head, 13)}Head ${h}</span>` : '') + (ket || '');
+  const hdc = (st, h, ket) => (st && h ? `<span class="q2-hd">Head ${h}</span>` : '') + (ket || '');
   const subk = (st, h, ket) => { const t = hdc(st, h, ket && st && h ? ' · ' + ket : ket); return t ? `<small class="isl-sat">${t}</small>` : ''; };
   let zi = 0;
   const rA = (o, d, s, a, b, e) => `<tr class="rt${(zi++) % 2 ? ' z' : ''}"><td><span class="rc"><span class="cp o">${o}</span>${ARW}<span class="cp d">${d}</span>${e ? em(e) : ''}</span>${s}</td>${mc(a, 'c20')}${mc(b, 'c40')}</tr>`;
