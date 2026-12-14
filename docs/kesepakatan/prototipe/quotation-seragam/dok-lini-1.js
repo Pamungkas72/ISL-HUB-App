@@ -73,8 +73,8 @@
   /* Tabel Trailer: rute berpita (opsi C, dipilih pemilik 14 Des) */
   const ic = (d, w = 13) => `<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
   ik.truk = '<path d="M1 6h13v10H1z"/><path d="M14 10h4l3 3v3h-7z"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>';
-  ik.head = '<path d="M2 17V9h7l3 4v4"/><path d="M5 9v3h4"/><path d="M4 9V4"/><path d="M12 14h9"/><circle cx="6" cy="18" r="2"/><circle cx="16.5" cy="18" r="2"/>';
-  ik.trailer = '<rect x="3" y="5" width="18" height="9" rx="1"/><path d="M7 5v9M11 5v9M15 5v9"/><path d="M2 17h20"/><circle cx="7" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/>';
+  ik.head = '<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M2 17V8.5A1.5 1.5 0 0 1 3.5 7H10l4.5 5.5V17ZM5 9v3h6.5L9.2 9Z"/><rect fill="currentColor" stroke="none" x="3.2" y="3" width="1.8" height="4.2"/><rect fill="currentColor" stroke="none" x="15.5" y="13" width="6.5" height="3" rx=".6"/><circle fill="currentColor" stroke="none" cx="6.5" cy="18" r="2.2"/><circle fill="currentColor" stroke="none" cx="17.5" cy="18" r="2.2"/>';
+  ik.trailer = '<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M3.5 5h17A1.5 1.5 0 0 1 22 6.5v9a1.5 1.5 0 0 1-1.5 1.5h-17A1.5 1.5 0 0 1 2 15.5v-9A1.5 1.5 0 0 1 3.5 5ZM5.4 7.2v7.6h1.2V7.2ZM9.4 7.2v7.6h1.2V7.2ZM13.4 7.2v7.6h1.2V7.2ZM17.4 7.2v7.6h1.2V7.2Z"/><circle fill="currentColor" stroke="none" cx="7" cy="19.5" r="1.6"/><circle fill="currentColor" stroke="none" cx="17" cy="19.5" r="1.6"/>';
   ik.rute = '<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h8"/>';
   ik.peta = '<path d="M1 6l7-3 8 3 7-3v15l-7 3-8-3-7 3z"/><path d="M8 3v15M16 6v15"/>';
   ik.pin = '<path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z"/><circle cx="12" cy="10" r="2.6"/>';
@@ -92,7 +92,7 @@
   const subk = (st, h, ket) => { const t = hdc(st, h, ket && st === 3 && h ? ' · ' + ket : ket); return t ? `<small class="isl-sat">${t}</small>` : ''; };
   let zi = 0;
   const rA = (o, d, s, a, b, e) => `<tr class="rt${(zi++) % 2 ? ' z' : ''}"><td><span class="rc"><span class="cp o">${o}</span>${ARW}<span class="cp d">${d}</span>${e ? em(e) : ''}</span>${s}</td>${mc(a, 'c20')}${mc(b, 'c40')}</tr>`;
-  const trailer = st => {
+  const trailer = (st, blok = 'ABC') => {
     zi = 0; const x = (n, h, a, b, e) => rA('Tj. Priok', n, subk(st, h), a, b, e);
     const A = [x('Cakung, Jakarta Timur', 'Engkel', 1350000, 1700000), x('Cikarang, Bekasi', 'Engkel', 1900000, 2350000), x('Karawang', 'Tronton', 2400000, 2900000)]
       .concat(st === 1 ? [x('Cibitung, Bekasi', 'Tronton', 1600000, 2000000)] : [x('Cibitung, Bekasi', 'Tronton', 1850000, 2300000, 'Flatbed'), x('Cibitung, Bekasi', 'Tronton', 2250000, 2700000, 'Lowbed'), x('Cibitung, Bekasi', 'Tronton', 2050000, 2500000, 'Dolly')])
@@ -101,9 +101,14 @@
     const B = PB.map(p => rA(p[0], p[1], subk(st, 'Tronton'), p[2], p[3])).join('');
     zi = 0; const PC = [['Jakarta', 'Surabaya', 'include solar dan tol', 9500000, 11500000], ['Jakarta', 'Semarang', 'include solar dan tol', 6800000, 8300000], ['Jakarta', 'Medan', 'via Tol Trans Sumatera, include solar dan tol', 14500000, 17500000]];
     const C = PC.map(p => rA(p[0], p[1], subk(st, 'Tronton', p[2]) || `<small class="isl-sat">${p[2]}</small>`, p[3], p[4])).join('');
-    return [buka('tarif trucking trailer per trip untuk layanan Import, Export, REPO, dan Domestik') + tC(bdt('trailer', 'A &nbsp;Import dan Export', 'per trip', 'b1') + A + bdt('rute', 'B &nbsp;REPO', 'antar depo atau pelabuhan', 'b2') + B), tC(bdt('peta', 'C &nbsp;Domestik', 'antar kota', 'b3') + C) + trSK + tutup + Q2.ttd()];
+    const NB = { A: 'Import dan Export', B: 'REPO', C: 'Domestik' }, ls = [...blok].map(k => NB[k]);
+    const lay = ls.length > 1 ? ls.slice(0, -1).join(', ') + ', dan ' + ls[ls.length - 1] : ls[0];
+    const tA = blok.includes('A') ? bdt('trailer', 'A &nbsp;Import dan Export', 'per trip', 'b1') + A : '', tB = blok.includes('B') ? bdt('rute', 'B &nbsp;REPO', 'antar depo atau pelabuhan', 'b2') + B : '', tCc = blok.includes('C') ? bdt('peta', 'C &nbsp;Domestik', 'antar kota', 'b3') + C : '';
+    const p1 = tC(tA + tB), p2 = tCc ? tC(tCc) : '';
+    const b1 = buka('tarif trucking trailer per trip untuk layanan ' + lay) + p1;
+    return [b1, p2 + trSK + tutup + Q2.ttd()];
   };
-  [[1, 'trailer', 'Trucking Trailer', 'Default: head dan sasis Skeleton tidak ditampilkan'], [2, 'trailer-sasis', 'Trailer: sasis berat', 'Flatbed, Lowbed, Dolly beremblem'], [3, 'trailer-head', 'Trailer: head + sasis', 'Head Engkel/Tronton ikut tampil']].forEach(([st, id, nama, ket]) => Q2.daftar({ id, grup: 'lini', nama, ket, status: 'diseragamkan', catatan: 'Tabel harga rute berpita + opsi A head/sasis (14 Des): head tampil hanya bila dipilih; sasis Skeleton default tanpa emblem; Flatbed/Lowbed/Dolly beremblem pipih senada lencana lain (.q2-l). Kop, badan, S&K tidak berubah.', halaman: Q2.halaman(trailer(st), { perihal: 'Penawaran Tarif Trucking Trailer' }) }));
+  [[1, 'trailer', 'Trucking Trailer', 'Default: head dan sasis Skeleton tidak ditampilkan'], [2, 'trailer-sasis', 'Trailer: sasis berat', 'Flatbed, Lowbed, Dolly beremblem'], [3, 'trailer-head', 'Trailer: head + sasis', 'Head Engkel/Tronton ikut tampil'], [1, 'trailer-ie', 'Trailer: hanya Import/Export', 'Contoh bila hanya blok A terbit', 'A']].forEach(([st, id, nama, ket, blok]) => Q2.daftar({ id, grup: 'lini', nama, ket, status: 'diseragamkan', catatan: 'Paragraf pembuka mengikuti blok tarif yang terbit (14 Des). Tabel harga rute berpita + opsi A head/sasis (14 Des): head tampil hanya bila dipilih; sasis Skeleton default tanpa emblem; Flatbed/Lowbed/Dolly beremblem pipih senada lencana lain (.q2-l). Kop, badan, S&K tidak berubah.', halaman: Q2.halaman(trailer(st, blok), { perihal: 'Penawaran Tarif Trucking Trailer' }) }));
 
   /* 4. TRUCKING DISTRIBUSI */
   const tutup2 = '<p class="isl-p">Penawaran ini berlaku sampai dengan <b>12 Januari 2027</b>. Demikian penawaran ini kami sampaikan; atas perhatian dan kepercayaannya, kami ucapkan terima kasih.</p>';
