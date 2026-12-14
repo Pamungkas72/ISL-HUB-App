@@ -28,17 +28,18 @@
 
   /* 2. CUSTOMS CLEARANCE */
   const ccW = [366, 160, 160];
-  const ccA = '<div class="q2-info"><span>Port <b>Tanjung Priok</b></span><span>Jalur <b>Hijau / Merah</b></span></div>'
-    + '<div class="q2-pita q2-pita--hijau">Green line <small>per kontainer</small></div>' + kt(ccW, hd('Layanan', '20 ft', '40 ft'),
-    rw('Customs clearance', 'per kontainer pertama', 300000, 350000) + rw('Tambahan kontainer', 'per kontainer berikutnya', 100000, 150000) + rw1('LCL', 'maks. 2 CBM', 800000).replace('<td class="r" colspan="2">', '<td class="r" colspan="2">'))
-    + '<div class="q2-pita q2-pita--merah">Red line <small>per kontainer</small></div>' + kt(ccW, hd('Layanan', '20 ft', '40 ft'),
-    rw('Customs clearance', 'per kontainer pertama', 800000, 1000000) + rw('Tambahan kontainer', 'per kontainer berikutnya', 600000, 800000))
-    + '<div class="q2-pita q2-pita--oranye">Airport handling <small>jalur hijau</small></div>' + kt(ccW, hd('Layanan', '', 'Harga'),
-    rw1('Airport handling', '50 kg pertama', 800000) + rw1('Tambahan berat', 'per kg setelah 50 kg', 8000));
-  const ccB = '<div class="q2-pita">PIB/PEB &amp; dokumen <small>layanan satu harga</small></div>' + kt(ccW, hd('Layanan', '', 'Harga'),
-    rw1('PIB / PEB', 'kurang dari 15 item', 250000) + rw1('Tambahan item', 'per item di atas 15 item', 5000) + rw1('COO elektronik', 'per dokumen', 250000) + rw1('Karantina', 'per dokumen', 800000) + rw1('Fee administrasi', 'per dokumen', 100000));
+  const mn = (t, s) => `<b>${t}</b><small class="isl-sat">${s}</small>`;
+  const mc = (v, k) => `<td class="r ${k}">${r(v)}</td>`;
+  const mx1 = (n, s, v) => `<tr><td>${mn(n, s)}</td><td class="r" colspan="4">${r(v)}</td></tr>`;
+  const ccA = '<div class="q2-info"><span>Port <b>Tanjung Priok</b></span><span>Jalur <b>Hijau / Merah</b></span></div><div class="q2-pita">Tarif per kontainer</div>'
+    + '<table class="q2-mx"><thead><tr class="gj"><th></th><th class="hj" colspan="2">Green line</th><th class="mr" colspan="2">Red line</th></tr><tr class="uk"><th>Layanan</th><th>20 ft</th><th>40 ft</th><th>20 ft</th><th>40 ft</th></tr></thead><tbody>'
+    + `<tr><td>${mn('Customs clearance', 'per kontainer pertama')}</td>${mc(300000, 'hj')}${mc(350000, 'hj')}${mc(800000, 'mr')}${mc(1000000, 'mr')}</tr>`
+    + `<tr><td>${mn('Tambahan kontainer', 'per kontainer berikutnya')}</td>${mc(100000, 'hj')}${mc(150000, 'hj')}${mc(600000, 'mr')}${mc(800000, 'mr')}</tr>`
+    + `<tr><td>${mn('LCL', 'maks. 2 CBM, green line')}</td><td class="r hj" colspan="2">${r(800000)}</td><td class="x mr" colspan="2">—</td></tr></tbody></table>`;
+  const ccB = '<div class="q2-pita q2-pita--oranye">Airport handling &amp; dokumen <small>layanan satu harga</small></div><table class="q2-mx"><thead><tr class="gj"><th class="kn" colspan="5">Layanan satu harga</th></tr></thead><tbody>'
+    + mx1('Airport handling', '50 kg pertama, jalur hijau', 800000) + mx1('Tambahan berat', 'per kg setelah 50 kg', 8000) + mx1('PIB / PEB', 'kurang dari 15 item', 250000) + mx1('Tambahan item', 'per item di atas 15 item', 5000) + mx1('COO elektronik', 'per dokumen', 250000) + mx1('Karantina', 'per dokumen', 800000) + mx1('Fee administrasi', 'per dokumen', 100000) + '</tbody></table>';
   const ccSK = SK + Q2.sk(['Tarif belum termasuk PPN, bea masuk, pajak impor, dan biaya lain yang ditetapkan instansi pemerintah.', 'Dokumen lengkap (BL, invoice, packing list) wajib diterima paling lambat 1 hari kerja sebelum kapal tiba.', 'Jalur pemeriksaan ditentukan oleh Bea dan Cukai; tarif menyesuaikan jalur yang ditetapkan.', 'Biaya tambahan di luar penawaran akan dikonfirmasi terlebih dahulu.', 'Perubahan harga dapat terjadi apabila terdapat perubahan tarif vendor atau kebijakan pemerintah.', 'Kerugian akibat ketidaksesuaian data dokumen dari customer menjadi tanggung jawab customer.', bank, 'Keterlambatan pembayaran dikenakan denda 2% per bulan dari nilai invoice.']);
-  Q2.daftar({ id: 'cc', grup: 'lini', nama: 'Customs Clearance', ket: 'Green/Red line, airport, PIB/PEB', status: 'tetap', catatan: 'Gaya kartu ringan varian C sudah dipakai; dirapikan: chip info port, pita jalur berwarna, layanan satu harga selebar dua kolom.',
+  Q2.daftar({ id: 'cc', grup: 'lini', nama: 'Customs Clearance', ket: 'Green/Red line, airport, PIB/PEB', status: 'tetap', catatan: 'Tabel harga opsi A (matriks jalur, 14 Des): Green line dan Red line berdampingan, 20/40 ft sejajar; layanan satu harga dalam satu tabel. Kop, badan, S&K tidak berubah.',
     halaman: Q2.halaman([buka('tarif customs clearance (Port Tanjung Priok)') + ccA, ccB + ccSK + tutup + Q2.ttd()], { perihal: 'Penawaran Tarif Customs Clearance' }) });
 
   /* 3. TRUCKING TRAILER */
