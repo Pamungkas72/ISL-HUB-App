@@ -18,6 +18,7 @@ import {
   doc,
   getDocs,
   getDocFromServer,
+  deleteDoc,
   writeBatch,
   serverTimestamp,
   deleteField,
@@ -600,6 +601,21 @@ export async function hapusFile(path) {
     if (e && e.code === "storage/object-not-found") return;
     throw e;
   }
+}
+
+// ---------- dokumen sumber tarif vendor (master/admin) ----------
+// Daftar file di master_tarif_sumber/{kunci}; file di Storage tarif_sumber/{kunci}/. Hanya path disimpan; tautan unduh diminta saat dibuka (tidak ikut tersimpan).
+export async function muatSumberTarif(kunci) {
+  try {
+    const s = await dengBatasWaktu(getDocFromServer(doc(db, "master_tarif_sumber", kunci)), "Baca dokumen sumber");
+    return s.exists() ? (s.data().files || []) : [];
+  } catch (err) { if (/permission/i.test(String(err.code) + err.message)) return []; throw err; }
+}
+export const simpanSumberTarif = (kunci, files, opsi) => simpanDokumen("master_tarif_sumber", kunci, { files }, { baru: false, ...opsi });
+export const hapusSumberTarif = async (kunci) => { try { await dengBatasWaktu(deleteDoc(doc(db, "master_tarif_sumber", kunci)), "Hapus daftar sumber"); } catch (err) { throw galatIzin(err); } };
+export async function urlSumberTarif(path) {
+  if (!/^tarif_sumber\/[^/]+\/[^/]+$/.test(String(path))) throw new Error("Jalur file tidak valid.");
+  try { return await dengBatasWaktu(getDownloadURL(sRef(getStorage(app), path)), "Buka file sumber"); } catch (err) { throw galatIzin(err); }
 }
 
 // Katalog layanan tambahan (dibuat dari formulir penawaran per lini). Dipakai Master Rate untuk daftar tipe body tambahan.

@@ -105,6 +105,17 @@ service cloud.firestore {
       allow create: if kelola('mr') && (isKelola());
       allow update, delete: if false;
     }
+    // Dokumen sumber tarif vendor: daftar file (jalur Storage tarif_sumber/) per tarif. Terpisah dari master_tarif karena sales membaca master_tarif.
+    // Baca dan tulis master/admin; maks. 5 file; hanya path, nama, ukuran, tipe, jenis (tanpa tautan unduh bertoken).
+    function sumberSah(d) {
+      return d.keys().hasOnly(['files', 'diperbaruiPada', 'diperbaruiOleh', 'diperbaruiOlehNama', 'diubahServer'])
+        && d.files is list && d.files.size() <= 5;
+    }
+    match /master_tarif_sumber/{id} {
+      allow read: if baca('mr') && isKelola();
+      allow create, update: if penandaSah() && kelola('mr') && isKelola() && sumberSah(request.resource.data);
+      allow delete: if kelola('mr') && isKelola();
+    }
     match /vendor/{id} {
       allow read: if (baca('mr') || baca('qt')) && (aktif());
       allow create, update, delete: if penandaSah() && (kelola('mr') && (isKelola()));

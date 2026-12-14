@@ -13,6 +13,7 @@
 //  - mom/{uid}/        foto dokumentasi MOM   : pemilik, master, dan admin
 //  - absensi/{uid}/, absensi_dinas/{uid}/  foto absen dan lampiran dinas luar : pemilik, master, admin, HRD
 //  - biaya_topup/{uid}/  bukti top up saldo Google Cloud : master dan admin (jpg/png/webp/pdf maks 5 MB, tidak boleh ditimpa)
+//  - tarif_sumber/{kunciTarif}/  dokumen sumber tarif vendor Master Rate (quotation, chat, Excel) : baca master dan admin, unggah master dan admin (path baru, tidak boleh ditimpa), hapus hanya master
 //  - open_yard/, vendor_dokumen/  seperti sebelumnya
 // ===========================================================
 rules_version = '2';
@@ -62,6 +63,16 @@ service firebase.storage {
     match /vendor_rahasia/{vendorId}/{file} {
       allow read, delete: if isMaster();
       allow create, update: if isMaster() && fileBolehDiunggah(4 * 1024 * 1024);
+    }
+
+    // Dokumen sumber tarif vendor (Master Rate): memuat angka modal, jadi hanya master/admin. Sales dan akun lain tidak bisa membaca.
+    // Create hanya pada path baru (bukti tidak boleh ditimpa); maks. 4 MB; foto, PDF, atau Excel/CSV.
+    match /tarif_sumber/{kunci}/{berkas} {
+      allow read: if isMaster() || isAdmin();
+      allow create: if resource == null && (isMaster() || isAdmin()) && request.resource.size <= 4 * 1024 * 1024
+        && (request.resource.contentType.matches('image/.*') || request.resource.contentType in ['application/pdf', 'text/csv',
+          'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
+      allow delete: if isMaster();
     }
 
     match /rahasia/{allPaths=**} {
@@ -170,11 +181,11 @@ service firebase.storage {
     }
 
     match /{folder}/{allPaths=**} {
-      allow read: if aktif() && folder != 'vendor_rahasia' && folder != 'rahasia' && folder != 'dailyjob' && folder != 'legal' && folder != 'mom' && folder != 'absensi' && folder != 'absensi_dinas' && folder != 'biaya_topup' && !(folder in ['quotation_pdf', 'quotation_riwayat', 'dokumen']);
+      allow read: if aktif() && folder != 'vendor_rahasia' && folder != 'rahasia' && folder != 'dailyjob' && folder != 'legal' && folder != 'mom' && folder != 'absensi' && folder != 'absensi_dinas' && folder != 'biaya_topup' && folder != 'tarif_sumber' && !(folder in ['quotation_pdf', 'quotation_riwayat', 'dokumen']);
       allow create, update: if (isMaster() || (isAdmin() && folder in ['open_yard', 'vendor_dokumen', 'profil_fasilitas']))
         && !(folder in ['quotation_pdf', 'quotation_riwayat', 'dokumen'])
-        && folder != 'vendor_rahasia' && folder != 'rahasia' && folder != 'dailyjob' && folder != 'legal' && folder != 'mom' && folder != 'absensi' && folder != 'absensi_dinas' && folder != 'biaya_topup' && fileBolehDiunggah(4 * 1024 * 1024);
-      allow delete: if isMaster() && folder != 'vendor_rahasia' && folder != 'rahasia' && folder != 'dailyjob' && folder != 'legal' && folder != 'mom' && folder != 'absensi' && folder != 'absensi_dinas' && folder != 'biaya_topup';
+        && folder != 'vendor_rahasia' && folder != 'rahasia' && folder != 'dailyjob' && folder != 'legal' && folder != 'mom' && folder != 'absensi' && folder != 'absensi_dinas' && folder != 'biaya_topup' && folder != 'tarif_sumber' && fileBolehDiunggah(4 * 1024 * 1024);
+      allow delete: if isMaster() && folder != 'vendor_rahasia' && folder != 'rahasia' && folder != 'dailyjob' && folder != 'legal' && folder != 'mom' && folder != 'absensi' && folder != 'absensi_dinas' && folder != 'biaya_topup' && folder != 'tarif_sumber';
     }
   }
 }

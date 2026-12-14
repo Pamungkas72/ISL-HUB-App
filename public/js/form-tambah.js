@@ -18,6 +18,7 @@ import { htmlFasilitas, pasangFasilitas, pilihFasilitasBaru } from "./fasilitas.
 import { saranKategori, opsiKategoriHtml } from "./kategori-layanan.js";
 import { konfigLini, bangunItem, susunSatuan, VENDOR_INTERNAL, markupLini } from "./form-lini.js";
 import { vendorUntukLini } from "./tampilan-data.js";
+import { htmlSumber, pasangSumber } from "./sumber-tarif.js";
 import { unitDariTeks, LINI_REKOMENDASI } from "./rekomendasi-harga.js";
 
 // Tarif "mirip" = lini, vendor, satuan, dan lokasi sama, dengan nama layanan yang hanya beda penulisan
@@ -56,6 +57,7 @@ export function bukaTambahItem({ S, DB, peta, namaLini, render, vendorKunci, kem
     return `<div class="mr-f mr-f--lebar"><span>Pemilik tarif</span><div class="vt-kunci">${ikon("vendor", 16)}<span>Vendor: <b>${e(vk.nama || vk.id)}</b></span></div></div>${pil}`;
   }
 
+  let sumberCtl = null; // dokumen sumber tarif (antrean sampai tarif tersimpan)
   const ref = () => ({ zona: S.ref.zona, lokasiDistribusi: S.ref.lokasiDistribusi, openYard: S.ref.openYard, rows: S.tarif, vendorId: vendorTerpilih().id });
 
   const panel = bukaLayer(`
@@ -70,11 +72,12 @@ export function bukaTambahItem({ S, DB, peta, namaLini, render, vendorKunci, kem
         <p class="mr-hint mr-f--lebar" data-w="internal" hidden>Tarif internal memakai vendor tetap <b>${e(VENDOR_INTERNAL.nama)}</b> (dibuat otomatis bila belum ada).</p>
       </div></section>
       <section class="mr-langkah" data-n="2"><h3>2 · Layanan</h3><div class="mr-form" id="t-layanan"><p class="mr-hint mr-f--lebar">Pilih lini bisnis dulu.</p></div></section>
-      <section class="mr-langkah" data-n="3"><h3>3 · Harga</h3><div id="t-harga"></div></section>
+      <section class="mr-langkah" data-n="3"><h3>3 · Harga</h3><div id="t-harga"></div><div class="mr-form" style="margin-top:12px">${htmlSumber("ts")}</div></section>
       <p class="mr-galat" id="t-galat-l" hidden></p>
     </div>
     <footer class="mr-panel__kaki"><button class="mr-btn" ${vk ? "" : 'data-aksi="tutup-layer"'} id="t-batal">Batal</button><button class="mr-btn" id="t-kembali">Kembali</button><button class="mr-btn mr-btn--utama" id="t-lanjut">Lanjut</button><button class="mr-btn mr-btn--utama" id="t-simpan" disabled>Tambah item</button></footer>`, { onTutup: vk && kembali ? kembali : null }); // X dan klik di luar juga kembali ke profil vendor
 
+  pasangSumber(panel, "ts", { DB, S, kunci: null }).then((c) => { sumberCtl = c; });
   const val = (id) => ($(`#t-${id}`, panel) ? $(`#t-${id}`, panel).value : "");
   const tampilLangkah = (n) => { langkah = n; panel.dataset.langkah = n; $$("#t-nav li", panel).forEach((li) => li.classList.toggle("is-aktif", +li.dataset.n === n)); };
 
@@ -337,8 +340,10 @@ export function bukaTambahItem({ S, DB, peta, namaLini, render, vendorKunci, kem
       }
       const h = await DB.terapkanBanyak([{ jenis: "baru", kunci, baris }], { oleh: S.user.email, sumber: "tambah_baru" });
       if (h.gagal.length) throw new Error(h.gagal[0].alasan);
+      let sumberGagal = 0;
+      if (sumberCtl && sumberCtl.jumlah()) sumberGagal = (await sumberCtl.kirim(kunci)).gagal;
       S.tarif.push({ ...baris, kunci, id: kunci, diperbaruiPada: new Date().toISOString(), diperbaruiOleh: S.user.email });
-      toast(`<b>Item baru tersimpan dan terverifikasi.</b> ${e(baris.layananNama)}${sudah.length ? `<br>Ikut didaftarkan: ${e(sudah.join(", "))}.` : ""}${vend.baru && !vend.internal ? `<br><b>Vendor ${e(vend.nama)} perlu dilengkapi</b> di tab Vendor.` : ""}`, "ok");
+      toast(`<b>Item baru tersimpan dan terverifikasi.</b> ${e(baris.layananNama)}${sudah.length ? `<br>Ikut didaftarkan: ${e(sudah.join(", "))}.` : ""}${vend.baru && !vend.internal ? `<br><b>Vendor ${e(vend.nama)} perlu dilengkapi</b> di tab Vendor.` : ""}${sumberGagal ? `<br><b>${sumberGagal} dokumen sumber gagal diunggah.</b> Buka Edit tarif untuk mengunggah ulang.` : ""}`, sumberGagal ? "bahaya" : "ok");
       tutupLayer();
       render();
       if (vk && kembali) kembali();
