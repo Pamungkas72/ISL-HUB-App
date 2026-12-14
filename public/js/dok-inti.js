@@ -374,7 +374,7 @@ table.isl-fl{margin-top:12px}
 .q2-mx .gj th{font:800 10px ISLPJS,Arial;letter-spacing:.6px;text-transform:uppercase;text-align:center;color:#fff;padding:6px}
 .q2-mx .gj .hj{background:#1F9D60}.q2-mx .gj .mr{background:#D64545}
 .q2-mx .gj th.pt{background:#fff;color:var(--nv);text-align:left;padding:4px 10px;border-left:4px solid var(--or);border-bottom:1px solid #e3eaf2}
-.o3{display:flex;gap:6px;align-items:center;white-space:nowrap}.o3 .ch{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font:800 10px ISLPJS,Arial;color:var(--nv);text-transform:none;letter-spacing:.2px}
+.o3{display:flex;gap:6px;align-items:center;white-space:nowrap}.o3 .ch{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font:800 10px ISLPJS,Arial;color:var(--nv)}
 .o3 .k{background:#E1EEF9}.o3 .k svg{color:#2B7BBF}.o3 .u{background:#FDEBD7}.o3 .u svg{color:#E8831F}
 .q2-mx .uk th{background:#fff;font:700 9.5px ISLInt,Arial;color:var(--ab);text-align:right}.q2-mx .uk th:first-child{text-align:left}
 .q2-mx td.r{text-align:right;font:700 13px ISLPJS,Arial;color:var(--nv);white-space:nowrap;font-variant-numeric:tabular-nums}

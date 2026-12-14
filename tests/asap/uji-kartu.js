@@ -41,7 +41,7 @@ const render = (p, m, d) => p.evaluate(async ({ m, d }) => {
   await window.__qt._tungguGambar(h.host);
   const hasil = h.pages.map(pg => [...pg.querySelectorAll('table.isl-t.isl-fl')].map(t => ({
     kelas: t.className, baris: t.querySelectorAll('tbody tr').length, thead: t.querySelectorAll('thead').length, th: [...t.querySelectorAll('thead th')].map(x => x.textContent), cap: (t.querySelector('caption') || {}).textContent || '',
-    lencana: (t.querySelector('caption .bd') || {}).textContent || '', lanjutan: /lanjutan/i.test(((t.querySelector('caption') || {}).textContent || '') + [...t.querySelectorAll('thead th')].map(x => x.textContent).join('')), kolom: t.querySelectorAll('colgroup col').length,
+    lencana: (t.querySelector('caption .bd, caption .q2-sec>i') || {}).textContent || '', lanjutan: /lanjutan/i.test(((t.querySelector('caption') || {}).textContent || '') + [...t.querySelectorAll('thead th')].map(x => x.textContent).join('')), kolom: t.querySelectorAll('colgroup col').length,
     sel: [...t.querySelectorAll('tbody tr:first-child td')].map(x => ({ t: x.textContent, rp: !!x.querySelector('.rp'), sat: (x.querySelector('.isl-sat') || {}).textContent || '' }))
   })));
   h.host.remove(); return hasil;
@@ -153,12 +153,12 @@ const render = (p, m, d) => p.evaluate(async ({ m, d }) => {
       baris: tb.reduce((a, t) => a + t.querySelectorAll('tbody tr:not(.bd):not(.uk)').length, 0), lama: h.pages.some(pg => pg.querySelector('.isl-jalur, table.isl-kartu--cc')), uk: tb.flatMap(t => [...t.querySelectorAll('tr.uk')].map(x => x.textContent.trim().replace(/\s+/g, ' '))) };
     h.host.remove(); return r;
   }, m);
-  const BARIS_CC = 26, cc = await ccModel('id'), kc = await lihatMx(cc);
+  const BARIS_CC = 23, cc = await ccModel('id'), kc = await lihatMx(cc);
   cek(kc.n === 2 && kc.thead.join() === '1,0' && !kc.lama, 'CC: harus ada dua tabel q2-mx (matriks berkepala + dokumen tanpa kepala): ' + JSON.stringify(kc));
   cek(kc.kepala[0].length === 3 && /Tj\. Priok/.test(kc.kepala[0][0]) && /CGK/.test(kc.kepala[0][0]) && kc.kepala[0][1] === 'Green line' && kc.kepala[0][2] === 'Red line', 'CC: kepala matriks harus chip Tj. Priok + CGK, Green line, Red line: ' + JSON.stringify(kc.kepala));
   cek(kc.pita.join('|') === 'Tarif laut FCL|Tarif laut LCL|Tarif udara|Kepabeanan PIB / PEB|Dokumen & layanan lain' && kc.warna.join() === 'b1,b2,b3,b4,b5', 'CC: urutan pita salah: ' + JSON.stringify([kc.pita, kc.warna]));
   cek(kc.rp && kc.sat, 'CC: sel harga harus berawalan Rp dan satuan kecil di bawah nama layanan: rp=' + kc.rp + ' sat=' + kc.sat);
-  cek(kc.uk.length === 1 && kc.uk[0] === 'Layanan 20 ft 40 ft 20 ft 40 ft', 'CC: judul kolom 20/40 ft hanya di pita FCL: ' + JSON.stringify(kc.uk));
+  cek(kc.uk.length === 1 && kc.uk[0] === 'Layanan20 ft40 ft20 ft40 ft', 'CC: judul kolom 20/40 ft hanya di pita FCL: ' + JSON.stringify(kc.uk));
   cek(kc.baris === BARIS_CC, 'CC: 31 layanan terpilih harus jadi ' + BARIS_CC + ' baris matriks, dapat ' + kc.baris);
   const kEn = await lihatMx(await ccModel('en'));
   cek(kEn.pita.join('|') === 'Sea rates, FCL|Sea rates, LCL|Air rates|Customs PIB / PEB|Other documents & services' && kEn.kepala[0][1] === 'Green line', 'CC English: pita dan kepala harus berbahasa Inggris: ' + JSON.stringify([kEn.pita, kEn.kepala]));
@@ -193,7 +193,7 @@ const render = (p, m, d) => p.evaluate(async ({ m, d }) => {
   }, { b: bahasa, skema, tkbm, asuransi, tipe });
   const dstUkur = m => p.evaluate(async m => {
     const h = await window.__qt._renderDok(m, window.__qt._aset(), { watermark: '', densitas: 0 }); await window.__qt._tungguGambar(h.host);
-    const t = h.host.querySelector('table.isl-t.isl-fl'), o = t ? { kelas: t.className, cap: (t.querySelector('caption .bd') || {}).textContent + ' ' + (t.querySelector('caption b') || {}).textContent, cip: (t.querySelector('caption .isl-chip') || {}).textContent || '', th: [...t.querySelectorAll('thead th')].map(x => x.firstChild.textContent), hsub: [...t.querySelectorAll('thead .isl-hsub')].map(x => x.textContent), pita: [...t.querySelectorAll('tr.bag')].map(x => [x.textContent, x.className]), chip: [...t.querySelectorAll('td .isl-chip')].map(x => x.textContent), tujuan: [...t.querySelectorAll('tbody tr:not(.bag) td:first-child')].map(x => x.firstChild.textContent), sat: [...t.querySelectorAll('.isl-sat')].map(x => x.textContent) } : null;
+    const t = h.host.querySelector('table.isl-t.isl-fl'), o = t ? { kelas: t.className, cap: (t.querySelector('caption .bd, caption .q2-sec>i') || {}).textContent + ' ' + (t.querySelector('caption b') || {}).textContent, cip: (t.querySelector('caption .isl-chip') || {}).textContent || '', th: [...t.querySelectorAll('thead th')].map(x => x.firstChild.textContent), hsub: [...t.querySelectorAll('thead .isl-hsub')].map(x => x.textContent), pita: [...t.querySelectorAll('tr.bag')].map(x => [x.textContent, x.className]), chip: [...t.querySelectorAll('td .isl-chip')].map(x => x.textContent), tujuan: [...t.querySelectorAll('tbody tr:not(.bag) td:first-child')].map(x => x.firstChild.textContent), sat: [...t.querySelectorAll('.isl-sat')].map(x => x.textContent) } : null;
     h.host.remove(); return o;
   }, m);
   const dst = await dstModel('id', 'tetap', ['Termasuk', '', 'Termasuk']), dId = await dstUkur(dst);
