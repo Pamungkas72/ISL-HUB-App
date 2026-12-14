@@ -14,12 +14,6 @@ export function loginUser(email, password) {
   return signInWithEmailAndPassword(auth, email, password);
 }
 
-// Peralihan sampai cariLogin aktif di produksi: baca dj_login per kunci seperti sebelumnya.
-async function cariLoginLama(t) {
-  const [{ doc, getDoc }, { kunciLogin }] = await Promise.all([import("https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js"), import("./daily-job-hitung.js")]);
-  const k = kunciLogin(t); if (k) { try { const s = await getDoc(doc(db, "dj_login", k)); if (s.exists()) return s.data().email; } catch (_) { /* tanpa alias */ } }
-  return t.includes("@") ? t : null;
-}
 /* Masuk dengan email, username, atau nomor telepon. Akun anggota tim Daily Job (dibuat kepala divisi) dicari lewat callable cariLogin
    (server, dibatasi per IP); email tanpa alias dipakai apa adanya. */
 /* Daftarkan nomor telepon akun sebagai kunci masuk (Cloud Function). uid kosong = semua akun (admin/master). Gagal tidak mengganggu pekerjaan lain. */
@@ -35,7 +29,7 @@ export async function loginIdentitas(masukan, password) {
     email = (await httpsCallable(getFunctions(app, "asia-southeast2"), "cariLogin")({ identitas: t })).data.email || null;
   } catch (er) {
     if (er.code === "functions/resource-exhausted" || er.code === "functions/invalid-argument") { const e2 = new Error(er.message); e2.code = er.code === "functions/resource-exhausted" ? "auth/too-many-requests" : "auth/missing-email"; throw e2; }
-    email = await cariLoginLama(t); // tahap peralihan: fungsi belum aktif → baca alias langsung (ditutup di rilis berikutnya)
+    email = t.includes("@") ? t : null; // fungsi tak terjangkau: email dipakai apa adanya (dj_login tertutup untuk klien)
   }
   // Tidak ditemukan: tetap coba masuk dengan email tak bertuan agar galat dan waktunya sama dengan kata sandi salah.
   return signInWithEmailAndPassword(auth, email || "tidak-ada@dj.isl-hub.app", password);

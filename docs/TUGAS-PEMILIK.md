@@ -18,4 +18,4 @@ Diingatkan sesi di akhir setiap revisi yang selesai. Centang/hapus baris bila su
 | 12 | Keamanan: batasi **apiKey web** (HTTP referrer domain aplikasi + daftar API yang dipakai) | Google Cloud Console › APIs & Services › Credentials | 14 Des 2026 | apiKey bisa dipakai dari situs lain |
 | 13 | Keamanan: ganti secret `FIREBASE_SERVICE_ACCOUNT` (kunci JSON) ke **Workload Identity Federation**, lalu hapus kuncinya | Google Cloud IAM + GitHub Secrets | 14 Des 2026 | Kunci bocor = akses deploy penuh tanpa batas waktu |
 | 14 | Keamanan: aktifkan **CodeQL default setup** dan pertimbangkan repo **privat** (email master dan struktur aturan terlihat publik) | GitHub › Settings › Code security | 14 Des 2026 | Celah kode tidak terdeteksi otomatis |
-| 15 | Keamanan: putuskan perbaikan kode untuk 15 temuan di `docs/keamanan/temuan-terbuka.md` (rekomendasi: #1–5 dulu) | Chat sesi | 14 Des 2026 | Celah Kritis/Tinggi tetap terbuka di produksi |
+| 15 | Keamanan: putuskan perbaikan kode sisa temuan Sedang/Rendah di `docs/keamanan/temuan-terbuka.md` | Chat sesi | 14 Des 2026 | Celah Sedang tetap terbuka |

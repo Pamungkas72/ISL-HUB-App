@@ -137,10 +137,42 @@ service firebase.storage {
     }
 
     // Sales dan admin boleh mengunggah PDF dan lampiran quotation miliknya, tanda tangannya sendiri, dan foto galeri formulir.
+    // Quotation dan dokumen customer (review keamanan 14 Des 2026): sales hanya membaca/menimpa PDF quotation miliknya; dokumen customer hanya ditambah, tidak ditimpa.
+    function isPembaca() {
+      return profilAktif() && firestore.get(/databases/(default)/documents/pengguna/$(request.auth.uid)).data.peran in ['admin', 'lihat'];
+    }
+    function pemilikQt(berkas) {
+      let q = /databases/(default)/documents/qt_quotations/$(berkas.split('[.]')[0].split('-')[0]);
+      return isSales() && firestore.exists(q) && firestore.get(q).data.pemilikUid == request.auth.uid;
+    }
+    function pemilikRw(berkas) {
+      let r = /databases/(default)/documents/qt_riwayat/$(berkas.split('[.]')[0]);
+      return isSales() && firestore.exists(r) && firestore.get(r).data.pemilikUid == request.auth.uid;
+    }
+    match /quotation_pdf/{berkas} {
+      allow get: if isMaster() || isPembaca() || pemilikQt(berkas);
+      allow list: if isMaster() || isAdmin();
+      allow create, update: if (isMaster() || isAdmin() || pemilikQt(berkas)) && fileBolehDiunggah(4 * 1024 * 1024);
+      allow delete: if isMaster();
+    }
+    match /quotation_riwayat/{berkas} {
+      allow get: if isMaster() || isPembaca() || pemilikRw(berkas);
+      allow list: if isMaster() || isAdmin();
+      allow create: if (isMaster() || isAdmin() || (isSales() && resource == null)) && fileBolehDiunggah(4 * 1024 * 1024);
+      allow update: if (isMaster() || isAdmin()) && fileBolehDiunggah(4 * 1024 * 1024);
+      allow delete: if isMaster();
+    }
+    match /dokumen/{allPaths=**} {
+      allow read: if aktif();
+      allow create: if (isMaster() || isAdmin() || (isSales() && resource == null)) && fileBolehDiunggah(4 * 1024 * 1024);
+      allow update: if (isMaster() || isAdmin()) && fileBolehDiunggah(4 * 1024 * 1024);
+      allow delete: if isMaster();
+    }
+
     match /{folder}/{allPaths=**} {
-      allow read: if aktif() && folder != 'vendor_rahasia' && folder != 'rahasia' && folder != 'dailyjob' && folder != 'legal' && folder != 'mom' && folder != 'absensi' && folder != 'absensi_dinas' && folder != 'biaya_topup';
-      allow create, update: if (isMaster() || ((isSales() || isAdmin()) && folder in ['quotation_pdf', 'dokumen', 'quotation_riwayat'])
-          || (isAdmin() && folder in ['open_yard', 'vendor_dokumen', 'profil_fasilitas']))
+      allow read: if aktif() && folder != 'vendor_rahasia' && folder != 'rahasia' && folder != 'dailyjob' && folder != 'legal' && folder != 'mom' && folder != 'absensi' && folder != 'absensi_dinas' && folder != 'biaya_topup' && !(folder in ['quotation_pdf', 'quotation_riwayat', 'dokumen']);
+      allow create, update: if (isMaster() || (isAdmin() && folder in ['open_yard', 'vendor_dokumen', 'profil_fasilitas']))
+        && !(folder in ['quotation_pdf', 'quotation_riwayat', 'dokumen'])
         && folder != 'vendor_rahasia' && folder != 'rahasia' && folder != 'dailyjob' && folder != 'legal' && folder != 'mom' && folder != 'absensi' && folder != 'absensi_dinas' && folder != 'biaya_topup' && fileBolehDiunggah(4 * 1024 * 1024);
       allow delete: if isMaster() && folder != 'vendor_rahasia' && folder != 'rahasia' && folder != 'dailyjob' && folder != 'legal' && folder != 'mom' && folder != 'absensi' && folder != 'absensi_dinas' && folder != 'biaya_topup';
     }

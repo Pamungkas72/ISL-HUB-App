@@ -111,7 +111,7 @@ export async function muatPdfjs() {
 async function mampatkanPdf(file, maks) {
   const lib = await muatPdfjs();
   if (!(window.jspdf && window.jspdf.jsPDF)) await muatSkrip("vendor/jspdf.umd.min.js");
-  const pdf = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+  const pdf = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise;
   if (pdf.numPages > 60) throw new Error("PDF lebih dari 60 halaman. Pecah dulu menjadi beberapa file.");
   for (const [lebar, mutu] of [[1240, 0.72], [1000, 0.6], [800, 0.5]]) {
     let dok = null;

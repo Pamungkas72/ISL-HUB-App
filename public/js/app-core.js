@@ -7601,7 +7601,7 @@ async function pilihBerkasSetuju(f) {
   try {
     if (!/^(application\/pdf|image\/(png|jpe?g|webp))$/.test(f.type)) throw new Error('Pilih file PDF, PNG, atau JPG.');
     const k = await FL.kecilkan(f); QS.file = k; let hal = '', th = '';
-    if (k.type === 'application/pdf') { const lib = await FL.pdfjs(), pdf = await lib.getDocument({ data: new Uint8Array(await k.arrayBuffer()) }).promise; hal = pdf.numPages + ' halaman · ';
+    if (k.type === 'application/pdf') { const lib = await FL.pdfjs(), pdf = await lib.getDocument({ data: new Uint8Array(await k.arrayBuffer()), isEvalSupported: false }).promise; hal = pdf.numPages + ' halaman · ';
       const pg = await pdf.getPage(1), v = pg.getViewport({ scale: 120 / pg.getViewport({ scale: 1 }).width }), c = document.createElement('canvas'); c.width = v.width; c.height = v.height; await pg.render({ canvasContext: c.getContext('2d'), viewport: v }).promise; th = `<img src="${c.toDataURL('image/jpeg', 0.7)}" alt="Halaman 1">`; }
     else th = `<img src="${URL.createObjectURL(k)}" alt="Pratinjau">`;
     const kecil = k.size < f.size;

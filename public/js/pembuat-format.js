@@ -66,7 +66,7 @@
   async function barisDariPdf(f) {
     if (!window.pdfjsLib) await muatSkrip('vendor/pdf.min.js');
     const lib = window.pdfjsLib; lib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';
-    const pdf = await lib.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise, hasil = [];
+    const pdf = await lib.getDocument({ data: new Uint8Array(await f.arrayBuffer()), isEvalSupported: false }).promise, hasil = [];
     for (let p = 1; p <= Math.min(pdf.numPages, 6); p++) {
       const tc = await (await pdf.getPage(p)).getTextContent(), baris = [];
       tc.items.filter(i => String(i.str).trim()).forEach(i => { const y = Math.round(i.transform[5]); let b = baris.find(z => Math.abs(z.y - y) <= 3); if (!b) { b = { y, it: [] }; baris.push(b); } b.it.push({ x: i.transform[4], w: i.width || 0, s: String(i.str).trim() }); });
