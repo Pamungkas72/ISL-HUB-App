@@ -1,0 +1,51 @@
+# Quotation seragam + Quotation Project (draf kesepakatan, 12 Des 2026)
+
+Status: **tahap prototipe 1** (desain dokumen). Belum disetujui untuk dibangun.
+Serah terima/titik lanjut: `quotation-seragam-progres.md`. Prototipe: `docs/kesepakatan/prototipe/quotation-seragam/` (index.html); Artifact: https://claude.ai/artifact/EFZWBQhPzaHrxbqehQLP4q
+
+## Masalah awal (analisis 12 Des 2026)
+- Formulir terlalu panjang dan ramai: CC desktop ±8.500 px, HP ±10.000 px; Depo ±3.700 px. Hal internal (kelompok tabel per layanan, markup, peringatan modal) tampil di depan sales baru; S&K dan kalimat pembuka sebagai kotak teks besar di alur utama; tidak ada urutan langkah.
+- PDF punya 3 bahasa visual: kartu ringan (Depo, CC, Trailer, Distribusi, Open Yard), tabel biru tebal + bilah total navy (Format bebas, FF), kunci-nilai tanpa tabel (Sewa Unit, Gudang, Sewa Container, PLB).
+- Satu customer butuh 2–3 lini dalam satu penawaran; tabel lini berbeda saling berbenturan.
+
+## Rencana bertahap
+1. **Prototipe 1 (sekarang)**: komponen tabel PDF seragam "Kartu ringan v2" untuk semua lini + template **Quotation Project**.
+2. **Prototipe 2**: alur pembuatan bertahap (Customer → Pilih layanan → Harga → Dokumen → Terbitkan); pilih 1 lini = quotation lini, ≥ 2 lini = Project; hal internal dilipat; pratinjau langsung di desktop. 3 opsi desain bergambar HP + desktop.
+3. Kesepakatan final → bangun.
+
+## Keputusan pemilik
+| Tanggal | Keputusan |
+|---|---|
+| 12 Des 2026 | Mulai dari desain PDF + Quotation Project; alur pembuatan menyusul. |
+| 12 Des 2026 | Harga Project: **rincian per lini + ringkasan estimasi total** per skenario (mis. per kontainer 20/40 ft). |
+| 13 Des 2026 | **Kepala surat tetap (opsi C)** untuk semua quotation terbit: baris berlabel Perihal, Kepada Yth., Alamat, UP; kotak tinggi 118 px; kolom label selebar label terpanjang (tidak menumpuk) dan lebar tetap; Perihal/nama/UP maks 1 baris, alamat maks 2 baris; teks panjang mengecil otomatis sampai 8,6 px lalu dipotong "…". Komponen `.q2-kp` + `Q2.pas`. |
+| 13 Des 2026 | **Kop layanan (opsi B)** untuk semua dokumen: tagline "Integrated Logistics Services", alamat ringkas 2 baris (teks kop maks 290 px, bebas dari pita diagonal), pita 7 layanan (Customs Clearance, Depo Container, Gudang & PLB, Open Yard, Trucking, Sewa Unit & Container, Freight Forwarding) di bawah garis gradien. Jarak kop dirapatkan agar tinggi dokumen tetap. Komponen `.q2-ad`, `.q2-pl`. |
+| 13 Des 2026 | **Kontak marketing penerbit** di kaki setiap halaman semua quotation terbit, desain **C (chip)**: kiri "Surat Penawaran No. … · Hal i/n", kanan chip bulat "☏ <WA> | ✉ <email>" dari profil akun penerbit (sales/admin/master; nama tidak diulang karena sudah ada di TTD); email panjang dipotong "…" dengan title. EN: "Quotation Letter No. … · Page i/n". Akun tanpa WA/email: telepon/email kantor dari kop. |
+| 13 Des 2026 | **PPN/pajak hanya di S&K umum** semua quotation: tidak ada catatan "belum termasuk PPN" di bawah tabel atau di label total. |
+| 13 Des 2026 | **Kolom TTD customer = kotak formulir (opsi B)** semua quotation: kotak tipis berisi area tanda tangan + cap, di bawahnya isian berlabel NAMA (selebar penuh), JABATAN dan TANGGAL berdampingan (label huruf latin sambung sangat pudar di atas garis, bisa ditimpa tulisan tangan; petunjuk "Tanda tangan & cap perusahaan" huruf latin sambung (Dancing Script, lisensi OFL) pudar di tengah area TTD). EN: Name, Position/Title, Date. Kolom ISL sejajar bawah. |
+| 14 Des 2026 | **Anti teks bertumpuk** (pita layanan, kepala): halaman dokumen memakai `text-size-adjust:100%` agar browser HP tidak memperbesar teks; item pita layanan tidak menyusut (`flex:none`, jarak minimal 7px) dan huruf pita dikecilkan otomatis bila tetap tidak muat satu baris. |
+| 12 Des 2026 | S&K Project: **Umum sekali di atas, lalu Khusus per lini**; butir ganda digabung; nomor berlanjut 1…N. |
+
+## Komponen "Kartu ringan v2" (`seragam.css`)
+- `.q2-sec`: judul bagian lini (lencana huruf oranye, nama, keterangan, meta kanan).
+- `.q2-pita` (+ `--hijau/--merah/--oranye`): sub-kelompok di atas kartu (jalur CC, asal pick up, jenis pengiriman).
+- `.q2-info`: chip kunci-nilai (port, tipe/masa sewa, rute, basis) menggantikan baris info lama.
+- `table.isl-t.isl-kartu`: kartu tabel (kolom harga berarsir, `Rp` kecil); total di `tfoot` (bukan bilah navy).
+- `.q2-l`: lencana kecil (buntut, service). `.q2-catat`: catatan miring. `.q2-polos`: kartu spesifikasi tanpa arsir.
+- Project: `.q2-alur` (tahap bernomor, garis gradien biru→oranye), `.q2-ring` (ringkasan estimasi), `.q2-skg` (kelompok S&K Umum/Khusus).
+- Kop, bingkai tema-b, A4, kaki, TTD tetap dari `DOC_CSS` asli.
+
+## Susunan Quotation Project
+Kop → pembuka → Alur layanan → Ringkasan estimasi (per tahap + total, catatan asumsi) → Bagian A, B, C (tabel khas lini masing-masing) → S&K Umum + Khusus per lini → penutup → TTD. Versi English penuh.
+
+## Tabel logika (draf, dilengkapi di prototipe 2)
+| Jika | Maka |
+|---|---|
+| Sales memilih 1 lini | Quotation lini biasa (tabel khas lini, gaya v2) |
+| Sales memilih ≥ 2 lini | Quotation Project: alur + ringkasan estimasi + bagian per lini |
+| Baris ringkasan estimasi | Jumlah tarif terpilih tiap lini untuk skenario (asumsi tertulis di catatan) |
+| Butir S&K sama di 2 lini | Tampil sekali di Umum |
+| Bahasa English | Semua teks statis English, isian bebas tetap |
+
+## Tidak termasuk prototipe 1
+Alur/formulir pembuatan, Word/docx, data Firebase, perubahan kode aplikasi.
