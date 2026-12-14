@@ -95,7 +95,7 @@
   const trailer = (st, ss, blok = 'ABC') => {
     zi = 0; const x = (n, h, a, b, e) => rA('Tj. Priok', n, subk(st, h), a, b, e);
     const A = [x('Cakung, Jakarta Timur', 'Engkel', 1350000, 1700000), x('Cikarang, Bekasi', 'Engkel', 1900000, 2350000), x('Karawang', 'Tronton', 2400000, 2900000)]
-      .concat(!ss ? [x('Cibitung, Bekasi', 'Tronton', 1600000, 2000000)] : [x('Cibitung, Bekasi', 'Tronton', 1850000, 2300000, 'Flatbed'), x('Cibitung, Bekasi', 'Tronton', 2250000, 2700000, 'Lowbed'), x('Cibitung, Bekasi', 'Tronton', 2050000, 2500000, 'Dolly')])
+      .concat([x('Cibitung, Bekasi', 'Tronton', 1600000, 2000000)], ss.flat ? [x('Cibitung, Bekasi', 'Tronton', 1850000, 2300000, 'Flatbed')] : [], ss.low ? [x('Cibitung, Bekasi', 'Tronton', 2250000, 2700000, 'Lowbed')] : [], ss.dolly ? [x('Cibitung, Bekasi', 'Tronton', 2050000, 2500000, 'Dolly')] : [])
       .concat([x('Cileungsi, Bogor', 'Tronton', 2100000, 2600000)]).join('');
     const PB = [['Depo Marunda', 'Tanjung Priok', 750000, 950000], ['Depo Cakung', 'Tanjung Priok', 900000, 1150000], ['Tanjung Priok', 'Depo Cikarang', 1450000, 1800000]];
     const B = PB.map(p => rA(p[0], p[1], subk(st, 'Tronton'), p[2], p[3])).join('');
@@ -109,9 +109,9 @@
     return [b1, p2 + trSK + tutup + Q2.ttd()];
   };
   Q2.daftar({ id: 'trailer', grup: 'lini', nama: 'Trucking Trailer', ket: 'Satu template; head dan sasis dipilih di form', status: 'diseragamkan',
-    catatan: 'Satu template. Di form pembuatan quotation user memilih: pilih head: Engkel (default, tidak ditampilkan) atau Tronton (label "Head Tronton" tampil), dan sasis (Skeleton default tanpa emblem; Flatbed/Lowbed/Dolly beremblem). Pilih di bilah bawah judul untuk melihat hasilnya (khusus prototipe). Paragraf pembuka mengikuti blok tarif yang terbit.',
-    opsi: [{ k: 'head', label: 'Head', pil: [[0, 'Engkel (default, tidak tampil)'], [1, 'Tronton (tampil)']] }, { k: 'sasis', label: 'Sasis', pil: [[0, 'Skeleton saja (default)'], [1, 'Flatbed, Lowbed, Dolly']] }],
-    buat: o => Q2.halaman(trailer(+o.head, +o.sasis), { perihal: 'Penawaran Tarif Trucking Trailer' }), halaman: Q2.halaman(trailer(0, 0), { perihal: 'Penawaran Tarif Trucking Trailer' }) });
+    catatan: 'Satu template. Di form pembuatan quotation user memilih: pilih head: Engkel (default, tidak ditampilkan) atau Tronton (label "Head Tronton" tampil), dan sasis (Skeleton = default, tidak ada di pilihan; Flatbed/Lowbed/Dolly beremblem, dipilih satu per satu). Pilih di bilah bawah judul untuk melihat hasilnya (khusus prototipe). Paragraf pembuka mengikuti blok tarif yang terbit.',
+    opsi: [{ k: 'head', label: 'Head', tog: 'Tronton (tampil)' }, { k: 'flat', label: 'Sasis berat', tog: 'Flatbed' }, { k: 'low', tog: 'Lowbed' }, { k: 'dolly', tog: 'Dolly' }],
+    buat: o => Q2.halaman(trailer(+o.head, { flat: +o.flat, low: +o.low, dolly: +o.dolly }), { perihal: 'Penawaran Tarif Trucking Trailer' }), halaman: Q2.halaman(trailer(0, {}), { perihal: 'Penawaran Tarif Trucking Trailer' }) });
 
   /* 4. TRUCKING DISTRIBUSI */
   const tutup2 = '<p class="isl-p">Penawaran ini berlaku sampai dengan <b>12 Januari 2027</b>. Demikian penawaran ini kami sampaikan; atas perhatian dan kepercayaannya, kami ucapkan terima kasih.</p>';
