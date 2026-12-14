@@ -32,16 +32,16 @@
   const mc = (v, k) => `<td class="r ${k}">${r(v)}</td>`;
   const mx1 = (n, s, v) => `<tr><td>${mn(n, s)}</td><td class="r" colspan="4">${r(v)}</td></tr>`;
   const ik = { laut: '<path d="M3 17l2 3h14l2-3-9-3-9 3z"/><path d="M12 14V4l5 5"/>', udara: '<path d="M2 16l20-6-3-3-8 3-5-3-2 2 4 3-3 2z"/>' };
-  const bd = (k, t, s) => `<tr class="bd"><td colspan="5"><span class="bi"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ik[k]}</svg></span><b>${t}</b><small>${s}</small></td></tr>`;
+  const bd = (k, t, s, c) => `<tr class="bd ${c}"><td colspan="5"><span class="bi"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ik[k]}</svg></span><b>${t}</b><small>${s}</small></td></tr>`;
   const mx2 = (n, s, g, m) => `<tr><td>${mn(n, s)}</td><td class="r hj" colspan="2">${r(g)}</td><td class="r mr" colspan="2">${r(m)}</td></tr>`;
   const mxg = (n, s, g) => `<tr><td>${mn(n, s)}</td><td class="r hj" colspan="2">${r(g)}</td><td class="x mr" colspan="2">—</td></tr>`;
   const ccA = '<table class="q2-mx"><thead><tr class="gj"><th class="pt"><span class="pl">Port</span><b>Tanjung Priok</b></th><th class="hj" colspan="2">Green line</th><th class="mr" colspan="2">Red line</th></tr></thead><tbody>'
-    + bd('laut', 'Tarif laut FCL', 'per kontainer') + '<tr class="uk"><th>Layanan</th><th>20 ft</th><th>40 ft</th><th>20 ft</th><th>40 ft</th></tr>'
+    + bd('laut', 'Tarif laut FCL', 'per kontainer', 'b1') + '<tr class="uk"><th>Layanan</th><th>20 ft</th><th>40 ft</th><th>20 ft</th><th>40 ft</th></tr>'
     + `<tr><td>${mn('Customs clearance', 'per kontainer pertama')}</td>${mc(300000, 'hj')}${mc(350000, 'hj')}${mc(800000, 'mr')}${mc(1000000, 'mr')}</tr>`
     + `<tr><td>${mn('Tambahan kontainer', 'per kontainer berikutnya')}</td>${mc(100000, 'hj')}${mc(150000, 'hj')}${mc(600000, 'mr')}${mc(800000, 'mr')}</tr>`
-    + bd('laut', 'Tarif laut LCL', 'per ton atau CBM, mana yang lebih tinggi')
+    + bd('laut', 'Tarif laut LCL', 'per ton atau CBM, mana yang lebih tinggi', 'b2')
     + mxg('LCL handling', 'minimum 1 ton / CBM (mana lebih tinggi)', 800000) + mxg('Tambahan LCL', 'per ton / CBM kelebihan', 500000)
-    + bd('udara', 'Tarif udara', 'handling utama + tambahan per kg')
+    + bd('udara', 'Tarif udara', 'handling utama + tambahan per kg', 'b3')
     + mx2('Airport handling', '50 kg pertama', 800000, 1200000) + mx2('Tambahan handling', 'per kg setelah 50 kg', 8000, 12000)
     + '</tbody></table>';
   const ccB = '<div class="q2-pita q2-pita--oranye">PIB/PEB &amp; dokumen <small>layanan satu harga</small></div><table class="q2-mx"><thead><tr class="gj"><th class="kn" colspan="5">Layanan satu harga</th></tr></thead><tbody>'

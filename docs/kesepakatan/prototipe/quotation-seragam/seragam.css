@@ -120,3 +120,12 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .q2-mx .gj th.pt{background:var(--nv);color:#fff;text-align:left;padding:5px 10px;line-height:1.15}
 .q2-mx .gj th.pt .pl{display:block;font:600 8px ISLInt,Arial;letter-spacing:1px;text-transform:uppercase;opacity:.7}
 .q2-mx .gj th.pt b{font:800 11px ISLPJS,Arial;letter-spacing:.2px;text-transform:none;color:#fff}
+/* Warna tabel CC opsi C "putih bersih" (14 Des 2026): pita putih, ikon bulat berwarna, garis warna di bawah judul; sel Port putih beraksen oranye */
+.q2-mx{border-color:#e3eaf2}
+.q2-mx tr.bd td{background:#fff;color:var(--nv);padding:10px 12px 6px;border-bottom:2px solid var(--c);letter-spacing:.8px}
+.q2-mx tr.bd td b{color:var(--nv)}.q2-mx tr.bd small{color:var(--ab);opacity:1}
+.q2-mx tr.bd .bi{width:22px;height:22px;border-radius:50%;background:var(--c);color:#fff;align-items:center;justify-content:center;vertical-align:middle;margin-right:8px}
+.q2-mx tr.b1{--c:#2B7BBF}.q2-mx tr.b2{--c:#17A2B8}.q2-mx tr.b3{--c:#F2994A}
+.q2-mx .gj th.pt{background:#fff;color:var(--nv);border-left:4px solid var(--or);border-bottom:1px solid #e3eaf2}
+.q2-mx .gj th.pt .pl{color:var(--or);opacity:1}.q2-mx .gj th.pt b{color:var(--nv)}
+.q2-mx tr.uk th{background:#fff}
