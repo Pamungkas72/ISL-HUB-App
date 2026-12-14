@@ -29,6 +29,24 @@ Baca berkas ini lebih dulu; tidak perlu membaca riwayat chat. Keputusan lengkap 
 3. Catat keputusan di `quotation-seragam.md`, commit + push, `publish_files` berkas yang berubah, balas thread (`reply_comment`; `continues_reply_id` bila melanjutkan balasan sendiri), resolve bila perbaikan kecil selesai.
 4. Permintaan desain baru = 3 opsi (satu sub-agent membuat salinan di scratchpad + gambar gabungan HP/desktop), kirim gambar lalu pop-up, rekomendasi di urutan pertama.
 
+## Serah terima sesi 14 Des (akhir sesi Customs Clearance)
+**Selesai: template Customs Clearance (CC) dinyatakan cukup oleh pemilik.** Keputusan lengkap di `quotation-seragam.md` (baris 14 Des). Ringkas:
+- Tabel harga: satu matriks Green/Red; pita Laut FCL, Laut LCL, Udara, Kepabeanan PIB/PEB (satu tarif tanpa Green/Red, ada baris Tambahan item per item di atas 15 item); halaman 1 sampai PIB, halaman 2 hanya "Dokumen & layanan lain" (satu harga, tanpa header Green/Red).
+- Gaya: font nominal Jakarta (`.rp` kecil biru superskrip), nominal rata kanan; pita bagian putih bersih dengan ikon bulat berwarna (b1..b5); sel pojok chip Tj. Priok (kapal) dan CGK (pesawat).
+- **Berlaku semua quotation (sudah di `kerangka.js`/`seragam.css`)**: kop lanjutan opsi B (logo 44 px + nama perusahaan), kepala surat opsi A (Kepada Yth. dan UP satu baris, kotak 96 px).
+- Versi Artifact terakhir: `1797231630-3f66`. Branch sesi: `claude/funny-noether-2gtee4` (sudah di-push; tidak ada PR).
+
+**Terbuka**
+- Thread komentar `4bd75a68-c18a-424c-9c5f-eaa231dd4070` ("masih terpotong" di sel Rp 5.000): tidak bisa direproduksi, sudah ditanya perangkat/bahasa/bagian; menunggu jawaban pemilik.
+- Angka asli Red line LCL, Udara, minimum LCL belum diberikan (kini angka contoh).
+- Lini lain **belum** memakai gaya baru: Depo, Trailer, Distribusi, dan lainnya (`dok-lini-1.js`/`dok-lini-2.js`), plus tabel CC di dokumen Quotation Project (masih gaya lama).
+
+**Langkah sesi berikut: seragamkan Tracking Trailer dan lini lain**
+1. Baca berkas ini + `quotation-seragam.md`, lihat bagian CC di `dok-lini-1.js` (helper `mn, mc, mx1, mx2, mxg, bd, ik, ccHead, ccT`) dan komponen `.q2-mx` di `seragam.css` sebagai acuan.
+2. Per lini: tanyakan struktur harga lini itu (jalur/kolom apa, apa ada satuan tambahan), buat 3 opsi tabel (gambar HP + desktop, pop-up), baru terapkan; kop/badan/S&K tidak diubah kecuali diminta.
+3. Pelajaran: setelah mengedit `dok-lini-*.js` selalu jalankan `tangkap.js` (hanya ini yang menangkap galat JS, mis. deklarasi ganda) + `cek-luapan` + `cek-revisi`; skrip mockup scratchpad memuat CSS lewat `file://` (path literal). Font hanya ISLInt, ISLPJS, ISLScript (ISLPop italic, jangan dipakai).
+4. Prototipe 2 (alur pembuatan bertahap) tetap menunggu desain PDF semua lini final.
+
 ## Langkah berikut
 1. Tunggu komentar revisi PDF lain dari pemilik.
 2. Setelah pemilik menyatakan desain PDF final: **prototipe 2** = alur pembuatan bertahap (Customer → Pilih layanan → Harga → Dokumen → Terbitkan; 1 lini = quotation lini, ≥ 2 lini = Project; hal internal dilipat; pratinjau langsung di desktop), 3 opsi gambar HP + desktop dulu.
