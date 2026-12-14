@@ -70,4 +70,4 @@ Alur/formulir pembuatan, Word/docx, data Firebase, perubahan kode aplikasi.
 | 14 Des 2026 | **NPWP customer selalu tampil** di semua template: kolom tersendiri di ujung kanan baris Alamat (di bawah UP), label NPWP / Tax ID (NPWP), "—" bila kosong; tinggi kotak kepala tetap 96 px. Posisi menunggu koreksi pemilik di prototipe. | Permintaan pemilik |
 | 14 Des | Tabel Trailer: kolom 20/40 ft dipersempit (130 px) dan warna kepala tetap biru/oranye pekat (tint dibatalkan pemilik), supaya blok A tidak mengintimidasi | Revisi komentar pemilik |
 | 14 Des | Template contoh Trailer: sasis berat, head + sasis, dan hanya Import/Export dihapus dari daftar prototipe; tersisa satu "Trucking Trailer" (logika head/sasis/blok tetap di kode) | Komentar pemilik |
-| 14 Des | Trailer: yang default (Engkel, Skeleton) tidak masuk pilihan form; pilihan hanya Tronton (tampil) dan sasis berat Flatbed/Lowbed/Dolly (boleh dipilih satu per satu) | Komentar pemilik |
+| 14 Des | Emblem sasis Flatbed/Lowbed/Dolly: satu warna oranye, tanpa ikon | Komentar pemilik |

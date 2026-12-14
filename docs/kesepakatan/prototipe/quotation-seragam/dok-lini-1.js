@@ -86,7 +86,7 @@
   ik.flat = '<path d="M2 14h20M5 14v3M19 14v3"/><circle cx="7" cy="19" r="1.6"/><circle cx="17" cy="19" r="1.6"/>';
   ik.low = '<path d="M2 15h7l1-3h12M5 15v2"/><circle cx="7" cy="19" r="1.6"/><circle cx="17" cy="19" r="1.6"/>';
   ik.dolly = '<circle cx="7" cy="16" r="3"/><circle cx="17" cy="16" r="3"/><path d="M10 16h4M7 13V8h10v5"/>';
-  const EM = { Flatbed: ['oranye', 'flat'], Lowbed: ['hijau', 'low'], Dolly: ['ungu', 'dolly'] };
+  const EM = { Flatbed: ['oranye', 'flat'], Lowbed: ['oranye', 'low'], Dolly: ['oranye', 'dolly'] };
   const em = n => `<span class="q2-l q2-l--${EM[n][0]} q2-em">${n}</span>`;
   const hdc = (st, h, ket) => (st && h === 'Tronton' ? `<span class="q2-hd">Head ${h}</span>` : '') + (ket || '');
   const subk = (st, h, ket) => { const t = hdc(st, h, ket && st && h === 'Tronton' ? ' · ' + ket : ket); return t ? `<small class="isl-sat">${t}</small>` : ''; };
