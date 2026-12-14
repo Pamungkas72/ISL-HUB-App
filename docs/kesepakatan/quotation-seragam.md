@@ -62,3 +62,4 @@ Kop → pembuka → Alur layanan → Ringkasan estimasi (per tahap + total, cata
 ## Tidak termasuk prototipe 1
 Alur/formulir pembuatan, Word/docx, data Firebase, perubahan kode aplikasi.
 | 14 Des | Kepala surat (semua quotation) | Opsi A: Kepada Yth. dan UP satu baris (UP di kanan, garis pemisah); kotak 118 → 96 px |
+| 14 Des | PIB/PEB | Opsi A: satu tarif tanpa Green/Red, dua baris selebar penuh (PIB/PEB Rp 250.000 kurang dari 15 item; Tambahan item Rp 5.000 per item di atas 15 item); angka merah contoh dibuang |
