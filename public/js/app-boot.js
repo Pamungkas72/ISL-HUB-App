@@ -203,7 +203,7 @@ watchAuthState(
       window.__islSegar = false; window.__islDataSiap = false; window.__islDataGalat = false; // simpan tertahan sampai data server tiba; app-core membaca ini saat dimuat
       if (window.ISLCadangan && master) window.ISLCadangan.daftarSumber("fase2", () => { const d = window.__ISL_REG ? window.__ISL_REG.ambil() : null; if (d) d.qt_quotations = d.qt_quotations.filter((q) => !q._ringkas); return d; });
       const sinyal = (n) => window.dispatchEvent(new Event(n));
-      const batas = (p) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("Waktu habis memuat data")), 20000))]);
+      const batas = (p) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("Waktu habis memuat data")), 30000))]);
       let nSkrip = 0, skripP = null; // skrip dijalankan berurutan; yang sudah terpasang tidak diulang saat "Coba lagi"
       const muatSkrip = () => skripP || (skripP = (async () => { while (nSkrip < SKRIP_BESAR.length) { await pasangSkrip(SKRIP_BESAR[nSkrip]); nSkrip++; } })().catch((e) => { skripP = null; throw e; }));
       const terapkan = (d) => { pasangData(d); window.__islMuatCU(d.fase2); window.__islMuatQT(d.fase2); }; // app-core dimuat sebelum data ada, jadi dipanggil eksplisit
@@ -211,19 +211,27 @@ watchAuthState(
       /* Data dan skrip besar diambil bersamaan; rute tidak menunggu (kerangka tampil sampai isl:data-siap). */
       const siapkan = async () => {
         window.__islDataGalat = false; sinyal("isl:data-memuat");
-        const serverP = batas(ambilServer(salinan && salinan.buku)); serverP.catch(() => {});
-        try {
-          if (salinan) {
-            await muatSkrip(); terapkan(salinan); bannerSinkron("Menampilkan data tersimpan. Memperbarui dari server…", "info", 10); tampilkanTidakTerbaca(); tandaiSiap();
-            segarkanDiBelakang(kunci, serverP, user);
-          } else {
-            const [d] = await Promise.all([serverP, muatSkrip()]);
-            terapkan(d); simpanSalinan(kunci, d, penuhDari(d.buku)); catatBuku(d); window.__islSegar = true;
-            if (window.__islSeedJikaPerlu) window.__islSeedJikaPerlu();
-            if (window.__islMigrasiAset) window.__islMigrasiAset();
-            tampilkanTidakTerbaca(); tandaiSiap();
+        /* Gagal sesaat (jaringan baru tersambung, server lambat) dicoba sekali lagi otomatis sebelum galat ditampilkan. */
+        for (let ke = 1; ke <= 2; ke++) {
+          const serverP = batas(ambilServer(salinan && salinan.buku)); serverP.catch(() => {});
+          try {
+            if (salinan) {
+              await muatSkrip(); terapkan(salinan); bannerSinkron("Menampilkan data tersimpan. Memperbarui dari server…", "info", 10); tampilkanTidakTerbaca(); tandaiSiap();
+              segarkanDiBelakang(kunci, serverP, user);
+            } else {
+              const [d] = await Promise.all([serverP, muatSkrip()]);
+              terapkan(d); simpanSalinan(kunci, d, penuhDari(d.buku)); catatBuku(d); window.__islSegar = true;
+              if (window.__islSeedJikaPerlu) window.__islSeedJikaPerlu();
+              if (window.__islMigrasiAset) window.__islMigrasiAset();
+              tampilkanTidakTerbaca(); tandaiSiap();
+            }
+            return;
+          } catch (e) {
+            console.error("Data belum termuat (percobaan " + ke + "):", e);
+            if (ke < 2 && !window.__islDataSiap) { await new Promise((ok) => setTimeout(ok, 1500)); continue; }
+            window.__islDataGalat = true; sinyal("isl:data-galat"); return;
           }
-        } catch (e) { console.error("Data belum termuat:", e); window.__islDataGalat = true; sinyal("isl:data-galat"); }
+        }
       };
       window.__islCobaLagi = siapkan;
       /* Halaman yang dulu berdiri sendiri (Beranda, Master Rate, Pengaturan) sekarang rute di dalam shell ini.

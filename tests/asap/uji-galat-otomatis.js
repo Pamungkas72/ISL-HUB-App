@@ -15,6 +15,15 @@ fs.readdirSync(PUBLIK).filter((f) => f.endsWith('.html')).forEach((f) => {
   cek(`${f} memuat animasi-progres.js`, h.includes('js/animasi-progres.js')); // animasi indikator persen
 });
 
+// 2. Muat data harus andal (aturan pemilik 14 Des 2026): hanya firebase-config.js yang membuat Firestore (deteksi long-polling), dan muat data login mencoba ulang otomatis.
+(() => {
+  const js = path.join(PUBLIK, 'js');
+  const pakaiLangsung = fs.readdirSync(js).filter((f) => f.endsWith('.js') && f !== 'firebase-config.js' && /\b(getFirestore|initializeFirestore)\(/.test(fs.readFileSync(path.join(js, f), 'utf8')));
+  cek('Firestore hanya dibuat di firebase-config.js', !pakaiLangsung.length, pakaiLangsung.join(', '));
+  cek('firebase-config.js mendeteksi long-polling', /experimentalAutoDetectLongPolling:\s*true/.test(fs.readFileSync(path.join(js, 'firebase-config.js'), 'utf8')));
+  cek('app-boot.js mencoba ulang muat data otomatis', /for \(let ke = 1; ke <= 2/.test(fs.readFileSync(path.join(js, 'app-boot.js'), 'utf8')));
+})();
+
 (async () => {
   const b = await chromium.launch(), p = await b.newPage();
   await p.setContent('<body><style>.hidden{display:none}</style><div id="w"></div></body>');

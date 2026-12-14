@@ -27,7 +27,7 @@ const WARNA = { aktif: "ok", segera: "wn", mendesak: "bd", berakhir: "gr", draf:
 const lencana = (k) => { const st = statusKontrak(k); return `<span class="lg-badge lg-badge--${WARNA[st.kode]}">${e(st.label)}</span>`; };
 
 /* ---------- data ---------- */
-async function muat() {
+async function muat(ulang = false) {
   S.muat = true; S.galat = ""; gambar();
   try {
     const mq = S.staf ? collection(db, "lg_mom") : query(collection(db, "lg_mom"), where("pemilikUid", "==", S.u.uid));
@@ -35,7 +35,12 @@ async function muat() {
     S.pers = pr ? pr.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (a.tipe === "induk" ? 0 : 1) - (b.tipe === "induk" ? 0 : 1) || String(a.nama).localeCompare(String(b.nama), "id")) : [];
     S.mom = m.docs.map((d) => ({ id: d.id, ...d.data() }));
     S.kontrak = k ? k.docs.map((d) => ({ id: d.id, ...d.data() })) : [];
-      } catch (err) { console.error(err); S.galat = "Data Legal belum bisa dibaca. Pemilik perlu memasang aturan Firestore dan Storage terbaru (firebase deploy --only firestore:rules,storage)."; }
+      } catch (err) {
+    console.error(err);
+    if (err && err.code === "permission-denied") S.galat = "Data Legal belum bisa dibaca. Pemilik perlu memasang aturan Firestore dan Storage terbaru (firebase deploy --only firestore:rules,storage).";
+    else if (!ulang) { await new Promise((ok) => setTimeout(ok, 1500)); return muat(true); } // gagal sesaat: coba sekali lagi otomatis
+    else S.galat = "Data Legal belum termuat. Periksa koneksi lalu coba lagi.";
+  }
   S.muat = false; gambar();
 }
 const urut = (a, b) => (statusKontrak(a).sisa ?? 99999) - (statusKontrak(b).sisa ?? 99999);
@@ -105,9 +110,10 @@ function gambar() {
   const r = $("#lg-root"); if (!r) return;
   if (S.edit) { r.innerHTML = M.tampilEditor(); M.pasangEditor(r); return; }
   const [ik, lab] = FAB[S.tab] || FAB.mom, tab = TAB();
+  if (!r._ulang) { r._ulang = 1; r.addEventListener("click", (ev) => { if (ev.target.closest("[data-lg-ulang]")) muat(); }); }
   r.innerHTML = `<div class="lg">
     <div class="lg-cari-w"><i>${ikon("cari", 18)}</i><input class="lg-cari" type="search" placeholder="${S.tab === "perusahaan" ? "Cari perusahaan, dokumen, atau nomor" : S.tab === "kontrak" ? "Cari pihak, nomor, atau lini" : "Cari judul, nomor, atau customer"}" value="${e(S.cari)}" data-lg-cari aria-label="Cari"></div>
-    ${S.galat ? `<div class="mr-banner mr-banner--bahaya" data-galat>${e(S.galat)}</div>` : ""}
+    ${S.galat ? `<div class="mr-banner mr-banner--bahaya" data-galat>${e(S.galat)} ${/koneksi/.test(S.galat) ? '<button type="button" class="mr-btn mr-btn--kecil" data-lg-ulang>Coba lagi</button>' : ""}</div>` : ""}
     ${tab.length > 1 ? `<div class="lg-tabs" role="tablist">${tab.map(([k, l]) => { const n = k === "perusahaan" ? S.pers.length : k === "kontrak" ? S.kontrak.filter((x) => x.jenis !== "perusahaan").length : S.mom.length; return `<button type="button" role="tab" class="${S.tab === k ? "is-aktif" : ""}" data-lg-tab="${k}">${l}${n ? `<em>${n}</em>` : ""}</button>`; }).join("")}</div>` : ""}
     ${S.muat ? `<p class="mr-sub">Memuat…</p>` : S.tab === "perusahaan" ? tabPerusahaan() : S.tab === "kontrak" ? tabKontrak() : tabMom()}
     ${pilihAktif() ? "" : `<button type="button" class="mr-fab fab-d fab--legal" data-lg="fab" aria-label="${lab}" title="${lab}">${ikon(ik, 24)}<span class="fab-teks">${lab}</span></button>`}</div>`;
