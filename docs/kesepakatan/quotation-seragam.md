@@ -69,3 +69,4 @@ Alur/formulir pembuatan, Word/docx, data Firebase, perubahan kode aplikasi.
 | 14 Des 2026 | **Pilihan PPN disembunyikan** dari editor, pengaturan, detail, dan ringkasan; PPN hanya di S&K ("belum termasuk PPN"). | Pilihan pemilik (pop-up) |
 | 14 Des 2026 | **NPWP customer selalu tampil** di semua template: kolom tersendiri di ujung kanan baris Alamat (di bawah UP), label NPWP / Tax ID (NPWP), "—" bila kosong; tinggi kotak kepala tetap 96 px. Posisi menunggu koreksi pemilik di prototipe. | Permintaan pemilik |
 | 14 Des | Tabel Trailer: kolom 20/40 ft dipersempit (130 px) dan warna kepala tetap biru/oranye pekat (tint dibatalkan pemilik), supaya blok A tidak mengintimidasi | Revisi komentar pemilik |
+| 14 Des | Template contoh Trailer: sasis berat, head + sasis, dan hanya Import/Export dihapus dari daftar prototipe; tersisa satu "Trucking Trailer" (logika head/sasis/blok tetap di kode) | Komentar pemilik |
