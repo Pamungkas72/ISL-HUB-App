@@ -5,6 +5,25 @@
   var k = Object.create(null);
   Object.assign(k, {
 /*K-MULAI*/
+    /* K-SUMBER-TARIF (sumber-tarif.js) */
+    "Dokumen sumber tarif": "Rate source documents",
+    "(opsional)": "(optional)",
+    "Quotation, riwayat chat, atau file Excel dari vendor": "Quotation, chat history, or Excel file from the vendor",
+    "Foto (termasuk screenshot chat), PDF, atau Excel · maks. 5 file · 4 MB per file · hanya master dan admin yang bisa membukanya": "Photo (including chat screenshots), PDF, or Excel · max. 5 files · 4 MB per file · only master and admin can open them",
+    "Pilih file": "Choose files",
+    "Quotation resmi": "Official quotation",
+    "Riwayat chat": "Chat history",
+    "Belum ada dokumen sumber.": "No source documents yet.",
+    "Hapus dokumen sumber?": "Delete source document?",
+    "Ya, hapus": "Yes, delete",
+    "dihapus permanen dari tarif ini.": "will be permanently deleted from this rate.",
+    "Dokumen sumber terunggah.": "Source document uploaded.",
+    "Dokumen sumber dihapus.": "Source document deleted.",
+    "Dokumen sumber belum ikut pindah.": "Source documents did not move along.",
+    "Buka tarif lama bila perlu.": "Open the old rate if needed.",
+    "Buka Edit tarif untuk mengunggah ulang.": "Open Edit rate to upload again.",
+    "dokumen sumber gagal diunggah.": "source documents failed to upload.",
+    "Jalur file tidak valid.": "Invalid file path.",
     /* K-BERANDA-TRK (daily-job-kirim-beranda.js) */
     "vs bulan lalu": "vs last month",
     "vs kemarin": "vs yesterday",
@@ -4136,6 +4155,17 @@
   var bulanBiaya = function (t) { return t.replace(/\b(Mei|Agu|Okt|Des)\b/g, function (b) { return { Mei: "May", Agu: "Aug", Okt: "Oct", Des: "Dec" }[b]; }); };
   var unitBiaya = function (t) { return t.replace(/ jt$/, "M").replace(/ rb$/, "K").replace(",", "."); };
   var p = [
+    [/^([\d.,]+ (?:KB|MB)) · tersimpan(.*)$/, "$1 · saved$2"],
+    [/^([\d.,]+ (?:KB|MB)) · akan diunggah saat tarif disimpan$/, "$1 · will be uploaded when the rate is saved"],
+    [/^Maksimal (\d+) file per tarif\.$/, "Maximum $1 files per rate."],
+    [/^“(.+)” tidak didukung\. Pakai foto, PDF, atau Excel \(\.xlsx, \.xls, \.csv\)\.$/, "“$1” is not supported. Use a photo, PDF, or Excel (.xlsx, .xls, .csv)."],
+    [/^“(.+)” ([\d.,]+ (?:KB|MB)) melebihi 4 MB\. Kecilkan dulu lalu unggah lagi\.$/, "“$1” $2 exceeds 4 MB. Reduce it first, then upload again."],
+    [/^Gagal mengunggah “(.+)”: (.+)$/, "Failed to upload “$1”: $2"],
+    [/^Gagal menyimpan jenis: (.+)$/, "Failed to save type: $1"],
+    [/^File tidak bisa dibuka: (.+)$/, "File could not be opened: $1"],
+    [/^Gagal menghapus: (.+)$/, "Failed to delete: $1"],
+    [/^Daftar dokumen sumber gagal dimuat: (.+)$/, "Source document list failed to load: $1"],
+    [/^Hapus (.+)$/, "Delete $1"],
     /* K-BIAYA-POLA */
     [/^(\d+)rb$/, "$1K"],
     [/^([\d,]+)jt$/, function (m) { return m[1].replace(",", ".") + "M"; }],

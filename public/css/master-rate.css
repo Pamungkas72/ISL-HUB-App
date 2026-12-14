@@ -689,3 +689,16 @@ button.mr-stat__kartu:focus-visible { outline: 2px solid var(--mr-navy); outline
 .mr-lok__cek input:focus-visible + span { outline: 2px solid var(--accent, #2563eb); outline-offset: 2px; }
 .mr-kartu.mr-lok.mr-pf { position: relative; }
 .mr-kartu.mr-lok.is-dipilih { outline: 2px solid var(--accent, #2563eb); outline-offset: -2px; }
+
+/* Dokumen sumber tarif (sumber-tarif.js) */
+.st-box { display: grid; gap: 8px; } .st-opsi { font-weight: 400; font-style: normal; color: var(--muted); }
+.st-dz { border: 2px dashed var(--accent); border-radius: var(--radius-lg); padding: 12px; display: grid; gap: 4px; text-align: center; background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
+.st-dz small { color: var(--muted); } .st-aksi { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 6px; }
+.st-foto { display: none; } @media (hover: none) { .st-foto { display: inline-flex; } }
+.st-daftar { display: grid; gap: 8px; border: 0; padding: 0; background: none; box-shadow: none; } .st-box.is-sibuk { opacity: 0.6; pointer-events: none; }
+.st-baris { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--border); border-radius: 10px; padding: 8px; min-width: 0; background: var(--surface); }
+.st-th { flex: none; width: 40px; height: 40px; border-radius: 8px; background: var(--bg); color: var(--text); display: grid; place-items: center; font: 700 10.5px var(--font-body); }
+.st-n { flex: 1; min-width: 0; } .st-n b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; } .st-n small { color: var(--muted); display: block; }
+.st-jenisbar { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; } .st-btn { display: flex; gap: 4px; align-items: center; flex: none; }
+.st-jenis { border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 99px; padding: 2px 9px; font: 600 11.5px var(--font-body); cursor: pointer; }
+.st-jenis.is-aktif { background: var(--navy); border-color: var(--navy); color: #fff; } .st-kosong { margin: 0; }

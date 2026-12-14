@@ -19,6 +19,7 @@ import NAV from "./riwayat.js";
 import "./tanggal.js";
 import { e, $, $$, angka, tgl, toast, bukaLayer, tutupLayer, konfirmasi, konfirmasiKetik } from "./ui.js";
 import { bukaTambahItem } from "./form-tambah.js";
+import { htmlSumber, pasangSumber } from "./sumber-tarif.js";
 import { bukaVendor, statusBerlaku, kurangVendor } from "./form-vendor.js";
 import { htmlTabProfil, htmlTabProfilHP, infoFilterProfil, infoJenisProfil, hapusProfilLangsung, hapusDataLokasi, lokasiTerpakai, ubahStatusProfil, bukaProfil, bukaDetailProfil, kartuProfil, filterProfil, isiContohProfil, isiTitikSemua, daftarProfil, profilTampil, segarPeta, pilihPeta } from "./profil-fasilitas.js";
 import { bukaLaporan } from "./laporan-ui.js";
@@ -1006,11 +1007,13 @@ function bukaEdit(kunci, kembali) {
         <h4 class="mr-form__sec">Sumber dan catatan</h4>
         <label class="mr-f"><span>Sumber harga (penawaran vendor)</span><input id="f-sumber" list="dl-penawaran" value="${e(row.referensiSumber || "")}" placeholder="Pilih atau ketik nomor penawaran" autocomplete="off"><datalist id="dl-penawaran">${pen.map((x) => `<option value="${e(x.judul)}">${e([x.tanggal, x.catatan].filter(Boolean).join(" · "))}</option>`).join("")}</datalist><small id="f-sumber-info">${infoSumber(row.referensiSumber)}</small></label>
         <label class="mr-f mr-f--lebar"><span>Catatan</span><textarea id="f-catatan" rows="3">${e(row.catatan || "")}</textarea></label>
+        ${htmlSumber("fs")}
       </div>
       <p class="mr-galat" id="f-galat" hidden></p>
     </div>
     <footer class="mr-panel__kaki"><button class="mr-btn mr-btn--hapus" id="f-hapus">${ikon("tong", 16)}Hapus</button><span class="mr-ruang"></span><button class="mr-btn" data-aksi="tutup-layer">Batal</button><button class="mr-btn mr-btn--utama" id="f-simpan">Simpan perubahan</button></footer>`, { onTutup: kembali || null });
   pasangRibuan($("#f-modal", panel));
+  pasangSumber(panel, "fs", { DB, S, kunci: row.kunci });
   pasangRibuan($("#f-hjr", panel));
   pasangPilihSatuan($("#f-satuan-wrap", panel), () => S.satuan);
   pasangNilaiAsing(panel, "f");
@@ -1142,6 +1145,9 @@ function bukaEdit(kunci, kembali) {
       await DB.ubahIdentitasTarif(row.kunci, baris, modal, { oleh: S.user.email, perubahan: perubahanSemua });
       const i = S.tarif.findIndex((t) => t.kunci === row.kunci);
       const hasil = { ...baris, modal, id: kunciBaru, kunci: kunciBaru, diperbaruiPada: new Date().toISOString(), diperbaruiOleh: S.user.email };
+      if (kunciBerubah) { // dokumen sumber ikut pindah ke kunci baru (file Storage tetap di jalur lama, dibaca lewat path)
+        try { const f = await DB.muatSumberTarif(row.kunci); if (f.length) { await DB.simpanSumberTarif(kunciBaru, f, { oleh: S.user.email }); await DB.hapusSumberTarif(row.kunci); } } catch (err) { toast("<b>Dokumen sumber belum ikut pindah.</b> Buka tarif lama bila perlu.", "bahaya"); }
+      }
       if (i >= 0) S.tarif.splice(i, 1, hasil);
       else S.tarif.push(hasil);
       if (S.pilih.has(row.kunci)) { S.pilih.delete(row.kunci); S.pilih.add(kunciBaru); }

@@ -1315,3 +1315,19 @@ describe("Penanda sinkron delta (diubahServer): tulis biasa tetap lolos di atura
     await assertSucceeds(deleteDoc(doc(master(), "master_tarif/ds-t")));
   });
 });
+
+describe("Dokumen sumber tarif (master_tarif_sumber)", () => {
+  const f = { files: [{ path: "tarif_sumber/k1/a.pdf", nama: "a.pdf", ukuran: 10, tipe: "application/pdf", jenis: "Quotation resmi" }] };
+  const seed = () => env.withSecurityRulesDisabled(async (c) => { await setDoc(doc(c.firestore(), "master_tarif_sumber/k1"), f); });
+  it("baca dan tulis: master dan admin ya; sales, lihat saja, anonim tidak", async () => {
+    await seed();
+    await assertSucceeds(getDoc(doc(master(), "master_tarif_sumber/k1"))); await assertSucceeds(getDoc(doc(admin(), "master_tarif_sumber/k1")));
+    await assertSucceeds(setDoc(doc(admin(), "master_tarif_sumber/k2"), f)); await assertSucceeds(setDoc(doc(master(), "master_tarif_sumber/k3"), f));
+    for (const d of [sales(), lihat(), env.unauthenticatedContext().firestore()]) { await assertFails(getDoc(doc(d, "master_tarif_sumber/k1"))); await assertFails(setDoc(doc(d, "master_tarif_sumber/k4"), f)); }
+  });
+  it("bentuk: field asing dan lebih dari 5 file ditolak", async () => {
+    await assertFails(setDoc(doc(master(), "master_tarif_sumber/k5"), { ...f, lain: 1 }));
+    await assertFails(setDoc(doc(master(), "master_tarif_sumber/k5"), { files: Array(6).fill(f.files[0]) }));
+    await assertFails(setDoc(doc(master(), "master_tarif_sumber/k5"), { files: "x" }));
+  });
+});

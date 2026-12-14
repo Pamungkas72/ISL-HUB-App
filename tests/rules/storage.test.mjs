@@ -193,3 +193,39 @@ describe("Storage quotation: PDF hanya pemilik/staf; dokumen customer tidak diti
     await assertSucceeds(uploadBytes(ref(adm(), "dokumen/dok_customer/c1/1_a.pdf"), kecil, pdf));
   });
 });
+
+describe("Storage tarif_sumber: dokumen sumber tarif vendor (master/admin)", () => {
+  const m = () => st("uid-m", MASTER), adm = () => st("uid-adm", "adm@isl.test"), sal = () => st("uid-sal", "sal@isl.test"), lih = () => st("uid-lih", "lih@isl.test"), mnt = () => st("uid-mnt", "mnt@isl.test");
+  const pdf = { contentType: "application/pdf" }, xlsx = { contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" };
+  before(async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await setDoc(doc(db, "pengguna/uid-adm"), { email: "adm@isl.test", peran: "admin", status: "aktif" });
+      await setDoc(doc(db, "pengguna/uid-sal"), { email: "sal@isl.test", peran: "sales", status: "aktif" });
+      await setDoc(doc(db, "pengguna/uid-lih"), { email: "lih@isl.test", peran: "lihat", status: "aktif" });
+      await setDoc(doc(db, "pengguna/uid-mnt"), { email: "mnt@isl.test", peran: "admin", status: "menunggu" });
+      await uploadBytes(ref(c.storage(), "tarif_sumber/k1/lama.pdf"), kecil, pdf);
+    });
+  });
+  it("master dan admin mengunggah (foto, PDF, Excel, CSV) dan membaca", async () => {
+    await assertSucceeds(uploadBytes(ref(m(), "tarif_sumber/k1/a.jpg"), kecil, gbr));
+    await assertSucceeds(uploadBytes(ref(adm(), "tarif_sumber/k1/b.pdf"), kecil, pdf));
+    await assertSucceeds(uploadBytes(ref(adm(), "tarif_sumber/k1/c.xlsx"), kecil, xlsx));
+    await assertSucceeds(uploadBytes(ref(m(), "tarif_sumber/k1/d.csv"), kecil, { contentType: "text/csv" }));
+    await assertSucceeds(getBytes(ref(adm(), "tarif_sumber/k1/lama.pdf"))); await assertSucceeds(getBytes(ref(m(), "tarif_sumber/k1/lama.pdf")));
+  });
+  it("sales, lihat saja, dan admin menunggu tidak bisa membaca maupun mengunggah", async () => {
+    for (const s of [sal(), lih(), mnt()]) {
+      await assertFails(getBytes(ref(s, "tarif_sumber/k1/lama.pdf")));
+      await assertFails(uploadBytes(ref(s, "tarif_sumber/k1/x.pdf"), kecil, pdf));
+    }
+  });
+  it("tipe salah, terlalu besar, dan menimpa ditolak; hapus hanya master", async () => {
+    await assertFails(uploadBytes(ref(adm(), "tarif_sumber/k1/x.zip"), kecil, { contentType: "application/zip" }));
+    await assertFails(uploadBytes(ref(adm(), "tarif_sumber/k1/besar.pdf"), new Uint8Array(4 * 1024 * 1024 + 1), pdf));
+    await assertFails(uploadBytes(ref(adm(), "tarif_sumber/k1/lama.pdf"), kecil, pdf));
+    const { deleteObject } = await import("firebase/storage");
+    await assertFails(deleteObject(ref(adm(), "tarif_sumber/k1/lama.pdf")));
+    await assertSucceeds(deleteObject(ref(m(), "tarif_sumber/k1/lama.pdf")));
+  });
+});

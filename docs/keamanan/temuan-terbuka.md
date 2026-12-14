@@ -11,6 +11,7 @@ Review terakhir: **14 Des 2026** (review penuh 4 lapis). Sudah diperbaiki 14 Des
 | 7 | Sedang | Penanda master = email tertulis di repo publik | rules + `functions/index.js` | Custom claim; 2FA/passkey akun master |
 | 8 | Sedang | `email_verified` tidak dicek untuk master | `isMaster()` rules + functions | Tunggu pemilik memastikan email master terverifikasi (tugas pemilik), lalu tambah `email_verified == true`; tanpa itu master terkunci |
 | 11 | Sedang | CI deploy memakai kunci JSON service account jangka panjang; firebase-tools 13.35.1 (deploy + emulator) belum dinaikkan | `.github/workflows/*.yml` | Workload Identity Federation (tugas pemilik); naikkan firebase-tools ke 15.x dalam PR terpisah setelah uji emulator |
+| 16 | Rendah | Tautan unduh Storage bertoken (`getDownloadURL`) tetap berlaku bila dibagikan setelah dibuka; dokumen sumber tarif (`tarif_sumber/`) hanya menyimpan path, tautan dibuat saat dibuka | `sumber-tarif.js`, `db-firebase.js` | Pantau; opsional unduh lewat `getBlob` bila CORS bucket diatur |
 | 12 | Rendah | `performa` (peringkat sales) masih ditulis klien sales sendiri | `firestore.rules` `performa` | Hitung di Cloud Function dari quotation disetujui |
 | 15 | Rendah | Lokasi absensi dari HP (fake GPS); Firebase JS SDK 10.13.0 lama | `absensi-inti.js`, CDN gstatic | Terima risiko absensi; perbarui SDK |
 
