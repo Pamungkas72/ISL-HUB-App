@@ -88,14 +88,14 @@
   ik.dolly = '<circle cx="7" cy="16" r="3"/><circle cx="17" cy="16" r="3"/><path d="M10 16h4M7 13V8h10v5"/>';
   const EM = { Flatbed: ['oranye', 'flat'], Lowbed: ['hijau', 'low'], Dolly: ['ungu', 'dolly'] };
   const em = n => `<span class="q2-l q2-l--${EM[n][0]} q2-em">${ic(ik[EM[n][1]], 10)}${n}</span>`;
-  const hdc = (st, h, ket) => (st === 3 && h ? `<span class="q2-hd">${ic(ik.head, 13)}Head ${h}</span>` : '') + (ket || '');
-  const subk = (st, h, ket) => { const t = hdc(st, h, ket && st === 3 && h ? ' · ' + ket : ket); return t ? `<small class="isl-sat">${t}</small>` : ''; };
+  const hdc = (st, h, ket) => (st && h ? `<span class="q2-hd">${ic(ik.head, 13)}Head ${h}</span>` : '') + (ket || '');
+  const subk = (st, h, ket) => { const t = hdc(st, h, ket && st && h ? ' · ' + ket : ket); return t ? `<small class="isl-sat">${t}</small>` : ''; };
   let zi = 0;
   const rA = (o, d, s, a, b, e) => `<tr class="rt${(zi++) % 2 ? ' z' : ''}"><td><span class="rc"><span class="cp o">${o}</span>${ARW}<span class="cp d">${d}</span>${e ? em(e) : ''}</span>${s}</td>${mc(a, 'c20')}${mc(b, 'c40')}</tr>`;
-  const trailer = (st, blok = 'ABC') => {
+  const trailer = (st, ss, blok = 'ABC') => {
     zi = 0; const x = (n, h, a, b, e) => rA('Tj. Priok', n, subk(st, h), a, b, e);
     const A = [x('Cakung, Jakarta Timur', 'Engkel', 1350000, 1700000), x('Cikarang, Bekasi', 'Engkel', 1900000, 2350000), x('Karawang', 'Tronton', 2400000, 2900000)]
-      .concat(st === 1 ? [x('Cibitung, Bekasi', 'Tronton', 1600000, 2000000)] : [x('Cibitung, Bekasi', 'Tronton', 1850000, 2300000, 'Flatbed'), x('Cibitung, Bekasi', 'Tronton', 2250000, 2700000, 'Lowbed'), x('Cibitung, Bekasi', 'Tronton', 2050000, 2500000, 'Dolly')])
+      .concat(!ss ? [x('Cibitung, Bekasi', 'Tronton', 1600000, 2000000)] : [x('Cibitung, Bekasi', 'Tronton', 1850000, 2300000, 'Flatbed'), x('Cibitung, Bekasi', 'Tronton', 2250000, 2700000, 'Lowbed'), x('Cibitung, Bekasi', 'Tronton', 2050000, 2500000, 'Dolly')])
       .concat([x('Cileungsi, Bogor', 'Tronton', 2100000, 2600000)]).join('');
     const PB = [['Depo Marunda', 'Tanjung Priok', 750000, 950000], ['Depo Cakung', 'Tanjung Priok', 900000, 1150000], ['Tanjung Priok', 'Depo Cikarang', 1450000, 1800000]];
     const B = PB.map(p => rA(p[0], p[1], subk(st, 'Tronton'), p[2], p[3])).join('');
@@ -108,7 +108,10 @@
     const b1 = buka('tarif trucking trailer per trip untuk layanan ' + lay) + p1;
     return [b1, p2 + trSK + tutup + Q2.ttd()];
   };
-  [[1, 'trailer', 'Trucking Trailer', 'Default: head dan sasis Skeleton tidak ditampilkan'], [3, 'trailer-head', 'Trailer: head + sasis', 'Head Engkel/Tronton dan sasis beremblem tampil']].forEach(([st, id, nama, ket, blok]) => Q2.daftar({ id, grup: 'lini', nama, ket, status: 'diseragamkan', catatan: 'Paragraf pembuka mengikuti blok tarif yang terbit (14 Des). Tabel harga rute berpita + opsi A head/sasis (14 Des): head tampil hanya bila dipilih; sasis Skeleton default tanpa emblem; Flatbed/Lowbed/Dolly beremblem pipih senada lencana lain (.q2-l). Kop, badan, S&K tidak berubah.', halaman: Q2.halaman(trailer(st, blok), { perihal: 'Penawaran Tarif Trucking Trailer' }) }));
+  Q2.daftar({ id: 'trailer', grup: 'lini', nama: 'Trucking Trailer', ket: 'Satu template; head dan sasis dipilih di form', status: 'diseragamkan',
+    catatan: 'Satu template. Di form pembuatan quotation user memilih: tampilkan head (Engkel/Tronton) atau tidak, dan sasis (Skeleton default tanpa emblem; Flatbed/Lowbed/Dolly beremblem). Pilih di bilah bawah judul untuk melihat hasilnya (khusus prototipe). Paragraf pembuka mengikuti blok tarif yang terbit.',
+    opsi: [{ k: 'head', label: 'Head', pil: [[0, 'Tidak tampil (default)'], [1, 'Tampil (Engkel/Tronton)']] }, { k: 'sasis', label: 'Sasis', pil: [[0, 'Skeleton saja (default)'], [1, 'Flatbed, Lowbed, Dolly']] }],
+    buat: o => Q2.halaman(trailer(+o.head, +o.sasis), { perihal: 'Penawaran Tarif Trucking Trailer' }), halaman: Q2.halaman(trailer(0, 0), { perihal: 'Penawaran Tarif Trucking Trailer' }) });
 
   /* 4. TRUCKING DISTRIBUSI */
   const tutup2 = '<p class="isl-p">Penawaran ini berlaku sampai dengan <b>12 Januari 2027</b>. Demikian penawaran ini kami sampaikan; atas perhatian dan kepercayaannya, kami ucapkan terima kasih.</p>';
