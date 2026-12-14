@@ -137,6 +137,7 @@ Berlaku untuk **fitur, konsep, menu, atau logika baru** (bukan perbaikan bug kec
 
 ## Review keamanan rutin (aturan pemilik, 14 Des 2026)
 - **Setiap tambahan kode atau fitur baru** wajib ditinjau keamanannya sebelum PR (`/security-review` atau agent peninjau), memakai 4 lapis: (1) secure coding: aturan Firestore/Storage cek sesi, status `aktif`, peran, kelompok/pemilik, validasi tipe/ukuran; callable cek `req.auth`, peran, batas laju; escape HTML dan validasi URL; (2) patch: `npm audit` functions dan versi `public/vendor`/SDK; (3) uji aturan untuk akun menunggu/nonaktif/peran lain; (4) header/CSP hosting tetap utuh.
+- **CSP skrip tanpa `unsafe-inline`**: skrip inline di `public/*.html` di-hash; bila menambah/mengubah skrip inline jalankan `node tests/asap/uji-csp.js --tulis` (dijaga CI). Jangan memakai atribut `on*` di HTML; pakai `addEventListener`.
 - Temuan yang belum diperbaiki dicatat di `docs/keamanan/temuan-terbuka.md` (urut risiko); langkah yang hanya bisa pemilik masuk `docs/TUGAS-PEMILIK.md`.
 - **Setiap laporan akhir sesi** menyertakan pengingat singkat temuan keamanan terbuka (jumlah per tingkat + yang Kritis/Tinggi), bersama pengingat tugas pemilik.
 

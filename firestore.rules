@@ -414,8 +414,8 @@ service cloud.firestore {
     }
     match /qt_counters/{id} {
       allow read: if baca('qt') && (aktif());
-      allow create: if penandaSah() && (kelola('qt') && (isStaf() || isSales()));
-      allow update: if penandaSah() && (kelola('qt') && (((isStaf() || isSales()) && request.resource.data.nilai >= resource.data.nilai) || isKelola()));
+      allow create: if penandaSah() && (kelola('qt') && (isStaf() || (isSales() && request.resource.data.nilai is int && request.resource.data.nilai >= 0 && request.resource.data.nilai <= 99999)));
+      allow update: if penandaSah() && (kelola('qt') && (((isStaf() || isSales()) && request.resource.data.nilai >= resource.data.nilai && (isStaf() || request.resource.data.nilai <= 99999)) || isKelola()));
       allow delete: if false;
     }
     // Order dan laba: hanya master
@@ -496,7 +496,10 @@ service cloud.firestore {
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['peran', 'kodeSales', 'status', 'targetBulanan', 'disetujuiPada', 'ditolakPada', 'kelompokDJ', 'akses', 'divisiId'])
             && request.resource.data.get('akses', {}) is map
             && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['targetBulanan']) || request.resource.data.targetBulanan == null))
-        || (sesiBerlaku() && request.auth.uid == uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nama', 'telepon', 'ttd']))
+        || (sesiBerlaku() && request.auth.uid == uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nama', 'telepon', 'ttd'])
+            && (request.resource.data.get('ttd', null) == null || (request.resource.data.ttd is string && request.resource.data.ttd.size() <= 700000))
+            && request.resource.data.get('nama', '') is string && request.resource.data.get('nama', '').size() <= 200
+            && request.resource.data.get('telepon', '') is string && request.resource.data.get('telepon', '').size() <= 20)
         // bahasa tampilan (ID/EN) per akun: semua akun aktif, hanya kunci pengaturanPribadi.bahasa (2 Des 2026)
         || (sesiBerlaku() && request.auth.uid == uid && aktifDJ()
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pengaturanPribadi'])
@@ -565,13 +568,16 @@ service cloud.firestore {
       allow delete: if isKelola() || (djAnggota(kelJob()) && resource.data.uid == request.auth.uid);
     }
     // Tautan bagikan tanpa login (lihat saja): satu dokumen per tautan, dibaca per token (tanpa daftar), berlaku sampai berlakuSampai (ms) atau dicabut.
+    // Masa tautan publik maks 367 hari dari sekarang (dj_atur.bagi.hari maks 365; review keamanan 14 Des 2026).
+    function masaBagiOk(d) { return d.berlakuSampai is number && d.berlakuSampai <= request.time.toMillis() + 31708800000; }
     match /dj_bagikan/{token} {
       allow get: if resource.data.aktif == true && resource.data.berlakuSampai > request.time.toMillis();
       allow list: if false;
       allow create: if kelola('dj') && ((isKelola() || djAnggota(request.resource.data.get('kelompokId', null))) && token.size() >= 20 && token.size() <= 40
-        && request.resource.data.keys().hasOnly(['jobId', 'kelompokId', 'dibuatOleh', 'aktif', 'berlakuSampai', 'unduh', 'snapshot', 'diubah']) && request.resource.data.dibuatOleh == request.auth.uid);
+        && request.resource.data.keys().hasOnly(['jobId', 'kelompokId', 'dibuatOleh', 'aktif', 'berlakuSampai', 'unduh', 'snapshot', 'diubah']) && request.resource.data.dibuatOleh == request.auth.uid && masaBagiOk(request.resource.data));
       allow update: if kelola('dj') && ((isKelola() || djAnggota(resource.data.get('kelompokId', null))) && request.resource.data.get('kelompokId', null) == resource.data.get('kelompokId', null)
-        && request.resource.data.keys().hasOnly(['jobId', 'kelompokId', 'dibuatOleh', 'aktif', 'berlakuSampai', 'unduh', 'snapshot', 'diubah']));
+        && request.resource.data.keys().hasOnly(['jobId', 'kelompokId', 'dibuatOleh', 'aktif', 'berlakuSampai', 'unduh', 'snapshot', 'diubah'])
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['berlakuSampai']) || masaBagiOk(request.resource.data)));
       allow delete: if kelola('dj') && (isKelola() || djAnggota(resource.data.get('kelompokId', null)));
     }
 
@@ -634,9 +640,10 @@ service cloud.firestore {
       allow list: if false;
       allow create: if kelola('dj') && (isKelola() || djAnggota(request.resource.data.get('kelompokId', null))) && token.size() >= 20 && token.size() <= 40
         && request.resource.data.keys().hasOnly(['dokId', 'kelompokId', 'judul', 'no', 'ent', 'pdfUrl', 'dibuatOleh', 'aktif', 'berlakuSampai', 'diubah'])
-        && request.resource.data.dibuatOleh == request.auth.uid && request.resource.data.get('pdfUrl', '') is string && request.resource.data.get('pdfUrl', '').size() <= 1500;
+        && request.resource.data.dibuatOleh == request.auth.uid && request.resource.data.get('pdfUrl', '') is string && request.resource.data.get('pdfUrl', '').size() <= 1500 && masaBagiOk(request.resource.data);
       allow update: if kelola('dj') && (isKelola() || djAnggota(resource.data.get('kelompokId', null))) && request.resource.data.get('kelompokId', null) == resource.data.get('kelompokId', null)
-        && request.resource.data.keys().hasOnly(['dokId', 'kelompokId', 'judul', 'no', 'ent', 'pdfUrl', 'dibuatOleh', 'aktif', 'berlakuSampai', 'diubah']);
+        && request.resource.data.keys().hasOnly(['dokId', 'kelompokId', 'judul', 'no', 'ent', 'pdfUrl', 'dibuatOleh', 'aktif', 'berlakuSampai', 'diubah'])
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['berlakuSampai']) || masaBagiOk(request.resource.data));
       allow delete: if kelola('dj') && (isKelola() || djAnggota(resource.data.get('kelompokId', null)) || resource.data.get('dibuatOleh', null) == request.auth.uid);
     }
 
@@ -957,7 +964,7 @@ service cloud.firestore {
         && request.resource.data.status in ['tunggu', 'disetujui'] && (request.resource.data.status == 'tunggu' || djKepala(request.resource.data.get('kelompokId', null)))
         && request.resource.data.get('putaran', 0) == 0 && request.resource.data.get('diskusi', []).size() == 0 && !('putus' in request.resource.data)
         && request.resource.data.keys().hasOnly(['kelompokId', 'oleh', 'olehNama', 'olehUsername', 'status', 'putaran', 'diskusi', 'jenis', 'kategori', 'katBaru', 'jobId', 'jobLabel', 'plat', 'untuk', 'nominal', 'dibayarKe', 'tgl', 'keterangan', 'nota', 'notaMenyusul', 'dibuat', 'diubah'])
-        && request.resource.data.nominal is number && request.resource.data.nominal > 0 && request.resource.data.jenis in ['permintaan', 'reimburse']
+        && request.resource.data.nominal is number && request.resource.data.nominal > 0 && request.resource.data.nominal <= 1000000000000 && request.resource.data.jenis in ['permintaan', 'reimburse']
         && request.resource.data.kategori is string && request.resource.data.kategori.size() > 0 && request.resource.data.kategori.size() <= 60
         && request.resource.data.get('nota', []) is list && request.resource.data.get('nota', []).size() <= 10;
       allow update: if kelola('dj') && request.resource.data.get('kelompokId', null) == resource.data.get('kelompokId', null) && request.resource.data.get('oleh', null) == resource.data.get('oleh', null)

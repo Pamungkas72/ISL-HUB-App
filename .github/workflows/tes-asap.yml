@@ -37,6 +37,13 @@ jobs:
       - name: Periksa nama yang tidak terdefinisi
         run: npx --yes eslint@8.57.0 --no-eslintrc -c tests/asap/eslint.json public/js/dok-inti.js public/js/app-core.js public/js/formulir-lini.js public/js/pembuat-format.js public/js/sales.js public/js/logo.js
 
+      # Patch management (review keamanan 14 Des 2026): gagal bila dependensi Cloud Functions punya celah tinggi/kritis.
+      - name: Uji CSP (hash skrip inline, tanpa unsafe-inline)
+        run: node tests/asap/uji-csp.js
+
+      - name: Audit dependensi Cloud Functions
+        run: npm audit --omit=dev --audit-level=high --prefix functions
+
       - name: Uji unit Daily Job
         run: |
           node tests/unit/daily-job.test.mjs

@@ -264,6 +264,23 @@ describe("Daily Job: akses per kelompok", () => {
   it("anggota membuat dan membaca armada kelompoknya", async () => { await assertSucceeds(setDoc(doc(dj1(), "dj_armada/a1"), arm("k1"))); await assertSucceeds(getDoc(doc(dj1(), "dj_armada/a1"))); });
   it("kegiatan: anggota menulis dan membaca kelompoknya, bukan kelompok lain", async () => { const g = (k) => ({ kelompokId: k, judul: "Survei", jenis: "survei", tgl: "2026-11-25" }); await assertSucceeds(setDoc(doc(dj1(), "dj_kegiatan/g1"), g("k1"))); await assertSucceeds(getDoc(doc(dj1(), "dj_kegiatan/g1"))); await assertFails(getDoc(doc(dj2(), "dj_kegiatan/g1"))); await assertFails(setDoc(doc(dj1(), "dj_kegiatan/g2"), g("k2"))); });
   it("daftar rute: anggota Tracking baca dan tambah rute baru (tracking), tanpa baca atau ubah tagihan", async () => { const r = { kunciCust: "abc", customerId: null, rute: "A → B", jenisArmada: "CDD", sumber: "tracking", dibuat: 1 }; await assertSucceeds(setDoc(doc(dj1(), "cu_rute/r1"), r)); await assertSucceeds(getDoc(doc(dj1(), "cu_rute/r1"))); await assertFails(setDoc(doc(dj1(), "cu_rute/r2"), { ...r, sumber: "excel" })); await assertFails(setDoc(doc(dj1(), "cu_rute/r3"), { ...r, tagihan: 5 })); await assertFails(setDoc(doc(dj1(), "cu_rute/r1"), { ...r, rute: "X → Y" })); await assertFails(getDoc(doc(dj1(), "cu_rute_tagihan/r1"))); await assertFails(setDoc(doc(dj1(), "cu_rute_tagihan/r1"), { kunciCust: "abc", tagihan: 5 })); });
+  it("profil sendiri dan penghitung quotation: ukuran dan nilai dibatasi", async () => {
+    await assertSucceeds(updateDoc(doc(sales(), "pengguna/uid-sales"), { ttd: "data:image/png;base64,AAAA" }));
+    await assertFails(updateDoc(doc(sales(), "pengguna/uid-sales"), { ttd: "x".repeat(700001) }));
+    await assertFails(updateDoc(doc(sales(), "pengguna/uid-sales"), { ttd: 5 }));
+    await assertSucceeds(setDoc(doc(sales(), "qt_counters/2099"), { nilai: 3 }));
+    await assertFails(setDoc(doc(sales(), "qt_counters/2098"), { nilai: 999999999 }));
+    await assertFails(updateDoc(doc(sales(), "qt_counters/2099"), { nilai: 100000 }));
+  });
+  it("tautan publik: masa berlaku lebih dari 367 hari ditolak", async () => {
+    const t = (n) => ({ jobId: "j-k1", kelompokId: "k1", dibuatOleh: "uid-dj1", aktif: true, berlakuSampai: Date.now() + n * 864e5, unduh: true, snapshot: { judul: "x" }, diubah: 1 });
+    await assertSucceeds(setDoc(doc(dj1(), "dj_bagikan/tokenMasaUji0000000000001"), t(365)));
+    await assertFails(setDoc(doc(dj1(), "dj_bagikan/tokenMasaUji0000000000002"), t(3650)));
+    await assertFails(updateDoc(doc(dj1(), "dj_bagikan/tokenMasaUji0000000000001"), { berlakuSampai: Date.now() + 3650 * 864e5 }));
+    const d = (n) => ({ dokId: "d1", kelompokId: "k1", judul: "BAST", no: "1", ent: "isl", pdfUrl: "", dibuatOleh: "uid-dj1", aktif: true, berlakuSampai: Date.now() + n * 864e5, diubah: 1 });
+    await assertSucceeds(setDoc(doc(dj1(), "dj_dok_bagi/tokenMasaUji0000000000003"), d(30)));
+    await assertFails(setDoc(doc(dj1(), "dj_dok_bagi/tokenMasaUji0000000000004"), d(9999)));
+  });
   it("daftar rute: akun menunggu persetujuan dan nonaktif ditolak baca dan tulis", async () => {
     await env.withSecurityRulesDisabled(async (c) => { const db0 = c.firestore(); await setDoc(doc(db0, "pengguna/uid-rute-tunggu"), { email: "tunggu@isl.test", nama: "Tunggu", peranDiminta: "sales", peran: null, status: "menunggu" }); await setDoc(doc(db0, "pengguna/uid-rute-off"), { email: "off@isl.test", nama: "Off", peran: "dj", status: "nonaktif", kelompokDJ: "k1" }); await setDoc(doc(db0, "cu_rute/r-ada"), { kunciCust: "abc", rute: "A → B", sumber: "excel" }); });
     const r = { kunciCust: "abc", customerId: null, rute: "A → B", jenisArmada: "CDD", sumber: "tracking", dibuat: 1 };
