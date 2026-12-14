@@ -27,6 +27,8 @@ window.Q2 = (() => {
   /* daftarkan dokumen: { id, grup:'project'|'lini', nama, ket, status:'baru'|'diseragamkan'|'tetap', halaman:[...], halamanEn:[...] } */
   const daftar = d => window.DOKS.push(d);
   /* kepala tetap: teks yang tidak muat mengecil bertahap (batas 8,6 px), sisanya dipotong "…" oleh line-clamp */
-  const pas = akar => akar.querySelectorAll('.q2-fit').forEach(e => { let z = parseFloat(getComputedStyle(e).fontSize); while (e.scrollHeight > e.clientHeight + 1 && z > 8.6) { z -= 0.3; e.style.fontSize = z + 'px'; } });
+  const pas = akar => { akar.querySelectorAll('.q2-fit').forEach(e => { let z = parseFloat(getComputedStyle(e).fontSize); while (e.scrollHeight > e.clientHeight + 1 && z > 8.6) { z -= 0.3; e.style.fontSize = z + 'px'; }  });
+    // Pita layanan: kecilkan huruf bila browser memperbesar teks sehingga tidak muat satu baris
+    akar.querySelectorAll('.q2-pl').forEach(e => { let z = parseFloat(getComputedStyle(e).fontSize); while (e.scrollWidth > e.clientWidth + 1 && z > 5) { z -= 0.2; e.style.fontSize = z + 'px'; } }); };
   return { kop, kop2, halaman, ttd, sk, rp, daftar, pas };
 })();

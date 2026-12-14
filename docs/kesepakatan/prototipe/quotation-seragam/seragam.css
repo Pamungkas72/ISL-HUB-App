@@ -95,3 +95,6 @@
 .isl-ttd .tcB .sg{font-family:ISLScript,cursive;font-size:15px;font-weight:500;letter-spacing:0;text-transform:none;opacity:.22}
 .isl-ttd .tcB .f span{font-family:ISLScript,cursive;font-size:11.5px;font-weight:500;letter-spacing:0;text-transform:none;line-height:13px;opacity:.3}
 .isl-ttd .tcB .f{height:25px}
+/* Cegah perbesaran teks otomatis browser HP (penyebab teks bertumpuk)*/
+html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.q2-pl{gap:7px}.q2-pl span,.q2-pl i{flex:none}

@@ -23,6 +23,7 @@ Prototipe: `docs/kesepakatan/prototipe/quotation-seragam/` (index.html); Artifac
 | 13 Des 2026 | **Kontak marketing penerbit** di kaki setiap halaman semua quotation terbit, desain **C (chip)**: kiri "Surat Penawaran No. … · Hal i/n", kanan chip bulat "☏ <WA> | ✉ <email>" dari profil akun penerbit (sales/admin/master; nama tidak diulang karena sudah ada di TTD); email panjang dipotong "…" dengan title. EN: "Quotation Letter No. … · Page i/n". Akun tanpa WA/email: telepon/email kantor dari kop. |
 | 13 Des 2026 | **PPN/pajak hanya di S&K umum** semua quotation: tidak ada catatan "belum termasuk PPN" di bawah tabel atau di label total. |
 | 13 Des 2026 | **Kolom TTD customer = kotak formulir (opsi B)** semua quotation: kotak tipis berisi area tanda tangan + cap, di bawahnya isian berlabel NAMA (selebar penuh), JABATAN dan TANGGAL berdampingan (label huruf latin sambung sangat pudar di atas garis, bisa ditimpa tulisan tangan; petunjuk "Tanda tangan & cap perusahaan" huruf latin sambung (Dancing Script, lisensi OFL) pudar di tengah area TTD). EN: Name, Position/Title, Date. Kolom ISL sejajar bawah. |
+| 14 Des 2026 | **Anti teks bertumpuk** (pita layanan, kepala): halaman dokumen memakai `text-size-adjust:100%` agar browser HP tidak memperbesar teks; item pita layanan tidak menyusut (`flex:none`, jarak minimal 7px) dan huruf pita dikecilkan otomatis bila tetap tidak muat satu baris. |
 | 12 Des 2026 | S&K Project: **Umum sekali di atas, lalu Khusus per lini**; butir ganda digabung; nomor berlanjut 1…N. |
 
 ## Komponen "Kartu ringan v2" (`seragam.css`)
