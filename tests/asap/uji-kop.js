@@ -1,4 +1,4 @@
-// Uji kop surat terkunci: posisi garis di bawah logo dan deskripsi kop harus SAMA untuk semua kerapatan tata letak (d0/d1/d2) dan semua isi deskripsi kop (alamat panjang, web, NPWP, kosong).
+// Uji kop surat terkunci (kop B, 14 Des 2026: tinggi 82 px, logo 66 px): posisi garis di bawah logo dan deskripsi kop harus SAMA untuk semua kerapatan tata letak (d0/d1/d2) dan semua isi deskripsi kop (alamat panjang, web, NPWP, kosong).
 // Berjalan lokal: NODE_PATH=<folder node_modules berisi playwright> node tests/asap/uji-kop.js
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -49,7 +49,7 @@ const R = path.join(__dirname, '..', '..', 'public') + path.sep;
   const salah = [];
   if (garis.size !== 1) salah.push('posisi garis halaman 1 berubah-ubah: ' + [...garis].join(', '));
   if (g2.size > 1) salah.push('posisi garis halaman lanjutan berubah-ubah: ' + [...g2].join(', '));
-  hasil.forEach(x => { if (x.kopH !== 90 || x.logoH !== 72) salah.push(`ukuran kop berubah (${x.kop}, d${x.d}): tinggi ${x.kopH}, logo ${x.logoH}`); });
+  hasil.forEach(x => { if (x.kopH !== 82 || x.logoH !== 66) salah.push(`ukuran kop berubah (${x.kop}, d${x.d}): tinggi ${x.kopH}, logo ${x.logoH}`); });
   if (err.length) salah.push('galat halaman: ' + err.join(' | '));
   console.log(salah.length ? 'GAGAL kop:\n- ' + salah.join('\n- ') : 'Kop terkunci: garis tetap di posisi yang sama pada semua kerapatan dan isi deskripsi.');
   process.exit(salah.length ? 1 : 0);

@@ -491,7 +491,7 @@ LINI.depo = {
       if (st.off && st.off[bi]) return;
       const rows = (st.rows[bi] || []).map(r => barisEf(this, b, r)).filter(r => barisTerisi(r, b.kolom)); if (!rows.length) return;
       const sub = r => [r.satuan, r.ket].filter(Boolean).join(' · ');
-      blok.push({ jenis: 'tabel', kelas: 'isl-kartu isl-kartu--dep', huruf: huruf(n++), cap: tanpaHuruf(judulTampil(st, bi, b)), sub: b.sub, kolom: [{ h: 'Layanan', w: 56, a: 'l' }, { h: '20 ft (Rp)', w: 22, a: 'r' }, { h: '40 ft (Rp)', w: 22, a: 'r' }],
+      blok.push({ jenis: 'tabel', q2: true, kelas: 'isl-kartu isl-kartu--dep', huruf: huruf(n++), cap: tanpaHuruf(judulTampil(st, bi, b)), sub: b.sub, kolom: [{ h: 'Layanan', w: 56, a: 'l' }, { h: '20 ft (Rp)', w: 22, a: 'r' }, { h: '40 ft (Rp)', w: 22, a: 'r' }],
         baris: rows.map(r => ({ c: satuTunggal(b, r) ? [{ v: r.uraian, b: true, sat: sub(r) }, { v: hargaSel(r.h20), rp: true, rpSama: true, cs: 2, a: 'r' }, null] : [{ v: r.uraian, b: true, sat: sub(r) }, { v: hargaSel(r.h20), rp: true }, { v: hargaSel(r.h40), rp: true }] })) });
     });
     return { blok, catatan: [] };   /* catatan "Kolom kosong (—) ..." dihapus di semua lini (4 Nov 2026) */
@@ -980,176 +980,59 @@ LINI.customs_clearance = {
     const its = (...ks) => ks.flatMap(k => items.filter(l => grp(l) === CC_GRUP[k]).filter(ok));
     /* nama blok yang diubah di formulir (ikon pensil) menggantikan judul blok yang sepadan; tanpa perubahan, judul bawaan dipakai */
     const namaB = k => namaBlokCC(st, CC_GRUP[k]);
-    const jalurB = (k, asal, asalEn) => { const n = namaB(k); return n ? { teks: n, teksEn: n } : { teks: asal, teksEn: asalEn }; };
     const capB = (k, asal, asalEn) => { const n = namaB(k); return n ? { cap: n, hEn: n } : (asalEn ? { cap: asal, hEn: asalEn } : { cap: asal }); };
 
-    const reAdd = /tambahan|additional/i;
-    const re20  = /\b20/i;
-    const re40  = /\b40/i;
-    const reLcl = /\blcl\b/i;
-
-    /* builder tabel FCL: pasangkan item 20ft ↔ 40ft dalam satu baris */
-    const barisF = (list) => {
-      const baris = [];
-      const main20 = list.filter(l => re20.test(nm(l)) && !reAdd.test(nm(l)));
-      const main40 = list.filter(l => re40.test(nm(l)) && !reAdd.test(nm(l)));
-      const add20  = list.filter(l => reAdd.test(nm(l)) && re20.test(nm(l)));
-      const add40  = list.filter(l => reAdd.test(nm(l)) && re40.test(nm(l)));
-      const addAny = list.filter(l => reAdd.test(nm(l)) && !re20.test(nm(l)) && !re40.test(nm(l)));
-      let no = 0;
-      for (let i = 0; i < Math.max(main20.length, main40.length, 1); i++) {
-        const l20 = main20[i], l40 = main40[i];
-        if (!l20 && !l40) break;
-        const a20 = add20[i], a40 = add40[i], aAny = addAny[i];
-        const hasAdd = !!(a20 || a40 || aAny);
-        const baseNm = nm(l20 || l40).replace(/,?\s*(20|40)\s*ft\b/gi, '').replace(/\s+/g, ' ').trim();
-        const sat = (l20 || l40).satuan;
-        baris.push({ c: [{ v: String(++no), rs: hasAdd ? 2 : 1 }, { v: baseNm, b: true }, l20 ? hr(l20) : '—', l40 ? hr(l40) : '—', sat] });
-        if (hasAdd) {
-          const la = a20 || a40 || aAny;
-          const addNm = nm(la).replace(/,?\s*(20|40)\s*ft\b/gi, '').replace(/\s+/g, ' ').trim();
-          const h20 = a20 ? hr(a20) : (aAny ? hr(aAny) : '—');
-          const h40 = a40 ? hr(a40) : (aAny ? hr(aAny) : '—');
-          baris.push({ c: [null, { v: addNm, ind: true }, h20, h40, sat] });
-        }
-      }
-      return baris;
-    };
-
-    /* builder tabel harga tunggal: main + sub-baris tambahan di bawahnya */
-    const barisS = (list) => {
-      const baris = [];
-      const groups = [];
-      list.forEach(l => {
-        if (reAdd.test(nm(l)) && groups.length) groups[groups.length - 1].adds.push(l);
-        else groups.push({ main: l, adds: [] });  /* "Additional" tanpa layanan utama tetap tampil sebagai barisnya sendiri */
-      });
-      let no = 0;
-      groups.forEach(({ main, adds }) => {
-        const rs = 1 + adds.length;
-        baris.push({ c: [{ v: String(++no), rs }, { v: nm(main), b: true }, hr(main), main.satuan] });
-        adds.forEach(add => baris.push({ c: [null, { v: nm(add), ind: true }, hr(add), add.satuan] }));
-      });
-      return baris;
-    };
-
-    const kolFcl = [
-      { h: 'No', hEn: 'NO', w: 6, a: 'c' },
-      { h: 'Layanan', hEn: 'SERVICES', w: 36, a: 'l' },
-      { h: '20 FT (Rp)', hEn: '20 FT (IDR)', w: 19, a: 'r' },
-      { h: '40 FT (Rp)', hEn: '40 FT (IDR)', w: 19, a: 'r' },
-      { h: 'Satuan', hEn: 'UOM', w: 20, a: 'c' }
-    ];
-    const kolS = [
-      { h: 'No', hEn: 'NO', w: 6, a: 'c' },
-      { h: 'Layanan', hEn: 'SERVICES', w: 48, a: 'l' },
-      { h: 'Harga (Rp)', hEn: 'PRICE (IDR)', w: 26, a: 'r' },
-      { h: 'Satuan', hEn: 'UOM', w: 20, a: 'c' }
-    ];
-
-    /* Desain 3: tanpa kolom No/Satuan, satuan ditulis kecil di bawah harga */
-    const kolFcl3 = [
-      { h: 'FCL — Full Container Load', hEn: 'FCL — Full Container Load', w: 48, a: 'l' },
-      { h: '20 FT', hEn: '20 FT', w: 26, a: 'r' },
-      { h: '40 FT', hEn: '40 FT', w: 26, a: 'r' }
-    ];
-    const kolS3 = [
-      { h: '', w: 72, a: 'l' },
-      { h: '', w: 28, a: 'r' }
-    ];
-    /* Desain C "Kartu ringan" untuk CC (4 Nov 2026): satuan kecil di bawah nama layanan, awalan Rp di sel harga, judul kartu ada di baris kepala kartu */
-    const hrk = l => { const j = P.jual(this, st, l); return j > 0 ? { v: angkaDok(j), rp: true } : { v: l.teks || '—' }; };
-    const barisF3 = (list) => {
-      const baris = [];
-      const main20 = list.filter(l => re20.test(nm(l)) && !reAdd.test(nm(l)));
-      const main40 = list.filter(l => re40.test(nm(l)) && !reAdd.test(nm(l)));
-      const add20  = list.filter(l => reAdd.test(nm(l)) && re20.test(nm(l)));
-      const add40  = list.filter(l => reAdd.test(nm(l)) && re40.test(nm(l)));
-      const addAny = list.filter(l => reAdd.test(nm(l)) && !re20.test(nm(l)) && !re40.test(nm(l)));
-      /* nama tanpa ukuran dan tanpa tanda "–" yang tertinggal ("Green Line Container Handling – 20 ft" -> "Green Line Container Handling") */
-      const polos = x => nm(x).replace(/,?\s*(20|40)\s*ft\b/gi, '').replace(/\s+/g, ' ').replace(/\s*[–—-]\s*$/, '').trim();
-      const sel = l => l ? hrk(l) : { v: '—' };
-      const n = Math.max(main20.length, main40.length, add20.length, add40.length, addAny.length);
-      for (let i = 0; i < n; i++) {
-        const l20 = main20[i], l40 = main40[i], a20 = add20[i], a40 = add40[i], aAny = addAny[i], ada2 = !!(a20 || a40 || aAny);
-        if (l20 || l40) {
-          baris.push({ c: [{ v: polos(l20 || l40), b: true, sat: (l20 || l40).satuan }, sel(l20), sel(l40)] });
-          if (ada2) { const la = a20 || a40 || aAny; baris.push({ c: [{ v: polos(la), b: true, sat: la.satuan }, sel(a20 || aAny), sel(a40 || aAny)] }); }
-        } else if (ada2) {
-          /* "Additional" tanpa layanan utama: tampil sebagai barisnya sendiri (sebelumnya hilang dari PDF) */
-          const la = a20 || a40 || aAny;
-          baris.push({ c: [{ v: polos(la), b: true, sat: la.satuan }, sel(a20 || aAny), sel(a40 || aAny)] });
-        }
-      }
-      return baris;
-    };
-    const barisS3 = (list) => list.map(l => ({ c: [{ v: nm(l), b: true, sat: P.satuan(this, st, l) }, hrk(l)] }));
-    const manualK = it => ({ c: [{ v: it.nama, b: true, sat: it.satuan }, it.harga > 0 ? { v: angkaDok(it.harga), rp: true } : { v: '—' }] });
-    const barisS3tm = (list, gk) => [...barisS3(list), ...tm(gk).map(manualK)];
-    /* kepala kartu: judul di kolom pertama, lalu "Tarif" (satu harga); kartu FCL memakai 20 FT dan 40 FT */
-    const kolK = (h, hEn) => [{ h, hEn: hEn || h, w: 72, a: 'l' }, { h: 'Tarif', hEn: 'Price', w: 28, a: 'r' }];
-    const KRT = 'isl-kartu isl-kartu--cc';
-
-    const blok = [];
-
-    /* helper: item manual dari st.tambahanCC */
+    const reAdd = /tambahan|additional/i, re20 = /\b20/i, re40 = /\b40/i, reLcl = /\blcl\b/i;
     const tm = gk => (st.off && st.off[CC_GRUP[gk]]) ? [] : ((st.tambahanCC || {})[gk] || []);
-    /* append baris manual ke rows barisS (lanjutkan nomor urut) */
-    const barisSTm = (list, gk) => {
-      const rows = barisS(list);
-      const extra = tm(gk);
-      if (!extra.length) return rows;
-      let no = rows.filter(r => r.c[0] !== null).length;
-      extra.forEach(it => rows.push({ c: [{ v: String(++no) }, { v: it.nama, b: true }, it.harga > 0 ? angkaDok(it.harga) : '', it.satuan] }));
+    const sat = l => P.satuan(this, st, l);
+    /* nama tanpa kata jalur dan ukuran (jalur sudah jadi kolom): "Green line, kontainer tambahan" -> "kontainer tambahan" */
+    const polos = l => nm(l).replace(/\b(green|red)\s*line\b/gi, '').replace(/,?\s*(20|40)\s*ft\b/gi, '').replace(/\s*[–—-]\s*,/g, ',').replace(/^[\s,–—-]+|[\s,–—-]+$/g, '').replace(/\s{2,}/g, ' ');
+    const angka = x => { const m = /(\d+(?:[.,]\d+)?)/.exec(x); return m ? m[1] : ''; };
+    /* Matriks Green/Red (14 Des 2026, docs/kesepakatan/quotation-seragam.md): pita Laut FCL, Laut LCL, Udara, PIB/PEB; baris "tp": f = 20/40 ft per jalur, g = satu harga per jalur, a = satu harga selebar penuh */
+    const zip2 = (A, B, buat) => { const o = []; for (let i = 0; i < Math.max(A.length, B.length); i++) o.push(buat(A[i], B[i])); return o; };
+    const pisah = list => ({ main: list.filter(l => !reAdd.test(nm(l))), add: list.filter(l => reAdd.test(nm(l))) });
+    /* FCL: pasangkan 20 ft dan 40 ft per jalur; hasil [{ n, s, v: [20, 40] }] urut utama, tambahan */
+    const fclJalur = list => {
+      const { main, add } = pisah(list), mk = (ls, peran) => { const m20 = ls.filter(l => re20.test(nm(l))), m40 = ls.filter(l => re40.test(nm(l))), any = ls.filter(l => !re20.test(nm(l)) && !re40.test(nm(l))), o = [];
+        for (let i = 0; i < Math.max(m20.length, m40.length); i++) { const a = m20[i], b = m40[i], l = a || b; o.push({ l, v: [a ? hr(a) : null, b ? hr(b) : null] }); }
+        any.forEach(l => o.push({ l, v: [hr(l), hr(l)] })); return o.map(x => ({ ...x, peran })); };
+      return { main: mk(main, 'm'), add: mk(add, 'a') };
+    };
+    const fclRows = () => {
+      const G = fclJalur(its('gl').filter(l => !reLcl.test(nm(l)))), R = fclJalur(its('gr').filter(l => !reLcl.test(nm(l)))), rows = [];
+      const susun = (A, B, add) => zip2(A, B, (a, b) => { const l = (a || b).l, v = [...(a ? a.v : [null, null]), ...(b ? b.v : [null, null])], p = polos(l);
+        return add ? { tp: 'f', n: !p || /^kontainer tambahan$/i.test(p) ? 'Tambahan kontainer' : p, s: sat(l) === 'per kontainer' ? 'per kontainer berikutnya' : sat(l), v } : { tp: 'f', n: p || 'Customs clearance', s: sat(l) === 'per kontainer' ? 'per kontainer pertama' : sat(l), v }; });
+      rows.push(...susun(G.main, R.main, false), ...susun(G.add, R.add, true));
+      tm('gl').forEach(it => rows.push({ tp: 'g', n: it.nama, s: it.satuan, v: [it.harga > 0 ? angkaDok(it.harga) : null, null] })); tm('gr').forEach(it => rows.push({ tp: 'g', n: it.nama, s: it.satuan, v: [null, it.harga > 0 ? angkaDok(it.harga) : null] }));
       return rows;
     };
-
-    /* ---- GREEN LINE ---- */
-    const glFcl = its('gl').filter(l => !reLcl.test(nm(l)));
-    const glLcl = its('gl').filter(l => reLcl.test(nm(l)));
-    const glAir = its('gag');
-    const glManual = tm('gl'), gagManual = tm('gag');
-    if (glFcl.length || glLcl.length || glAir.length || glManual.length || gagManual.length) {
-      blok.push({ jenis: 'jalur', kartu: true, warna: 'hijau', ...jalurB('gl', 'Green Line — Jalur Hijau', 'Green Line') });
-      if (glFcl.length) blok.push({ jenis: 'tabel', kolom: kolFcl3, baris: barisF3(glFcl), kelas: KRT });
-      if (glLcl.length) blok.push({ jenis: 'tabel', kolom: kolK('LCL — Less Container Load', 'LCL'), baris: barisS3(glLcl), kelas: KRT });
-      if (glAir.length || gagManual.length) { const c = capB('gag', 'Airport Handling'); blok.push({ jenis: 'tabel', kolom: kolK(c.cap, c.hEn), baris: barisS3tm(glAir, 'gag'), kelas: KRT }); }
-      if (glManual.length) blok.push({ jenis: 'tabel', kolom: kolK('Layanan Tambahan Green Line', 'Additional – Green Line'), baris: glManual.map(manualK), kelas: KRT });
-    }
-
-    /* ---- RED LINE ---- */
-    const grFcl = its('gr').filter(l => !reLcl.test(nm(l)));
-    const grLcl = its('gr').filter(l => reLcl.test(nm(l)));
-    const grAir = its('gar');
-    const grManual = tm('gr'), garManual = tm('gar');
-    if (grFcl.length || grLcl.length || grAir.length || grManual.length || garManual.length) {
-      blok.push({ jenis: 'jalur', kartu: true, warna: 'merah', ...jalurB('gr', 'Red Line — Jalur Merah', 'Red Line') });
-      if (grFcl.length) blok.push({ jenis: 'tabel', kolom: kolFcl3, baris: barisF3(grFcl), kelas: KRT });
-      if (grLcl.length) blok.push({ jenis: 'tabel', kolom: kolK('LCL — Less Container Load', 'LCL'), baris: barisS3(grLcl), kelas: KRT });
-      if (grAir.length || garManual.length) { const c = capB('gar', 'Airport Handling'); blok.push({ jenis: 'tabel', kolom: kolK(c.cap, c.hEn), baris: barisS3tm(grAir, 'gar'), kelas: KRT }); }
-      if (grManual.length) blok.push({ jenis: 'tabel', kolom: kolK('Layanan Tambahan Red Line', 'Additional – Red Line'), baris: grManual.map(manualK), kelas: KRT });
-    }
-
-    /* ---- PIB / PEB: pita biru ---- */
-    const pibIts = its('pib');
-    const pibManual = tm('pib');
-    if (pibIts.length || pibManual.length) {
-      const c = capB('pib', 'PIB / PEB');
-      blok.push({ jenis: 'jalur', kartu: true, warna: 'biru', teks: c.cap, teksEn: c.hEn || c.cap });
-      blok.push({ jenis: 'tabel', kolom: kolK('Layanan', 'Services'), baris: barisS3tm(pibIts, 'pib'), kelas: KRT });
-    }
-
-    /* ---- LAYANAN TAMBAHAN: pita oranye ---- */
-    const otherGk = ['kar', 'cooe', 'cook', 'pick', 'ext', 'book', 'fee', 'fum', 'fumx'];
-    const otherIts = its('kar', 'cooe', 'cook', 'pick', 'ext', 'book', 'fee', 'fum', 'fumx', 'lain');
-    const otherManual = [...otherGk.flatMap(k => tm(k).map(it => ({ ...it, _gk: k }))), ...tm('lain')];
-    if (otherIts.length || otherManual.length) {
-      const c = capB('lain', 'Layanan Tambahan', 'Additional Services');
-      blok.push({ jenis: 'jalur', kartu: true, warna: 'oranye', teks: c.cap, teksEn: c.hEn || c.cap });
-      blok.push({ jenis: 'tabel', kolom: kolK('Layanan', 'Services'), baris: [...barisS3(otherIts), ...otherManual.map(manualK)], kelas: KRT });
-    }
-
-    return { blok, info: [['Port', st.info.port]].filter(x => x[1]), catatan: [] };
+    /* LCL dan Udara: satu harga per jalur (hijau, merah); utama lalu tambahan */
+    const duaJalur = (gl, gr, utama, tambahan, manual) => {
+      const A = pisah(gl), B = pisah(gr), rows = [];
+      const gabung = (a, b, add) => { const l = a || b; return { tp: 'g', ...(add ? tambahan(l) : utama(l)), v: [a ? hr(a) : null, b ? hr(b) : null] }; };
+      zip2(A.main, B.main, (a, b) => gabung(a, b, false)).forEach(r => rows.push(r)); zip2(A.add, B.add, (a, b) => gabung(a, b, true)).forEach(r => rows.push(r));
+      manual.forEach(([gk, i]) => tm(gk).forEach(it => rows.push({ tp: 'g', n: it.nama, s: it.satuan, v: i ? [null, it.harga > 0 ? angkaDok(it.harga) : null] : [it.harga > 0 ? angkaDok(it.harga) : null, null] })));
+      return rows;
+    };
+    const lclRows = () => duaJalur(its('gl').filter(l => reLcl.test(nm(l))), its('gr').filter(l => reLcl.test(nm(l))),
+      l => ({ n: 'LCL handling', s: /di bawah/i.test(nm(l)) ? `di bawah ${angka(nm(l))} CBM · ${sat(l)}` : sat(l) }), l => ({ n: 'Tambahan LCL', s: sat(l) }), []);
+    const udaraRows = () => duaJalur(its('gag'), its('gar'),
+      l => ({ n: 'Airport handling', s: /pertama/i.test(nm(l)) ? `${angka(nm(l))} KG pertama` : sat(l) }), l => ({ n: 'Tambahan handling', s: sat(l) }), [['gag', 0], ['gar', 1]]);
+    const pibRows = () => { const it = its('pib'), r = it.map(l => reAdd.test(nm(l)) ? { tp: 'a', n: 'Tambahan item', s: `per item di atas ${st.info.batasPib || 15} item`, v: [hr(l)] } : { tp: 'a', n: 'PIB / PEB', s: `kurang dari ${st.info.batasPib || 15} item`, v: [hr(l)] });
+      tm('pib').forEach(x => r.push({ tp: 'a', n: x.nama, s: x.satuan, v: [x.harga > 0 ? angkaDok(x.harga) : null] })); return r; };
+    const lainRows = () => { const gk = ['kar', 'cooe', 'cook', 'pick', 'ext', 'book', 'fee', 'fum', 'fumx'];
+      return [...its(...gk, 'lain').map(l => ({ tp: 'a', n: nm(l), s: sat(l), v: [hr(l)] })), ...[...gk.flatMap(k => tm(k)), ...tm('lain')].map(x => ({ tp: 'a', n: x.nama, s: x.satuan, v: [x.harga > 0 ? angkaDok(x.harga) : null] }))]; };
+    const pita = (ik, t, s, w, rows, uk) => rows.length ? [{ p: ik, t, s, w }, ...(uk ? [{ uk: ['20 ft', '40 ft', '20 ft', '40 ft'] }] : []), ...rows] : [];
+    const cPib = capB('pib', 'Kepabeanan PIB / PEB'), cLain = capB('lain', 'Dokumen & layanan lain');
+    const baris = [...pita('laut', 'Tarif laut FCL', 'per kontainer', 'b1', fclRows(), true), ...pita('laut', 'Tarif laut LCL', 'per pengiriman dan per CBM', 'b2', lclRows()),
+      ...pita('udara', 'Tarif udara', 'handling utama + tambahan per KG', 'b3', udaraRows()), ...pita('pib', cPib.cap, namaB('pib') ? '' : 'satu tarif, tidak per jalur', 'b4', pibRows())];
+    const bawah = pita('dok', cLain.cap, namaB('lain') ? '' : 'satu harga, tidak per jalur', 'b5', lainRows());
+    /* sel pojok: chip pelabuhan (kapal) dan bandara CGK (pesawat); "Tanjung X" disingkat "Tj. X" */
+    const pel = String(st.info.port || 'Tanjung Priok').split(',')[0].trim().replace(/^Tanjung\s+/i, 'Tj. ');
+    const blok = [];
+    if (baris.length) blok.push({ jenis: 'mx', kepala: true, port: pel, baris });
+    if (bawah.length) blok.push({ jenis: 'mx', kepala: false, baris: bawah });
+    return { blok, info: [], catatan: [] };
   },
   formTambah(st, cfg, g) {
     const gk = CC_GRUP_KEY[g];

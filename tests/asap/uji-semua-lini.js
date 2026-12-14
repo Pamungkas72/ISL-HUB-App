@@ -32,7 +32,7 @@ const R = path.join(__dirname, '..', '..', 'public') + path.sep;
       if (e.formLini) window.ISLFL.sinkron(e);
       const m = window.__qt._R.bangunModel(e, window.__islCU.S.customers[0]);
       const h = await window.__qt._renderDok(m, window.__qt._aset(), { watermark: '', densitas: 0 }), pg = h.pages[h.pages.length - 1], t = pg.querySelector('.isl-ttd');
-      const o = { ringkas: m.tglRingkas === true, ttd: !!t, rC: t ? t.querySelectorAll('.rC').length : -1, rBt: t ? !!t.querySelector('.rBt .tgl i') : false, islTgl: t ? /Jakarta, \d/.test(t.querySelector('.col').textContent) : null, kepala: !!h.pages[0].querySelector('.isl-hd .n span'), tglLabel: t ? t.querySelector('.rBt .tgl') && t.querySelector('.rBt .tgl').textContent : '', kosong: h.pages.some(x => /Kolom kosong|Empty column/i.test(x.textContent)) };
+      const o = { ringkas: m.tglRingkas === true, ttd: !!t, rC: t ? t.querySelectorAll('.rC').length : -1, kotak: t ? t.querySelectorAll('.tcB .gr .f').length === 3 && !!t.querySelector('.tcB .sg') : false, kaki: h.pages.every(x => !!x.querySelector('.isl-foot.q2fC .kl') && /(Hal|Page) \d+\/\d+/.test(x.querySelector('.isl-foot .kl').textContent) && !!x.querySelector('.isl-foot .chip')), kop: h.pages.every((x, i) => !!x.querySelector(i ? '.isl-kop2.k2b .nm' : '.isl-kopA.kb')) && !!h.pages[0].querySelector('.q2-pl') && !!h.pages[0].querySelector('.q2-kp .al'), ppn: h.pages.some(x => [...x.querySelectorAll('.isl-flcat, .terb')].some(n => /PPN|VAT/i.test(n.textContent))), islTgl: t ? /Jakarta, \d/.test(t.querySelector('.col').textContent) : null, kepala: !!h.pages[0].querySelector('.isl-hd .n span'), kosong: h.pages.some(x => /Kolom kosong|Empty column/i.test(x.textContent)) };
       h.host.remove();
       // Word
       let word = 'ok'; try { const blob = await window.__qt._buatDocx(m, window.__qt._aset()); word = blob.size > 1000 ? 'ok' : 'kecil'; } catch (er) { word = 'galat: ' + er.message; }
@@ -40,7 +40,7 @@ const R = path.join(__dirname, '..', '..', 'public') + path.sep;
     }, k);
     hasil.push({ kasus: k.nama, ...r });
   }
-  const salah = hasil.filter(x => !(x.ringkas && x.ttd && x.rC === 0 && x.rBt && x.islTgl === false && x.kepala && x.word === 'ok' && !x.kosong));   /* catatan "Kolom kosong" sudah dihapus di semua lini */
+  const salah = hasil.filter(x => !(x.ringkas && x.ttd && x.rC === 0 && x.kotak && x.kaki && x.kop && !x.ppn && x.islTgl === false && x.kepala && x.word === 'ok' && !x.kosong));   /* catatan "Kolom kosong" sudah dihapus di semua lini */
   console.log(salah.length ? 'BERMASALAH: ' + JSON.stringify(salah) : 'Semua jenis quotation memakai tanggal ringkas dan tanpa catatan "Kolom kosong".', err.join('|') || '');
   await browser.close();
   process.exit(salah.length || err.length ? 1 : 0);

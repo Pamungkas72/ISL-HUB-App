@@ -1,0 +1,168 @@
+/* Komponen "Kartu ringan v2": satu bahasa desain untuk semua tabel quotation (dibangun di atas .isl-kartu tema-b). */
+.isl-page{--nv:#10233F;--bl:#2B7BBF;--or:#F2994A;--ab:#7a8794;--gr:#dde6ef;--gr2:#eef2f7;--k1:#F3F8FD;--k2:#E8F2FB}
+
+/* Judul bagian lini: lencana huruf oranye + nama lini + keterangan kecil + meta kanan */
+.q2-sec{display:flex;align-items:center;gap:9px;margin:14px 0 7px;font-family:ISLPJS,Arial;color:var(--nv)}
+.q2-sec>i{flex:none;width:24px;height:24px;line-height:24px;border-radius:50%;background:var(--or);color:#fff;font-style:normal;font-weight:800;font-size:11.5px;text-align:center}
+.q2-sec>b{font-weight:800;font-size:13.5px}
+.q2-sec>small{font-family:ISLInt,Arial;font-weight:500;font-size:9.6px;color:var(--ab)}
+.q2-sec>span{margin-left:auto;font-family:ISLInt,Arial;font-size:9.4px;color:var(--ab)}
+.q2-sec:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--gr),transparent)}
+.q2-sec>span~*,.q2-sec:has(>span):after{display:none}
+
+/* Pita sub-kelompok di atas kartu (jalur CC, asal pick up, jenis pengiriman) */
+.q2-pita{display:flex;align-items:center;gap:7px;margin:8px 0 4px;font-family:ISLPJS,Arial;font-weight:800;font-size:9px;letter-spacing:.5px;text-transform:uppercase;color:var(--nv)}
+.q2-pita:before{content:"";width:3px;height:12px;border-radius:2px;background:var(--bl)}
+.q2-pita small{font-family:ISLInt,Arial;font-weight:500;font-size:9px;letter-spacing:0;text-transform:none;color:var(--ab)}
+.q2-pita--hijau:before{background:#1F9D60}.q2-pita--merah:before{background:#D64545}.q2-pita--oranye:before{background:var(--or)}
+
+/* Chip informasi kunci-nilai (port, tipe sewa, masa kontrak, rute FF) */
+.q2-info{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 9px}
+.q2-info span{display:inline-flex;gap:5px;align-items:baseline;padding:3px 10px;border-radius:999px;background:var(--k1);border:1px solid var(--gr);font-size:9.4px;color:var(--ab)}
+.q2-info b{color:var(--nv);font-weight:700;font-size:10px}
+
+/* Lencana kecil di dalam sel (buntut, service, opsi) */
+.q2-l{display:inline-block;font-family:ISLPJS,Arial;font-weight:800;font-size:7.6px;letter-spacing:.5px;text-transform:uppercase;padding:2px 7px;border-radius:9px;color:#56657A;background:#EDF0F4;vertical-align:middle}
+.q2-l--oranye{color:#B9640E;background:#FDEBD7}.q2-l--hijau{color:#1A7A4D;background:#E3F3EA}.q2-l--biru{color:#1F5F96;background:#E1EEF9}
+
+/* Baris total di dalam kartu */
+.isl-kartu tfoot td{padding:6px 14px !important;background:var(--k2) !important;color:var(--nv);font-family:ISLPJS,Arial;font-weight:800;font-size:11px;border:1px solid var(--gr);border-top:0}
+.isl-kartu tfoot td:first-child{border-bottom-left-radius:10px}.isl-kartu tfoot td:last-child{border-bottom-right-radius:10px}
+.isl-kartu tfoot td.r{font-size:12.5px}
+.isl-kartu:has(tfoot) tbody tr:last-child td{border-radius:0 !important}
+.q2-catat{font-family:ISLPop,Arial;font-style:italic;font-weight:300;font-size:9.4px;color:var(--ab);margin:2px 0 10px}
+
+/* Quotation Project: alur layanan (tahap bernomor dengan garis gradien) */
+.q2-alur{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:0;margin:6px 0 12px;position:relative}
+.q2-alur:before{content:"";position:absolute;left:calc(100%/(var(--n,3)*2));right:calc(100%/(var(--n,3)*2));top:15px;height:2px;background:linear-gradient(90deg,var(--bl),var(--or))}
+.q2-alur>div{position:relative;text-align:center;padding:0 8px}
+.q2-alur i{display:block;margin:0 auto 6px;width:32px;height:32px;line-height:28px;border-radius:50%;background:#fff;border:2px solid var(--bl);color:var(--nv);font-style:normal;font-family:ISLPJS,Arial;font-weight:800;font-size:12px}
+.q2-alur>div:last-child i{border-color:var(--or)}
+.q2-alur b{display:block;font-family:ISLPJS,Arial;font-weight:800;font-size:11px;color:var(--nv)}
+.q2-alur small{display:block;font-size:9px;color:var(--ab);line-height:1.35}
+
+/* Ringkasan estimasi: kartu dengan kolom skenario; baris tahap + total */
+.q2-ring td:first-child{position:relative;padding-left:40px !important}
+.q2-ring td:first-child .bd{position:absolute;left:13px;top:50%;margin-top:-8.5px;display:block;width:17px;height:17px;line-height:17px;border-radius:50%;background:var(--or);color:#fff;font-style:normal;font-weight:800;font-size:8.6px;text-align:center;margin-right:7px;vertical-align:middle}
+
+/* S&K berkelompok: Umum, lalu Khusus per lini */
+.q2-skg{display:flex;align-items:center;gap:7px;margin:9px 0 3px;font-family:ISLPJS,Arial;font-weight:800;font-size:10px;color:var(--nv)}
+.q2-skg i{width:16px;height:16px;line-height:16px;border-radius:50%;background:var(--or);color:#fff;font-style:normal;font-size:8px;text-align:center}
+.q2-skg i.u{background:var(--bl)}
+
+/* Kartu kunci-nilai tanpa kolom harga (spesifikasi): tanpa arsir kolom, teks rata kiri */
+.isl-page .isl-kartu.q2-polos:not(.isl-mx):not(.isl-kisi) tbody tr td{background:#fff !important;text-align:left;font-weight:500;font-size:11px}
+.isl-page .isl-kartu.q2-polos:not(.isl-mx) thead th{text-align:left}
+
+/* Kepala surat tetap (opsi C, 13 Des 2026): baris berlabel, tinggi 124 px untuk semua isi */
+.q2-kp{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:16px;row-gap:5px;align-content:start;height:96px;overflow:hidden;margin-bottom:10px;padding:9px 16px;border-radius:10px;background:#EEF8FD;border-left:5px solid #1E8FC0;font-size:11px;color:var(--nv)}
+.q2-kp .l{padding-top:2px;font-size:8.6px;letter-spacing:1.3px;text-transform:uppercase;color:#1E8FC0;font-weight:700;white-space:nowrap}
+.q2-kp b{font-family:ISLPJS,Arial;font-weight:700;font-size:11.6px}
+.q2-kp .pr{font-size:12px}.q2-kp .nm{font-size:12.5px}
+.q2-fit{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;line-height:1.35}
+.q2-kp .al{-webkit-line-clamp:2}
+.q2-kp .rr{display:flex;align-items:baseline;gap:14px;min-width:0}.q2-kp .rr .nm{flex:1;min-width:0}.q2-kp .u{flex:none;display:flex;gap:8px;align-items:baseline;max-width:190px;min-width:0;border-left:1px solid #b9dcee;padding-left:14px}.q2-kp .u .l{padding-top:0}
+
+/* Kop layanan (opsi B, 13 Des 2026): alamat ringkas 2 baris, teks kop maks 290 px (bebas dari pita diagonal), pita 7 layanan di bawah garis */
+.isl-page .isl-kopA{height:82px;min-height:82px;max-height:82px}
+.isl-page .isl-kopA .lg{height:66px}
+.isl-page .isl-kopA .ki{max-width:290px}
+.q2-ad{font-size:9px;line-height:1.45;color:#4a5866}.q2-ad span{white-space:nowrap}.q2-ad em{font-style:normal;color:#1E8FC0;margin:0 4px}
+.isl-page .isl-kopA-garis{margin:9px 0 7px}
+.q2-pl{display:flex;justify-content:space-between;align-items:center;margin:0 0 12px;padding:4px 12px;border-radius:999px;background:#F3F8FD;border:1px solid #dde6ef;font:700 8.6px ISLPJS,Arial;color:#0E5A82;letter-spacing:.3px;white-space:nowrap}
+.q2-pl i{width:4px;height:4px;border-radius:50%;background:#F89000}
+
+/* Kontak marketing penerbit di kaki tiap halaman (13 Des 2026) */
+
+.isl-foot.q2fC{align-items:center;gap:10px;padding-top:5px}.q2fC .kl{white-space:nowrap;flex:none}.q2fC .chip{display:flex;align-items:center;gap:7px;min-width:0;background:#F3F8FD;border:1px solid #dde6ef;border-radius:999px;padding:2.5px 10px;font-size:7.6px;color:#4a5866}.q2fC .chip .it{display:inline-flex;align-items:center;gap:2px;white-space:nowrap;min-width:0}.q2fC .chip .x{overflow:hidden;text-overflow:ellipsis;display:block;white-space:nowrap}.q2fC .chip .it.x{flex:0 1 auto}.q2fC svg{width:8px;height:8px;fill:none;stroke:#0E5A82;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;margin-right:2px;flex:none}
+
+/* TTD customer: kolom ISL dan customer sejajar bawah */
+.isl-ttd .col{display:flex;flex-direction:column}.isl-ttd .col>.sg{flex:1}
+.isl-ttd .tc .sg{flex:none}.isl-ttd .tc .rA,.isl-ttd .tc .rB,.isl-ttd .tc .rC,.isl-ttd .tc{opacity:1}
+.isl-ttd .tc .sk{font-size:8.6px;color:#8a97a4;text-align:center;margin:0 0 3px;line-height:1.2}
+.isl-ttd .tc .fr span,.isl-ttd .tc .f span,.isl-ttd .tc .rC,.isl-ttd .tc .lb{color:#4a5866}
+.isl-ttd .tcB .bx{border:1px solid #b4bfca;border-radius:4px;margin:0 6px;padding:0 8px 6px;display:flex;flex-direction:column}
+.isl-ttd .tcB .sg{height:100px;margin:0}
+.isl-ttd .tcB .gr{display:grid;grid-template-columns:1fr 1fr;gap:3px 12px;border-top:1px solid #dfe5ea;padding-top:4px}
+.isl-ttd .tcB .f{display:flex;flex-direction:column-reverse;height:21px;text-align:left}.isl-ttd .tcB .f.w{grid-column:1/3}
+.isl-ttd .tcB .f span{font-size:7.4px;letter-spacing:.7px;text-transform:uppercase;color:#8a97a4;line-height:9px;font-weight:600}
+.isl-ttd .tcB .f i{display:block;height:12px;border-bottom:1px solid #10233F}
+.isl-ttd .col.tc .rA,.isl-ttd .col.tc .rB,.isl-ttd .col.tc .rC,.isl-ttd .col.tc:last-child .rA,.isl-ttd .col:last-child.tc .rB,.isl-ttd .col:last-child.tc .rC{opacity:1}
+
+/* Petunjuk isian TTD customer: kapital, sangat pudar agar bisa ditimpa tulisan tangan */
+.isl-ttd .tcB .sg{display:flex;align-items:center;justify-content:center;font-size:8px;letter-spacing:1.2px;text-transform:uppercase;font-weight:600;color:#10233F;opacity:.18}
+.isl-ttd .tcB .f span{color:#10233F;opacity:.28}
+/* Petunjuk TTD customer: huruf latin sambung (Dancing Script), bukan kapital */
+.isl-ttd .tcB .sg{font-family:ISLScript,cursive;font-size:15px;font-weight:500;letter-spacing:0;text-transform:none;opacity:.22}
+.isl-ttd .tcB .f span{font-family:ISLScript,cursive;font-size:11.5px;font-weight:500;letter-spacing:0;text-transform:none;line-height:13px;opacity:.3}
+.isl-ttd .tcB .f{height:25px}
+/* Cegah perbesaran teks otomatis browser HP (penyebab teks bertumpuk)*/
+html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.q2-pl{gap:7px}.q2-pl span,.q2-pl i{flex:none}
+
+/* Tabel harga CC, opsi A "matriks jalur" (14 Des 2026) */
+.q2-mx{width:100%;border-collapse:separate;border-spacing:0;border:1px solid var(--gr);border-radius:10px;overflow:hidden;font-size:11px;margin-bottom:6px}
+.q2-mx th,.q2-mx td{padding:7px 10px;border-bottom:1px solid #eef2f7}.q2-mx tbody tr:last-child td{border-bottom:0}
+.q2-mx .gj th{font:800 10px ISLPJS,Arial;letter-spacing:.6px;text-transform:uppercase;text-align:center;color:#fff;padding:6px}
+.q2-mx .gj .hj{background:#1F9D60}.q2-mx .gj .mr{background:#D64545}.q2-mx .gj .kn{background:var(--nv);text-align:left;padding-left:10px}
+.q2-mx .uk th{background:#F3F8FD;font:700 9.5px ISLInt,Arial;color:var(--ab);text-align:right}.q2-mx .uk th:first-child{text-align:left}
+.q2-mx td.r{text-align:right;font:700 11.5px ISLPJS,Arial;color:var(--nv);white-space:nowrap}
+.q2-mx td.hj{background:#F6FBF8}.q2-mx td.mr{background:#FEF8F8}.q2-mx td.x{color:#b8c2cd;text-align:center}
+.q2-mx td b{font:700 11px ISLPJS,Arial;color:var(--nv)}
+/* Font nominal tabel CC, opsi C (14 Des 2026): Jakarta 700 tabular, "Rp" kecil biru di atas */
+.q2-mx td.r{font:700 13px ISLPJS,Arial;font-variant-numeric:tabular-nums}
+.q2-mx td.r .rp{font:700 8px ISLPJS;color:var(--bl);margin-right:2px;vertical-align:5px;letter-spacing:.3px}
+.q2-mx tr.sb td{background:#F3F8FD;font:800 9px ISLPJS,Arial;letter-spacing:.5px;text-transform:uppercase;color:var(--nv);padding:5px 10px}.q2-mx tr.sb small{font:500 9px ISLInt,Arial;letter-spacing:0;text-transform:none;color:var(--ab);margin-left:6px}
+/* Pita bagian Laut/Udara di dalam matriks (14 Des 2026, opsi A) */
+.q2-mx tr.bd td{background:var(--nv);color:#fff;padding:7px 10px;font:800 10px ISLPJS,Arial;letter-spacing:.7px;text-transform:uppercase}
+.q2-mx tr.bd td b{color:#fff;font:800 10px ISLPJS,Arial}.q2-mx tr.bd small{font:500 9px ISLInt,Arial;letter-spacing:0;text-transform:none;opacity:.8;margin-left:8px}
+.q2-mx tr.bd .bi{display:inline-flex;vertical-align:-2px;margin-right:7px;color:var(--or)}
+/* Sel pojok header: nama port (opsi A, 14 Des 2026) */
+.q2-mx .gj th.pt{background:var(--nv);color:#fff;text-align:left;padding:5px 10px;line-height:1.15}
+.q2-mx .gj th.pt .pl{display:block;font:600 8px ISLInt,Arial;letter-spacing:1px;text-transform:uppercase;opacity:.7}
+.q2-mx .gj th.pt b{font:800 11px ISLPJS,Arial;letter-spacing:.2px;text-transform:none;color:#fff}
+/* Warna tabel CC opsi C "putih bersih" (14 Des 2026): pita putih, ikon bulat berwarna, garis warna di bawah judul; sel Port putih beraksen oranye */
+.q2-mx{border-color:#e3eaf2}
+.q2-mx tr.bd td{background:#fff;color:var(--nv);padding:10px 12px 6px;border-bottom:2px solid var(--c);letter-spacing:.8px}
+.q2-mx tr.bd td b{color:var(--nv)}.q2-mx tr.bd small{color:var(--ab);opacity:1}
+.q2-mx tr.bd .bi{width:22px;height:22px;border-radius:50%;background:var(--c);color:#fff;align-items:center;justify-content:center;vertical-align:middle;margin-right:8px}
+.q2-mx tr.b1{--c:#2B7BBF}.q2-mx tr.b2{--c:#17A2B8}.q2-mx tr.b3{--c:#F2994A}
+.q2-mx .gj th.pt{background:#fff;color:var(--nv);border-left:4px solid var(--or);border-bottom:1px solid #e3eaf2}
+.q2-mx .gj th.pt .pl{color:var(--or);opacity:1}.q2-mx .gj th.pt b{color:var(--nv)}
+.q2-mx tr.uk th{background:#fff}
+/* Sel pojok: dua baris lokasi tarif, Laut (port) dan Udara (bandara) (14 Des 2026) */
+.q2-mx .gj th.pt .pr{display:flex;align-items:baseline;gap:7px;white-space:nowrap}
+.q2-mx .gj th.pt .pl{display:inline-block;width:38px;flex:none}
+.q2-mx .gj th.pt b{font-size:10.5px}
+/* Kop lanjutan (hal. 2 dst.), opsi B 14 Des 2026: logo 44 px + nama perusahaan di kiri */
+.isl-kop2{height:62px;min-height:62px;max-height:62px;gap:10px}
+.isl-kop2 .lg2{height:44px}
+.isl-kop2 .nm{border-left:1px solid #dfe4ea;padding-left:10px;font:800 11px ISLPJS,Arial;color:#10233F;line-height:1.25;white-space:nowrap}
+.isl-kop2 .nm small{display:block;font:italic 600 8.5px ISLInt,Arial;color:#F2994A}
+/* Sel pojok = dua chip lokasi, Tj. Priok (laut) dan CGK (udara) (14 Des 2026, opsi C) */
+.q2-mx .gj th.pt{padding:4px 10px}
+.o3{display:flex;gap:6px;align-items:center;white-space:nowrap}
+.o3 .ch{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font:800 10px ISLPJS,Arial;color:var(--nv)}
+.o3 .k{background:#E1EEF9}.o3 .k svg{color:#2B7BBF}.o3 .u{background:#FDEBD7}.o3 .u svg{color:#E8831F}
+/* Pita PIB/PEB (ungu) dan Dokumen lain (abu) di matriks CC (14 Des 2026) */
+.q2-mx tr.b4{--c:#7A5AD6}.q2-mx tr.b5{--c:#6B7B8C}
+
+/* === Tabel Trailer (rute berpita, 14 Des) === */
+.q2-mx.tq .gj th.kh{background:#fff;color:var(--nv);font:800 11px ISLPJS,Arial;letter-spacing:.3px;text-transform:none;text-align:right;padding:4px 10px;border-bottom:1px solid #e3eaf2}
+.q2-mx.tq td{height:36px;padding:4px 10px}
+.q2-mx.tq .t1{display:flex;align-items:center;gap:6px;white-space:nowrap}.q2-mx.tq .t1 b{display:inline-flex;align-items:center;gap:5px}
+.pn{color:var(--or);flex:none;vertical-align:-1px}
+.tc .gj th.pt{font:800 11px ISLPJS,Arial;text-transform:none;letter-spacing:.2px}.tc .gj th.pt small{display:block;font:500 8.5px ISLInt,Arial;color:var(--ab)}
+.tc .gj th.c20,.tc .gj th.c40{color:#fff;text-align:right;padding:6px 10px;font-size:11px}.tc .gj th.c20{background:var(--bl)}.tc .gj th.c40{background:var(--or)}
+.tc td.c20{background:#F4F8FC}.tc td.c40{background:#FEF8F0}
+.tc tr.z td{background:#F8FAFC}.tc tr.z td.c20{background:#E9F2FA}.tc tr.z td.c40{background:#FCEFDD}
+.rc{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.rc .cp{padding:2px 8px;border-radius:999px;font:700 10.5px ISLPJS,Arial;color:var(--nv)}.rc .cp.o{background:#E1EEF9}.rc .cp.d{background:#EEF1F5}
+.tc td.mt{font:italic 500 9.5px ISLInt,Arial;color:var(--ab);text-align:right}
+.tc tr.sb2 td{height:28px;padding:2px 10px 2px 34px;background:#fff}.tc tr.sb2 td.c20{background:#F4F8FC}.tc tr.sb2 td.c40{background:#FEF8F0}
+.tc tr.sb2 td:first-child{display:table-cell;border-left:3px solid #e3eaf2;margin-left:12px}.tc tr.sb2 .isl-sat{display:inline;margin-left:6px}
+.tc tr.sb2 td.r{font-size:12px}
+/* Emblem sasis berat: lencana pipih senada .q2-l (14 Des); Dolly ungu */
+.q2-l--ungu{color:#5A3AA6;background:#ECE6F8}
+.rc .q2-em{margin-left:auto;display:inline-flex;align-items:center;gap:3px;padding:2px 8px 2px 6px;flex:none}.q2-em svg{width:10px;height:10px;flex:none}
+.q2-hd{display:inline-flex;align-items:center;gap:3px;margin-right:2px}.q2-hd svg{width:14px;height:14px}
