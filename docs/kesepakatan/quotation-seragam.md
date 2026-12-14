@@ -61,3 +61,4 @@ Kop → pembuka → Alur layanan → Ringkasan estimasi (per tahap + total, cata
 
 ## Tidak termasuk prototipe 1
 Alur/formulir pembuatan, Word/docx, data Firebase, perubahan kode aplikasi.
+| 14 Des | Kepala surat (semua quotation) | Opsi A: Kepada Yth. dan UP satu baris (UP di kanan, garis pemisah); kotak 118 → 96 px |

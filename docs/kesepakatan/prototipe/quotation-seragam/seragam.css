@@ -55,12 +55,13 @@
 .isl-page .isl-kartu.q2-polos:not(.isl-mx) thead th{text-align:left}
 
 /* Kepala surat tetap (opsi C, 13 Des 2026): baris berlabel, tinggi 124 px untuk semua isi */
-.q2-kp{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:16px;row-gap:5px;align-content:start;height:118px;overflow:hidden;margin-bottom:10px;padding:9px 16px;border-radius:10px;background:#EEF8FD;border-left:5px solid #1E8FC0;font-size:11px;color:var(--nv)}
+.q2-kp{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:16px;row-gap:5px;align-content:start;height:96px;overflow:hidden;margin-bottom:10px;padding:9px 16px;border-radius:10px;background:#EEF8FD;border-left:5px solid #1E8FC0;font-size:11px;color:var(--nv)}
 .q2-kp .l{padding-top:2px;font-size:8.6px;letter-spacing:1.3px;text-transform:uppercase;color:#1E8FC0;font-weight:700;white-space:nowrap}
 .q2-kp b{font-family:ISLPJS,Arial;font-weight:700;font-size:11.6px}
 .q2-kp .pr{font-size:12px}.q2-kp .nm{font-size:12.5px}
 .q2-fit{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;line-height:1.35}
 .q2-kp .al{-webkit-line-clamp:2}
+.q2-kp .rr{display:flex;align-items:baseline;gap:14px;min-width:0}.q2-kp .rr .nm{flex:1;min-width:0}.q2-kp .u{flex:none;display:flex;gap:8px;align-items:baseline;max-width:190px;min-width:0;border-left:1px solid #b9dcee;padding-left:14px}.q2-kp .u .l{padding-top:0}
 
 /* Kop layanan (opsi B, 13 Des 2026): alamat ringkas 2 baris, teks kop maks 290 px (bebas dari pita diagonal), pita 7 layanan di bawah garis */
 .isl-page .isl-kopA{height:82px;min-height:82px;max-height:82px}
