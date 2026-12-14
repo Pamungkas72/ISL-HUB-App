@@ -73,6 +73,8 @@
   /* Tabel Trailer: rute berpita (opsi C, dipilih pemilik 14 Des) */
   const ic = (d, w = 13) => `<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
   ik.truk = '<path d="M1 6h13v10H1z"/><path d="M14 10h4l3 3v3h-7z"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>';
+  ik.head = '<path d="M2 17V9h7l3 4v4"/><path d="M5 9v3h4"/><path d="M4 9V4"/><path d="M12 14h9"/><circle cx="6" cy="18" r="2"/><circle cx="16.5" cy="18" r="2"/>';
+  ik.trailer = '<rect x="3" y="5" width="18" height="9" rx="1"/><path d="M7 5v9M11 5v9M15 5v9"/><path d="M2 17h20"/><circle cx="7" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/>';
   ik.rute = '<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h8"/>';
   ik.peta = '<path d="M1 6l7-3 8 3 7-3v15l-7 3-8-3-7 3z"/><path d="M8 3v15M16 6v15"/>';
   ik.pin = '<path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z"/><circle cx="12" cy="10" r="2.6"/>';
@@ -86,7 +88,7 @@
   ik.dolly = '<circle cx="7" cy="16" r="3"/><circle cx="17" cy="16" r="3"/><path d="M10 16h4M7 13V8h10v5"/>';
   const EM = { Flatbed: ['oranye', 'flat'], Lowbed: ['hijau', 'low'], Dolly: ['ungu', 'dolly'] };
   const em = n => `<span class="q2-l q2-l--${EM[n][0]} q2-em">${ic(ik[EM[n][1]], 10)}${n}</span>`;
-  const hdc = (st, h, ket) => (st === 3 && h ? `<span class="q2-hd">${ic(ik.truk, 10)}Head ${h}</span>` : '') + (ket || '');
+  const hdc = (st, h, ket) => (st === 3 && h ? `<span class="q2-hd">${ic(ik.head, 13)}Head ${h}</span>` : '') + (ket || '');
   const subk = (st, h, ket) => { const t = hdc(st, h, ket && st === 3 && h ? ' · ' + ket : ket); return t ? `<small class="isl-sat">${t}</small>` : ''; };
   let zi = 0;
   const rA = (o, d, s, a, b, e) => `<tr class="rt${(zi++) % 2 ? ' z' : ''}"><td><span class="rc"><span class="cp o">${o}</span>${ARW}<span class="cp d">${d}</span>${e ? em(e) : ''}</span>${s}</td>${mc(a, 'c20')}${mc(b, 'c40')}</tr>`;
@@ -99,7 +101,7 @@
     const B = PB.map(p => rA(p[0], p[1], subk(st, 'Tronton'), p[2], p[3])).join('');
     zi = 0; const PC = [['Jakarta', 'Surabaya', 'include solar dan tol', 9500000, 11500000], ['Jakarta', 'Semarang', 'include solar dan tol', 6800000, 8300000], ['Jakarta', 'Medan', 'via Tol Trans Sumatera, include solar dan tol', 14500000, 17500000]];
     const C = PC.map(p => rA(p[0], p[1], subk(st, 'Tronton', p[2]) || `<small class="isl-sat">${p[2]}</small>`, p[3], p[4])).join('');
-    return [buka('tarif trucking trailer per trip untuk layanan Import, Export, REPO, dan Domestik') + tC(bdt('truk', 'A &nbsp;Import dan Export', 'per trip', 'b1') + A + bdt('rute', 'B &nbsp;REPO', 'antar depo atau pelabuhan', 'b2') + B), tC(bdt('peta', 'C &nbsp;Domestik', 'antar kota', 'b3') + C) + trSK + tutup + Q2.ttd()];
+    return [buka('tarif trucking trailer per trip untuk layanan Import, Export, REPO, dan Domestik') + tC(bdt('trailer', 'A &nbsp;Import dan Export', 'per trip', 'b1') + A + bdt('rute', 'B &nbsp;REPO', 'antar depo atau pelabuhan', 'b2') + B), tC(bdt('peta', 'C &nbsp;Domestik', 'antar kota', 'b3') + C) + trSK + tutup + Q2.ttd()];
   };
   [[1, 'trailer', 'Trucking Trailer', 'Default: head dan sasis Skeleton tidak ditampilkan'], [2, 'trailer-sasis', 'Trailer: sasis berat', 'Flatbed, Lowbed, Dolly beremblem'], [3, 'trailer-head', 'Trailer: head + sasis', 'Head Engkel/Tronton ikut tampil']].forEach(([st, id, nama, ket]) => Q2.daftar({ id, grup: 'lini', nama, ket, status: 'diseragamkan', catatan: 'Tabel harga rute berpita + opsi A head/sasis (14 Des): head tampil hanya bila dipilih; sasis Skeleton default tanpa emblem; Flatbed/Lowbed/Dolly beremblem pipih senada lencana lain (.q2-l). Kop, badan, S&K tidak berubah.', halaman: Q2.halaman(trailer(st), { perihal: 'Penawaran Tarif Trucking Trailer' }) }));
 
