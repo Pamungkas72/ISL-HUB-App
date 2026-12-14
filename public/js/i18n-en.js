@@ -2681,6 +2681,7 @@
     "Memuat daftar harga…": "Loading the price list…",
     "Data harga gagal dimuat.": "Price data failed to load.",
     "Coba lagi": "Try again",
+    "Data Legal belum termuat. Periksa koneksi lalu coba lagi.": "Legal data has not loaded. Check your connection and try again.",
     "Hitung ulang jarak": "Recalculate distance",
     "— hitung": "— calculate",
     "Tidak ada rute yang cocok.": "No matching routes.",
