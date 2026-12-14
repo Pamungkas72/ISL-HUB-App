@@ -124,35 +124,4 @@ kartu([200, 130, 130, 56, 170], ['Komponen biaya', 'Tarif (asal)', 'Basis', 'Qty
 sk('Tarif berlaku untuk shipment dengan chargeable weight sesuai estimasi.', 'Kurs mengikuti kurs pajak (KMK) pada tanggal pengajuan dokumen.', 'Biaya pihak ketiga (bea masuk, pajak impor) ditagih sesuai bukti.', PJK, UBAH, biaya, BYR) + TUTUP + Q2.ttd()
 ], { n: 99, cut: true, perihal: 'Penawaran Freight Forwarding' }) });
 
-/* 7. Format bebas */
-const W3c = [379, 149, 158];
-Q2.daftar({ id: 'bebas', grup: 'lini', nama: 'Format bebas', ket: 'Lintas lini, harga per layanan', status: 'diseragamkan', catatan: 'Dari tabel biru tebal bertingkat per lini ke kartu ringan per bagian lini.', halaman: H([
-BUKA('layanan lintas lini') +
-sec('A', 'Depo', 'Layanan depo kontainer') +
-kartu(W3c, ['Layanan', 'Satuan', 'Harga satuan'], [
- [nm('LOLO FULL'), 'per kontainer', r(150000)],
- [nm('Storage Container Dry'), 'per hari', r(60000)],
- [nm('Fee administrasi'), 'per invoice', r(60000)]]) +
-sec('B', 'Customs Clearance', 'Tanjung Priok') +
-kartu(W3c, ['Layanan', 'Satuan', 'Harga satuan'], [
- [nm('PIB'), 'per dokumen', r(500000)],
- [nm('Penjaluran dan pemeriksaan'), 'per kegiatan', r(750000)]]) +
-sk('Operasional depo 24 jam; customs Senin – Jumat 08:00 – 17:00.', PJK, UBAH, 'Pembayaran 30 hari setelah invoice diterima, transfer ke Bank Mandiri 120-001117384-1.') + Q2.ttd()
-], { perihal: 'Penawaran Layanan Logistik' }) });
-
-/* 8. Format bebas, total project */
-const pA = [['LOLO FULL', 'per kontainer', 2, 150000], ['PIB', 'per dokumen', 1, 500000]];
-const pB = [['Penjaluran dan pemeriksaan', 'per kegiatan', 1, 750000], ['Handling dokumen BC', 'per dokumen', 1, 1250000]];
-const pj = [...pA, ...pB].reduce((a, x) => a + x[2] * x[3], 0);
-const bar = a => a.map(x => [nm(x[0]), x[1], String(x[2]), r(x[3]), r(x[2] * x[3])]);
-const W5 = [250, 120, 50, 130, 136];
-Q2.daftar({ id: 'bebas-project', grup: 'lini', nama: 'Format bebas, total project', ket: 'Harga per layanan dengan total project', status: 'diseragamkan', catatan: 'Dari tabel biru tebal bernomor dengan bilah total navy ke kartu ringan dengan tfoot total.', halaman: H([
-BUKA('project layanan logistik') +
-sec('A', 'Depo', 'Layanan depo kontainer') +
-kartu(W5, ['Layanan', 'Satuan', 'Jml', 'Harga satuan', 'Total'], bar(pA)) +
-sec('B', 'Customs Clearance', 'Tanjung Priok') +
-kartu(W5, ['Layanan', 'Satuan', 'Jml', 'Harga satuan', 'Total'], bar(pB), `<tr><td colspan="4">Total project</td><td class="r">${r(pj)}</td></tr>`) +
-`<p class="q2-catat">Terbilang: Dua juta delapan ratus ribu rupiah. Jumlah dan total bersifat perkiraan volume project; penagihan sesuai realisasi.</p>` +
-sk('Operasional depo 24 jam.', PJK, UBAH, biaya, 'Dengan menyetujui penawaran ini, customer dianggap menyetujui syarat dan ketentuan di atas.', BYR) + TUTUP + Q2.ttd()
-], { cut: true, perihal: 'Penawaran Project Layanan Logistik' }) });
 }
