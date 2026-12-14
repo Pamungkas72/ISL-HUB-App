@@ -116,3 +116,7 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .q2-mx tr.bd td{background:var(--nv);color:#fff;padding:7px 10px;font:800 10px ISLPJS,Arial;letter-spacing:.7px;text-transform:uppercase}
 .q2-mx tr.bd td b{color:#fff;font:800 10px ISLPJS,Arial}.q2-mx tr.bd small{font:500 9px ISLInt,Arial;letter-spacing:0;text-transform:none;opacity:.8;margin-left:8px}
 .q2-mx tr.bd .bi{display:inline-flex;vertical-align:-2px;margin-right:7px;color:var(--or)}
+/* Sel pojok header: nama port (opsi A, 14 Des 2026) */
+.q2-mx .gj th.pt{background:var(--nv);color:#fff;text-align:left;padding:5px 10px;line-height:1.15}
+.q2-mx .gj th.pt .pl{display:block;font:600 8px ISLInt,Arial;letter-spacing:1px;text-transform:uppercase;opacity:.7}
+.q2-mx .gj th.pt b{font:800 11px ISLPJS,Arial;letter-spacing:.2px;text-transform:none;color:#fff}
