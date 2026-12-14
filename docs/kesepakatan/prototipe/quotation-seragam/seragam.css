@@ -138,3 +138,8 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .isl-kop2 .lg2{height:44px}
 .isl-kop2 .nm{border-left:1px solid #dfe4ea;padding-left:10px;font:800 11px ISLPJS,Arial;color:#10233F;line-height:1.25;white-space:nowrap}
 .isl-kop2 .nm small{display:block;font:italic 600 8.5px ISLInt,Arial;color:#F2994A}
+/* Sel pojok = dua chip lokasi, Tj. Priok (laut) dan CGK (udara) (14 Des 2026, opsi C) */
+.q2-mx .gj th.pt{padding:4px 10px}
+.o3{display:flex;gap:6px;align-items:center;white-space:nowrap}
+.o3 .ch{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font:800 10px ISLPJS,Arial;color:var(--nv)}
+.o3 .k{background:#E1EEF9}.o3 .k svg{color:#2B7BBF}.o3 .u{background:#FDEBD7}.o3 .u svg{color:#E8831F}

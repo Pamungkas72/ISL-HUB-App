@@ -32,7 +32,7 @@ Serah terima/titik lanjut: `quotation-seragam-progres.md`. Prototipe: `docs/kese
 | 14 Des 2026 | **Sel pojok header = blok navy Port Tanjung Priok** (label "Port" + nama); chip "Port/Jalur" di atas tabel dihapus (teks jalur dibuang). |
 | 14 Des 2026 | **Warna tabel CC = opsi C "putih bersih"** (menggantikan pita navy): pita bagian putih dengan ikon bulat berwarna dan garis warna di bawah judul (Laut FCL biru, Laut LCL teal, Udara oranye); sel Port putih beraksen oranye; header Green/Red tetap hijau/merah. |
 | 14 Des 2026 | **LCL dan Udara punya Green dan Red line**; nominal **rata kanan** (rata tengah dicoba lalu dikembalikan atas permintaan pemilik). Red LCL (Rp 1.100.000 / 700.000) angka contoh. |
-| 14 Des 2026 | **Sel pojok header dua baris**: "Laut · Tanjung Priok" dan "Udara · Soekarno-Hatta (CGK)" (port hanya untuk laut; menjelaskan tarif udara berlaku di terminal bandara Soekarno-Hatta). |
+| 14 Des 2026 | **Sel pojok header = dua chip** "Tj. Priok" (ikon kapal, biru) dan "CGK" (ikon pesawat, oranye); teks disingkat karena versi dua baris terlalu meluap. Menunjukkan tarif laut di Tanjung Priok dan tarif udara di bandara Soekarno-Hatta. |
 | 14 Des 2026 | **Kop lanjutan (hal. 2 dst.) = opsi B** untuk semua quotation: logo 44 px (dari 28 px) + garis pemisah + "PT INDO SUKSES LOGISTIK / Integrated Logistics Services" di kiri, nomor dan customer di kanan; tinggi kop 62 px (dari 46 px). Perlu diterapkan di `DOC_CSS`/`kopSuratHtml` (kop2) saat bangun. |
 | 12 Des 2026 | S&K Project: **Umum sekali di atas, lalu Khusus per lini**; butir ganda digabung; nomor berlanjut 1…N. |
 
