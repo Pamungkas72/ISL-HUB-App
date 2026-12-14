@@ -135,6 +135,11 @@ Berlaku untuk **fitur, konsep, menu, atau logika baru** (bukan perbaikan bug kec
 - Saat batas pemakaian hampir/sudah tercapai (sub-agent gagal 429, peringatan batas), sesi **segera menyimpan titik lanjut**: commit + push kerja yang selesai, simpan kerja setengah jadi sub-agent sebagai patch (`docs/kesepakatan/wip/*.patch`, tanpa gambar), dan perbarui berkas progres fitur (mis. `docs/kesepakatan/tracking-progres.md`: selesai, belum selesai, langkah berikut, keputusan baru).
 - Sesi berikutnya **membaca berkas progres itu lebih dulu** dan lanjut dari sana, tanpa membaca ulang riwayat chat atau berkas besar.
 
+## Review keamanan rutin (aturan pemilik, 14 Des 2026)
+- **Setiap tambahan kode atau fitur baru** wajib ditinjau keamanannya sebelum PR (`/security-review` atau agent peninjau), memakai 4 lapis: (1) secure coding: aturan Firestore/Storage cek sesi, status `aktif`, peran, kelompok/pemilik, validasi tipe/ukuran; callable cek `req.auth`, peran, batas laju; escape HTML dan validasi URL; (2) patch: `npm audit` functions dan versi `public/vendor`/SDK; (3) uji aturan untuk akun menunggu/nonaktif/peran lain; (4) header/CSP hosting tetap utuh.
+- Temuan yang belum diperbaiki dicatat di `docs/keamanan/temuan-terbuka.md` (urut risiko); langkah yang hanya bisa pemilik masuk `docs/TUGAS-PEMILIK.md`.
+- **Setiap laporan akhir sesi** menyertakan pengingat singkat temuan keamanan terbuka (jumlah per tingkat + yang Kritis/Tinggi), bersama pengingat tugas pemilik.
+
 ## Daftar tugas pemilik (aturan pemilik, 3 Des 2026)
 - Langkah yang hanya bisa dilakukan pemilik (kunci API, pengaturan console, file contoh, keputusan tertunda) dicatat di `docs/TUGAS-PEMILIK.md`.
 - **Setiap laporan akhir revisi/perbaikan yang selesai** ditutup dengan pengingat singkat daftar itu (tugas yang masih terbuka). Sesi menambah baris baru saat muncul tugas pemilik, dan menghapusnya saat pemilik mengonfirmasi selesai.
