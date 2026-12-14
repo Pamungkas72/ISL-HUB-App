@@ -354,7 +354,7 @@ table.isl-fl{margin-top:12px}
 .q2fC .chip .it{display:inline-flex;align-items:center;gap:2px;white-space:nowrap;min-width:0}.q2fC .chip .x{overflow:hidden;text-overflow:ellipsis;display:block;white-space:nowrap}.q2fC .chip .it.x{flex:0 1 auto}
 .q2fC svg{width:8px;height:8px;fill:none;stroke:#0E5A82;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;margin-right:2px;flex:none}
 /* TTD customer: kotak formulir (area TTD + cap, isian Nama/Jabatan/Tanggal); kolom ISL sejajar bawah */
-.isl-ttd .col{display:flex;flex-direction:column}.isl-ttd .col>.sg{flex:1}
+.isl-ttd:has(.tcB) .col{display:flex;flex-direction:column}.isl-ttd:has(.tcB) .col>.sg{flex:1 0 auto}
 .isl-ttd .tcB .bx{border:1px solid #b4bfca;border-radius:4px;margin:0 6px;padding:0 8px 6px;display:flex;flex-direction:column}
 .isl-page .isl-ttd .tcB .sg{flex:none;height:100px;margin:0;display:flex;align-items:center;justify-content:center;font-family:ISLScript,cursive;font-size:15px;font-weight:500;color:#10233F;opacity:.22}
 .isl-page.d1 .isl-ttd .tcB .sg{height:84px}.isl-page.d2 .isl-ttd .tcB .sg{height:68px}
@@ -414,7 +414,7 @@ const kopSuratHtml = (kop, logo, ent = 'isl', en = false, q2 = false) => {
   return `<div class="isl-kopA kb"><img class="lg" src="${logo}" alt=""><span class="dv"></span><div class="ki"><b>${lpc ? ENTITAS.lpc.kop : 'PT INDO SUKSES LOGISTIK'}</b>${tagline ? `<span class="tg">${esc(tagline)}</span>` : ''}<div class="q2-ad">${t(kop.alamat) ? `<span class="al">${esc(t(kop.alamat))}</span>` : ''}${t(kop.alamat) && kontak ? '<br>' : ''}${kontak}</div></div></div><div class="isl-kopA-garis kb${lpc ? ' tp' : ''}"></div>${lpc ? '' : `<div class="q2-pl">${KOP_LAYANAN[en ? 'en' : 'id'].map((x, i) => (i ? '<i></i>' : '') + `<span>${esc(x)}</span>`).join('')}</div>`}`;
 };
 /* Kop lanjutan B (hal. 2 dst.): logo 44 px, nama perusahaan, lalu judul/nomor di kanan. b dan s sudah di-escape pemanggil. */
-const kopLanjutHtml = (logo, ent, b, s) => `<div class="isl-kop2 k2b"><img class="lg2" src="${logo}" alt=""><div class="nm">${entDari(ent) === 'lpc' ? ENTITAS.lpc.kop : 'PT INDO SUKSES LOGISTIK'}<small>${esc(KOP_TAGLINE)}</small></div><div class="k2"><b>${b}</b><span>${s}</span></div></div>`;
+const kopLanjutHtml = (logo, ent, b, s) => `<div class="isl-kop2 k2b"><img class="lg2" src="${logo}" alt=""><div class="nm">${entDari(ent) === 'lpc' ? ENTITAS.lpc.kop : 'PT INDO SUKSES LOGISTIK'}${entDari(ent) === 'lpc' ? '' : `<small>${esc(KOP_TAGLINE)}</small>`}</div><div class="k2"><b>${b}</b><span>${s}</span></div></div>`;
 /* Kepala dan pita kop: teks yang tidak muat mengecil bertahap (batas 8,6 px), sisanya dipotong "…" (line-clamp); huruf pita dikecilkan bila browser memperbesar teks */
 const pasKop = akar => {
   akar.querySelectorAll('.q2-fit').forEach(e => { let z = parseFloat(getComputedStyle(e).fontSize); while (e.scrollHeight > e.clientHeight + 1 && z > 8.6) { z -= 0.3; e.style.fontSize = z + 'px'; } });
