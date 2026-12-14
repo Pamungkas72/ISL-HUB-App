@@ -3836,3 +3836,6 @@ body:has(.mr-lokbar) #mr-isi { padding-bottom: 130px; }
 .fl-mx__tb .fl-tambah,.fl-mx + .fl-tambah{border-style:solid;border-color:var(--mr-border);background:transparent;color:var(--mr-muted);font-weight:600}
 @media (min-width:721px){.fl-mx__tb{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr)}.fl-mx__tb:before{content:""}.fl-mx__tb:has(.fl-tb-form),.fl-mx__tb:has(.fl-tb-list){grid-template-columns:1fr}.fl-mx__tb:has(.fl-tb-form):before,.fl-mx__tb:has(.fl-tb-list):before{display:none}}
 .fl-mx,.fl-mx__tb{min-width:0}
+.fl-pita>b,.fl-pita>span:not(.fl-bagian__aksi){white-space:nowrap}
+.fl-ck .fl-ck__lnk{color:var(--mr-muted);font-weight:500}
+.fl-ck .fl-ck__tbh .fl-tambah{border:1px solid var(--mr-border);background:transparent;color:var(--mr-muted);font-weight:600}
