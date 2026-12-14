@@ -80,7 +80,7 @@
   ik.pin = '<path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z"/><circle cx="12" cy="10" r="2.6"/>';
   const ARW = '<svg class="pn" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg>';
   const bdt = (k, t, s, c) => `<tr class="bd ${c}"><td colspan="3"><span class="bi">${ic(ik[k])}</span><b>${t}</b><small>${s}</small></td></tr>`;
-  const tC = body => `<table class="q2-mx tq tc"><colgroup><col style="width:326px"><col style="width:180px"><col style="width:180px"></colgroup><thead><tr class="gj"><th class="pt">Rute<small>asal → tujuan, jenis armada</small></th><th class="c20">20 ft</th><th class="c40">40 ft</th></tr></thead><tbody>${body}</tbody></table>`;
+  const tC = body => `<table class="q2-mx tq tc"><colgroup><col style="width:426px"><col style="width:130px"><col style="width:130px"></colgroup><thead><tr class="gj"><th class="pt">Rute<small>asal → tujuan, jenis armada</small></th><th class="c20">20 ft</th><th class="c40">40 ft</th></tr></thead><tbody>${body}</tbody></table>`;
 
   /* Head dan sasis dipilih user: default PDF tanpa head dan sasis Skeleton tanpa emblem; sasis berat (Flatbed/Lowbed/Dolly) beremblem; head tampil bila dipilih (opsi A, 14 Des) */
   ik.flat = '<path d="M2 14h20M5 14v3M19 14v3"/><circle cx="7" cy="19" r="1.6"/><circle cx="17" cy="19" r="1.6"/>';

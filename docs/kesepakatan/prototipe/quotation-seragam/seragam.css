@@ -153,7 +153,7 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .q2-mx.tq .t1{display:flex;align-items:center;gap:6px;white-space:nowrap}.q2-mx.tq .t1 b{display:inline-flex;align-items:center;gap:5px}
 .pn{color:var(--or);flex:none;vertical-align:-1px}
 .tc .gj th.pt{font:800 11px ISLPJS,Arial;text-transform:none;letter-spacing:.2px}.tc .gj th.pt small{display:block;font:500 8.5px ISLInt,Arial;color:var(--ab)}
-.tc .gj th.c20,.tc .gj th.c40{color:#fff;text-align:right;padding:6px 10px;font-size:11px}.tc .gj th.c20{background:var(--bl)}.tc .gj th.c40{background:var(--or)}
+.tc .gj th.c20,.tc .gj th.c40{text-align:right;padding:5px 10px;font-size:10.5px}.tc .gj th.c20{background:#DCEBF7;color:#1B6FB0}.tc .gj th.c40{background:#FDE7CC;color:#B86A12}
 .tc td.c20{background:#F4F8FC}.tc td.c40{background:#FEF8F0}
 .tc tr.z td{background:#F8FAFC}.tc tr.z td.c20{background:#E9F2FA}.tc tr.z td.c40{background:#FCEFDD}
 .rc{display:flex;align-items:center;gap:5px;white-space:nowrap}
