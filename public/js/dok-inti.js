@@ -404,8 +404,8 @@ const kopItem = (k, v, kelas = '') => String(v || '').trim() ? `<span class="it$
 /* Kop B (14 Des 2026): tagline seragam, alamat ringkas 2 baris, pita 7 layanan ISL (tidak untuk LPCL). Tagline lama bawaan dianggap kosong. */
 const KOP_TAGLINE = 'Integrated Logistics Services', KOP_TAGLINE_LAMA = 'Container Yard, Warehousing, Transportation';
 const KOP_LAYANAN = { id: ['Customs Clearance', 'Depo Container', 'Gudang & PLB', 'Open Yard', 'Trucking', 'Sewa Unit & Container', 'Freight Forwarding'], en: ['Customs Clearance', 'Container Depot', 'Warehouse & PLB', 'Open Yard', 'Trucking', 'Unit & Container Rental', 'Freight Forwarding'] };
-const kopSuratHtml = (kop, logo, ent = 'isl', en = false, q2 = true) => {
-  if (!q2) {   /* susunan lama untuk dokumen terbit sebelum 14 Des 2026 */
+const kopSuratHtml = (kop, logo, ent = 'isl', en = false, q2 = false) => {
+  if (!q2) {   /* susunan lama: dokumen terbit sebelum 14 Des 2026 dan dokumen non-quotation (BAST, MOM, rate) sampai pemilik memutuskan */
     const kopRinci = kopItem('pin', kop.alamat, ' al') + kopItem('tel', kop.telp) + kopItem('mail', kop.email) + kopItem('web', kop.web) + kopItem('npwp', kop.npwp);
     return `<div class="isl-kopA"><img class="lg" src="${logo}" alt=""><span class="dv"></span><div class="ki"><b>${ent === 'lpc' ? ENTITAS.lpc.kop : 'PT INDO SUKSES LOGISTIK'}</b>${kop.tagline ? `<span class="tg">${esc(kop.tagline)}</span>` : ''}<div class="kk">${kopRinci}</div></div></div><div class="isl-kopA-garis"></div>`;
   }
@@ -429,7 +429,7 @@ async function renderDokUmum(blok, { judul, lanjut, footer, hal, watermark = '',
   const baru = () => {
     const pg = htmlEl(`<div class="isl-page d0 tema-b${ent === 'lpc' ? ' lpc' : ''}${aksen ? ' aksen' : ''}${pages.length ? ' isl-lanjut' : ''}"><div class="isl-top"></div><div class="isl-wm">${esc(watermark)}</div><div class="isl-body"></div><div class="isl-foot"></div><div class="isl-bot"></div></div>`);
     host.appendChild(pg); pages.push(pg); body = pg.querySelector('.isl-body');
-    if (!(aksen && pages.length === 1)) body.insertAdjacentHTML('beforeend', pages.length === 1 ? kopSuratHtml(kopSrc, aset.logo, ent) : kopLanjutHtml(aset.logo, ent, esc(judul), esc(lanjut)));
+    if (!(aksen && pages.length === 1)) body.insertAdjacentHTML('beforeend', pages.length === 1 ? kopSuratHtml(kopSrc, aset.logo, ent) : `<div class="isl-kop2"><img class="lg2" src="${aset.logo}" alt=""><div class="k2"><b>${esc(judul)}</b><span>${esc(lanjut)}</span></div></div>`);
     if (pages.length === 1 && !aksen) { const kop = body.querySelector('.isl-kopA'), ki = kop.querySelector('.ki'), ruang = kop.clientHeight - 4, h = ki.offsetHeight; if (h > ruang && h > 0) ki.style.transform = `scale(${Math.max(0.62, ruang / h).toFixed(3)})`; }
   };
   const lewat = () => { const last = body.lastElementChild; return !!last && last.getBoundingClientRect().bottom > body.getBoundingClientRect().bottom + 0.5; };
@@ -441,7 +441,7 @@ async function renderDokUmum(blok, { judul, lanjut, footer, hal, watermark = '',
     if (lewat() && body.children.length > (pages.length > 1 || aksen ? 1 : 0)) { n.remove(); baru(); body.appendChild(n); }
   });
   pages.forEach((pg, i) => { pg.querySelector('.isl-foot').innerHTML = `<span>${esc(footer)}</span><span>${esc(hal(i + 1, pages.length))}</span>`; });
-  await tungguGambar(host); pages.forEach(pasKop);
+  await tungguGambar(host);
   return { host, pages, n: pages.length };
 }
 /* jsPDF dari halaman hasil renderDokUmum (tangkapan seperti PDF quotation) */
