@@ -4254,7 +4254,7 @@ const dokBar = (rg, buka) => {
   return `<div class="qt-bar__sheet">${mg ? `<div class="qt-bar__ring">${mg}</div>` : ''}${bisaEdit() ? `<div class="qt-bar__lain">${lainBar()}</div>` : ''}</div><div class="qt-bar__row"><button type="button" class="qt-dok__tot" data-bar="toggle" aria-expanded="${!!buka}" aria-label="Total jual. Ketuk untuk margin dan pilihan lain"><small>Total jual</small><b>${rp(rg.totalJual)}</b></button>${mg ? `<span class="qt-bar__ring qt-bar__ring--in">${mg}</span>` : ''}${barAksi()}</div>`;
 };
 const ringkasPIC = e => { const n = [e.picNama, e.picJabatan].filter(Boolean).join(', '); return `${n ? 'PIC: ' + esc(n) : 'PIC belum diisi'}${e.alamat ? '' : ' · alamat belum diisi'}`; };
-const ringkasOpsi = e => `${(e.bahasa || 'id') === 'en' ? 'English' : 'Indonesia'} · ${AQ.ppn[e.ppn] || ''} · ${e.pakaiTtd !== false ? 'tanda tangan' : 'tanpa tanda tangan'}${e.pakaiCap !== false ? ' + cap' : ''}${R.kopBelumDiisi() ? ' · <span class="qt-warnchip">data kop masih contoh</span>' : ''}`;
+const ringkasOpsi = e => `${(e.bahasa || 'id') === 'en' ? 'English' : 'Indonesia'} · ${e.pakaiTtd !== false ? 'tanda tangan' : 'tanpa tanda tangan'}${e.pakaiCap !== false ? ' + cap' : ''}${R.kopBelumDiisi() ? ' · <span class="qt-warnchip">data kop masih contoh</span>' : ''}`;
 const tabLain = e => { const t = Q.lainTab || (e.formLini ? 'cat' : ((e.baris || []).some(b => b.jenis === 'tambahan') ? 'tamb' : 'tamb')); return e.formLini && t !== 'cat' ? 'cat' : t; };
 function formEdit(e) {
   const ut = e.baris.filter(b => b.jenis === 'rate'), tb = e.baris.filter(b => b.jenis === 'tambahan'), proj = e.tipe === 'project', kunciSesi = e.id || 'baru';
@@ -4402,7 +4402,6 @@ function formOpsi(e) {
   return `<div class="mr-banner mr-banner--peringatan" id="qt-kopwarn" style="margin-top:10px" ${R.kopBelumDiisi() ? '' : 'hidden'}>${ik('peringatan')}<div>Data kop, nama penandatangan, atau T&amp;C masih contoh. Lengkapi di <button type="button" class="qt-link" data-qt="pengaturan">Pengaturan dokumen</button> sebelum menerbitkan.</div></div>
     <div class="qx-opsi">
       <label class="mr-f"><span>Bahasa dokumen</span><select id="qt-bahasa"><option value="id" ${b === 'id' ? 'selected' : ''}>Indonesia</option><option value="en" ${b === 'en' ? 'selected' : ''}>English</option></select></label>
-      <label class="mr-f"><span>PPN</span><select id="qt-ppn">${opt(Object.entries(AQ.ppn), e.ppn)}</select></label>
       <div class="mr-f"><span>Tanda tangan dan cap</span><div class="qt-cek"><label><input type="checkbox" id="qt-pttd" ${e.pakaiTtd !== false ? 'checked' : ''}> Tanda tangan</label><label><input type="checkbox" id="qt-pcap" ${e.pakaiCap !== false ? 'checked' : ''}> Cap</label></div></div>
     </div>
     ${kartuOpsiAset(e)}
@@ -4682,7 +4681,7 @@ function kartuInfoQ(q) {
   const c = cust(q.customerId);
   return `<section class="mr-kartu cu-kartu"><h3>Informasi penawaran</h3>
     <dl class="cu-dl">${[['Customer', esc(c ? c.nama : q.customerNama)], ['PIC penerima', esc(q.picNama) + (q.picJabatan ? ' · ' + esc(q.picJabatan) : '')], ['Perihal', esc(q.judul)], 
-      ['Penawaran berlaku sampai', tgl(q.berlakuSampai)], ['PPN', esc(AQ.ppn[q.ppn] || '')], ['Dibuat', tgl(q.dibuat)], ['Dikirim', q.dikirim ? tgl(q.dikirim) : '']]
+      ['Penawaran berlaku sampai', tgl(q.berlakuSampai)], ['Dibuat', tgl(q.dibuat)], ['Dikirim', q.dikirim ? tgl(q.dikirim) : '']]
       .map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v || '<span class="cu-kosong">—</span>'}</dd></div>`).join('')}</dl></section>`;
 }
 function tampilBaca(q) {
@@ -5266,8 +5265,7 @@ function viewPengaturanPenuh() {
     <div class="qt-asets">${masterSaja() ? aset('ttd', 'Tanda tangan') + aset('cap', 'Cap perusahaan') : ttdSalesKartu(ed) + (kelolaSaja() ? aset('cap', 'Cap perusahaan') : '')}</div>
     <p class="mr-sub qt-ket" style="margin-top:10px">Foto tanda tangan atau cap di atas kertas putih, lalu unggah. Latar kertas dihapus otomatis dan tintanya tetap, jadi tampil seperti tanda tangan dan cap basah. Tiap quotation bisa mematikan keduanya untuk tanda tangan basah.</p></details>
   <details class="mr-kartu cu-kartu qt-pgd" data-pgd="dokumenumum" ${pgOpen('dokumenumum')}><summary><h3>Aturan dokumen umum</h3></summary><p class="mr-sub qt-ket">Berlaku untuk semua lini quotation. Quotation baru mengambil nilai ini; quotation yang sudah dibuat tidak ikut berubah. Tanda tangan, cap, dan nomor diatur di bagian lain pengaturan ini.</p>
-    <div class="qt-grid"><label class="mr-f qt-c6"><span>PPN</span><select data-pg="ppnBawaan" ${dis}>${opt(Object.entries(AQ.ppn), p.ppnBawaan || 'exclude')}</select></label>
-      <label class="mr-f qt-c6"><span>Bahasa dokumen</span><select data-pg="bahasaBawaan" ${dis}><option value="id" ${(p.bahasaBawaan || 'id') === 'id' ? 'selected' : ''}>Indonesia</option><option value="en" ${p.bahasaBawaan === 'en' ? 'selected' : ''}>English</option></select></label></div></details>
+    <div class="qt-grid">      <label class="mr-f qt-c6"><span>Bahasa dokumen</span><select data-pg="bahasaBawaan" ${dis}><option value="id" ${(p.bahasaBawaan || 'id') === 'id' ? 'selected' : ''}>Indonesia</option><option value="en" ${p.bahasaBawaan === 'en' ? 'selected' : ''}>English</option></select></label></div></details>
   <details class="mr-kartu cu-kartu qt-pgd" data-pgd="kalimatstandar"${pgOpen('kalimatstandar')}><summary><h3>Kalimat standar</h3></summary><p class="mr-sub qt-ket">Tulis dalam Bahasa Indonesia saja. Versi English dibuat otomatis saat dokumen dicetak dalam English. Tulis <code>{berlaku}</code> di kalimat penutup supaya tanggal berlaku terisi otomatis. Tiap quotation tetap bisa memilih kalimat per tujuan layanan atau menulis sendiri.</p><div class="qt-grid">
     ${ta('pembuka.id', 'Kalimat pembuka')}${ta('penutup.id', 'Kalimat penutup', '', 4)}${ta('catatan.id', 'Catatan di bawah tanda tangan', '', 2)}</div>
     <div class="qt-presetlist"><b>Preset kalimat saya</b>${sbBanner('preset', SB.jumlah('preset', PENG.presetKalimat || []), 'preset', 'preset')}${SB.saring('preset', PENG.presetKalimat || []).length ? SB.saring('preset', PENG.presetKalimat || []).map(x => `<div class="qt-presetlist__i${SB.ada('preset', x.id) ? ' qt-sembunyi' : ''}"><span>${esc(x.nama)}${x.tujuan ? ` <small>· ${esc(namaLini(x.tujuan))}</small>` : ''}</span>${SB.aktif() ? sbIkon('preset', x.id) : ''}${ed ? `${dilarangHapus() ? '' : `<button type="button" class="mr-ikonbtn mr-ikonbtn--bahaya" data-qt="pg-hapus-preset" data-id="${esc(x.id)}" aria-label="Hapus preset" title="Hapus preset">${ik('tong', 14)}</button>`}` : ''}</div>`).join('') : '<p class="mr-sub qt-ket" style="margin:4px 0 0">Belum ada. Di form quotation pilih Tulis sendiri lalu Simpan jadi preset.</p>'}</div></details>
