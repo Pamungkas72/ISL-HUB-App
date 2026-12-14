@@ -167,4 +167,4 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .rc .q2-em{margin-left:auto;display:inline-flex;align-items:center;gap:3px;padding:2px 8px 2px 6px;flex:none}.q2-em svg{width:10px;height:10px;flex:none}
 .q2-hd{display:inline-flex;align-items:center;gap:3px;margin-right:2px}.q2-hd svg{width:14px;height:14px}
 /* NPWP customer di ujung baris alamat (14 Des) */
-.q2-kp .pn .pr{flex:1;min-width:0}.q2-kp .pn .u{max-width:none;white-space:nowrap}
+.q2-kp .pnp .pr{flex:1;min-width:0}.q2-kp .pnp .u{max-width:none;white-space:nowrap}

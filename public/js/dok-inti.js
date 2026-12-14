@@ -347,7 +347,7 @@ table.isl-fl{margin-top:12px}
 .q2-kp b{font-family:ISLPJS,Arial;font-weight:700;font-size:11.6px}.q2-kp .pr{font-size:12px}.q2-kp .nm{font-size:12.5px}
 .q2-fit{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;line-height:1.35}.q2-kp .al{-webkit-line-clamp:2}
 .q2-kp .rr{display:flex;align-items:baseline;gap:14px;min-width:0}.q2-kp .rr .nm{flex:1;min-width:0}
-.q2-kp .pn .pr{flex:1;min-width:0}.q2-kp .pn .u{max-width:none;white-space:nowrap}.q2-kp .u{flex:none;display:flex;gap:8px;align-items:baseline;max-width:190px;min-width:0;border-left:1px solid #b9dcee;padding-left:14px}.q2-kp .u .l{padding-top:0}
+.q2-kp .pnp .pr{flex:1;min-width:0}.q2-kp .pnp .u{max-width:none;white-space:nowrap}.q2-kp .u{flex:none;display:flex;gap:8px;align-items:baseline;max-width:190px;min-width:0;border-left:1px solid #b9dcee;padding-left:14px}.q2-kp .u .l{padding-top:0}
 /* Kaki: kiri nomor + halaman, kanan chip kontak marketing akun penerbit */
 .isl-foot.q2fC{align-items:center;gap:10px;padding-top:5px}.q2fC .kl{white-space:nowrap;flex:none}
 .q2fC .chip{display:flex;align-items:center;gap:7px;min-width:0;background:#F3F8FD;border:1px solid #dde6ef;border-radius:999px;padding:2.5px 10px;font-size:7.6px;color:#4a5866}
