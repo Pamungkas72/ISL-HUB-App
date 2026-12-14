@@ -35,6 +35,7 @@ Serah terima/titik lanjut: `quotation-seragam-progres.md`. Prototipe: `docs/kese
 | 14 Des 2026 | **Sel pojok header = dua chip** "Tj. Priok" (ikon kapal, biru) dan "CGK" (ikon pesawat, oranye); teks disingkat karena versi dua baris terlalu meluap. Menunjukkan tarif laut di Tanjung Priok dan tarif udara di bandara Soekarno-Hatta. |
 | 14 Des 2026 | **Kop lanjutan (hal. 2 dst.) = opsi B** untuk semua quotation: logo 44 px (dari 28 px) + garis pemisah + "PT INDO SUKSES LOGISTIK / Integrated Logistics Services" di kiri, nomor dan customer di kanan; tinggi kop 62 px (dari 46 px). Perlu diterapkan di `DOC_CSS`/`kopSuratHtml` (kop2) saat bangun. |
 | 14 Des 2026 | **PIB/PEB masuk matriks CC (opsi C)**: pita ungu "Kepabeanan PIB / PEB" (PIB/PEB kurang dari 15 item + Tambahan item per item, Green/Red; Red = angka contoh) setelah Udara di hal. 1; hal. 2 melanjutkan matriks dengan pita abu "Dokumen & layanan lain" (COO, Karantina, Fee admin) satu harga selebar penuh. Urutan pita: Laut FCL, Laut LCL, Udara, PIB/PEB, Dokumen. |
+| 14 Des 2026 | **"Dokumen & layanan lain" (COO, Karantina, Fee admin) bukan jalur**: tabelnya di hal. 2 tanpa header Green/Red dan tanpa chip lokasi, hanya pita abu + satu harga, agar tidak terbaca punya jalur hijau/merah. Green/Red hanya untuk tarif laut FCL, LCL, udara, dan PIB/PEB. |
 | 12 Des 2026 | S&K Project: **Umum sekali di atas, lalu Khusus per lini**; butir ganda digabung; nomor berlanjut 1…N. |
 
 ## Komponen "Kartu ringan v2" (`seragam.css`)

@@ -48,9 +48,9 @@
     + mx2('Airport handling', '50 kg pertama', 800000, 1200000) + mx2('Tambahan handling', 'per kg setelah 50 kg', 8000, 12000)
     + bd('pib', 'Kepabeanan PIB / PEB', 'handling dokumen + tambahan per item', 'b4')
     + mx2('PIB / PEB', 'kurang dari 15 item', 250000, 450000) + mx2('Tambahan item', 'per item di atas 15 item', 5000, 8000));
-  const ccB = ccT(
+  const ccB = ('<table class="q2-mx"><tbody>' + 
     bd('dok', 'Dokumen &amp; layanan lain', 'satu harga, tidak per jalur', 'b5')
-    + mx1('COO elektronik', 'per dokumen', 250000) + mx1('Karantina', 'per dokumen', 800000) + mx1('Fee administrasi', 'per dokumen', 100000));
+    + mx1('COO elektronik', 'per dokumen', 250000) + mx1('Karantina', 'per dokumen', 800000) + mx1('Fee administrasi', 'per dokumen', 100000) + '</tbody></table>');
   const ccSK = SK + Q2.sk(['Tarif belum termasuk PPN, bea masuk, pajak impor, dan biaya lain yang ditetapkan instansi pemerintah.', 'Dokumen lengkap (BL, invoice, packing list) wajib diterima paling lambat 1 hari kerja sebelum kapal tiba.', 'Jalur pemeriksaan ditentukan oleh Bea dan Cukai; tarif menyesuaikan jalur yang ditetapkan.', 'Biaya tambahan di luar penawaran akan dikonfirmasi terlebih dahulu.', 'Perubahan harga dapat terjadi apabila terdapat perubahan tarif vendor atau kebijakan pemerintah.', 'Kerugian akibat ketidaksesuaian data dokumen dari customer menjadi tanggung jawab customer.', bank, 'Keterlambatan pembayaran dikenakan denda 2% per bulan dari nilai invoice.']);
   Q2.daftar({ id: 'cc', grup: 'lini', nama: 'Customs Clearance', ket: 'Green/Red line, airport, PIB/PEB', status: 'tetap', catatan: 'Tabel harga opsi A (matriks jalur, 14 Des; sel Port Tanjung Priok di pojok, LCL pita sendiri): Green/Red berdampingan, 20/40 ft sejajar; Airport handling ikut di matriks (harga hijau/merah contoh); PIB/PEB ikut matriks (hijau/merah, 14 Des); COO, Karantina, Fee admin pita satu harga. Kop, badan, S&K tidak berubah.',
     halaman: Q2.halaman([buka('tarif customs clearance (Port Tanjung Priok)') + ccA, ccB + ccSK + tutup + Q2.ttd()], { perihal: 'Penawaran Tarif Customs Clearance' }) });
