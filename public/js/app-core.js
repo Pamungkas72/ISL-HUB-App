@@ -345,13 +345,13 @@ async function aksiPilihCu(jenis) {
   PILIH_CU.clear(); S.modePilih = false; toast(`<b>${ids.length}</b> customer terhapus dan terverifikasi.`); gambar();
 }
 const bilahPilihCu = list => {
-  if (!masterAtauAdmin() || !PILIH_CU.size) return '';
+  if (!masterAtauAdmin() || (!PILIH_CU.size && !S.modePilih)) return ''; // mode Pilih aktif: bilah langsung tampil agar "Pilih semua" terlihat sebelum mencentang
   const semua = list.length && list.every(c => PILIH_CU.has(c.id));
   return `<div class="mr-pilihbar" role="region" aria-label="Customer terpilih">
     <div class="mr-pilihbar__atas"><span class="mr-pilihbar__jml"><b>${PILIH_CU.size}</b> dipilih</span>
       ${!semua ? `<button type="button" class="mr-link" data-cu="pilih-semua">Pilih semua (${list.length})</button>` : ''}
       <span class="mr-ruang"></span><button type="button" class="mr-link" data-cu="pilih-batal">Batal</button></div>
-    <div class="mr-pilihbar__aksi"><button type="button" class="mr-btn" data-cu="nonaktif-pilih">Nonaktifkan</button>${masterSaja() ? `<button type="button" class="mr-btn mr-btn--bahaya" data-cu="hapus-pilih">${ik('tong', 14)} Hapus permanen</button>` : ''}</div></div>`;
+    <div class="mr-pilihbar__aksi"><button type="button" class="mr-btn" data-cu="nonaktif-pilih"${PILIH_CU.size ? '' : ' disabled'}>Nonaktifkan</button>${masterSaja() ? `<button type="button" class="mr-btn mr-btn--bahaya" data-cu="hapus-pilih"${PILIH_CU.size ? '' : ' disabled'}>${ik('tong', 14)} Hapus permanen</button>` : ''}</div></div>`;
 };
 const bilahLengkap = pct => `<div class="mr-pf-skor" title="${pct}% data lengkap" style="margin-top:6px;max-width:260px"><span class="mr-pf-skor__bar"><i style="width:${pct}%" class="${pct >= 80 ? 'ok' : pct >= 50 ? 'sedang' : 'rendah'}"></i></span><small>${pct}% lengkap</small></div>`;
 // Filter daftar customer: dipakai tabel, centang massal, dan kartu KPI.
