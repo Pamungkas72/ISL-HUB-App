@@ -108,3 +108,6 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .q2-mx td.r{text-align:right;font:700 11.5px ISLPJS,Arial;color:var(--nv);white-space:nowrap}
 .q2-mx td.hj{background:#F6FBF8}.q2-mx td.mr{background:#FEF8F8}.q2-mx td.x{color:#b8c2cd;text-align:center}
 .q2-mx td b{font:700 11px ISLPJS,Arial;color:var(--nv)}
+/* Font nominal tabel CC, opsi C (14 Des 2026): Jakarta 700 tabular, "Rp" kecil biru di atas */
+.q2-mx td.r{font:700 13px ISLPJS,Arial;font-variant-numeric:tabular-nums}
+.q2-mx td.r .rp{font:700 8px ISLPJS;color:var(--bl);margin-right:2px;vertical-align:5px;letter-spacing:.3px}

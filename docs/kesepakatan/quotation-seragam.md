@@ -25,6 +25,7 @@ Serah terima/titik lanjut: `quotation-seragam-progres.md`. Prototipe: `docs/kese
 | 13 Des 2026 | **Kolom TTD customer = kotak formulir (opsi B)** semua quotation: kotak tipis berisi area tanda tangan + cap, di bawahnya isian berlabel NAMA (selebar penuh), JABATAN dan TANGGAL berdampingan (label huruf latin sambung sangat pudar di atas garis, bisa ditimpa tulisan tangan; petunjuk "Tanda tangan & cap perusahaan" huruf latin sambung (Dancing Script, lisensi OFL) pudar di tengah area TTD). EN: Name, Position/Title, Date. Kolom ISL sejajar bawah. |
 | 14 Des 2026 | **Anti teks bertumpuk** (pita layanan, kepala): halaman dokumen memakai `text-size-adjust:100%` agar browser HP tidak memperbesar teks; item pita layanan tidak menyusut (`flex:none`, jarak minimal 7px) dan huruf pita dikecilkan otomatis bila tetap tidak muat satu baris. |
 | 14 Des 2026 | **Tabel harga Customs Clearance = opsi A "matriks jalur"**: satu tabel, kolom Green line (hijau) dan Red line (merah) berdampingan dengan 20/40 ft sejajar; LCL selebar dua kolom hijau, Red "—"; Airport handling + dokumen satu tabel layanan satu harga di hal. 2. Hanya tabel; kop, badan, S&K tidak berubah. Komponen `.q2-mx`. Lini lain belum diubah. |
+| 14 Des 2026 | **Font nominal tabel harga CC = opsi C**: Plus Jakarta Sans 700 tabular 13 px; "Rp" kecil biru superskrip di kiri angka. Berlaku di tabel `.q2-mx`; lini lain belum. |
 | 12 Des 2026 | S&K Project: **Umum sekali di atas, lalu Khusus per lini**; butir ganda digabung; nomor berlanjut 1…N. |
 
 ## Komponen "Kartu ringan v2" (`seragam.css`)
