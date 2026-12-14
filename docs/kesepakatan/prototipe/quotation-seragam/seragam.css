@@ -129,3 +129,7 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .q2-mx .gj th.pt{background:#fff;color:var(--nv);border-left:4px solid var(--or);border-bottom:1px solid #e3eaf2}
 .q2-mx .gj th.pt .pl{color:var(--or);opacity:1}.q2-mx .gj th.pt b{color:var(--nv)}
 .q2-mx tr.uk th{background:#fff}
+/* Sel pojok: dua baris lokasi tarif, Laut (port) dan Udara (bandara) (14 Des 2026) */
+.q2-mx .gj th.pt .pr{display:flex;align-items:baseline;gap:7px;white-space:nowrap}
+.q2-mx .gj th.pt .pl{display:inline-block;width:38px;flex:none}
+.q2-mx .gj th.pt b{font-size:10.5px}

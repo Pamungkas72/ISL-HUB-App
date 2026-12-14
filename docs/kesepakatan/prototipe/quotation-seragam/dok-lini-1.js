@@ -35,7 +35,7 @@
   const bd = (k, t, s, c) => `<tr class="bd ${c}"><td colspan="5"><span class="bi"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ik[k]}</svg></span><b>${t}</b><small>${s}</small></td></tr>`;
   const mx2 = (n, s, g, m) => `<tr><td>${mn(n, s)}</td><td class="r hj" colspan="2">${r(g)}</td><td class="r mr" colspan="2">${r(m)}</td></tr>`;
   const mxg = (n, s, g, m) => `<tr><td>${mn(n, s)}</td><td class="r hj" colspan="2">${r(g)}</td><td class="r mr" colspan="2">${r(m)}</td></tr>`;
-  const ccA = '<table class="q2-mx"><thead><tr class="gj"><th class="pt"><span class="pl">Port</span><b>Tanjung Priok</b></th><th class="hj" colspan="2">Green line</th><th class="mr" colspan="2">Red line</th></tr></thead><tbody>'
+  const ccA = '<table class="q2-mx"><thead><tr class="gj"><th class="pt"><div class="pr"><span class="pl">Laut</span><b>Tanjung Priok</b></div><div class="pr"><span class="pl">Udara</span><b>Soekarno-Hatta (CGK)</b></div></th><th class="hj" colspan="2">Green line</th><th class="mr" colspan="2">Red line</th></tr></thead><tbody>'
     + bd('laut', 'Tarif laut FCL', 'per kontainer', 'b1') + '<tr class="uk"><th>Layanan</th><th>20 ft</th><th>40 ft</th><th>20 ft</th><th>40 ft</th></tr>'
     + `<tr><td>${mn('Customs clearance', 'per kontainer pertama')}</td>${mc(300000, 'hj')}${mc(350000, 'hj')}${mc(800000, 'mr')}${mc(1000000, 'mr')}</tr>`
     + `<tr><td>${mn('Tambahan kontainer', 'per kontainer berikutnya')}</td>${mc(100000, 'hj')}${mc(150000, 'hj')}${mc(600000, 'mr')}${mc(800000, 'mr')}</tr>`

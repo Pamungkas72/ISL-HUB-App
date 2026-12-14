@@ -32,6 +32,7 @@ Serah terima/titik lanjut: `quotation-seragam-progres.md`. Prototipe: `docs/kese
 | 14 Des 2026 | **Sel pojok header = blok navy Port Tanjung Priok** (label "Port" + nama); chip "Port/Jalur" di atas tabel dihapus (teks jalur dibuang). |
 | 14 Des 2026 | **Warna tabel CC = opsi C "putih bersih"** (menggantikan pita navy): pita bagian putih dengan ikon bulat berwarna dan garis warna di bawah judul (Laut FCL biru, Laut LCL teal, Udara oranye); sel Port putih beraksen oranye; header Green/Red tetap hijau/merah. |
 | 14 Des 2026 | **LCL dan Udara punya Green dan Red line**; nominal **rata kanan** (rata tengah dicoba lalu dikembalikan atas permintaan pemilik). Red LCL (Rp 1.100.000 / 700.000) angka contoh. |
+| 14 Des 2026 | **Sel pojok header dua baris**: "Laut · Tanjung Priok" dan "Udara · Soekarno-Hatta (CGK)" (port hanya untuk laut; menjelaskan tarif udara berlaku di terminal bandara Soekarno-Hatta). |
 | 12 Des 2026 | S&K Project: **Umum sekali di atas, lalu Khusus per lini**; butir ganda digabung; nomor berlanjut 1…N. |
 
 ## Komponen "Kartu ringan v2" (`seragam.css`)
