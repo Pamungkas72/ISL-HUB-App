@@ -27,6 +27,7 @@ Serah terima/titik lanjut: `quotation-seragam-progres.md`. Prototipe: `docs/kese
 | 14 Des 2026 | **Tabel harga Customs Clearance = opsi A "matriks jalur"**: satu tabel, kolom Green line (hijau) dan Red line (merah) berdampingan dengan 20/40 ft sejajar; LCL selebar dua kolom hijau, Red "—"; Airport handling + dokumen satu tabel layanan satu harga di hal. 2. Hanya tabel; kop, badan, S&K tidak berubah. Komponen `.q2-mx`. Lini lain belum diubah. |
 | 14 Des 2026 | **Font nominal tabel harga CC = opsi C**: Plus Jakarta Sans 700 tabular 13 px; "Rp" kecil biru superskrip di kiri angka. Berlaku di tabel `.q2-mx`; lini lain belum. |
 | 14 Des 2026 | **Airport handling digabung ke matriks CC** (punya jalur hijau/merah): baris sub-judul "Udara (airport)" dengan satuan **per kg** dan **per CBM** (udara), sedangkan laut **per kontainer**. Layanan satu harga mulai dari PIB/PEB. Harga merah udara = contoh, menunggu angka asli. |
+| 14 Des 2026 | **Laut + Udara satu matriks CC (opsi A)**: header Green/Red sekali; pita navy sejajar "Tarif laut · per kontainer" dan "Tarif udara · handling utama + tambahan per kg" (ikon kapal/pesawat). Udara: Airport handling 50 kg pertama di atas, Tambahan handling per kg di bawah. Menggantikan baris sub-judul per kg/CBM. |
 | 12 Des 2026 | S&K Project: **Umum sekali di atas, lalu Khusus per lini**; butir ganda digabung; nomor berlanjut 1…N. |
 
 ## Komponen "Kartu ringan v2" (`seragam.css`)

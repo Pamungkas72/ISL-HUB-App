@@ -31,15 +31,18 @@
   const mn = (t, s) => `<b>${t}</b><small class="isl-sat">${s}</small>`;
   const mc = (v, k) => `<td class="r ${k}">${r(v)}</td>`;
   const mx1 = (n, s, v) => `<tr><td>${mn(n, s)}</td><td class="r" colspan="4">${r(v)}</td></tr>`;
-  const ccA = '<div class="q2-info"><span>Port <b>Tanjung Priok</b></span><span>Jalur <b>Hijau / Merah</b></span></div><div class="q2-pita">Tarif laut <small>per kontainer</small></div>'
-    + '<table class="q2-mx"><thead><tr class="gj"><th></th><th class="hj" colspan="2">Green line</th><th class="mr" colspan="2">Red line</th></tr><tr class="uk"><th>Layanan</th><th>20 ft</th><th>40 ft</th><th>20 ft</th><th>40 ft</th></tr></thead><tbody>'
+  const ik = { laut: '<path d="M3 17l2 3h14l2-3-9-3-9 3z"/><path d="M12 14V4l5 5"/>', udara: '<path d="M2 16l20-6-3-3-8 3-5-3-2 2 4 3-3 2z"/>' };
+  const bd = (k, t, s) => `<tr class="bd"><td colspan="5"><span class="bi"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ik[k]}</svg></span><b>${t}</b><small>${s}</small></td></tr>`;
+  const mx2 = (n, s, g, m) => `<tr><td>${mn(n, s)}</td><td class="r hj" colspan="2">${r(g)}</td><td class="r mr" colspan="2">${r(m)}</td></tr>`;
+  const ccA = '<div class="q2-info"><span>Port <b>Tanjung Priok</b></span><span>Jalur <b>Hijau / Merah</b></span></div>'
+    + '<table class="q2-mx"><thead><tr class="gj"><th></th><th class="hj" colspan="2">Green line</th><th class="mr" colspan="2">Red line</th></tr></thead><tbody>'
+    + bd('laut', 'Tarif laut', 'per kontainer') + '<tr class="uk"><th>Layanan</th><th>20 ft</th><th>40 ft</th><th>20 ft</th><th>40 ft</th></tr>'
     + `<tr><td>${mn('Customs clearance', 'per kontainer pertama')}</td>${mc(300000, 'hj')}${mc(350000, 'hj')}${mc(800000, 'mr')}${mc(1000000, 'mr')}</tr>`
     + `<tr><td>${mn('Tambahan kontainer', 'per kontainer berikutnya')}</td>${mc(100000, 'hj')}${mc(150000, 'hj')}${mc(600000, 'mr')}${mc(800000, 'mr')}</tr>`
     + `<tr><td>${mn('LCL', 'maks. 2 CBM, green line')}</td><td class="r hj" colspan="2">${r(800000)}</td><td class="x mr" colspan="2">—</td></tr>`
-    + `<tr class="sb"><td colspan="5">Udara (airport) <small>per kg atau per CBM</small></td></tr>`
-    + `<tr><td>${mn('Airport handling', 'per kg')}</td><td class="r hj" colspan="2">${r(8000)}</td><td class="r mr" colspan="2">${r(12000)}</td></tr>`
-    + `<tr><td>${mn('Airport handling', 'per CBM')}</td><td class="r hj" colspan="2">${r(800000)}</td><td class="r mr" colspan="2">${r(1200000)}</td></tr>`
-    + `</tbody></table>`;
+    + bd('udara', 'Tarif udara', 'handling utama + tambahan per kg')
+    + mx2('Airport handling', '50 kg pertama', 800000, 1200000) + mx2('Tambahan handling', 'per kg setelah 50 kg', 8000, 12000)
+    + '</tbody></table>';
   const ccB = '<div class="q2-pita q2-pita--oranye">PIB/PEB &amp; dokumen <small>layanan satu harga</small></div><table class="q2-mx"><thead><tr class="gj"><th class="kn" colspan="5">Layanan satu harga</th></tr></thead><tbody>'
     + mx1('PIB / PEB', 'kurang dari 15 item', 250000) + mx1('Tambahan item', 'per item di atas 15 item', 5000) + mx1('COO elektronik', 'per dokumen', 250000) + mx1('Karantina', 'per dokumen', 800000) + mx1('Fee administrasi', 'per dokumen', 100000) + '</tbody></table>';
   const ccSK = SK + Q2.sk(['Tarif belum termasuk PPN, bea masuk, pajak impor, dan biaya lain yang ditetapkan instansi pemerintah.', 'Dokumen lengkap (BL, invoice, packing list) wajib diterima paling lambat 1 hari kerja sebelum kapal tiba.', 'Jalur pemeriksaan ditentukan oleh Bea dan Cukai; tarif menyesuaikan jalur yang ditetapkan.', 'Biaya tambahan di luar penawaran akan dikonfirmasi terlebih dahulu.', 'Perubahan harga dapat terjadi apabila terdapat perubahan tarif vendor atau kebijakan pemerintah.', 'Kerugian akibat ketidaksesuaian data dokumen dari customer menjadi tanggung jawab customer.', bank, 'Keterlambatan pembayaran dikenakan denda 2% per bulan dari nilai invoice.']);
