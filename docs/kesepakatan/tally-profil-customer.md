@@ -51,6 +51,7 @@ Acuan lama yang tetap berlaku: `tally-puma-dsr.md` (tally umum H2, impor SPM, pi
   2. File scan muat dan bongkar per mobil: hanya kolom Case ID yang dibaca, sheet dipilih otomatis; hasil langsung menampilkan jumlah cocok dan yang tidak ada di SPM.
   3. Ringkasan lalu Buat DSR (pratinjau dan terbit seperti biasa); nama checker dan lokasi masuk ke PDF.
   - Terbuka: Case ID yang tertukar mobil dipindah otomatis atau cukup ditandai. Gambar x1/x2.
+- **Data scan dari file dilaporkan apa adanya** (15 Des 2026): template Excel (Case ID wajib, Jam scan dan Pemindai opsional); sumber file dipilih per mobil per fase; jam per karton hanya dari aplikasi atau file, selain itu "—" dan DSR menulis sumber + periode muat/bongkar. Tidak ada jam scan tiruan. Gambar x4-lampiran-m2.
 
 ## Isi langkah Buat profil
 | Langkah | Pilihan |
