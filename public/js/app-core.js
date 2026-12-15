@@ -1971,7 +1971,7 @@ const CC_PENUTUP_EN = kalimatBaku('customs_clearance', 'penutup', 'en');
 const DEPO_PEMBUKA_EN = kalimatBaku('depo', 'pembuka', 'en');
 const DEPO_PENUTUP_EN = kalimatBaku('depo', 'penutup', 'en');
 /* Trailer (Trucking Trailer): sama seperti Customs Clearance, S&K-nya memuat butir pembayaran dan denda (TOP jasa, TOP reimbursement, denda) yang parameternya bisa diatur */
-const SYARAT_TRAILER_BAWAAN = [
+const TRAILER_V1 = [
   'Tarif di atas belum termasuk pajak yang berlaku, asuransi kargo, TKBM, handling pelabuhan, dan pemilihan container empty.',
   'Informasi order (permintaan armada) wajib disampaikan paling lambat H-1 sebelum jadwal pemuatan.',
   'Biaya inap per 24 jam: hari pertama 50%, hari kedua 75%, dan hari ketiga dan seterusnya 100% dari nilai tagihan.',
@@ -1983,17 +1983,30 @@ const SYARAT_TRAILER_BAWAAN = [
   'Ketentuan pembayaran:\na. untuk biaya layanan, {topLayanan} hari setelah invoice diterima;\nb. penggantian biaya (reimbursement), {topPihak} hari kerja (tidak termasuk hari Sabtu, Minggu, dan hari libur nasional).',
   'Metode pembayaran: hanya melalui transfer bank ke rekening berikut: Bank Mandiri, Nomor Rekening 120.00.1117384.1, Pemegang Rekening PT. INDO SUKSES LOGISTIK.',
 ];
+/* 15 Des 2026: S&K bawaan Trailer mengikuti teks pemilik (angka tetap, tanpa placeholder); tiap quotation tetap bisa mengubahnya. Versi sebelumnya disimpan di TRAILER_V1 untuk migrasi. */
+const SYARAT_TRAILER_BAWAAN = [
+  'Harga belum termasuk pajak, asuransi kargo, TKBM, handling pelabuhan, dan pemilihan container empty.',
+  'Order armada paling lambat H-1 sebelum jadwal muat.',
+  'Biaya tunggu bongkar ditagih per kasus, setelah dikonfirmasi terlebih dahulu.',
+  'Biaya inap: 50% untuk 24 jam pertama, lalu 100% untuk setiap 24 jam berikutnya.',
+  'Pembatalan di hari H dikenakan 100% tarif jika armada sudah di lokasi, atau 50% jika armada masih di depo atau dalam perjalanan. Batal muat karena kesalahan pemilik barang ditanggung penuh oleh pemilik barang.',
+  'Kerusakan dan keamanan barang selama perjalanan menjadi tanggung jawab PT Indo Sukses Logistik.',
+  'Harga dapat berubah jika ada perubahan tarif vendor, BBM, atau kebijakan pemerintah.',
+  'Invoice pihak ketiga/reimbursement wajib dibayar maksimal 7 hari kerja sejak dokumen diterima lengkap. Keterlambatan dikenakan biaya administrasi 0,25% per hari dari nilai invoice, maksimal 5% per bulan.',
+  'Termin pembayaran: jasa pengiriman 14 hari kerja setelah invoice diterima; pihak ketiga/reimbursement 7 hari kerja (tidak termasuk Sabtu, Minggu, dan libur nasional).',
+  'Pembayaran via transfer ke Bank Mandiri, No. Rekening 120.00.1117384.1 a.n. PT Indo Sukses Logistik.',
+];
 const SYARAT_TRAILER_EN = [
-  'The above rates exclude applicable taxes, cargo insurance, labor (TKBM), port handling, and empty container selection.',
-  'Orders (fleet requests) must be submitted no later than D-1 before the loading schedule.',
-  'Overnight charge per 24 hours: 50% on the first day, 75% on the second day, and 100% from the third day onward, of the invoiced amount.',
-  'Unilateral order cancellation on the day of execution (D-day) is subject to a penalty of Rp 1,000,000.',
-  'If loading is cancelled due to the cargo owner’s fault, the full rate is charged to the cargo owner.',
+  'Prices exclude taxes, cargo insurance, labor (TKBM), port handling, and empty container selection.',
+  'Fleet orders must be placed no later than D-1 before the loading schedule.',
+  'Unloading waiting charges are billed case by case, after prior confirmation.',
+  'Overnight charge: 50% for the first 24 hours, then 100% for every following 24 hours.',
+  'Cancellation on the day of execution (D-day) is charged 100% of the rate if the truck is already on site, or 50% if the truck is still at the depot or on its way. Loading cancelled due to the cargo owner’s fault is fully borne by the cargo owner.',
   'Damage to and security of the cargo during transit are the responsibility of PT Indo Sukses Logistik.',
-  KLAUSUL_PIHAK_EN,
-  KLAUSUL_DENDA_EN,
-  'Payment terms:\na. for service fees: {topLayanan} days after the invoice is received;\nb. reimbursement: {topPihak} working days (excluding Saturdays, Sundays, and national holidays).',
-  'Payment method: by bank transfer only to the following account: Bank Mandiri, Account No. 120.00.1117384.1, Account Holder PT. INDO SUKSES LOGISTIK.',
+  'Prices may change if there are changes in vendor rates, fuel prices, or government policy.',
+  'Third-party/reimbursement invoices must be paid within a maximum of 7 working days after the complete documents are received. Late payment incurs an administrative fee of 0.25% per day of the invoice value, up to a maximum of 5% per month.',
+  'Payment terms: delivery services 14 working days after the invoice is received; third-party/reimbursement 7 working days (excluding Saturdays, Sundays, and national holidays).',
+  'Payment by transfer to Bank Mandiri, Account No. 120.00.1117384.1 in the name of PT Indo Sukses Logistik.',
 ];
 /* Butir S&K bawaan Trailer versi lama (sebelum 4 Nov 2026) yang diganti: dipakai migrasi satu kali untuk S&K yang sudah tersimpan. Butir yang sudah disunting pengguna tidak cocok dan tetap dipertahankan. */
 const TRAILER_LAMA = [
@@ -2004,14 +2017,14 @@ const TRAILER_LAMA = [
   'Pembayaran hanya melalui Bank Mandiri Akun No. 120.00.1117384.1 atas nama PT. INDO SUKSES LOGISTIK.',
   'Waktu tunggu bongkar maksimal 12 jam, dihitung sejak kedatangan armada dengan jam mulai paling awal pukul 08.00 WIB. Armada yang tiba setelah pukul 18.00 WIB tidak dihitung waktu tunggu pada hari tersebut, kecuali atas permintaan customer, maka waktu tunggu dihitung sejak waktu kedatangan armada. Kelebihan waktu tunggu dikenakan biaya Rp 700.000.',
 ];
-/* 5 Nov 2026: S&K Trailer tersimpan diganti dengan bawaan baru (surat penawaran customer + TOP/reimbursement). Hanya butir bawaan yang belum diubah dibuang; butir sunting atau buatan pengguna dipertahankan. Dijalankan sekali (PENG.syaratTrailerVer). */
+/* 5 Nov 2026: S&K Trailer tersimpan diganti dengan bawaan baru (surat penawaran customer + TOP/reimbursement). Hanya butir bawaan yang belum diubah dibuang; butir sunting atau buatan pengguna dipertahankan. Dijalankan sekali per versi (PENG.syaratTrailerVer; v2 = teks pemilik 15 Des 2026). */
 function pastikanSyaratTrailer() {
-  if (PENG.syaratTrailerVer >= 1) return;
-  const idDari = t => String((t.teks && t.teks.id) || ''), lama = new Set([...TRAILER_LAMA, ...SYARAT_TRAILER_BAWAAN].map(norm));
+  if (PENG.syaratTrailerVer >= 2) return;
+  const idDari = t => String((t.teks && t.teks.id) || ''), lama = new Set([...TRAILER_LAMA, ...TRAILER_V1, ...SYARAT_TRAILER_BAWAAN].map(norm));
   PENG.tnc = PENG.tnc.filter(t => !(t.kat === 'trucking_trailer' && lama.has(norm(idDari(t)))));
   const ada = new Set(PENG.tnc.filter(t => t.kat === 'trucking_trailer').map(t => norm(idDari(t))));
   SYARAT_TRAILER_BAWAAN.forEach((tx, i) => { if (!ada.has(norm(tx))) PENG.tnc.push({ id: 'trB' + (i + 1), kat: 'trucking_trailer', kategori: /pembayaran|reimbursement|Keterlambatan|transfer bank/i.test(tx) ? 'pembayaran' : /^Pembatalan/.test(tx) ? 'pembatalan' : /^Informasi order/.test(tx) ? 'order' : 'lainnya', teks: { id: tx, en: SYARAT_TRAILER_EN[i] || '' }, aktif: true }); });
-  PENG.syaratTrailerVer = 1;
+  PENG.syaratTrailerVer = 2;
 }
 /* 24 Nov 2026: S&K cold storage (kat warehouse_frozen) mengikuti contoh penawaran pemilik (FL.TNC_LINI, 13 butir). Sekali untuk data tersimpan: butir bawaan lama yang belum disunting diganti; butir sunting atau buatan pengguna dipertahankan dan tetap bisa diubah di Pengaturan dokumen. */
 const COLD_LAMA = ['Tarif storage dihitung sesuai jumlah pallet, ton, revenue ton, atau CBM yang tercatat saat barang masuk gudang.', 'Handling in dan handling out dihitung per revenue ton atau per CBM sesuai realisasi barang.', 'Tarif stripping dari kontainer berlaku khusus untuk gudang ini dan terpisah dari tarif depo.', 'Gudang pendingin disewa per chamber, per pallet, atau per m² sesuai perjanjian. Suhu dijaga sesuai klasifikasi gudang.', 'Layanan tambahan (mis. repacking) dihitung sesuai kesepakatan dan ditagihkan terpisah.'];
