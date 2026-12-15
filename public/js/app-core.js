@@ -4421,9 +4421,9 @@ function selBaris(b) {
 }
 function formOpsi(e) {
   const b = e.bahasa || 'id';
-  /* formulir lini: hanya bahasa (ikut customer). PPN, tanda tangan, cap, dan nomor mengikuti Pengaturan quotation */
+  /* formulir lini: hanya bahasa (ikut customer). tanda tangan, cap, dan nomor mengikuti Pengaturan dokumen */
   if (e.formLini) return `<div class="qx-opsi"><label class="mr-f"><span>Bahasa dokumen</span><select id="qt-bahasa"><option value="id" ${b === 'id' ? 'selected' : ''}>Indonesia</option><option value="en" ${b === 'en' ? 'selected' : ''}>English</option></select></label></div>
-    <p class="mr-sub qt-ket" style="margin:8px 0 0">PPN, tanda tangan, cap, dan nomor dokumen mengikuti <button type="button" class="qt-link" data-qt="pengaturan">Pengaturan quotation</button>.</p>`;
+    <p class="mr-sub qt-ket" style="margin:8px 0 0">Tanda tangan, cap, dan nomor dokumen mengikuti <button type="button" class="qt-link" data-qt="pengaturan">Pengaturan dokumen</button>.</p>`;
   return `<div class="mr-banner mr-banner--peringatan" id="qt-kopwarn" style="margin-top:10px" ${R.kopBelumDiisi() ? '' : 'hidden'}>${ik('peringatan')}<div>Data kop, nama penandatangan, atau T&amp;C masih contoh. Lengkapi di <button type="button" class="qt-link" data-qt="pengaturan">Pengaturan dokumen</button> sebelum menerbitkan.</div></div>
     <div class="qx-opsi">
       <label class="mr-f"><span>Bahasa dokumen</span><select id="qt-bahasa"><option value="id" ${b === 'id' ? 'selected' : ''}>Indonesia</option><option value="en" ${b === 'en' ? 'selected' : ''}>English</option></select></label>
@@ -4804,7 +4804,6 @@ function bacaForm(sentuh = null) {
   }
   if ($('#qt-judul')) e.judul = val('qt-judul').trim();
   if ($('#qt-berlaku')) e.berlakuSampai = val('qt-berlaku') || '';
-  if ($('#qt-ppn')) e.ppn = val('qt-ppn');
   if ($('#qt-cat')) e.catatanInternal = val('qt-cat').trim();
   if ($('#qt-mgb')) { const g = angkaRp(val('qt-mgb')); e.marginBawaan = g === null ? null : g; }
   if ($('#qt-mu')) { const pl = val('qt-mu'); let kode = pl === 'LAIN' ? ($('#qt-mu-kode') ? val('qt-mu-kode').trim().toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5) : (e.valuta && e.valuta.pilih === 'LAIN' ? e.valuta.kode || '' : '')) : pl; if (kode === 'IDR') kode = ''; const kr = $('#qt-kurs') ? angkaRp(val('qt-kurs')) : (e.valuta ? e.valuta.kurs : null), tg = $('#qt-kurs-tgl') ? val('qt-kurs-tgl') : (e.valuta ? e.valuta.tgl : ''); e.valuta = { pilih: pl, kode, kurs: kr, tgl: tg || '' }; }
@@ -5762,7 +5761,7 @@ function panelSimpanTemplate() {
     <div class="qt-grid" style="margin-top:12px"><label class="mr-f qt-c12"><span>Nama template *</span><input id="ts-nama" value="${esc(dari ? dari.nama : '')}" placeholder="Mis. Depo standar untuk customer baru" autocomplete="off"></label>
       <label class="mr-f qt-c12"><span>Karakter customer <em class="cu-opsional">(opsional, untuk mengenali kapan dipakai)</em></span><input id="ts-kar" list="ts-dl" value="${esc(dari ? dari.karakter : '')}" placeholder="Mis. Customer baru, Volume besar, Sensitif harga" autocomplete="off"><datalist id="ts-dl">${KARAKTER_CUST.map(k => `<option value="${esc(k)}">`).join('')}</datalist></label>
       <label class="mr-f qt-c12"><span>Catatan <em class="cu-opsional">(opsional)</em></span><textarea id="ts-cat" rows="2" placeholder="Mis. Harga untuk customer yang baru pertama kali kirim, free time 3 hari.">${esc(dari ? dari.catatan : '')}</textarea></label></div>
-    <label class="qt-cek" style="margin-top:8px"><span><input type="checkbox" id="ts-opsi" ${dari ? (dari.opsi ? 'checked' : '') : 'checked'}> Simpan juga opsi dokumen: bahasa, tipe harga, PPN, tanda tangan dan cap, syarat dan kalimat yang sudah diubah</span></label>
+    <label class="qt-cek" style="margin-top:8px"><span><input type="checkbox" id="ts-opsi" ${dari ? (dari.opsi ? 'checked' : '') : 'checked'}> Simpan juga opsi dokumen: bahasa, tipe harga, tanda tangan dan cap, syarat dan kalimat yang sudah diubah</span></label>
     <p class="mr-galat" id="pn-galat" hidden></p></div>
   <footer class="mr-panel__kaki"><button class="mr-btn" data-aksi="tutup-layer">Batal</button><button class="mr-btn mr-btn--utama" data-ts="simpan">${ik('cek', 16)} Simpan template</button></footer>`, 'lebar');
 }
@@ -6017,11 +6016,11 @@ const DOK_EN = new Map(Object.entries({
   'Berat dan volume dasar penghitungan sesuai tabel. Jika realisasi berbeda, tarif menyesuaikan.': 'Weight and volume used as the calculation basis are as stated in the table. If actuals differ, the rates will be adjusted.',
   /* matriks tarif Customs Clearance (14 Des 2026) */
   'Tarif laut FCL': 'Sea rates, FCL', 'Tarif laut LCL': 'Sea rates, LCL', 'Tarif udara': 'Air rates', 'Kepabeanan PIB / PEB': 'Customs PIB / PEB', 'Dokumen & layanan lain': 'Other documents & services',
-  'per pengiriman dan per CBM': 'per shipment and per CBM', 'handling utama + tambahan per KG': 'main handling + additional per KG', 'satu tarif, tidak per jalur': 'single rate, not per lane', 'satu harga, tidak per jalur': 'single rate, not per lane',
+  'per pengiriman dan per CBM': 'per shipment and per CBM', 'per ton atau CBM, mana yang lebih tinggi': 'per ton or CBM, whichever is higher', 'per ton / CBM kelebihan': 'per ton / CBM above the minimum', 'handling utama + tambahan per KG': 'main handling + additional per KG', 'satu tarif, tidak per jalur': 'single rate, not per lane', 'satu harga, tidak per jalur': 'single rate, not per lane',
   'Tambahan kontainer': 'Additional container', 'Tambahan LCL': 'Additional LCL', 'Tambahan handling': 'Additional handling', 'Tambahan item': 'Additional item', 'per kontainer pertama': 'per first container', 'per kontainer berikutnya': 'per additional container',
 }));
 const DOK_EN_POLA = [
-  [/^di bawah (\S+) CBM · /, 'under $1 CBM · '], [/^(\d+) KG pertama$/, 'first $1 KG'], [/^kurang dari (\d+) item$/, 'under $1 items'], [/^per item di atas (\d+) item$/, 'per item above $1 items'],
+  [/^di bawah (\S+) CBM · /, 'under $1 CBM · '], [/^minimum (\S+) ton \/ CBM \(mana lebih tinggi\)$/, 'minimum $1 ton / CBM (whichever is higher)'], [/^(\d+) KG pertama$/, 'first $1 KG'], [/^kurang dari (\d+) item$/, 'under $1 items'], [/^per item di atas (\d+) item$/, 'per item above $1 items'],
   [/^(.+) \(Rp \/ rit\)$/, '$1 (IDR / trip)'], [/^Tarif per rit$/, 'Rate per trip'], [/^Batas wilayah pemakaian unit: (.+)\.$/, 'Unit usage area limit: $1.'],
   [/^([-+]?\d+) s\.d\. ([-+]?\d+) °C$/, '$1 to $2 °C'], [/^([-+]?\d+) °C atau lebih rendah$/, '$1 °C or lower'],
   [/^Tipe (.+)$/, 'Type $1'], [/^Trailer (.+?): (.+)$/, (m, a, b) => `Trailer ${terjemahTeksDok(a, false)}: ${b}`], [/^Sewa container (.+) \((Harian|Mingguan|Bulanan)\)$/, (m, a, b) => `Container rental ${a} (${DOK_EN.get(b)})`], [/^Sewa unit (.+)$/, 'Unit rental $1'],

@@ -645,8 +645,8 @@ function htmlVendor() {
 const SK_TIPE = {
   distribusi_kecil: { tombol: "S&K tipe body", ket: "Wajib. Penawaran Trucking Distribusi tidak bisa diterbitkan kalau tipe body yang dipakai belum punya S&K.", wajib: true,
     tipe: [["boxdry", "Box dry"], ["reefer", "Reefer"], ["bak", "Bak"], ["lostbak", "Lost bak"], ["threeway", "Three way"], ["towing", "Towing"]] },
-  trucking_trailer: { tombol: "S&K tipe buntut", ket: "Wajib. Penawaran Trailer tidak bisa diterbitkan kalau buntut yang dipakai belum punya S&K.", wajib: true,
-    tipe: [["rangka", "Rangka"], ["flatbed", "Flatbed"], ["lowbed", "Lowbed"], ["dolly", "Dolly"]] },
+  trucking_trailer: { tombol: "S&K tipe sasis", ket: "Wajib. Penawaran Trailer tidak bisa diterbitkan kalau sasis yang dipakai belum punya S&K.", wajib: true,
+    tipe: [["rangka", "Skeleton"], ["flatbed", "Flatbed"], ["lowbed", "Lowbed"], ["dolly", "Dolly"]] },
   sewa_unit: { tombol: "S&K per varian", ket: "Opsional: bila kosong, penawaran memakai S&K bawaan tipe itu. Isi untuk mengganti seluruh butir tipe tersebut.", wajib: false,
     tipe: [["lepas", "Sewa unit lepas kunci"], ["driver", "Sewa unit dengan driver"], ["operasional", "Sewa unit driver + operasional"]] },
 };

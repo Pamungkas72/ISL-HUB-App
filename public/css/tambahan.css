@@ -1484,7 +1484,7 @@ body:has(.mr-pilihbar) { padding-bottom: 150px; }
 .tl-it.is-geser{background:var(--mr-surface);box-shadow:0 6px 18px rgba(0,0,0,.14);border-radius:8px;position:relative;z-index:2}
 .tl-it.is-geser .tl-grip{cursor:grabbing}
 /* Sewa Container Empty: judul kelompok per tipe container di form */
-.fl-tbl tr.fl-grup td{background:#eef5fb;color:#0b4f7a;font-weight:700;padding:7px 8px;border-top:2px solid #4f9fd8}
+.fl-tbl tr.fl-grup td{background:var(--mr-navy-soft,#eef5fb);color:var(--mr-navy,#0b4f7a);font-weight:700;padding:7px 8px;border-top:2px solid #4f9fd8}
 
 /* HP: tabel isian jadi kartu bertumpuk, tanpa geser samping dan tanpa kolom terpotong */
 @media (max-width: 640px) {
@@ -1492,7 +1492,7 @@ body:has(.mr-pilihbar) { padding-bottom: 150px; }
   .fl-tbl table { min-width: 0; width: 100%; display: block; font-size: 14px; }
   .fl-tbl thead { display: none; }
   .fl-tbl tbody, .fl-tbl tr { display: block; width: 100%; }
-  .fl-tbl tbody tr { background: #fff; border: 1px solid var(--mr-border); border-radius: 10px; padding: 6px 10px; margin: 10px 0; }
+  .fl-tbl tbody tr { background: var(--mr-surface, #fff); border: 1px solid var(--mr-border); border-radius: 10px; padding: 6px 10px; margin: 10px 0; }
   .fl-tbl tr.fl-grup { background: none; border: 0; padding: 0; margin: 14px 0 2px; }
   .fl-tbl tr.fl-refrow { background: none; border: 0; padding: 0; margin: 0; }
   .fl-tbl td { display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 0; padding: 5px 0; min-width: 0; width: 100%; }
@@ -1503,7 +1503,7 @@ body:has(.mr-pilihbar) { padding-bottom: 150px; }
   .fl-tbl td { flex-wrap: wrap; }
   .fl-tbl td .fl-int, .fl-tbl td .fl-bx__ref { flex: 0 0 100%; margin: 2px 0 0; }
   .fl-tbl tr.fl-grup td { display: block; }
-  .fl-tbl tr.fl-grup td { color: #0b4f7a; font-weight: 700; }
+  .fl-tbl tr.fl-grup td { color: var(--mr-navy, #0b4f7a); font-weight: 700; }
   .fl-tbl td.c { justify-content: flex-start; }
 }
 

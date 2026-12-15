@@ -1,3 +1,5 @@
+Diperbarui 15 Des 2026: Depo, CC, Trailer mengikuti prototipe seragam; lihat quotation-seragam.md
+
 # Aturan tabel quotation
 
 ## Pilihan tabel
@@ -19,11 +21,11 @@ Status: Customs Clearance = **"Kartu ringan" varian C** (4 Nov 2026: pita jalur 
 3. Pilihan Domestik memakai tabel domestik yang sudah disepakati (rute, type 20 ft/40 ft, harga, keterangan).
 4. Kedua tabel memakai satu desain: **Desain A + D2**: pita biru ISL per jenis pengiriman, lalu satu kartu dengan kepala kolom sendiri; buntut ada di dalam sel tarif.
 
-## Buntut (Trailer)
-- Pilihan buntut: **Rangka, Flatbed, Lowbed, Dolly**. Tiap baris harga punya pilihan **Buntut** (kosong = Rangka standar); harga tetap 20 ft dan 40 ft untuk semua buntut.
+## Sasis (Trailer; dulu disebut "buntut")
+- Pilihan sasis: **Skeleton, Flatbed, Lowbed, Dolly**. Tiap baris harga punya pilihan **Sasis** (kosong = Skeleton standar; data lama "Rangka" tetap dikenali); harga tetap 20 ft dan 40 ft untuk semua buntut.
 - **Buntut kosong tidak memblokir penerbitan.** Tidak ada kewajiban memilih buntut. S&K per buntut hanya wajib untuk buntut non-standar (Flatbed, Lowbed, Dolly) yang punya harga; Rangka tidak.
-- **Buntut ada di dalam kolom tarif.** Satu lokasi atau rute bisa punya beberapa buntut. Formulir (web dan HP): satu kartu per lokasi/rute, Rangka di baris harga pertama, tombol "+ Buntut lain" menambah baris harga buntut di kartu yang sama; keterangan opsional per kartu. PDF: satu baris bertumpuk per lokasi.
-- **Rangka adalah bawaan dan tidak pernah ditulis di PDF.** Flatbed (oranye), Lowbed (hijau), Dolly (abu) tampil sebagai lencana di samping harganya; buntut ketik bebas lain berlencana abu.
+- **Sasis ada di dalam kolom tarif.** Satu lokasi atau rute bisa punya beberapa buntut. Formulir (web dan HP): satu kartu per lokasi/rute, Rangka di baris harga pertama, tombol "+ Sasis lain" menambah baris harga buntut di kartu yang sama; keterangan opsional per kartu. PDF: satu baris bertumpuk per lokasi.
+- **Skeleton adalah bawaan dan tidak pernah ditulis di PDF.** Flatbed, Lowbed, Dolly dan sasis ketik bebas tampil sebagai emblem satu warna oranye tanpa ikon (desain final 15 Des 2026).
 - Keterangan per baris (mis. Head Tronton) opsional, tampil sebagai sub-baris di bawah lokasi atau rute; bila lokasi punya beberapa buntut, keterangan buntut non-Rangka diawali nama buntutnya.
 - S&K per buntut wajib diisi di Master Rate untuk setiap buntut yang dipakai di baris tarif, walau chip buntut di atas formulir tidak dicentang.
 - Domestik: kolom **Rute** satu teks bebas (2 sampai 3 titik, mis. Jakarta – Surabaya – Bandung). Pemisah `-`, `–`, `>` diseragamkan jadi panah di PDF. Tanpa port.

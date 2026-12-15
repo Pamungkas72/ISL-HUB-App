@@ -1,5 +1,8 @@
 # Quotation seragam + Quotation Project (draf kesepakatan, 12 Des 2026)
 
+Diperbarui 15 Des 2026: Depo, CC, Trailer mengikuti prototipe seragam; lihat quotation-seragam.md
+
+
 Status: **tahap prototipe 1** (desain dokumen). Belum disetujui untuk dibangun.
 Serah terima/titik lanjut: `quotation-seragam-progres.md`. Prototipe: `docs/kesepakatan/prototipe/quotation-seragam/` (index.html); Artifact: https://claude.ai/artifact/EFZWBQhPzaHrxbqehQLP4q
 
@@ -18,7 +21,7 @@ Serah terima/titik lanjut: `quotation-seragam-progres.md`. Prototipe: `docs/kese
 |---|---|
 | 12 Des 2026 | Mulai dari desain PDF + Quotation Project; alur pembuatan menyusul. |
 | 12 Des 2026 | Harga Project: **rincian per lini + ringkasan estimasi total** per skenario (mis. per kontainer 20/40 ft). |
-| 13 Des 2026 | **Kepala surat tetap (opsi C)** untuk semua quotation terbit: baris berlabel Perihal, Kepada Yth., Alamat, UP; kotak tinggi 118 px; kolom label selebar label terpanjang (tidak menumpuk) dan lebar tetap; Perihal/nama/UP maks 1 baris, alamat maks 2 baris; teks panjang mengecil otomatis sampai 8,6 px lalu dipotong "…". Komponen `.q2-kp` + `Q2.pas`. |
+| 13 Des 2026 | **Kepala surat tetap (opsi C)** untuk semua quotation terbit: baris berlabel Perihal, Kepada Yth., Alamat, UP; kotak tinggi 96 px (diubah 14 Des 2026); kolom label selebar label terpanjang (tidak menumpuk) dan lebar tetap; Perihal/nama/UP maks 1 baris, alamat maks 2 baris; teks panjang mengecil otomatis sampai 8,6 px lalu dipotong "…". Komponen `.q2-kp` + `Q2.pas`. |
 | 13 Des 2026 | **Kop layanan (opsi B)** untuk semua dokumen: tagline "Integrated Logistics Services", alamat ringkas 2 baris (teks kop maks 290 px, bebas dari pita diagonal), pita 7 layanan (Customs Clearance, Depo Container, Gudang & PLB, Open Yard, Trucking, Sewa Unit & Container, Freight Forwarding) di bawah garis gradien. Jarak kop dirapatkan agar tinggi dokumen tetap. Komponen `.q2-ad`, `.q2-pl`. |
 | 13 Des 2026 | **Kontak marketing penerbit** di kaki setiap halaman semua quotation terbit, desain **C (chip)**: kiri "Surat Penawaran No. … · Hal i/n", kanan chip bulat "☏ <WA> | ✉ <email>" dari profil akun penerbit (sales/admin/master; nama tidak diulang karena sudah ada di TTD); email panjang dipotong "…" dengan title. EN: "Quotation Letter No. … · Page i/n". Akun tanpa WA/email: telepon/email kantor dari kop. |
 | 13 Des 2026 | **PPN/pajak hanya di S&K umum** semua quotation: tidak ada catatan "belum termasuk PPN" di bawah tabel atau di label total. |
@@ -67,7 +70,7 @@ Alur/formulir pembuatan, Word/docx, data Firebase, perubahan kode aplikasi.
 | 14 Des 2026 | **Tabel Trailer = Opsi C (rute berpita)**: chip asal → tujuan, kolom 20 ft biru dan 40 ft oranye, zebra tipis, Flatbed/Lowbed sub-baris Cibitung. Berkas: `dok-lini-1.js`, `seragam.css`. | Pilihan pemilik (pop-up) |
 | 14 Des 2026 | **Trailer: head dan sasis pilihan user, tata letak Opsi A**. Head **Engkel** atau Tronton hanya tampil bila dipilih (default tidak tampil). Sasis default Skeleton tanpa emblem; Flatbed (oranye), Lowbed (hijau), Dolly (ungu) beremblem lencana pipih senada `.q2-l` (bukan emblem timbul). Rute berulang satu baris per sasis. Prototipe: 3 entri (`trailer`, `trailer-sasis`, `trailer-head`). | Pilihan pemilik (pop-up) + komentar Artifact |
 | 14 Des 2026 | **Pilihan PPN disembunyikan** dari editor, pengaturan, detail, dan ringkasan; PPN hanya di S&K ("belum termasuk PPN"). | Pilihan pemilik (pop-up) |
-| 14 Des 2026 | **NPWP customer selalu tampil** di semua template: kolom tersendiri di ujung kanan baris Alamat (di bawah UP), label NPWP / Tax ID (NPWP), "—" bila kosong; tinggi kotak kepala tetap 96 px. Posisi menunggu koreksi pemilik di prototipe. | Permintaan pemilik |
+| 14 Des 2026 | **NPWP customer selalu tampil** di semua template: kolom tersendiri di ujung kanan baris Perihal (posisi final di prototipe), label NPWP / Tax ID (NPWP), "—" bila kosong; tinggi kotak kepala tetap 96 px. Posisi menunggu koreksi pemilik di prototipe. | Permintaan pemilik |
 | 14 Des | Tabel Trailer: kolom 20/40 ft dipersempit (130 px) dan warna kepala tetap biru/oranye pekat (tint dibatalkan pemilik), supaya blok A tidak mengintimidasi | Revisi komentar pemilik |
 | 14 Des | Template contoh Trailer: sasis berat, head + sasis, dan hanya Import/Export dihapus dari daftar prototipe; tersisa satu "Trucking Trailer" (logika head/sasis/blok tetap di kode) | Komentar pemilik |
 | 14 Des | Emblem sasis Flatbed/Lowbed/Dolly: satu warna oranye, tanpa ikon | Komentar pemilik |
