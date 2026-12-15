@@ -3343,7 +3343,7 @@ async function renderDok(m, aset, o = {}) {
       /* Desain kartu (isl-kartu): lencana huruf di judul kelompok; judul kolom hanya sekali per halaman (di kartu pertama pada halaman itu); awalan Rp ada di sel harga, jadi "(Rp)" dibuang dari judul kolom */
       const kartu = !kv && /\bisl-kartu\b/.test(bk.kelas || '');
       const buat = lanjut => {
-        const kartuCC = kartu && /\bisl-kartu--cc\b/.test(bk.kelas || ''), wd = kol.map(k => Math.floor(lebar() * k.w / sum)), adaHead = !(kv || bk.noHeader) && !(kartu && !kartuCC && !/\bisl-kartu--dst\b/.test(bk.kelas || '') && body.querySelector('table.isl-kartu thead'));   /* kartu CC dan Distribusi: tiap kartu punya kepala sendiri (kolom berbeda per kartu) */
+        const kartuCC = kartu && /\bisl-kartu--cc\b/.test(bk.kelas || ''), wd = kol.map(k => Math.floor(lebar() * k.w / sum)), adaHead = !(kv || bk.noHeader) && !(kartu && !kartuCC && !bk.headSendiri && !/\bisl-kartu--dst\b/.test(bk.kelas || '') && body.querySelector('table.isl-kartu thead'));   /* kartu CC dan Distribusi: tiap kartu punya kepala sendiri (kolom berbeda per kartu) */
         const judulK = k => { const h = m.bahasa === 'en' && k.hEn ? k.hEn : k.h; return esc(kartu ? String(h).replace(/\s*\(Rp\)\s*$/i, '') : h); };
         const cap = !bk.cap ? '' : bk.q2
           ? `<caption><div class="q2-sec">${bk.huruf ? `<i>${esc(bk.huruf)}</i>` : ''}<b>${esc(bk.cap)}</b>${lanjut ? `<small>(${esc(L.lanjut.toLowerCase())})</small>` : (bk.sub ? `<small>${esc(bk.sub)}</small>` : '')}</div></caption>`

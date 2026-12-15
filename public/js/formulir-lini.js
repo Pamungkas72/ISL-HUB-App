@@ -1911,11 +1911,20 @@ function htmlBlokBawah(st, cfg, M) {
 }
 const IKON_TUTUP = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 const tombolHapusBlok = (kunci, M) => (bisaEdit() && M.labelBlok) ? `<button type="button" class="fl-x" data-fla="bag-hapus" data-flx="${esc(kunci)}" aria-label="Hapus blok" title="Hapus blok: disembunyikan dari formulir dan PDF">${IKON_TUTUP}</button>` : '';
-function dokBlokX(st) {
-  return blokXAda(st).map(b => ({ b, rows: (b.rows || []).filter(barisXValid) })).filter(x => x.rows.length).map(({ b, rows }, i) => {
+/* Blok manual meniru gaya blok template lininya (tpl = blok dok template): lencana/huruf lanjutan (B, C, ...), kartu ringan bila template kartu, kelas tabel yang sama. Isi data tidak diubah. */
+const hurufDok = b => b.huruf || ((/^([A-Z])\.\s/.exec(String(b.cap || '')) || [])[1]) || '';
+function dokBlokX(st, tpl = []) {
+  const tb = tpl.filter(b => b.jenis === 'tabel'), pita = tpl.filter(b => b.jenis === 'rt' || b.jenis === 'mx'), hs = [...tb.map(hurufDok), ...pita.flatMap(b => (b.baris || []).filter(r => r.p && r.h).map(r => String(r.h).trim()[0]))].filter(Boolean), pakaiH = hs.length > 0;
+  let n = pakaiH ? Math.max(...hs.map(h => h.charCodeAt(0) - 64)) : 0;
+  const kt = tb.map(b => b.kelas || '').find(k => /\bisl-kartu\b/.test(k)) || '', kelasT = (tb[0] && tb[0].kelas) || '';
+  const gaya = /--dst/.test(kt) ? { kelas: 'isl-kartu isl-kartu--dst' } : (/--cc/.test(kt) || pita.length) ? { kelas: 'isl-kartu isl-kartu--cc' } : /--dep/.test(kt) ? { kelas: 'isl-kartu isl-kartu--dep', q2: true, headSendiri: true } : null;
+  return blokXAda(st).map(b => ({ b, rows: (b.rows || []).filter(barisXValid) })).filter(x => x.rows.length).map(({ b, rows }) => {
+    const judul = String(b.judul || 'Layanan tambahan').trim(), h = pakaiH ? String.fromCharCode(65 + (n++ % 26)) : '', qty = r => fmt(ada(num(r.qty)) ? num(r.qty) : 1);
+    if (gaya) return { jenis: 'tabel', ...gaya, ...(h ? { huruf: h } : {}), cap: pakaiH ? tanpaHuruf(judul) : judul, kolom: [{ h: 'Layanan', hEn: 'Service', w: 58, a: 'l' }, { h: 'Qty', w: 12, a: 'c' }, { h: 'Tarif (Rp)', hEn: 'Rate (Rp)', w: 30, a: 'r' }],
+      baris: rows.map((r, i) => ({ k: (i === 0 ? 'gf ' : '') + (i === rows.length - 1 ? 'gl' : ''), c: [{ v: String(r.n).trim(), b: true, sat: [r.satuan, r.ket].filter(Boolean).join(' · ') }, { v: qty(r), a: 'c' }, { v: angkaDok(num(r.jual)), rp: true }] })) };
     let no = 0;
-    return { jenis: 'tabel', cap: String(b.judul || 'Layanan tambahan').trim(), kolom: [{ h: 'No', w: 6, a: 'c' }, { h: 'Layanan', w: 34, a: 'l' }, { h: 'Satuan', w: 18, a: 'l' }, { h: 'Qty', w: 8, a: 'c' }, { h: 'Tarif (Rp)', w: 16, a: 'r' }, { h: 'Keterangan', w: 18, a: 'l' }],
-      baris: rows.map(r => ({ c: [String(++no), String(r.n).trim(), r.satuan || '—', fmt(ada(num(r.qty)) ? num(r.qty) : 1), angkaDok(num(r.jual)), r.ket || '—'] })) };
+    return { jenis: 'tabel', ...(kelasT ? { kelas: kelasT } : {}), cap: h ? `${h}. ${tanpaHuruf(judul)}` : judul, kolom: [{ h: 'No', w: 6, a: 'c' }, { h: 'Layanan', w: 34, a: 'l' }, { h: 'Satuan', w: 18, a: 'l' }, { h: 'Qty', w: 8, a: 'c' }, { h: 'Tarif (Rp)', w: 16, a: 'r' }, { h: 'Keterangan', w: 18, a: 'l' }],
+      baris: rows.map(r => ({ c: [String(++no), String(r.n).trim(), r.satuan || '—', qty(r), angkaDok(num(r.jual)), r.ket || '—'] })) };
   });
 }
 const barisBlokX = st => blokXRows(st).map(({ b, r }) => ({ item: String(r.n).trim(), satuan: r.satuan || '', qty: ada(num(r.qty)) && num(r.qty) > 0 ? num(r.qty) : 1, jual: num(r.jual), modal: ada(num(r.modal)) ? num(r.modal) : null, desk: r.ket || '', bagian: String(b.judul || '').trim() }));
@@ -2084,7 +2093,7 @@ FL.render = e => `<section class="mr-kartu cu-kartu qt-k fl" id="fl-root">${isiF
 /* ---------- dokumen (PDF) ---------- */
 FL.dok = (q) => {
   const cfg = cfgDari(q && q.formLini); if (!cfg) return null;
-  const d0 = panggil(cfg, 'dok', q.formLini.s) || { blok: [] }, d = cfg.mesin === 'ff' ? d0 : { ...d0, blok: [...(d0.blok || []), ...dokBlokX(q.formLini.s), ...((cfg.galeri && (q.formLini.s.foto || []).length) ? [{ jenis: 'galeri', cap: cfg.galeri, foto: q.formLini.s.foto }] : [])] };
+  const d0 = panggil(cfg, 'dok', q.formLini.s) || { blok: [] }, d = cfg.mesin === 'ff' ? d0 : { ...d0, blok: [...(d0.blok || []), ...dokBlokX(q.formLini.s, d0.blok || []), ...((cfg.galeri && (q.formLini.s.foto || []).length) ? [{ jenis: 'galeri', cap: cfg.galeri, foto: q.formLini.s.foto }] : [])] };
   /* Firestore menolak array di dalam array: baris label-nilai disimpan sebagai objek { k, v } */
   const kv = a => (a || []).map(x => Array.isArray(x) ? { k: String(x[0] ?? ''), v: String(x[1] ?? '') } : x);
   /* aturan tata letak untuk SEMUA lini: blok tabel/kv tanpa baris dibuang, dan pita jalur hanya dipakai bila tepat di atas sebuah tabel yang berisi */
