@@ -4176,6 +4176,7 @@
     "per CBM": "per CBM",
     "per KG": "per KG",
     "per item": "per item",
+    "Jika diperlukan, at cost": "If needed, at cost",
     /* /K-FORM-CC-PITA */
 /*K-AKHIR*/
   });
@@ -4266,6 +4267,7 @@
     /* /K-AKUN-TIM-POLA */
     /*POLA-MULAI*/
     [/^Margin (.+?)( ▼)?$/, "Margin $1$2"],
+    [/^Harga jual (.+)$/, function (m, tr) { return "Selling price " + (tr(m[1]) || m[1]); }],
     [/^(\d+) perangkat dicabut\.$/, "$1 devices revoked."],
     [/^Berlaku (.+)$/, "Expires $1"],
     [/^Tren Tepat SLA persen per minggu, target (\d+) persen$/, "On-time SLA trend, percent per week, target $1 percent"],
