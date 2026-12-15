@@ -1971,7 +1971,34 @@ const CC_PENUTUP_EN = kalimatBaku('customs_clearance', 'penutup', 'en');
 const DEPO_PEMBUKA_EN = kalimatBaku('depo', 'pembuka', 'en');
 const DEPO_PENUTUP_EN = kalimatBaku('depo', 'penutup', 'en');
 /* Trailer (Trucking Trailer): sama seperti Customs Clearance, S&K-nya memuat butir pembayaran dan denda (TOP jasa, TOP reimbursement, denda) yang parameternya bisa diatur */
+/* 15 Des 2026: S&K bawaan Trailer disederhanakan (10 butir tetap, tanpa parameter TOP/denda); tetap bisa diubah per quotation */
 const SYARAT_TRAILER_BAWAAN = [
+  'Harga belum termasuk pajak, asuransi kargo, TKBM, handling pelabuhan, dan pemilihan container empty.',
+  'Order armada paling lambat H-1 sebelum jadwal muat.',
+  'Biaya tunggu bongkar ditagih per kasus, setelah dikonfirmasi terlebih dahulu.',
+  'Biaya inap: 50% untuk 24 jam pertama, lalu 100% untuk setiap 24 jam berikutnya.',
+  'Pembatalan di hari H dikenakan 100% tarif jika armada sudah di lokasi, atau 50% jika armada masih di depo atau dalam perjalanan. Batal muat karena kesalahan pemilik barang ditanggung penuh oleh pemilik barang.',
+  'Kerusakan dan keamanan barang selama perjalanan menjadi tanggung jawab PT Indo Sukses Logistik.',
+  'Harga dapat berubah jika ada perubahan tarif vendor, BBM, atau kebijakan pemerintah.',
+  'Invoice pihak ketiga/reimbursement wajib dibayar maksimal 7 hari kerja sejak dokumen diterima lengkap. Keterlambatan dikenakan biaya administrasi 0,25% per hari dari nilai invoice, maksimal 5% per bulan.',
+  'Termin pembayaran: biaya layanan 30 hari kerja setelah invoice diterima; reimbursement 7 hari kerja (tidak termasuk Sabtu, Minggu, dan libur nasional).',
+  'Pembayaran via transfer ke Bank Mandiri, No. Rekening 120.00.1117384.1 a.n. PT Indo Sukses Logistik.',
+];
+const SYARAT_TRAILER_EN = [
+  'Prices exclude taxes, cargo insurance, labor (TKBM), port handling, and empty container selection.',
+  'Fleet orders must be placed no later than D-1 before the loading schedule.',
+  'Unloading waiting charges are billed case by case, after prior confirmation.',
+  'Overnight charge: 50% for the first 24 hours, then 100% for every following 24 hours.',
+  'Cancellation on the day of execution (D-day) is charged 100% of the rate if the fleet is already on site, or 50% if the fleet is still at the depot or on the way. Loading cancelled due to the cargo owner’s fault is borne in full by the cargo owner.',
+  'Damage to and security of the cargo during transit are the responsibility of PT Indo Sukses Logistik.',
+  'Prices may change if there are changes in vendor rates, fuel, or government policy.',
+  'Third-party invoices/reimbursements must be paid within 7 working days of the complete documents being received. Late payments incur an administrative charge of 0.25% per day of the invoice value, up to a maximum of 5% per month.',
+  'Payment terms: service fees 30 working days after the invoice is received; reimbursements 7 working days (excluding Saturdays, Sundays, and national holidays).',
+  'Payment by bank transfer to Bank Mandiri, Account No. 120.00.1117384.1 in the name of PT Indo Sukses Logistik.',
+];
+const katTrailer = tx => /pembayaran|reimbursement|Keterlambatan|transfer bank|transfer ke/i.test(tx) ? 'pembayaran' : /^Pembatalan/.test(tx) ? 'pembatalan' : /^(Informasi order|Order armada)/.test(tx) ? 'order' : 'lainnya';
+/* bawaan versi 1 (5 Nov 2026), dikenali migrasi agar diganti bawaan baru bila belum disunting */
+const SYARAT_TRAILER_V1 = [
   'Tarif di atas belum termasuk pajak yang berlaku, asuransi kargo, TKBM, handling pelabuhan, dan pemilihan container empty.',
   'Informasi order (permintaan armada) wajib disampaikan paling lambat H-1 sebelum jadwal pemuatan.',
   'Biaya inap per 24 jam: hari pertama 50%, hari kedua 75%, dan hari ketiga dan seterusnya 100% dari nilai tagihan.',
@@ -1983,7 +2010,7 @@ const SYARAT_TRAILER_BAWAAN = [
   'Ketentuan pembayaran:\na. untuk biaya layanan, {topLayanan} hari setelah invoice diterima;\nb. penggantian biaya (reimbursement), {topPihak} hari kerja (tidak termasuk hari Sabtu, Minggu, dan hari libur nasional).',
   'Metode pembayaran: hanya melalui transfer bank ke rekening berikut: Bank Mandiri, Nomor Rekening 120.00.1117384.1, Pemegang Rekening PT. INDO SUKSES LOGISTIK.',
 ];
-const SYARAT_TRAILER_EN = [
+const SYARAT_TRAILER_V1_EN = [
   'The above rates exclude applicable taxes, cargo insurance, labor (TKBM), port handling, and empty container selection.',
   'Orders (fleet requests) must be submitted no later than D-1 before the loading schedule.',
   'Overnight charge per 24 hours: 50% on the first day, 75% on the second day, and 100% from the third day onward, of the invoiced amount.',
@@ -2006,12 +2033,12 @@ const TRAILER_LAMA = [
 ];
 /* 5 Nov 2026: S&K Trailer tersimpan diganti dengan bawaan baru (surat penawaran customer + TOP/reimbursement). Hanya butir bawaan yang belum diubah dibuang; butir sunting atau buatan pengguna dipertahankan. Dijalankan sekali (PENG.syaratTrailerVer). */
 function pastikanSyaratTrailer() {
-  if (PENG.syaratTrailerVer >= 1) return;
-  const idDari = t => String((t.teks && t.teks.id) || ''), lama = new Set([...TRAILER_LAMA, ...SYARAT_TRAILER_BAWAAN].map(norm));
+  if (PENG.syaratTrailerVer >= 2) return;
+  const idDari = t => String((t.teks && t.teks.id) || ''), lama = new Set([...TRAILER_LAMA, ...SYARAT_TRAILER_V1, ...SYARAT_TRAILER_BAWAAN].map(norm));
   PENG.tnc = PENG.tnc.filter(t => !(t.kat === 'trucking_trailer' && lama.has(norm(idDari(t)))));
   const ada = new Set(PENG.tnc.filter(t => t.kat === 'trucking_trailer').map(t => norm(idDari(t))));
-  SYARAT_TRAILER_BAWAAN.forEach((tx, i) => { if (!ada.has(norm(tx))) PENG.tnc.push({ id: 'trB' + (i + 1), kat: 'trucking_trailer', kategori: /pembayaran|reimbursement|Keterlambatan|transfer bank/i.test(tx) ? 'pembayaran' : /^Pembatalan/.test(tx) ? 'pembatalan' : /^Informasi order/.test(tx) ? 'order' : 'lainnya', teks: { id: tx, en: SYARAT_TRAILER_EN[i] || '' }, aktif: true }); });
-  PENG.syaratTrailerVer = 1;
+  SYARAT_TRAILER_BAWAAN.forEach((tx, i) => { if (!ada.has(norm(tx))) PENG.tnc.push({ id: 'trB' + (i + 1), kat: 'trucking_trailer', kategori: katTrailer(tx), teks: { id: tx, en: SYARAT_TRAILER_EN[i] || '' }, aktif: true }); });
+  PENG.syaratTrailerVer = 2;
 }
 /* 24 Nov 2026: S&K cold storage (kat warehouse_frozen) mengikuti contoh penawaran pemilik (FL.TNC_LINI, 13 butir). Sekali untuk data tersimpan: butir bawaan lama yang belum disunting diganti; butir sunting atau buatan pengguna dipertahankan dan tetap bisa diubah di Pengaturan dokumen. */
 const COLD_LAMA = ['Tarif storage dihitung sesuai jumlah pallet, ton, revenue ton, atau CBM yang tercatat saat barang masuk gudang.', 'Handling in dan handling out dihitung per revenue ton atau per CBM sesuai realisasi barang.', 'Tarif stripping dari kontainer berlaku khusus untuk gudang ini dan terpisah dari tarif depo.', 'Gudang pendingin disewa per chamber, per pallet, atau per m² sesuai perjanjian. Suhu dijaga sesuai klasifikasi gudang.', 'Layanan tambahan (mis. repacking) dihitung sesuai kesepakatan dan ditagihkan terpisah.'];
@@ -2181,7 +2208,7 @@ function pastikanSyaratCC(dariDb = false) {
   });
   /* 3 Nov 2026: Trailer mendapat butir pembayaran dan denda seperti Customs Clearance. S&K trailer yang sudah ada dipertahankan; hanya butir yang belum ada ditambahkan. */
   const ct = SYARAT_SENDIRI.trucking_trailer, ada = new Set(PENG.tnc.filter(t => t.kat === 'trucking_trailer').map(t => norm((t.teks && t.teks.id) || '')));
-  ct.syarat.forEach((tx, i) => { if (!ada.has(norm(tx))) PENG.tnc.push({ id: ct.awalan + (i + 1), kat: 'trucking_trailer', kategori: /pembayaran|reimbursement|Keterlambatan|transfer bank/i.test(tx) ? 'pembayaran' : /^Waktu tunggu/.test(tx) ? 'waktu_tunggu' : /^Pembatalan/.test(tx) ? 'pembatalan' : /^Informasi order/.test(tx) ? 'order' : 'lainnya', teks: { id: tx, en: ct.en[i] || '' }, aktif: true }); });
+  ct.syarat.forEach((tx, i) => { if (!ada.has(norm(tx))) PENG.tnc.push({ id: ct.awalan + (i + 1), kat: 'trucking_trailer', kategori: katTrailer(tx), teks: { id: tx, en: ct.en[i] || '' }, aktif: true }); });
   PENG.syaratSampelVer = 8;
 }
 pastikanSyaratCC();
