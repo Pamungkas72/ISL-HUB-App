@@ -111,11 +111,11 @@ async function ujiPeran(browser, peran) {
     return { param: !!R.syaratLini('trucking_trailer'), teks, mati, waktu: teks.filter(t => /^Waktu tunggu/.test(t)).length };
   });
   cek(tr.param, `[${peran}] trailer tidak punya parameter S&K (TOP/denda)`);
-  cek(tr.teks.some(t => /Ketentuan pembayaran:[\s\S]*14 hari[\s\S]*7 hari kerja/.test(t)), `[${peran}] trailer tanpa butir Ketentuan pembayaran: ${JSON.stringify(tr.teks)}`);
-  cek(tr.teks.some(t => /3% dari nilai invoice/.test(t)), `[${peran}] trailer tanpa butir denda: ${JSON.stringify(tr.teks)}`);
+  cek(tr.teks.some(t => /Termin pembayaran:[\s\S]*14 hari kerja[\s\S]*7 hari kerja/.test(t)), `[${peran}] trailer tanpa butir Ketentuan pembayaran: ${JSON.stringify(tr.teks)}`);
+  cek(tr.teks.some(t => /0,25% per hari[\s\S]*maksimal 5% per bulan/.test(t)), `[${peran}] trailer tanpa butir denda: ${JSON.stringify(tr.teks)}`);
   cek(!tr.mati.some(t => /Keterlambatan pembayaran/.test(t)), `[${peran}] denda nonaktif tetap tampil di trailer`);
   cek(tr.waktu === 0 && !tr.teks.some(t => /waktu tunggu|waiting time/i.test(t)), `[${peran}] butir waktu tunggu bongkar harus sudah dihapus dari S&K trailer: ${tr.waktu}`);
-  cek(tr.teks.some(t => /H-1/.test(t)) && tr.teks.some(t => /hari ketiga/.test(t)) && tr.teks.some(t => /Rp 1\.000\.000/.test(t)), `[${peran}] S&K trailer tanpa butir operasional dari surat penawaran customer: ${JSON.stringify(tr.teks)}`);
+  cek(tr.teks.some(t => /H-1/.test(t)) && tr.teks.some(t => /Biaya inap: 50% untuk 24 jam pertama/.test(t)) && tr.teks.some(t => /Pembatalan di hari H dikenakan 100% tarif/.test(t)), `[${peran}] S&K trailer tanpa butir operasional dari surat penawaran customer: ${JSON.stringify(tr.teks)}`);
   cek(!tr.teks.some(t => /(^|[^0-9])4 jam|Kepala Engkel|at cost|fee administrasi/.test(t)), `[${peran}] S&K trailer masih memuat butir lama yang bentrok: ${JSON.stringify(tr.teks)}`);
   // lini yang sudah dihapus master dari daftar Template lini tidak boleh ditawarkan saat membuat quotation
   const sb = await p.evaluate(async () => {
