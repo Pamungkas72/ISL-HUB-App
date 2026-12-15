@@ -67,3 +67,8 @@ Tidak ada. Prototipe sudah diperbarui; berikutnya tahap 3-4.
 
 ## Kalimat pembuka sesi berikutnya
 > Lanjutkan prototipe Tally Sheet & DSR Puma. Baca dulu `docs/kesepakatan/tally-progres.md` di branch `claude/practical-mayer-7x2kix`, lalu lanjutkan dari "Pertanyaan terbuka".
+
+## Keputusan kamera (15 Des 2026)
+- Kamera pindai **hanya di HP**; desktop memakai scanner USB/Bluetooth atau impor Excel.
+- Kamera **standby terus** setelah terbaca; tombol Jeda/Lanjut dan Hentikan. Mobil selesai: banner + Ganti mobil/Jeda, tidak pindah otomatis.
+- Autofokus terkunci; hanya barcode **berpola Case ID dan ada di SPM sesi** diterima, barcode lain diabaikan tanpa dicatat salah.
