@@ -108,6 +108,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/tes/node_modules
         run: node tests/asap/uji-asap.js
+      - name: Uji teks tebal sebagian di S&K (Indonesia, English, Word)
+        env:
+          NODE_PATH: ${{ runner.temp }}/tes/node_modules
+        run: node tests/asap/uji-tebal.js
       - name: Uji harga jual standar per layanan (HP dan desktop)
         env:
           NODE_PATH: ${{ runner.temp }}/tes/node_modules

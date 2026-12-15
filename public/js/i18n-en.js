@@ -4185,6 +4185,16 @@
     "per item": "per item",
     "Jika diperlukan, at cost": "If needed, at cost",
     /* /K-FORM-CC-PITA */
+    /* K-S&K-TEBAL: tombol B untuk menebalkan sebagian kata di S&K */
+    "Tebalkan kata terpilih (Ctrl+B). Pilih kata dulu, tekan lagi untuk melepas.": "Bold the selected words (Ctrl+B). Select the words first; press again to remove.",
+    "Tebalkan kata terpilih": "Bold selected words",
+    "Bagian tebal belum ada padanannya di English": "The bold part has no match in English yet",
+    "Pilih katanya di kolom English lalu tekan B.": "Select the words in the English field, then press B.",
+    "Untuk menebalkan sebagian kata: pilih katanya lalu tekan tombol B (atau Ctrl+B); tekan lagi untuk melepas.": "To bold part of the text: select the words, then press the B button (or Ctrl+B); press again to remove.",
+    "Untuk menebalkan sebagian kata, pilih katanya lalu tekan tombol": "To bold part of the text, select the words, then press the",
+    "(atau Ctrl+B); tebalnya ikut tampil di pratinjau, PDF, dan Word, juga di versi English.": "button (or Ctrl+B); the bold text also appears in the preview, PDF, and Word, including the English version.",
+    "Untuk menebalkan sebagian kata, pilih katanya lalu tekan B.": "To bold part of the text, select the words, then press B.",
+    /* /K-S&K-TEBAL */
 /*K-AKHIR*/
   });
   var H = { Senin: "Monday", Selasa: "Tuesday", Rabu: "Wednesday", Kamis: "Thursday", Jumat: "Friday", Sabtu: "Saturday", Minggu: "Sunday" };

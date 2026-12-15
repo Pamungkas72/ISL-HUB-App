@@ -1253,8 +1253,12 @@ button.cu-bm--na:hover { color: var(--mr-navy); border-color: var(--mr-navy); }
 .qt-cc-grip{width:30px;height:30px;border-radius:8px}.qt-cc-grip:hover,.qt-cc-grip:focus-visible{background:var(--mr-navy-soft,#e8eef6)}
 .qt-cc-row.is-geser{background:var(--mr-surface);box-shadow:0 8px 22px rgba(0,0,0,.18);position:relative;z-index:2}.qt-cc-row.is-geser .qt-cc-grip{cursor:grabbing}
 .qt-cc-row textarea{width:100%;min-height:60px;font:inherit;font-size:13.5px;line-height:1.5;border:1px solid var(--mr-border);border-radius:8px;padding:8px 10px;background:var(--mr-surface);color:var(--mr-ink);resize:vertical}
-.qt-cc-en{margin-top:6px;padding:6px 10px;border-left:3px solid var(--mr-border);font-size:12.5px;line-height:1.5;color:var(--mr-muted);white-space:pre-line}
-.qt-cc-en b{font-weight:600;color:var(--mr-ink);margin-right:4px}
+.qt-cc-en{margin-top:6px;padding:4px 0 0 10px;border-left:3px solid var(--mr-border);font-size:12.5px;line-height:1.5;color:var(--mr-muted)}
+.qt-cc-enk{display:flex;align-items:center;gap:6px;margin-bottom:4px}.qt-cc-enk b{font-weight:600;color:var(--mr-ink)}
+.qt-cc-en textarea{min-height:48px;font-size:12.5px}.qt-cc-enw{margin-top:4px;font-size:12px;color:var(--mr-muted)}
+/* tombol B (tebalkan kata terpilih) di isian S&K */
+.tebal-btn{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;border:1px solid var(--mr-border,var(--border));border-radius:8px;background:var(--mr-surface,var(--surface));color:var(--mr-ink,var(--text));font:inherit;font-size:14px;cursor:pointer;vertical-align:middle}
+.tebal-btn b{font-weight:800}.tebal-btn:hover,.tebal-btn:focus-visible{background:var(--mr-navy-soft,#e8eef6)}
 .qt-cc-ctl{display:flex;align-items:center;gap:6px;padding-top:4px}
 .qt-cc-on{display:flex;align-items:center;gap:5px;font-size:12.5px;color:var(--mr-muted);white-space:nowrap;cursor:pointer}
 .qt-cc-aksi{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:8px}
