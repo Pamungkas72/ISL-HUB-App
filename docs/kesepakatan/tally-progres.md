@@ -72,3 +72,10 @@ Tidak ada. Prototipe sudah diperbarui; berikutnya tahap 3-4.
 - Kamera pindai **hanya di HP**; desktop memakai scanner USB/Bluetooth atau impor Excel.
 - Kamera **standby terus** setelah terbaca; tombol Jeda/Lanjut dan Hentikan. Mobil selesai: banner + Ganti mobil/Jeda, tidak pindah otomatis.
 - Autofokus terkunci; hanya barcode **berpola Case ID dan ada di SPM sesi** diterima, barcode lain diabaikan tanpa dicatat salah.
+
+## Pindai tanpa SPM + lokasi (15 Des 2026)
+- Sesi bisa dimulai tanpa SPM: form Identitas kegiatan (tanggal, **Batch ke-**, lokasi muat/bongkar, checker). Cek yang butuh SPM tampil "menunggu SPM"; pola Case ID `^IDB2B\d{12}-R$` dan dobel tetap dicek.
+- Pengingat SPM persisten; DSR "SEMENTARA · menunggu SPM", lalu terbit ulang final (versi lama = Revisi).
+- Unggah SPM belakangan: dialog pencocokan lewat Case ID; kartu hasil "Ada n hal perlu dicek" atau "Semua sesuai"; blok hasil di DSR final.
+- Lokasi kegiatan di Profil: muat utama **Pergudangan WSK** (Medan Satria, Bekasi), bongkar utama **Gudang MAP** (Pasir Angin, Cileungsi, Bogor); bisa diubah/ditambah.
+- Terbuka: judul "Ada n hal perlu dicek" menjumlah Case ID (mis. 102); usul ganti jadi jumlah jenis masalah.
