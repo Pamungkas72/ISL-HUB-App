@@ -5,7 +5,7 @@ Berkas progres untuk sesi berikutnya. **Baca ini lebih dulu**, jangan membaca ul
 ## Status
 - Tahap: **"Sepakati dulu" tahap 2 (prototipe)**. **Kode aplikasi belum dibangun**; menunggu pemilik menyetujui "Sepakat, bangun".
 - Prototipe (Artifact): https://claude.ai/artifact/WjFKqRUXsD1WpTqD6ArKpE
-  - slug `f0bf1660-bf51-4f1a-b303-6d15d3dc1193`, versi terakhir `1797293462-84f2` (15 Des 2026).
+  - slug `f0bf1660-bf51-4f1a-b303-6d15d3dc1193`, versi terakhir `1797294308-6a5e` (15 Des 2026, sudah memuat keputusan 1-6).
 - Salinan sumber prototipe: `docs/kesepakatan/prototipe/tally-puma-dsr.html`. Sama dengan versi Artifact terakhir.
 - Acuan keputusan lengkap: `docs/kesepakatan/tally-profil-customer.md` (bagian "Keputusan tambahan") dan `docs/kesepakatan/tally-puma-dsr.md`. Gambar ada di `docs/kesepakatan/gambar/tally-profil/`.
 
@@ -41,7 +41,7 @@ Pola uji Playwright: klik `[data-a][data-x]`; mulai `c('prof','puma')`, lalu `c(
   - Lampiran: **desain B, log per karton** (Case ID lengkap, DN, scan in, scan out, status), per mobil, dengan blok "Sumber data".
 
 ## Keputusan pemilik 15 Des 2026 (pertanyaan terbuka 1-6 terjawab)
-| # | Keputusan | Dampak pada prototipe (BELUM diterapkan) |
+| # | Keputusan | Dampak pada prototipe (sudah diterapkan 15 Des) |
 |---|---|---|
 | 1 | File scan: **satu file gabungan + kolom "No. Mobil"** | Ganti impor per mobil jadi satu unggahan; template Excel tambah kolom Mobil |
 | 2 | Tally di aplikasi: **ringkas** (jumlah palet + total karton + foto) | Form tally per mobil tanpa rincian per palet |
@@ -53,7 +53,7 @@ Pola uji Playwright: klik `[data-a][data-x]`; mulai `c('prof','puma')`, lalu `c(
 | 6c | **1 DN boleh terbagi ke beberapa mobil** (tujuan sama), bukan masalah. Yang wajib jelas: **daftar Case ID berada di mobil/nopol mana** | Hapus aturan "DN tidak dipecah"; log per karton dan rekap menampilkan Case ID per nopol |
 
 ## Pertanyaan terbuka
-Tidak ada. Berikutnya: terapkan tabel di atas ke prototipe, lalu tahap 3-4.
+Tidak ada. Prototipe sudah diperbarui; berikutnya tahap 3-4.
 
 ## Catatan teknis prototipe
 - Hitungan "Hal i/n" DSR memakai pemecah halaman `A4P` (grup 'x'); lembar tally bertanda `.sendiri` dihitung per lembar.
