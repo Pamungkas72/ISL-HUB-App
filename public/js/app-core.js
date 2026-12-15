@@ -39,7 +39,7 @@ const selisihHari = d => Math.round((new Date(d + 'T00:00:00') - new Date(ATURAN
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const angka = v => { let t = String(v ?? '').trim(); if (t === '') return null; if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) t = t.replace(/\./g, '').replace(',', '.'); else if (/^-?\d+,\d+$/.test(t)) t = t.replace(',', '.'); return Number(t.replace(/[^\d.-]/g, '')); };
 const uid = p => p + Math.random().toString(36).slice(2, 8);
-const norm = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+const norm = s => String(s || '').replace(/\*\*/g, '').trim().toLowerCase().replace(/\s+/g, ' ');
 
 const IK = {
   simpan: '<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>',
@@ -1497,6 +1497,48 @@ const { S, $, $$, esc, rp, rpS, tgl, fmtPct, fmtPoin, uid, norm, ik, IK, toast, 
   idVendorDariNama, vendorTampil, namaSatuanMR, satuanKanon, bisaEdit, masterSaja, masterAtauAdmin, akunSales, akunAdmin, MR, mg, vendorDipakai, simpanMarkup, tarifBerlaku, petaStandar, otomatisGrup } = CU;
 /* kelolaSaja: sama dengan di modul customer (master dan admin). Didefinisikan ulang karena modul ini tidak memakai hasil ekspor modul customer. */
 const kelolaSaja = () => masterSaja() || akunAdmin();
+/* Teks tebal sebagian di S&K: tulis **kata** (tombol B atau Ctrl+B di isian S&K). Satu sumber untuk editor, pratinjau, PDF, Word, dan terjemahan English. */
+const TBL_RE = /\*\*([^*\n]+?)\*\*/g;
+const tebalBuang = s => String(s ?? '').replace(TBL_RE, '$1');
+const tebalSpan = s => [...String(s ?? '').matchAll(TBL_RE)].map(m => m[1]);
+const tebalHtml = s => esc(s).replace(TBL_RE, '<b>$1</b>');
+const tebalBagian = s => { s = String(s ?? ''); const o = []; let i = 0; s.replace(TBL_RE, (m, g, k) => { if (k > i) o.push({ t: s.slice(i, k) }); o.push({ t: g, b: 1 }); i = k + m.length; return m; }); if (i < s.length) o.push({ t: s.slice(i) }); return o; };
+const TEBAL_SATUAN = [[/hari kerja/gi, 'working days'], [/hari/gi, 'days'], [/bulan/gi, 'months'], [/minggu/gi, 'weeks'], [/tahun/gi, 'years'], [/jam/gi, 'hours'], [/persen/gi, 'percent'], [/\bH-(\d)/g, 'D-$1'], [/paling lambat/gi, 'no later than'], [/maksimal/gi, 'maximum'], [/minimal/gi, 'minimum'], [/tidak termasuk/gi, 'excluding']];
+/* Memindahkan penanda tebal dari teks Indonesia ke terjemahan English: cari padanan tiap bagian tebal (apa adanya, kamus, satuan, lalu kata per kata). Yang tidak ketemu dilaporkan di `gagal`. */
+function tebalPetakan(spans, en) {
+  en = String(en ?? ''); const low = en.toLowerCase(), pakai = [], gagal = [];
+  const cari = c => { c = String(c || '').trim().toLowerCase(); if (!c) return null; let k = -1; while ((k = low.indexOf(c, k + 1)) >= 0) { const b = k + c.length; if (!/[a-z0-9]/.test(low[k - 1] || ' ') && !/[a-z0-9]/.test(low[b] || ' ') && !pakai.some(r => k < r[1] && b > r[0])) return [k, b]; } return null; };
+  const kand = s => { let u = s; TEBAL_SATUAN.forEach(([re, h]) => { u = u.replace(re, h); }); return [s, terjemahOtomatis(s), terjemahTeksDok(s, true), u]; };
+  spans.forEach(s => {
+    const raw = s.replace(/[.,;:]+$/, ''), r = kand(raw).map(cari).find(Boolean);
+    if (r) { pakai.push(r); return; }
+    let n = 0; raw.split(/\s+/).forEach(w => { if (w.length < 3 && !/\d/.test(w)) return; const x = kand(w).flatMap(c => [c, String(c || '').replace(/s$/i, '')]).map(cari).find(Boolean); if (x) { pakai.push(x); n++; } });
+    if (!n) gagal.push(s);
+  });
+  pakai.sort((a, b) => a[0] - b[0]); const m = [];
+  const SAMBUNG = new Set(['of', 'the', 'a', 'an', 'to', 'for', 'in', 'and', 'or', 'on', 'at', 'per']);   /* jarak berisi kata sambung saja ("100% of the rate") ikut ditebalkan */
+  pakai.forEach(r => { const l = m[m.length - 1], g = l ? en.slice(l[1], r[0]).trim().toLowerCase().split(/\s+/).filter(Boolean) : []; if (l && g.length <= 3 && g.every(x => SAMBUNG.has(x))) l[1] = Math.max(l[1], r[1]); else m.push([...r]); });
+  let teks = '', i = 0; m.forEach(([a, b]) => { teks += en.slice(i, a) + '**' + en.slice(a, b) + '**'; i = b; }); teks += en.slice(i);
+  return { teks, gagal };
+}
+const tebalPindah = (spans, en) => tebalPetakan(spans, en).teks;
+/* bungkus/lepas penanda ** pada pilihan di textarea (kursor tanpa pilihan: kata di bawah kursor); tiap baris dibungkus sendiri karena penanda tidak melintasi baris */
+function tebalBungkus(ta) {
+  let v = ta.value, a = ta.selectionStart, b = ta.selectionEnd;
+  if (a === b) { while (a > 0 && !/\s/.test(v[a - 1])) a--; while (b < v.length && !/\s/.test(v[b])) b++; while (b > a && /[.,;:)]/.test(v[b - 1])) b--; }
+  while (a < b && /\s/.test(v[a])) a++; while (b > a && /\s/.test(v[b - 1])) b--;
+  if (a >= b) { ta.focus(); return; }
+  const sel = v.slice(a, b); let baru, ka, kb;
+  if (v.slice(a - 2, a) === '**' && v.slice(b, b + 2) === '**') { baru = v.slice(0, a - 2) + sel + v.slice(b + 2); ka = a - 2; kb = b - 2; }
+  else if (/\*\*/.test(sel)) { const t = sel.replace(/\*\*/g, ''); baru = v.slice(0, a) + t + v.slice(b); ka = a; kb = a + t.length; }
+  else { const t = sel.split('\n').map(l => l.trim() ? l.replace(/^(\s*)(.*?)(\s*)$/, '$1**$2**$3') : l).join('\n'); baru = v.slice(0, a) + t + v.slice(b); ka = a; kb = a + t.length; }
+  ta.value = baru; ta.focus(); ta.setSelectionRange(ka, kb); ta.dispatchEvent(new Event('input', { bubbles: true }));
+}
+const TEBAL_WADAH = '[data-tebal-wrap],label,article';
+document.addEventListener('mousedown', ev => { if (ev.target.closest && ev.target.closest('[data-tebal]')) ev.preventDefault(); });
+document.addEventListener('click', ev => { const k = ev.target.closest && ev.target.closest('[data-tebal]'); if (!k) return; const w = k.closest(TEBAL_WADAH), ta = w && w.querySelector('textarea'); if (ta && !ta.disabled && !ta.readOnly) tebalBungkus(ta); });
+document.addEventListener('keydown', ev => { if (!(ev.ctrlKey || ev.metaKey) || String(ev.key).toLowerCase() !== 'b') return; const ta = ev.target; if (!ta || ta.tagName !== 'TEXTAREA' || ta.disabled || ta.readOnly) return; const w = ta.closest(TEBAL_WADAH); if (w && w.querySelector('[data-tebal]')) { ev.preventDefault(); tebalBungkus(ta); } });
+const btnTebal = () => '<button type="button" class="tebal-btn" data-tebal title="Tebalkan kata terpilih (Ctrl+B). Pilih kata dulu, tekan lagi untuk melepas." aria-label="Tebalkan kata terpilih"><b>B</b></button>';
 /* Penghapusan data hanya lewat akun master (kesepakatan 3 Nov 2026): admin dipakai staf dan boleh mengedit, tetapi tidak boleh menghapus data tersimpan.
    Sales tidak berubah. Tombol hapus disembunyikan untuk admin, dan fungsi penyimpanan juga menolaknya (aturan Firestore menguncinya di server). */
 const dilarangHapus = () => akunAdmin();
@@ -1895,12 +1937,12 @@ const KLAUSUL_DENDA = 'Keterlambatan pembayaran akan dikenakan biaya administras
 const hapusPoinB = t => String(t || '').replace(/\nb\. [^\n]*/, '');
 /* klausul pembayaran pihak ketiga dan kalimat denda ikut hilang bila denda reimbursement nonaktif */
 /* teks syarat dalam bahasa Inggris: pakai terjemahan contoh bila butir masih sama, selain itu terjemahan otomatis */
-const isKlausulDenda = t => ['Keterlambatan pembayaran akan dikenakan biaya administrasi', 'Apabila melewati batas waktu tersebut', 'Pembayaran untuk invoice pihak ketiga atau reimbursement'].some(p => String(t || '').startsWith(p));
+const isKlausulDenda = t => ['Keterlambatan pembayaran akan dikenakan biaya administrasi', 'Apabila melewati batas waktu tersebut', 'Pembayaran untuk invoice pihak ketiga atau reimbursement'].some(p => tebalBuang(t).startsWith(p));
 /* Depo tidak punya aturan reimbursement pihak ketiga: hanya TOP layanan dan denda keterlambatan atas nilai invoice tagihan (persen per bulan).
    Parameternya berdiri sendiri ({dendaBulan}) supaya tidak bentrok dengan denda pihak ketiga Customs Clearance/Trailer bila satu quotation memuat dua lini. */
 const KLAUSUL_DENDA_BULAN = 'Keterlambatan pembayaran dikenakan denda sebesar {dendaBulan}% per bulan dari nilai invoice tagihan.';
 const KLAUSUL_DENDA_BULAN_EN = 'Late payments will incur a penalty of {dendaBulan}% per month of the invoiced amount.';
-const isDendaBulan = t => /\{dendaBulan\}/.test(String(t || '')) || String(t || '').startsWith('Keterlambatan pembayaran dikenakan denda sebesar');
+const isDendaBulan = t => /\{dendaBulan\}/.test(String(t || '')) || tebalBuang(t).startsWith('Keterlambatan pembayaran dikenakan denda sebesar');
 const adaReimbursement = t => /\{topPihak\}/.test(String(t || '')) || isKlausulDenda(t);
 const SYARAT_DEPO_LAMA_TERMIN = 'Ketentuan pembayaran:\na. untuk biaya layanan, {topLayanan} hari setelah invoice dan bukti kegiatan diterima;\nb. penggantian biaya (reimbursement), {topPihak} hari kerja (tidak termasuk hari Sabtu, Minggu, dan hari libur nasional).';
 const TERMIN_DEPO = 'Ketentuan pembayaran: biaya layanan dibayarkan {topLayanan} hari setelah invoice dan bukti kegiatan diterima.';
@@ -2094,6 +2136,7 @@ R.enBaku = teksId => {
   const FL = window.ISLFL; if (FL && FL.TNC_LINI && FL.TNC_LINI_EN) for (const [lini, daftar] of Object.entries(FL.TNC_LINI)) { const i = daftar.findIndex(x => norm(x) === k); if (i >= 0 && (FL.TNC_LINI_EN[lini] || [])[i]) return FL.TNC_LINI_EN[lini][i]; }
   return '';
 };
+R.tebal = { buang: tebalBuang, span: tebalSpan, html: tebalHtml, bagian: tebalBagian, petakan: tebalPetakan, pindah: tebalPindah };
 R.enAsli = (teksId, en) => { const e = String(en || '').trim(); return e && norm(e) !== norm(teksId) ? e : R.enBaku(teksId); };
 R.tncTemplateLini = lini => {
   const dari = (PENG.tnc || []).filter(t => t.kat === lini && t.aktif !== false && t.teks && String(t.teks.id || '').trim());
@@ -2139,6 +2182,11 @@ R.tncCcList = q => { const d = Array.isArray(q.tncCc) ? q.tncCc : R.tncDasar(q);
 /* teks sebuah butir dalam bahasa dokumen: teks English bawaan template bila ada, jika tidak terjemahan otomatis */
 R.tncTeksBahasa = (q, t, b) => {
   if (b !== 'en') return String(t.teks || '');
+  const sp = tebalSpan(t.teks), enT = String(t.en || '').trim();
+  if (sp.length) {   /* ada bagian tebal: English yang sudah bertanda dipakai apa adanya, selain itu penandanya dipindah ke terjemahan polos */
+    if (tebalSpan(enT).length) return enT;
+    return tebalPindah(sp, R.enAsli(tebalBuang(t.teks), tebalBuang(enT)) || terjemahTeksDok(tebalBuang(t.teks), false));
+  }
   const en = R.enAsli(t.teks, t.en); if (en) return en;
   return terjemahTeksDok(t.teks, false);
 };
@@ -2314,7 +2362,7 @@ R.cekSkVendor = q => {
   const rate = (q.baris || []).filter(b => b.jenis === 'rate'), lini = new Set(rate.map(b => b.liniKey).filter(Boolean)), vend = new Set(rate.map(b => b.vendorId).filter(Boolean));
   if (q.formLini && window.ISLFL) { const lk = window.ISLFL.liniKey(q.formLini); if (lk) lini.add(lk); }
   if (!lini.size) return [];
-  let teks = []; try { teks = R.tncGrup(q, 'id', { berlaku: '' }).flatMap(g => g.items.map(i => i.teks)); } catch (e) { }
+  let teks = []; try { teks = R.tncGrup(q, 'id', { berlaku: '' }).flatMap(g => g.items.map(i => tebalBuang(i.teks))); } catch (e) { }
   const out = [];
   mrVendors().forEach(v => {
     const pakai = vend.has(v.id) || (!!q.formLini && ((v.liniBisnis || []).some(l => lini.has(l)) || (v.tnc || []).some(t => lini.has(t.liniBisnisId))));
@@ -3433,7 +3481,7 @@ async function renderDok(m, aset, o = {}) {
   if (m.fas && (m.fas.tambahan.length || m.fas.jam)) blok.unshift([htmlEl(`<div class="isl-fx">${m.fas.tambahan.length ? `<div><div class="fh">${esc(L.fasT)}</div><ul>${m.fas.tambahan.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}${m.fas.jam ? `<div><div class="fh">${esc(L.fasJ)}</div><p>${esc(m.fas.jam).replace(/\n/g, '<br>')}</p></div>` : ''}</div>`)]);
   let nomorTnc = 0;
   m.tnc.forEach((g, gi) => {
-    const items = g.items.map(it => htmlEl(`<div class="isl-ti"><span class="n">${++nomorTnc}.</span><span>${String(it.teks).split('\n').map((l, k) => k === 0 ? esc(l) : `<span class="isl-sub">${esc(l)}</span>`).join('')}</span></div>`));
+    const items = g.items.map(it => htmlEl(`<div class="isl-ti"><span class="n">${++nomorTnc}.</span><span>${String(it.teks).split('\n').map((l, k) => k === 0 ? tebalHtml(l) : `<span class="isl-sub">${tebalHtml(l)}</span>`).join('')}</span></div>`));
     const judul = g.judul ? htmlEl(`<div class="isl-gt">${esc(g.judul)}</div>`) : null;
     if (gi === 0) blok.push([htmlEl(`<div class="isl-h4">${esc(L.tnc)}</div>`), ...(judul ? [judul] : []), ...(items.length ? [items.shift()] : [])]); else blok.push([...(judul ? [judul] : []), ...(items.length ? [items.shift()] : [])]);
     items.forEach(n => blok.push([n]));
@@ -4523,9 +4571,9 @@ function formTopPilih(e) {
 }
 function formTncCc(e) {
   const lini = [...new Set([...(e.formLini ? [e.formLini.lini] : []), ...R.liniDipakai(e)])].map(k => namaLini(k)).join(', ');
-  return `<div class="qt-tncg"><div class="qt-tncg__j">Syarat dan ketentuan${lini ? ' ' + esc(lini) : ''} ${ketIkon('Terisi otomatis dari template lini bisnis. Ubah teks, hilangkan centang Tampil untuk butir yang tidak dipakai, tambah butir baru, atau hapus. Nomor mengikuti urutan.')}</div>
+  return `<div class="qt-tncg"><div class="qt-tncg__j">Syarat dan ketentuan${lini ? ' ' + esc(lini) : ''} ${ketIkon('Terisi otomatis dari template lini bisnis. Ubah teks, hilangkan centang Tampil untuk butir yang tidak dipakai, tambah butir baru, atau hapus. Nomor mengikuti urutan. Untuk menebalkan sebagian kata: pilih katanya lalu tekan tombol B (atau Ctrl+B); tekan lagi untuk melepas.')}</div>
 
-    ${R.tncCcList(e).map((t, i) => { const denda = isKlausulDenda(t.teks), dBulan = !denda && isDendaBulan(t.teks), on = t.aktif && (!denda || e.dendaPihakAktif !== false) && (!dBulan || e.dendaBulanAktif !== false); return `<div class="qt-cc-row ${on ? '' : 'is-off'}" ${denda ? 'data-denda="1"' : dBulan ? 'data-denda-bulan="1"' : ''}><div class="qt-cc-kiri"><span class="qt-cc-no">${i + 1}</span>${bisaEdit() ? `<button type="button" class="tl-grip qt-cc-grip" data-tccgrip aria-label="Geser butir ${i + 1} untuk memindahkan urutan" title="Geser untuk memindahkan. Dengan keyboard: tombol panah atas dan bawah."><svg viewBox="0 0 10 16" width="10" height="16" aria-hidden="true"><circle cx="2" cy="2" r="1.4"/><circle cx="8" cy="2" r="1.4"/><circle cx="2" cy="8" r="1.4"/><circle cx="8" cy="8" r="1.4"/><circle cx="2" cy="14" r="1.4"/><circle cx="8" cy="14" r="1.4"/></svg></button>` : ''}</div><div class="qt-cc-isi"><textarea data-tcc="${t.id}" rows="2" aria-label="Butir ${i + 1}">${esc(t.teks)}</textarea>${e.bahasa === 'en' && String(t.teks || '').trim() ? `<div class="qt-cc-en"><b>English</b> ${esc(R.tncTeksBahasa(e, t, 'en'))}</div>` : ''}</div><div class="qt-cc-ctl"><label class="qt-cc-on"><input type="checkbox" data-tcc-on="${t.id}" ${on ? 'checked' : ''}> Tampil</label><button type="button" class="mr-ikonbtn mr-ikonbtn--bahaya" data-qt="hapus-tcc" data-id="${t.id}" aria-label="Hapus butir ${i + 1}" title="Hapus butir">${ik('tong', 16)}</button></div></div>`; }).join('')}
+    ${R.tncCcList(e).map((t, i) => { const denda = isKlausulDenda(t.teks), dBulan = !denda && isDendaBulan(t.teks), on = t.aktif && (!denda || e.dendaPihakAktif !== false) && (!dBulan || e.dendaBulanAktif !== false); return `<div class="qt-cc-row ${on ? '' : 'is-off'}" data-tebal-wrap ${denda ? 'data-denda="1"' : dBulan ? 'data-denda-bulan="1"' : ''}><div class="qt-cc-kiri"><span class="qt-cc-no">${i + 1}</span>${bisaEdit() ? `<button type="button" class="tl-grip qt-cc-grip" data-tccgrip aria-label="Geser butir ${i + 1} untuk memindahkan urutan" title="Geser untuk memindahkan. Dengan keyboard: tombol panah atas dan bawah."><svg viewBox="0 0 10 16" width="10" height="16" aria-hidden="true"><circle cx="2" cy="2" r="1.4"/><circle cx="8" cy="2" r="1.4"/><circle cx="2" cy="8" r="1.4"/><circle cx="8" cy="8" r="1.4"/><circle cx="2" cy="14" r="1.4"/><circle cx="8" cy="14" r="1.4"/></svg></button>` : ''}</div><div class="qt-cc-isi"><textarea data-tcc="${t.id}" rows="2" aria-label="Butir ${i + 1}">${esc(t.teks)}</textarea>${e.bahasa === 'en' && String(t.teks || '').trim() ? (() => { const en = R.tncTeksBahasa(e, t, 'en'), gagal = tebalPetakan(tebalSpan(t.teks), tebalBuang(en)).gagal; return `<div class="qt-cc-en" data-tebal-wrap><div class="qt-cc-enk"><b>English</b>${bisaEdit() ? btnTebal() : ''}</div><textarea data-tcc-en="${t.id}" data-asal="${esc(en)}" rows="2" aria-label="English butir ${i + 1}" ${bisaEdit() ? '' : 'disabled'}>${esc(en)}</textarea>${tebalSpan(t.teks).length && !tebalSpan(en).length ? `<div class="qt-cc-enw" role="note">Bagian tebal belum ada padanannya di English${gagal.length ? ` (${esc(gagal.join(', '))})` : ''}. Pilih katanya di kolom English lalu tekan B.</div>` : ''}</div>`; })() : ''}</div><div class="qt-cc-ctl">${bisaEdit() ? btnTebal() : ''}<label class="qt-cc-on"><input type="checkbox" data-tcc-on="${t.id}" ${on ? 'checked' : ''}> Tampil</label><button type="button" class="mr-ikonbtn mr-ikonbtn--bahaya" data-qt="hapus-tcc" data-id="${t.id}" aria-label="Hapus butir ${i + 1}" title="Hapus butir">${ik('tong', 16)}</button></div></div>`; }).join('')}
     <div class="qt-cc-aksi"><button type="button" class="mr-btn mr-btn--kecil" data-qt="tambah-tcc">${ik('plus', 14)} Tambah butir</button><button type="button" class="qt-link" data-qt="pulih-tcc">Kembalikan ke template lini</button></div></div>`;
 }
 /* centang denda: saklar "Ada denda pihak ketiga" dan pasal denda di daftar syarat saling mengikuti secara langsung */
@@ -4839,7 +4887,7 @@ function bacaForm(sentuh = null) {
   if ($('#qt-pttd')) e.pakaiTtd = $('#qt-pttd').checked; if ($('#qt-pcap')) e.pakaiCap = $('#qt-pcap').checked;
   if ($('#qt-tnc')) {
     /* daftar bernomor: selama isinya sama dengan daftar dasar (template lini + pilihan formulir), tetap mengikuti template; begitu berbeda, menjadi milik quotation ini */
-    const lama = R.tncCcList(e), terlihat = $$('#qt-tnc .qt-cc-row').map(r => { const t = $('[data-tcc]', r), prev = lama.find(x => x.id === t.dataset.tcc), o = { id: t.dataset.tcc, teks: t.value, aktif: $('[data-tcc-on]', r).checked }; if (prev && prev.en && prev.teks === t.value) o.en = prev.en; return o; });
+    const lama = R.tncCcList(e), terlihat = $$('#qt-tnc .qt-cc-row').map(r => { const t = $('[data-tcc]', r), prev = lama.find(x => x.id === t.dataset.tcc), o = { id: t.dataset.tcc, teks: t.value, aktif: $('[data-tcc-on]', r).checked }, te = $('[data-tcc-en]', r); if (te && te.value.trim() && te.value !== te.dataset.asal) o.en = te.value; else if (prev && prev.en && prev.teks === t.value) o.en = prev.en; return o; });
     const hasil = [...terlihat, ...lama.filter(x => !terlihat.some(y => y.id === x.id))], dasar = R.tncDasar({ ...e, tncCc: null });
     const sama = hasil.length === dasar.length && hasil.every((x, k) => x.id === dasar[k].id && x.teks === dasar[k].teks && !!x.aktif === !!dasar[k].aktif);
     if (sama) delete e.tncCc; else e.tncCc = hasil;
@@ -5306,7 +5354,7 @@ function viewPengaturanPenuh() {
   <details class="mr-kartu cu-kartu qt-pgd" data-pgd="kalimatstandar"${pgOpen('kalimatstandar')}><summary><h3>Kalimat standar</h3></summary><p class="mr-sub qt-ket">Tulis dalam Bahasa Indonesia saja. Versi English dibuat otomatis saat dokumen dicetak dalam English. Tulis <code>{berlaku}</code> di kalimat penutup supaya tanggal berlaku terisi otomatis. Tiap quotation tetap bisa memilih kalimat per tujuan layanan atau menulis sendiri.</p><div class="qt-grid">
     ${ta('pembuka.id', 'Kalimat pembuka')}${ta('penutup.id', 'Kalimat penutup', '', 4)}${ta('catatan.id', 'Catatan di bawah tanda tangan', '', 2)}</div>
     <div class="qt-presetlist"><b>Preset kalimat saya</b>${sbBanner('preset', SB.jumlah('preset', PENG.presetKalimat || []), 'preset', 'preset')}${SB.saring('preset', PENG.presetKalimat || []).length ? SB.saring('preset', PENG.presetKalimat || []).map(x => `<div class="qt-presetlist__i${SB.ada('preset', x.id) ? ' qt-sembunyi' : ''}"><span>${esc(x.nama)}${x.tujuan ? ` <small>· ${esc(namaLini(x.tujuan))}</small>` : ''}</span>${SB.aktif() ? sbIkon('preset', x.id) : ''}${ed ? `${dilarangHapus() ? '' : `<button type="button" class="mr-ikonbtn mr-ikonbtn--bahaya" data-qt="pg-hapus-preset" data-id="${esc(x.id)}" aria-label="Hapus preset" title="Hapus preset">${ik('tong', 14)}</button>`}` : ''}</div>`).join('') : '<p class="mr-sub qt-ket" style="margin:4px 0 0">Belum ada. Di form quotation pilih Tulis sendiri lalu Simpan jadi preset.</p>'}</div></details>
-  <details class="mr-kartu cu-kartu qt-pgd" id="pg-tnc" data-pgd="pustaka" ${pgOpen('pustaka')}><summary><h3>Pustaka syarat dan ketentuan</h3></summary><p class="mr-sub qt-ket">Butir <b>Umum</b> otomatis masuk ke semua lini; yang sama atau mirip dengan butir lini dilewati supaya tidak dobel. Butir <b>Khusus</b> hanya muncul bila lininya dipakai di quotation. Cukup tulis dalam Bahasa Indonesia; teks English dibuat otomatis saat dokumen dicetak. Tulis <code>{berlaku}</code> untuk tanggal berlaku.</p>
+  <details class="mr-kartu cu-kartu qt-pgd" id="pg-tnc" data-pgd="pustaka" ${pgOpen('pustaka')}><summary><h3>Pustaka syarat dan ketentuan</h3></summary><p class="mr-sub qt-ket">Butir <b>Umum</b> otomatis masuk ke semua lini; yang sama atau mirip dengan butir lini dilewati supaya tidak dobel. Butir <b>Khusus</b> hanya muncul bila lininya dipakai di quotation. Cukup tulis dalam Bahasa Indonesia; teks English dibuat otomatis saat dokumen dicetak. Untuk menebalkan sebagian kata, pilih katanya lalu tekan tombol <b>B</b> (atau Ctrl+B); tebalnya ikut tampil di pratinjau, PDF, dan Word, juga di versi English. Tulis <code>{berlaku}</code> untuk tanggal berlaku.</p>
     <div id="tp-isi">${tpHtml()}</div>
     ${ed ? `<div class="qt-pgadd" style="margin-top:8px"><button type="button" class="mr-btn mr-btn--kecil" data-tp="isi-excel">${ik('plus', 14)} Tambah syarat khas Distribusi Mobil Kecil dari Excel</button></div>` : ''}</details>
   </div>`;
@@ -5564,7 +5612,7 @@ function tlTncHtml() {
   const ed = bisaEdit(), dis = ed ? '' : 'disabled', kat = t => Object.entries(KATEGORI_TNC).map(([k, l]) => `<option value="${k}" ${t.kategori === k ? 'selected' : ''}>${l}</option>`).join('');
   return `${tlSkHtml(dis)}<p class="mr-sub qt-ket">Template S&K lini ini: butir di bawah tampil otomatis sebagai daftar bernomor 1…N di setiap quotation lini ${esc(namaLini(TL.lini))}. Di tiap quotation daftar ini tetap bisa disesuaikan manual.</p>
     ${TL.tnc.length ? TL.tnc.map((t, i) => `<div class="qt-pgt"><div class="qt-pgt__kep"><select data-tt="kategori" data-i="${i}" ${dis}>${kat(t)}</select><label class="qt-pgt__aktif"><input type="checkbox" data-tt="aktif" data-i="${i}" ${t.aktif ? 'checked' : ''} ${dis}> Dipakai</label>${masterAtauAdmin() ? `<label class="qt-pgt__aktif"><input type="checkbox" data-tt="wajib" data-i="${i}" ${t.wajib ? 'checked' : ''}> Wajib</label>` : (t.wajib ? '<span class="cu-st cu-st--info">Wajib</span>' : '')}<span class="mr-ruang"></span>${ed ? `${dilarangHapus() ? '' : `<button type="button" class="mr-ikonbtn mr-ikonbtn--bahaya" data-tl="tnc-hapus" data-i="${i}" aria-label="Hapus butir" title="Hapus butir">${ik('tong', 16)}</button>`}` : ''}</div>
-      <div class="qt-grid"><label class="mr-f qt-c6"><span>Indonesia</span><textarea data-tt="id" data-i="${i}" rows="2" ${dis}>${esc(t.teks.id)}</textarea></label><label class="mr-f qt-c6"><span>English</span><textarea data-tt="en" data-i="${i}" rows="2" ${dis}>${esc(t.teks.en)}</textarea></label></div></div>`).join('') : '<div class="mr-kosong" style="padding:18px"><p>Belum ada butir khusus untuk lini ini.</p></div>'}
+      <div class="qt-grid"><label class="mr-f qt-c6"><span>Indonesia ${ed ? btnTebal() : ''}</span><textarea data-tt="id" data-i="${i}" rows="2" ${dis}>${esc(t.teks.id)}</textarea></label><label class="mr-f qt-c6"><span>English ${ed ? btnTebal() : ''}</span><textarea data-tt="en" data-i="${i}" rows="2" ${dis}>${esc(t.teks.en)}</textarea></label></div></div>`).join('') : '<div class="mr-kosong" style="padding:18px"><p>Belum ada butir khusus untuk lini ini.</p></div>'}
     ${ed ? `<div class="qt-pgadd"><button type="button" class="mr-btn mr-btn--kecil" data-tl="tnc-tambah">${ik('plus', 14)} Tambah butir</button></div>` : ''}`;
 }
 /* saklar tarif minimum Master Rate per lini (hanya master; tersimpan langsung, berlaku untuk semua akun) */
@@ -6051,6 +6099,7 @@ const DOK_EN_POLA = [
 const DOK_EN_KATA = [['Import dan Export', 'Import and Export'], ['Sewa container', 'Container rental'], ['kontainer tambahan', 'additional container'], ['per ritase', 'per trip'], ['per hari', 'per day'], ['per bulan', 'per month'], ['per kontainer', 'per container'], ['dan', 'and'], ['atau', 'or'], ['Tarif', 'Rates'], ['tarif', 'rates'], ['Layanan', 'Services'], ['layanan', 'services'], ['Harian', 'Daily'], ['Mingguan', 'Weekly'], ['Bulanan', 'Monthly']];
 const kataBesar = (a, b) => /^[A-Z]/.test(a) ? b.charAt(0).toUpperCase() + b.slice(1) : b;
 function terjemahTeksDok(s, longgar = true) {
+  if (typeof s === 'string' && s.includes('**')) { const sp = tebalSpan(s); if (sp.length) { const p = tebalBuang(s), r = terjemahTeksDok(p, longgar); return r === p ? s : tebalPindah(sp, String(r)); } }
   const t = String(s ?? '').trim(); if (!t || !(/[A-Za-z]{3}/.test(t) || /\d\s+s\.d\./.test(t))) return s;
   if (DOK_EN.has(t)) return DOK_EN.get(t);
   for (const [re, h] of DOK_EN_POLA) if (re.test(t)) return t.replace(re, h);
@@ -6082,6 +6131,7 @@ R.terjemahFL = (d, b) => {
   };
 };
 function terjemahOtomatis(teksId) {
+  { const sp = tebalSpan(teksId); if (sp.length) { const r = terjemahOtomatis(tebalBuang(teksId)); return r ? tebalPindah(sp, r) : r; } }
   const t = String(teksId || '').trim(); if (!t) return '';
   if (TERJEMAH_BAKU.has(t)) return TERJEMAH_BAKU.get(t);
   for (const [pola, hasil] of KAMUS_FRASA) { if (pola.test(t)) return t.replace(pola, hasil); }
@@ -6104,7 +6154,7 @@ function tpHtml() {
     return `<article class="tp-butir ${t.aktif ? '' : 'is-mati'}">
       <header class="tp-butir__h"><label class="qt-sw" title="${t.aktif ? 'Dipakai di quotation' : 'Tidak dipakai'}"><input type="checkbox" data-tp="aktif" data-i="${i}" ${t.aktif ? 'checked' : ''} ${dis} aria-label="Dipakai"><span></span></label>
         <select class="tp-jenis" data-tp="kategori" data-i="${i}" ${dis} aria-label="Jenis butir">${katOpt(t)}</select>
-        <span class="mr-ruang"></span>${ed ? `${ikon('naik', i, 'naik', 'Naikkan')}${ikon('turun', i, 'turun', 'Turunkan')}${dilarangHapus() ? '' : ikon('hapus', i, 'tong', 'Hapus butir')}` : ''}</header>
+        <span class="mr-ruang"></span>${ed ? `${btnTebal()}${ikon('naik', i, 'naik', 'Naikkan')}${ikon('turun', i, 'turun', 'Turunkan')}${dilarangHapus() ? '' : ikon('hapus', i, 'tong', 'Hapus butir')}` : ''}</header>
       <textarea class="tp-teks" data-tp="id" data-i="${i}" rows="2" ${dis} aria-label="Teks butir (Indonesia)" placeholder="Tulis butir syarat…">${esc(t.teks.id)}</textarea>
       ${t.kategori === 'pembayaran' && ed ? `<div class="qt-tpf">${TP_TOP.map(h => `<button type="button" class="qt-chip ${top === h ? 'qt-chip--on' : ''}" data-tp="top" data-i="${i}" data-v="${h}">${h} hari</button>`).join('')}</div>` : ''}
     </article>`;
@@ -6374,7 +6424,7 @@ async function buatDocx(m, aset) {
   if (m.tnc && m.tnc.length) {
     isi.push(para(run(L.tnc, { h: 1, bold: 1, size: 22, color: WN.navy }), { sb: 80, sa: 60, keepNext: true, indent: { left: 160 }, border: { left: { style: BorderStyle.SINGLE, size: 36, color: WN.oranye, space: 8 } } }));
     m.tnc.forEach(g => { if (g.judul) isi.push(para(run(g.judul, { h: 1, bold: 1, size: 18, color: WN.navy }), { sb: 80, sa: 20, keepNext: true }));
-      g.items.forEach(it => isi.push(para(run(it.teks, { size: 18 }), { num: { reference: 'tnc', level: 0 }, sa: 20, al: AlignmentType.LEFT }))); });
+      g.items.forEach(it => isi.push(para(tebalBagian(it.teks).map(x => run(x.t, { size: 18, bold: !!x.b })), { num: { reference: 'tnc', level: 0 }, sa: 20, al: AlignmentType.LEFT }))); });
   }
 
   /* ---- kalimat penutup: tepat di atas tanda tangan ---- */
