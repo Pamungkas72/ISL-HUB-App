@@ -79,3 +79,7 @@ Tidak ada. Prototipe sudah diperbarui; berikutnya tahap 3-4.
 - Unggah SPM belakangan: dialog pencocokan lewat Case ID; kartu hasil "Ada n hal perlu dicek" atau "Semua sesuai"; blok hasil di DSR final.
 - Lokasi kegiatan di Profil: muat utama **Pergudangan WSK** (Medan Satria, Bekasi), bongkar utama **Gudang MAP** (Pasir Angin, Cileungsi, Bogor); bisa diubah/ditambah.
 - Terbuka: judul "Ada n hal perlu dicek" menjumlah Case ID (mis. 102); usul ganti jadi jumlah jenis masalah.
+
+## Desain layar Pindai: Kokpit (15 Des 2026)
+- Pemilik menolak 6 opsi KPI awal; memilih **Kokpit**: cincin ganda scan in/out, kartu scan di bawahnya, kartu info ringkas (mobil, Perlu dicek, SPM, DSR terbit, Arsip) dengan rincian di lembar bawah (HP) / panel (desktop). Artifact versi `1797311002-c17b`.
+- Terbuka: judul "Perlu dicek" menghitung item (bukan jenis); definisi "salah mobil / DN berbeda"; angka KPI belum berhitung dari 0.
