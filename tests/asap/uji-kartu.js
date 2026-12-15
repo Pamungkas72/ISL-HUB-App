@@ -47,6 +47,15 @@ const render = (p, m, d) => p.evaluate(async ({ m, d }) => {
   h.host.remove(); return hasil;
 }, { m, d });
 
+// tabel Trailer rute berpita (blok jenis 'rt'): statistik per halaman
+const renderRt = (p, m) => p.evaluate(async m => {
+  const h = await window.__qt._renderDok(m, window.__qt._aset(), { watermark: '', densitas: 0 });
+  await window.__qt._tungguGambar(h.host);
+  const hasil = h.pages.map(pg => [...pg.querySelectorAll('table.q2-mx.tq')].map(t => ({ baris: t.querySelectorAll('tbody tr').length, thead: t.querySelectorAll('thead').length, th: [...t.querySelectorAll('thead th')].map(x => x.firstChild.textContent), kolom: t.querySelectorAll('colgroup col').length,
+    chip: [...t.querySelectorAll('tbody tr.rt:first-child .cp, tbody tr.rt .cp')].slice(0, 2).map(x => x.textContent), rp: !!t.querySelector('td.r .rp'), sat: (t.querySelector('tbody tr.rt .isl-sat') || {}).textContent || '', pita: [...t.querySelectorAll('tr.bd b')].map(x => x.textContent.replace(/\u00a0/g, ' ')) })));
+  h.host.remove(); return hasil;
+}, m);
+
 (async () => {
   const browser = await chromium.launch();
   const { p, err } = await siapkan(browser);
@@ -71,28 +80,23 @@ const render = (p, m, d) => p.evaluate(async ({ m, d }) => {
 
   // ===== Trailer =====
   const trl = await modelLini(p, 'trucking_trailer');
-  const tTrl = trl.fl.blok.filter(b => b.jenis === 'tabel'), jTrl = trl.fl.blok.filter(b => b.jenis === 'jalur');
-  cek(tTrl.length >= 1 && tTrl.every(b => /isl-kartu--trl/.test(b.kelas) && /isl-kartu--cc/.test(b.kelas)), 'trailer: tabel harus berkelas isl-kartu--trl dan isl-kartu--cc: ' + JSON.stringify(tTrl.map(b => b.kelas)));
-  cek(jTrl.length === 1 && jTrl[0].warna === 'isl' && !tTrl.some(b => b.cap) && !/"l":"[A-Za-z]/.test(JSON.stringify(tTrl)), 'trailer: Rangka saja = satu pita biru ISL jenis pengiriman, tanpa lencana buntut dan tanpa caption lama: ' + JSON.stringify(jTrl.map(b => [b.warna, b.teks])));
-  const th = (await render(p, trl, 0)).flat();
-  cek(th.length >= 1 && th[0].kolom === 3 && th[0].sel[0].sat === 'Rangka, Head Tronton' && th[0].sel[1].rp, 'trailer: keterangan harus sub-baris di bawah lokasi dan harga berawalan Rp: ' + JSON.stringify(th[0] && th[0].sel));
+  const rtB = trl.fl.blok.filter(b => b.jenis === 'rt');
+  cek(rtB.length === 1 && rtB[0].q2 && rtB[0].baris[0].p === 'trailer' && rtB[0].baris[0].h === 'A' && !trl.fl.blok.some(b => b.jenis === 'tabel' || b.jenis === 'jalur'), 'trailer: satu blok rt (pita A + baris rute), tanpa tabel/jalur lama: ' + JSON.stringify(trl.fl.blok.map(b => b.jenis)));
+  const th = (await renderRt(p, trl)).flat();
+  cek(th.length >= 1 && th[0].kolom === 3 && th[0].th.join('|') === 'Rute|20 ft|40 ft' && th[0].chip.join('|') === 'Tj. Priok|Gudang 1' && th[0].sat === 'Rangka, Head Tronton' && th[0].rp && /Import dan Export/.test(th[0].pita[0]), 'trailer: tabel 3 kolom (Rute, 20 ft, 40 ft), chip port → gudang, keterangan sub-baris, harga berawalan Rp: ' + JSON.stringify(th[0]));
 
   // buntut di dalam sel tarif: Rangka tanpa lencana, buntut lain berlencana; baris dengan lokasi sama digabung; domestik: rute bebas jadi panah, tanpa port
   const mb = await p.evaluate(() => {
     window.__qt.baru('c1'); const e = window.__qt._Q.edit; window.ISLFL.terapkanAwal(e, 'trucking_trailer'); const st = e.formLini.s;
-    st.rows['0'] = [{ g: 'x', rute: 'Cikarang', h20: 2300000, h40: 2400000, bnt: '', ket: 'Head Tronton' }, { g: 'y', rute: 'Cikupa', h20: 2400000, h40: 2500000, bnt: '', ket: '' }, { g: 'x', rute: '', h20: 3000000, h40: 3200000, bnt: 'flatbed', ket: 'Muatan berat' }];
+    st.rows['0'] = [{ g: 'x', rute: 'Cikarang', h20: 2300000, h40: 2400000, bnt: '', hd: 'tronton', ket: '' }, { g: 'y', rute: 'Cikupa', h20: 2400000, h40: 2500000, bnt: '', ket: '' }, { g: 'x', rute: '', h20: 3000000, h40: 3200000, bnt: 'flatbed', ket: 'Muatan berat' }];
     st.off = {}; st.rows['1'] = [{ g: 'r', rute: 'Depo Cikarang - Gudang Cibitung', h20: 1500000, h40: 1700000, bnt: '', ket: '' }]; st.rows['2'] = [{ rute: 'Jakarta - Surabaya - Bandung', h20: 14000000, h40: 15500000, bnt: '', ket: '' }];
     e.customerNama = 'PT Sinar Makmur Abadi'; e.customerId = 'c1'; e.picNama = 'Budi'; e.judul = 'Penawaran'; e.berlakuSampai = '2026-12-03'; window.ISLFL.sinkron(e);
     const m = window.__qt._R.bangunModel(e, window.__islCU.S.customers[0]); return { blok: m.fl.blok, cek: window.ISLFL.validasi(e) };
   });
-  const tb2 = mb.blok.filter(b => b.jenis === 'tabel'), jl2 = mb.blok.filter(b => b.jenis === 'jalur');
-  cek(jl2.length === 3 && jl2.every(b => b.warna === 'isl') && /Import dan Export — Pick up Tanjung Priok/.test(jl2[0].teks) && jl2[1].teks === 'REPO' && jl2[2].teks === 'Domestik', 'blok: tiga pita biru ISL berurutan Import dan Export (+ port), REPO, Domestik (REPO dan Domestik tanpa port): ' + JSON.stringify(jl2.map(b => b.teks)));
-  const [ei, rp, dm] = tb2;
-  cek(ei.baris.length === 2 && ei.baris[0].c[0].v === 'Cikarang' && ei.baris[0].c[0].sat === 'Head Tronton · Flatbed: Muatan berat', 'buntut: baris satu kartu (g sama) harus digabung, lokasi diwarisi dari kepala, keterangan kartu tanpa awalan: ' + JSON.stringify(ei.baris.map(r => r.c[0])));
-  const ln = ei.baris[0].c[1].ln;
-  cek(ln.length === 2 && ln[0].l === '' && ln[0].v === '2.300.000' && ln[1].l === 'Flatbed' && ln[1].w === 'oranye' && ln[1].v === '3.000.000' && !ei.baris[1].c[1].ln.some(x => x.l), 'buntut: Rangka tanpa lencana, Flatbed berlencana oranye di bawahnya: ' + JSON.stringify(ln));
-  cek(rp.kolom[0].h === 'Rute' && rp.baris.length === 1 && rp.baris[0].c[0].v === 'Depo Cikarang → Gudang Cibitung' && !ei.baris.some(r => /Cibitung/.test(r.c[0].v)), 'REPO: blok sendiri (tidak digabung ke Import dan Export), rute bebas dengan panah: ' + JSON.stringify(rp.baris.map(r => r.c[0])));
-  cek(dm.kolom[0].h === 'Rute' && dm.baris[0].c[0].v === 'Jakarta → Surabaya → Bandung', 'domestik: kolom Rute dan pemisah jadi panah: ' + JSON.stringify(dm.baris[0].c[0]));
+  const rtM = mb.blok.find(b => b.jenis === 'rt').baris, pt = rtM.filter(r => r.p), rw = rtM.filter(r => !r.p);
+  cek(pt.length === 3 && pt.map(r => r.h + r.t).join('|') === 'AImport dan Export|BREPO|CDomestik' && pt.map(r => r.p).join('|') === 'trailer|rute|peta', 'blok: tiga pita berikon berurutan Import dan Export, REPO, Domestik: ' + JSON.stringify(pt));
+  cek(rw.length === 5 && rw[0].ch.join('>') === 'Tj. Priok>Cikarang' && rw[0].hd === 'Head Tronton' && rw[0].em === '' && rw[1].ch.join('>') === 'Tj. Priok>Cikarang' && rw[1].em === 'Flatbed' && rw[1].hd === '' && rw[1].ket === 'Muatan berat' && rw[1].a === '3.000.000' && rw[2].ch[1] === 'Cikupa' && !rw[2].em && !rw[2].hd, 'head + sasis: Head Tronton label, Flatbed lencana, satu baris per sasis, lokasi diwarisi, Engkel/Rangka tanpa tanda: ' + JSON.stringify(rw.slice(0, 3)));
+  cek(rw[3].ch.join('>') === 'Depo Cikarang>Gudang Cibitung' && rw[4].ch.join('>') === 'Jakarta>Surabaya>Bandung', 'REPO dan domestik: rute bebas jadi chip berpanah, tanpa port: ' + JSON.stringify([rw[3].ch, rw[4].ch]));
   cek(mb.cek.some(x => /Flatbed/.test(x)), 'buntut: S&K Flatbed wajib karena ada tarif Flatbed di baris: ' + JSON.stringify(mb.cek));
   // buntut dikosongkan = Rangka standar: tidak memblokir penerbitan (S&K Rangka tidak wajib), tanpa pilihan buntut apa pun
   const rk = await p.evaluate(() => { window.__qt.baru('c1'); const e = window.__qt._Q.edit; window.ISLFL.terapkanAwal(e, 'trucking_trailer'); const r = e.formLini.s.rows['0'][0]; Object.assign(r, { rute: 'Cikarang', h20: 2300000, h40: 2400000, bnt: '' });
@@ -104,22 +108,22 @@ const render = (p, m, d) => p.evaluate(async ({ m, d }) => {
     window.__qt.baru('c1'); const e = window.__qt._Q.edit; window.ISLFL.terapkanAwal(e, 'trucking_trailer'); const st = e.formLini.s;
     st.rows['0'] = [{ g: 'a', rute: 'Cikarang', h20: '', h40: '', bnt: '' }, { g: 'a', rute: '', h20: 3000000, h40: '', bnt: 'Flatbed' }, { g: 'b', rute: 'subang', h20: 4000000, h40: '', bnt: '' }, { g: 'c', rute: 'Gudang Tak Dikenal', h20: '', h40: '', bnt: '' }];
     e.customerNama = 'PT Sinar Makmur Abadi'; e.customerId = 'c1'; e.picNama = 'Budi'; e.judul = 'Penawaran'; e.berlakuSampai = '2026-12-03'; window.ISLFL.sinkron(e);
-    const m = window.__qt._R.bangunModel(e, window.__islCU.S.customers[0]), t = m.fl.blok.find(b => b.jenis === 'tabel');
-    return { baris: t.baris.map(r => [r.c[0].v, (r.c[1].ln || []).map(x => x.v).join('|'), (r.c[2].ln || []).map(x => x.v).join('|')]) };
+    const m = window.__qt._R.bangunModel(e, window.__islCU.S.customers[0]), t = m.fl.blok.find(b => b.jenis === 'rt');
+    return { baris: t.baris.filter(r => !r.p).map(r => [r.ch.slice(-1)[0], r.em, r.a, r.b]) };
   });
   const r1 = await refHasil();
-  cek(JSON.stringify(r1.baris) === JSON.stringify([['Cikarang', '2.200.000|3.000.000', '2.300.000|—'], ['subang', '4.000.000', '3.300.000']]), 'referensi: harga kosong buntut standar diisi referensi, ketikan tetap, Flatbed tanpa referensi, lokasi tak dikenal tanpa harga tidak masuk: ' + JSON.stringify(r1.baris));
+  cek(JSON.stringify(r1.baris) === JSON.stringify([['Cikarang', '', '2.200.000', '2.300.000'], ['Cikarang', 'Flatbed', '3.000.000', '—'], ['subang', '', '4.000.000', '3.300.000']]), 'referensi: harga kosong buntut standar diisi referensi, ketikan tetap, Flatbed tanpa referensi, lokasi tak dikenal tanpa harga tidak masuk: ' + JSON.stringify(r1.baris));
   await p.evaluate(() => { window.__islMR.tarif.push({ id: 'tref1', liniBisnisId: 'trucking_trailer', layanan: 'tp_cikarang', layananNama: 'Tanjung Priok – Cikarang', dimensi: { ukuran: '20ft' }, satuanKode: 'per_trip', vendorId: 'vref', modal: 2500000, aktif: true }); });
   const r2 = await refHasil();
-  cek(/^2\.[89]\d\d\.000$|^3\.\d{3}\.000$/.test(r2.baris[0][1].split('|')[0]) && r2.baris[0][2].split('|')[0] === '2.300.000', 'referensi: tarif vendor Master Rate yang lebih tinggi harus menggantikan referensi (20 ft Cikarang), ukuran lain tetap: ' + JSON.stringify(r2.baris));
+  cek(/^2\.[89]\d\d\.000$|^3\.\d{3}\.000$/.test(r2.baris[0][2]) && r2.baris[0][3] === '2.300.000', 'referensi: tarif vendor Master Rate yang lebih tinggi harus menggantikan referensi (20 ft Cikarang), ukuran lain tetap: ' + JSON.stringify(r2.baris));
   await p.evaluate(() => { window.__islMR.tarif = window.__islMR.tarif.filter(t => t.id !== 'tref1'); });
 
   // kelompok lebih tinggi dari satu halaman: mengalir mulai dari halaman berjalan (bukan halaman kosong), judul kolom dan "lanjutan" di tiap halaman
-  const besar = await p.evaluate(m => { const k = JSON.parse(JSON.stringify(m)), b = k.fl.blok.find(x => x.jenis === 'tabel'); for (let i = 0; i < 60; i++) b.baris.push({ c: [{ v: 'Gudang ekstra ' + i, b: true, sat: '' }, { v: '1.000.000', rp: true }, { v: '1.500.000', rp: true }] }); return k; }, trl);
-  const hb = await render(p, besar, 0), tb = hb.flat();
+  const besar = await p.evaluate(m => { const k = JSON.parse(JSON.stringify(m)), b = k.fl.blok.find(x => x.jenis === 'rt'); for (let i = 0; i < 60; i++) b.baris.push({ z: i % 2, ch: ['Tj. Priok', 'Gudang ekstra ' + i], em: '', hd: '', ket: '', a: '1.000.000', b: '1.500.000' }); return k; }, trl);
+  const hb = await renderRt(p, besar), tb = hb.flat();
   cek(hb[0].length >= 1 && hb[0].slice(-1)[0].baris >= 5, 'kelompok besar: halaman 1 tidak boleh kosong, harus mulai terisi: ' + JSON.stringify(hb.map(pg => pg.map(t => t.baris))));
-  cek(tb.reduce((a, t) => a + t.baris, 0) === besar.fl.blok.filter(x => x.jenis === 'tabel').reduce((a, x) => a + x.baris.length, 0), 'kelompok besar: jumlah baris hilang atau dobel');
-  cek(tb.slice(1).every(t => t.lanjutan && t.thead === 1), 'kelompok besar: halaman lanjutan harus bertanda lanjutan dan memuat judul kolom');
+  cek(tb.reduce((a, t) => a + t.baris, 0) === besar.fl.blok.find(x => x.jenis === 'rt').baris.length, 'kelompok besar: jumlah baris hilang atau dobel');
+  cek(tb.every(t => t.thead === 1 && t.th.join('|') === 'Rute|20 ft|40 ft'), 'kelompok besar: tiap halaman lanjutan memuat judul kolom');
 
   // ===== Dokumen terbit lama (kelas isl-dep, 4 kolom) tetap memakai gaya lama =====
   const lama = JSON.parse(JSON.stringify(depo));

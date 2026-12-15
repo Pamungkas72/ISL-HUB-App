@@ -3,7 +3,7 @@
 Baca berkas ini lebih dulu; tidak perlu membaca riwayat chat. Keputusan lengkap ada di `quotation-seragam.md` (tabel "Keputusan pemilik").
 
 ## Status
-- Tahap: **prototipe 1 (desain PDF), masih revisi lewat komentar Artifact**. Pemilik memilih "Masih revisi PDF" (14 Des); prototipe 2 belum dimulai.
+- (Ringkasan awal; lihat "Serah terima sesi 15 Des" di bawah untuk status terbaru) Tahap: **prototipe 1 (desain PDF), masih revisi lewat komentar Artifact**. Pemilik memilih "Masih revisi PDF" (14 Des); prototipe 2 belum dimulai.
 - **Kode aplikasi belum diubah sama sekali.** Belum ada PR (prototipe saja). Branch: `claude/jolly-brahmagupta-bph7vf`.
 - Artifact: slug `6b4f3f00-a047-4762-a40d-b447dfefcb9e`, https://claude.ai/artifact/EFZWBQhPzaHrxbqehQLP4q, versi terakhir `1797223161-888f` (akses: owner). Terbitkan ulang dengan `publish_files` (mode patch, `base_version` = versi terakhir; ambil dulu dengan `get_artifact` bila ragu).
 - Semua komentar sudah dibalas. Thread terbuka (diskusi): kepala surat, kop layanan, "tertumpuk", kontak marketing, TTD customer, pita bertumpuk (14 Des). Thread selesai di-resolve.
@@ -51,3 +51,21 @@ Baca berkas ini lebih dulu; tidak perlu membaca riwayat chat. Keputusan lengkap 
 1. Tunggu komentar revisi PDF lain dari pemilik.
 2. Setelah pemilik menyatakan desain PDF final: **prototipe 2** = alur pembuatan bertahap (Customer → Pilih layanan → Harga → Dokumen → Terbitkan; 1 lini = quotation lini, ≥ 2 lini = Project; hal internal dilipat; pratinjau langsung di desktop), 3 opsi gambar HP + desktop dulu.
 3. Lengkapi tabel logika, minta persetujuan "Sepakat, bangun" (pop-up), baru bangun di aplikasi (`public/js/dok-inti.js` DOC_CSS, `app-core.js` renderDok/kopSuratHtml, `formulir-lini.js`). Catatan bangun: kontak kaki dari profil akun penerbit (fallback telepon/email kantor), terjemahan EN di `DOK_EN`, uji asap `tests/asap/uji-semua-lini.js` + `uji-asap.js`.
+
+## Serah terima sesi 15 Des (rilis Depo, CC, Trailer ke aplikasi; berikutnya Distribusi)
+**Status: Depo, Customs Clearance (CC), dan Trailer dinyatakan cukup oleh pemilik (PDF + form) dan sudah dibangun ke aplikasi.** Prototipe Artifact (slug `6b4f3f00-a047-4762-a40d-b447dfefcb9e`) memuat desain final ketiganya; Trailer tinggal satu template ("Trucking Trailer") dengan bilah pilihan simulasi Head/Sasis.
+
+**Di aplikasi (PR #214 bagian bersama + CC/Depo; PR #216 NPWP; PR sesi ini Trailer + form):**
+- Bersama semua lini baru: kop B, kepala q2 (Perihal + NPWP satu baris, UP, Alamat; warna navy), kaki berkontak, TTD kotak, PPN hanya di S&K (pemilih PPN dihapus). Dokumen terbit lama dibekukan (flag `q2:true` hanya dokumen baru).
+- Depo: `q2:true`. CC: blok matriks `jenis:'mx'` (Green/Red). **Trailer: blok baru `jenis:'rt'` + `q2:true`** (`taruhRt` di `app-core.js`, CSS `.tq/.tc/.rc/.cp/.q2-l/.q2-hd` di `dok-inti.js`): pita A/B/C berikon, kolom 20/40 ft 130 px (biru/oranye pekat), label "Head Tronton" (Engkel = default, tidak tampil), lencana sasis oranye pipih (Flatbed/Lowbed/Dolly; Skeleton default tanpa lencana), paragraf pembuka mengikuti blok terbit (`FL.rincianDok`).
+- Form (HP + desktop): Trailer per baris harga ada saklar **Head Tronton** (`hd:'tronton'`) dan chip **Flatbed | Lowbed | Dolly** (field `bnt` lama dipakai; tanpa pilihan = Skeleton; "+ Sasis lain" untuk rute dengan beberapa sasis). CC: pita berikon senama PDF dan matriks Green/Red berdampingan (kartu dua kolom di HP). Depo: label kolom dirapikan, aksi sekunder diredam.
+- Teks baru punya terjemahan EN (`i18n-en.js`, `DOK_EN`).
+
+**Belum / tidak diubah:** BAST/MOM/PDF rate tetap gaya lama (keputusan kop B menunggu pemilik); Word (docx) belum; tabel CC di dokumen Quotation Project masih gaya lama; angka asli Red line LCL/Udara/minimum LCL belum ada (angka contoh); thread komentar "terpotong" sel Rp 5.000 (`4bd75a68-…`) menunggu jawaban; blok pilihan "Kelompok di tabel" CC disembunyikan dari form baru (layanan "Lainnya" bisa dipindah masuk tapi tidak keluar) dan ganti nama blok Green/Red/Airport dihilangkan.
+
+**Langkah sesi berikut: seragamkan Trucking Distribusi (dan lini lain) gaya sama.**
+1. Baca berkas ini + `quotation-seragam.md`; acuan implementasi: Trailer (`LINI.trucking_trailer` `dok()`, `taruhRt`) dan CC (`taruhMx`) di `formulir-lini.js` / `app-core.js`; acuan prototipe: `dok-lini-1.js` (Distribusi di bagian "4. TRUCKING DISTRIBUSI", `dist`, `dH`, `dr`) dan `seragam.css`.
+2. Tanyakan struktur harga Distribusi (kolom CDE/CDD/FUSO/TRONTON, per asal pick up, Reguler/Express), buat **3 opsi tabel** (gambar HP + desktop, pop-up), revisi lewat komentar Artifact; baru PDF final.
+3. Setelah PDF cukup: terapkan ke app (dok + form seperti sesi ini). Form: gambar opsi dulu bila ada pilihan UX; pakai pola saklar/chip ringkas seperti Trailer.
+4. Setelah semua lini diseragamkan: prototipe 2 (alur pembuatan bertahap Customer → Layanan → Harga → Dokumen → Terbitkan) dan tabel CC di Quotation Project.
+5. Pelajaran: prototipe jangan didorong ke branch tiap perubahan kecil saat PR berjalan (CI mengulang; hook Stop memaksa push); simpan beberapa perubahan lalu push sekali. Nama kelas CSS baru jangan bentrok (`.pn` sudah dipakai ikon oranye; dipakai `.pnp`).

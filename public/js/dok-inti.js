@@ -385,6 +385,18 @@ table.isl-fl{margin-top:12px}
 .q2-mx tr.bd td b{font:800 10px ISLPJS,Arial;color:var(--nv)}.q2-mx tr.bd small{font:500 9px ISLInt,Arial;letter-spacing:0;text-transform:none;color:var(--ab);margin-left:8px}
 .q2-mx tr.bd .bi{display:inline-flex;width:22px;height:22px;border-radius:50%;background:var(--c);color:#fff;align-items:center;justify-content:center;vertical-align:middle;margin-right:8px}
 .q2-mx tr.b1{--c:#2B7BBF}.q2-mx tr.b2{--c:#17A2B8}.q2-mx tr.b3{--c:#F2994A}.q2-mx tr.b4{--c:#7A5AD6}.q2-mx tr.b5{--c:#6B7B8C}
+/* Tabel Trailer rute berpita (14 Des 2026): chip asal → tujuan, 20 ft biru dan 40 ft oranye lebar tetap, baris belang; lencana sasis berat satu warna oranye */
+.q2-mx.tq td{height:36px;padding:4px 10px}.q2-mx.tq td b{font:700 11px ISLPJS,Arial}
+.pn{color:var(--or);flex:none;vertical-align:-1px}
+.tc .gj th.pt{font:800 11px ISLPJS,Arial;text-transform:none;letter-spacing:.2px}.tc .gj th.pt small{display:block;font:500 8.5px ISLInt,Arial;color:var(--ab)}
+.tc .gj th.c20,.tc .gj th.c40{color:#fff;text-align:right;padding:6px 10px;font-size:11px}.tc .gj th.c20{background:var(--bl)}.tc .gj th.c40{background:var(--or)}
+.tc td.c20{background:#F4F8FC}.tc td.c40{background:#FEF8F0}
+.tc tr.z td{background:#F8FAFC}.tc tr.z td.c20{background:#E9F2FA}.tc tr.z td.c40{background:#FCEFDD}
+.rc{display:flex;align-items:center;gap:5px;white-space:nowrap;min-width:0}.rc .cp{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.rc .cp{padding:2px 8px;border-radius:999px;font:700 10.5px ISLPJS,Arial;color:var(--nv)}.rc .cp.o{background:#E1EEF9}.rc .cp.d{background:#EEF1F5}
+.q2-l{display:inline-block;font-family:ISLPJS,Arial;font-weight:800;font-size:7.6px;letter-spacing:.5px;text-transform:uppercase;padding:2px 7px;border-radius:9px;color:#56657A;background:#EDF0F4;vertical-align:middle}
+.q2-l--oranye{color:#B9640E;background:#FDEBD7}
+.rc .q2-em{margin-left:auto;flex:none}
 `;
 /* kop LPCL lebih pendek (logo melebar, 50 px) dan nama di kop tidak berubah ukuran */
 const DOC_CSS_LPC = `.isl-page.lpc .isl-kopA .lg{height:50px}.isl-page.lpc .isl-kop2 .lg2{height:26px}.isl-page.lpc .isl-kop2.k2b .lg2{height:34px}.isl-page.lpc .isl-kopA .ki b{font-size:12px;letter-spacing:.7px}.isl-page.lpc .isl-kopA{gap:12px}.isl-page.lpc .isl-kopA .kk{column-gap:10px}`;
