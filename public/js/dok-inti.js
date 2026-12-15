@@ -422,7 +422,7 @@ const kopSuratHtml = (kop, logo, ent = 'isl', en = false, q2 = false) => {
     return `<div class="isl-kopA"><img class="lg" src="${logo}" alt=""><span class="dv"></span><div class="ki"><b>${ent === 'lpc' ? ENTITAS.lpc.kop : 'PT INDO SUKSES LOGISTIK'}</b>${kop.tagline ? `<span class="tg">${esc(kop.tagline)}</span>` : ''}<div class="kk">${kopRinci}</div></div></div><div class="isl-kopA-garis"></div>`;
   }
   const lpc = ent === 'lpc', tg = String(kop.tagline || '').trim(), tagline = lpc ? tg : (!tg || tg === KOP_TAGLINE_LAMA ? KOP_TAGLINE : tg);
-  const t = v => String(v || '').trim(), sep = '<em>·</em>', kontak = [kop.telp, kop.email, kop.web, kop.npwp].map(t).filter(Boolean).map(v => `<span>${esc(v)}</span>`).join(sep);
+  const t = v => String(v || '').trim(), sep = '<em>·</em>', kontak = [kop.telp, kop.email].map(t).filter(Boolean).map(v => `<span>${esc(v)}</span>`).join(sep);
   return `<div class="isl-kopA kb"><img class="lg" src="${logo}" alt=""><span class="dv"></span><div class="ki"><b>${lpc ? ENTITAS.lpc.kop : 'PT INDO SUKSES LOGISTIK'}</b>${tagline ? `<span class="tg">${esc(tagline)}</span>` : ''}<div class="q2-ad">${t(kop.alamat) ? `<span class="al">${esc(t(kop.alamat))}</span>` : ''}${t(kop.alamat) && kontak ? '<br>' : ''}${kontak}</div></div></div><div class="isl-kopA-garis kb${lpc ? ' tp' : ''}"></div>${lpc ? '' : `<div class="q2-pl">${KOP_LAYANAN[en ? 'en' : 'id'].map((x, i) => (i ? '<i></i>' : '') + `<span>${esc(x)}</span>`).join('')}</div>`}`;
 };
 /* Kop lanjutan B (hal. 2 dst.): logo 44 px, nama perusahaan, lalu judul/nomor di kanan. b dan s sudah di-escape pemanggil. */

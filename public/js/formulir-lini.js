@@ -240,7 +240,7 @@ function skTipeMaster(liniKey) {
   return (l && l.skTipe && typeof l.skTipe === 'object') ? l.skTipe : {};
 }
 FL.skTipeMaster = skTipeMaster;
-const BUNTUT = { rangka: 'Rangka', flatbed: 'Flatbed', lowbed: 'Lowbed', dolly: 'Dolly' };
+const BUNTUT = { rangka: 'Skeleton', flatbed: 'Flatbed', lowbed: 'Lowbed', dolly: 'Dolly' };
 const BODY = {
   boxdry: { nama: 'Box Dry', kelas: ['Blind Van', 'CDE', 'CDD', 'FUSO', 'Tronton'] },
   reefer: { nama: 'Box Reefer', kelas: ['CDE', 'CDD', 'FUSO', 'Tronton'] },
@@ -518,13 +518,13 @@ function lokasiKartu(rows) {
 function kelompokKartu(rows) { const m = new Map(); rows.forEach((r, i) => { const k = kunciKartu(r, i); (m.get(k) || m.set(k, []).get(k)).push(i); }); return [...m.entries()].map(([key, idx]) => ({ key, idx })); }
 /* domestik: satu baris per rute (asal – tujuan), tanpa kolom Pick up */
 const kolRepo = () => kolDomestik().map(k => k.k === 'rute' ? { ...k, nama: 'Rute REPO (asal – tujuan, bebas diisi)', ph: 'Depo Cikarang – Gudang Cibitung' } : k);
-const kolBuntut = () => ({ k: 'bnt', nama: 'Buntut', ph: 'Rangka (standar)', default: '', opsi: Object.values(BUNTUT) });
+const kolBuntut = () => ({ k: 'bnt', nama: 'Sasis', ph: 'Skeleton (standar)', default: '', opsi: Object.values(BUNTUT) });
 const kolDomestik = () => [{ k: 'rute', nama: 'Rute (2 sampai 3 titik, bebas diisi)', ph: 'Jakarta – Surabaya – Bandung' }, { k: 'h20', nama: '20 ft per trip (Rp)', num: true }, { k: 'h40', nama: '40 ft per trip (Rp)', num: true }, kolBuntut(), { k: 'ket', nama: 'Keterangan (opsional)', ph: 'Opsional' }];
 /* ekspor dan impor: tabel berisi lokasi gudang, 20 ft, 40 ft, dan keterangan. Lokasi penentu tarif adalah port berlaku (di atas tabel). */
 const kolTrailer = () => [{ k: 'rute', nama: 'Lokasi gudang', ph: 'Cikarang' },
   { k: 'h20', nama: '20 ft per trip (Rp)', num: true }, { k: 'h40', nama: '40 ft per trip (Rp)', num: true }, kolBuntut(), { k: 'ket', nama: 'Keterangan (opsional)', ph: 'Opsional' }];
-/* buntut per baris: teks bebas dari daftar pilihan; kosong berarti Rangka. Kunci dicocokkan dari nama (Rangka, Flatbed, Lowbed, Dolly); teks lain jadi kelompok sendiri. */
-const kunciBuntut = t => { const x = String(t || '').trim().toLowerCase(); if (!x) return 'rangka'; if (/^(rangka|chassis|chasis)\b/.test(x)) return 'rangka'; return Object.keys(BUNTUT).find(k => k === x || BUNTUT[k].toLowerCase() === x) || ('lain:' + String(t).trim()); };
+/* sasis per baris: teks bebas dari daftar pilihan; kosong berarti Skeleton (data lama 'Rangka' tetap dikenali). Kunci dicocokkan dari nama (Skeleton, Flatbed, Lowbed, Dolly); teks lain jadi kelompok sendiri. */
+const kunciBuntut = t => { const x = String(t || '').trim().toLowerCase(); if (!x) return 'rangka'; if (/^(rangka|skeleton|chassis|chasis)\b/.test(x)) return 'rangka'; return Object.keys(BUNTUT).find(k => k === x || BUNTUT[k].toLowerCase() === x) || ('lain:' + String(t).trim()); };
 const URUT_BNT = Object.keys(BUNTUT);
 const buntutDipakai = st => { const o = new Set(); Object.values(st.rows || {}).flat().forEach(r => { const k = kunciBuntut(r.bnt); if (BUNTUT[k] && (r.h20 || r.h40)) o.add(k); }); return [...o]; };
 /* rute domestik ditulis bebas; pemisah (-, –, >, →) diseragamkan jadi panah supaya rapi di PDF */
@@ -594,7 +594,7 @@ LINI.trucking_trailer = {
   /* tarif minimum: cocokkan lokasi gudang (tujuan/zona) dan ukuran kolom (20/40 ft) ke tarif vendor Trailer di Master Rate. Hanya buntut Rangka (standar), sama seperti harga referensi. */
   minSpek: (b, r, k) => String(r.rute || '').trim() && bakuBuntut(r) ? { nama: r.rute, dim: { ukuran: k.k === 'h40' ? '40ft' : '20ft' } } : null,
   resolusi: lokasiKartu,   /* baris satu kartu mewarisi lokasi dari baris kepala (dipakai panel tarif minimum) */
-  ket: 'Blok Import dan Export, REPO, dan Domestik (REPO dan Domestik dipilih saat dibutuhkan). 20 ft dan 40 ft per trip, buntut per baris harga.',
+  ket: 'Blok Import dan Export, REPO, dan Domestik (REPO dan Domestik dipilih saat dibutuhkan). 20 ft dan 40 ft per trip, sasis per baris harga.',
 
   opsiAwal: { port: 'Tanjung Priok, Jakarta' },
   refJual: refTrailer,   /* penanda: ada harga referensi, jadi pop-up konfirmasi sebelum pratinjau/terbitkan berlaku */
@@ -608,8 +608,8 @@ LINI.trucking_trailer = {
   ],
   htmlAtas(st) {
     const adaEI = !(st.off && st.off['0']);
-    return `<div class="fl-kartu"><div class="fl-sub-h">Jenis pengiriman dan buntut</div>
-      <div class="fl-mut">Import dan Export memakai port; Domestik memakai rute bebas tanpa port. Buntut Rangka adalah standar dan tidak ditulis di PDF; hanya Flatbed, Lowbed, atau Dolly yang tampil.</div>
+    return `<div class="fl-kartu"><div class="fl-sub-h">Jenis pengiriman dan sasis</div>
+      <div class="fl-mut">Import dan Export memakai port; Domestik memakai rute bebas tanpa port. Sasis Skeleton adalah standar dan tidak ditulis di PDF; hanya Flatbed, Lowbed, atau Dolly yang tampil.</div>
       ${adaEI ? `<label class="fl-f"><span>Port berlaku (menentukan tarif impor dan ekspor)</span>${inpTeks('opsi.port', st.opsi.port, 'Tanjung Priok, Jakarta', 'list="fl-dl-port-trl"')}${datalist('fl-dl-port-trl', ['Tanjung Priok, Jakarta', 'Patimban, Subang', 'Tanjung Perak, Surabaya'])}</label>` : ''}</div>`;
   },
   /* Kartu per lokasi/rute: nama lokasi sekali, di bawahnya satu baris harga per buntut (Rangka standar di baris pertama). */
@@ -627,8 +627,8 @@ LINI.trucking_trailer = {
     const kartu = kelompokKartu(rows).map(({ key, idx }) => {
       const hi = idx[0], h = rows[hi], ketK = `${bi}.${hi}`, adaKet = String(h.ket || '').trim() || UI.ket.has(ketK);
       const garis = idx.map((ri, n) => { const r = rows[ri];
-        return `<div class="fl-lok__ln"><label class="fl-lok__h">${n ? '' : '<span>20 ft</span>'}${inpAngka(`rows.${bi}.${ri}.h20`, r.h20, phRef(r, '20ft'), 'aria-label="20 ft" ' + attrRendah(this, b, res[ri], kol('h20')) + titleSumber(phRef.u))}${tagUsang(phRef.u, !num(r.h20))}</label><label class="fl-lok__h">${n ? '' : '<span>40 ft</span>'}${inpAngka(`rows.${bi}.${ri}.h40`, r.h40, phRef(r, '40ft'), 'aria-label="40 ft" ' + attrRendah(this, b, res[ri], kol('h40')) + titleSumber(phRef.u))}${tagUsang(phRef.u, !num(r.h40))}</label>${ed && n ? `<button type="button" class="fl-x" data-fla="baris-hapus" data-flx="${bi}.${ri}" aria-label="Hapus baris buntut" title="Hapus baris buntut">×</button>` : '<span class="fl-lok__sp"></span>'}</div>${minBaris(res[ri], ri)}${ctl(ri, r)}`; }).join('');
-      return `<div class="fl-lok"><div class="fl-lok__k"><label class="fl-lok__nm"><span>${esc(kolRute ? kolRute.nama : 'Lokasi')}</span>${inpTeks(`rows.${bi}.${hi}.rute`, h.rute, kolRute ? kolRute.ph : '')}</label>${ed ? `<button type="button" class="fl-x" data-fla="lokasi-hapus" data-flx="${bi}|${esc(key)}" aria-label="Hapus ${domestik ? 'rute' : 'lokasi'}" title="Hapus ${domestik ? 'rute' : 'lokasi'} beserta semua buntutnya">×</button>` : ''}</div>${garis}
+        return `<div class="fl-lok__ln"><label class="fl-lok__h">${n ? '' : '<span>20 ft</span>'}${inpAngka(`rows.${bi}.${ri}.h20`, r.h20, phRef(r, '20ft'), 'aria-label="20 ft" ' + attrRendah(this, b, res[ri], kol('h20')) + titleSumber(phRef.u))}${tagUsang(phRef.u, !num(r.h20))}</label><label class="fl-lok__h">${n ? '' : '<span>40 ft</span>'}${inpAngka(`rows.${bi}.${ri}.h40`, r.h40, phRef(r, '40ft'), 'aria-label="40 ft" ' + attrRendah(this, b, res[ri], kol('h40')) + titleSumber(phRef.u))}${tagUsang(phRef.u, !num(r.h40))}</label>${ed && n ? `<button type="button" class="fl-x" data-fla="baris-hapus" data-flx="${bi}.${ri}" aria-label="Hapus baris sasis" title="Hapus baris sasis">×</button>` : '<span class="fl-lok__sp"></span>'}</div>${minBaris(res[ri], ri)}${ctl(ri, r)}`; }).join('');
+      return `<div class="fl-lok"><div class="fl-lok__k"><label class="fl-lok__nm"><span>${esc(kolRute ? kolRute.nama : 'Lokasi')}</span>${inpTeks(`rows.${bi}.${hi}.rute`, h.rute, kolRute ? kolRute.ph : '')}</label>${ed ? `<button type="button" class="fl-x" data-fla="lokasi-hapus" data-flx="${bi}|${esc(key)}" aria-label="Hapus ${domestik ? 'rute' : 'lokasi'}" title="Hapus ${domestik ? 'rute' : 'lokasi'} beserta semua sasisnya">×</button>` : ''}</div>${garis}
         ${ed ? `<div class="fl-lok__aksi"><button type="button" class="fl-tambah fl-tambah--kecil" data-fla="buntut-tambah" data-flx="${bi}|${esc(key)}">+ Sasis lain</button>${adaKet ? '' : `<button type="button" class="fl-ck__lnk" data-fla="ket-buka" data-flx="${ketK}">+ Keterangan</button>`}</div>` : ''}
         ${adaKet ? `<label class="fl-f fl-lok__ket"><span>Keterangan (opsional, tampil di bawah ${domestik ? 'rute' : 'lokasi'})</span>${inpTeks(`rows.${bi}.${hi}.ket`, h.ket, 'Opsional')}</label>` : ''}</div>`;
     }).join('');
@@ -669,11 +669,11 @@ LINI.trucking_trailer = {
     const EN = { 'Import dan Export': 'Import and Export', 'Domestik': 'Domestic' }, gabung = (a, dan) => a.length > 1 ? `${a.slice(0, -1).join(', ')}, ${dan} ${a[a.length - 1]}` : a[0];
     return [`tarif trucking trailer per trip untuk layanan ${gabung(ada, 'dan')}`, `our trucking trailer rates per trip for ${gabung(ada.map(x => EN[x] || x), 'and')} services`];
   },
-  tnc(st) { const sk = skTipeMaster('trucking_trailer'); return buntutDipakai(st).map(k => ({ judul: `Syarat dan ketentuan tipe buntut ${BUNTUT[k]}`, items: satuDua(sk[k]) })).filter(g => g.items.length); },
+  tnc(st) { const sk = skTipeMaster('trucking_trailer'); return buntutDipakai(st).map(k => ({ judul: `Syarat dan ketentuan tipe sasis ${BUNTUT[k]}`, items: satuDua(sk[k]) })).filter(g => g.items.length); },
   cek(st) {
     const g = [], sk = skTipeMaster('trucking_trailer');
     if (!this.baris(st).length) g.push('Isi minimal satu tarif trailer.');
-    buntutDipakai(st).filter(k => k !== 'rangka').forEach(k => { if (!satuDua(sk[k]).length) g.push(`S&K buntut ${BUNTUT[k]} belum diisi di Master Rate > Lini Bisnis > Trucking Trailer.`); });
+    buntutDipakai(st).filter(k => k !== 'rangka').forEach(k => { if (!satuDua(sk[k]).length) g.push(`S&K sasis ${BUNTUT[k]} belum diisi di Master Rate > Lini Bisnis > Trucking Trailer.`); });
     return { galat: g, peringatan: [] };
   },
   aksiKhusus(a, x, st) {
@@ -899,7 +899,7 @@ MESIN.pilih = {
     const kunci = l => { if (l.custom) return 'c:' + l.key; const n = this.nama(cfg, st, l), t = reAdd.test(n) ? 't' : 'p'; return jenis === 'fcl' ? t + ukr(n) : t; };
     const lab = l => { const n = this.nama(cfg, st, l), add = reAdd.test(n), u = ukr(n), sat = this.satuan(cfg, st, l); if (l.custom) return { n, s: [sat] };
       if (jenis === 'fcl') return { n: (add ? 'Tambahan kontainer' : 'Customs clearance') + (u ? ' ' + u + ' ft' : ''), s: [sat] };
-      if (jenis === 'lcl') return add ? { n: 'Tambahan LCL', s: [sat] } : { n: 'LCL handling', s: [/di bawah/i.test(n) ? `di bawah ${angka(n)} CBM` : '', sat].filter(Boolean) };
+      if (jenis === 'lcl') return add ? { n: 'Tambahan LCL', s: ['per ton / CBM kelebihan'] } : { n: 'LCL handling', s: [/di bawah/i.test(n) ? `minimum ${angka(n)} ton / CBM (mana lebih tinggi)` : sat] };
       return add ? { n: 'Tambahan handling', s: [sat] } : { n: 'Airport handling', s: [/pertama/i.test(n) ? `${angka(n)} KG pertama` : '', sat].filter(Boolean) }; };
     const lst = g => items.filter(l => this.grupEf(cfg, st, l) === g && (jenis === 'lcl' ? /\blcl\b/i.test(this.nama(cfg, st, l)) : jenis === 'fcl' ? !/\blcl\b/i.test(this.nama(cfg, st, l)) : true));
     const A = lst(gHijau), B = lst(gMerah), peta = new Map();
@@ -917,7 +917,7 @@ MESIN.pilih = {
     const tambah = (...gs) => { const t = gs.filter(x => tampil(x)).map(x => cfg.formTambah(st, cfg, G[x])).join(''); return t ? `<div class="fl-mx__tb">${t}</div>` : ''; };
     if (g === G.gr && tampil('gl')) return '';   /* dirender bersama kolom Green */
     if (g === G.gar && tampil('gag')) return '';
-    if (g === G.gl || g === G.gr) return this.mxPita(cfg, st, 'fcl', 'laut', 'Tarif laut FCL', 'per kontainer', G.gl, G.gr, items) + this.mxPita(cfg, st, 'lcl', 'lcl', 'Tarif laut LCL', 'per pengiriman dan per CBM', G.gl, G.gr, items) + tambah('gl', 'gr');
+    if (g === G.gl || g === G.gr) return this.mxPita(cfg, st, 'fcl', 'laut', 'Tarif laut FCL', 'per kontainer', G.gl, G.gr, items) + this.mxPita(cfg, st, 'lcl', 'lcl', 'Tarif laut LCL', 'per ton atau CBM, mana yang lebih tinggi', G.gl, G.gr, items) + tambah('gl', 'gr');
     if (g === G.gag || g === G.gar) return this.mxPita(cfg, st, 'udara', 'udara', 'Tarif udara', 'handling utama + tambahan per KG', G.gag, G.gar, items) + tambah('gag', 'gar');
     const pib = g === G.pib, ik = pib ? 'pib' : 'dok', def = pib ? 'Kepabeanan PIB / PEB' : 'Dokumen & layanan lain', sub = pib ? 'satu tarif, tidak per jalur' : 'satu harga, tidak per jalur';
     const baris = items.filter(l => this.grupEf(cfg, st, l) === g).map(l => {
@@ -1077,7 +1077,7 @@ LINI.customs_clearance = {
       return rows;
     };
     const lclRows = () => duaJalur(its('gl').filter(l => reLcl.test(nm(l))), its('gr').filter(l => reLcl.test(nm(l))),
-      l => ({ n: 'LCL handling', s: /di bawah/i.test(nm(l)) ? `di bawah ${angka(nm(l))} CBM · ${sat(l)}` : sat(l) }), l => ({ n: 'Tambahan LCL', s: sat(l) }), []);
+      l => ({ n: 'LCL handling', s: /di bawah/i.test(nm(l)) ? `minimum ${angka(nm(l))} ton / CBM (mana lebih tinggi)` : sat(l) }), l => ({ n: 'Tambahan LCL', s: 'per ton / CBM kelebihan' }), []);
     const udaraRows = () => duaJalur(its('gag'), its('gar'),
       l => ({ n: 'Airport handling', s: /pertama/i.test(nm(l)) ? `${angka(nm(l))} KG pertama` : sat(l) }), l => ({ n: 'Tambahan handling', s: sat(l) }), [['gag', 0], ['gar', 1]]);
     const pibRows = () => { const it = its('pib'), r = it.map(l => reAdd.test(nm(l)) ? { tp: 'a', n: 'Tambahan item', s: `per item di atas ${st.info.batasPib || 15} item`, v: [hr(l)] } : { tp: 'a', n: 'PIB / PEB', s: `kurang dari ${st.info.batasPib || 15} item`, v: [hr(l)] });
@@ -1086,7 +1086,7 @@ LINI.customs_clearance = {
       return [...its(...gk, 'lain').map(l => ({ tp: 'a', n: nm(l), s: sat(l), v: [hr(l)] })), ...[...gk.flatMap(k => tm(k)), ...tm('lain')].map(x => ({ tp: 'a', n: x.nama, s: x.satuan, v: [x.harga > 0 ? angkaDok(x.harga) : null] }))]; };
     const pita = (ik, t, s, w, rows, uk) => rows.length ? [{ p: ik, t, s, w }, ...(uk ? [{ uk: ['20 ft', '40 ft', '20 ft', '40 ft'] }] : []), ...rows] : [];
     const cPib = capB('pib', 'Kepabeanan PIB / PEB'), cLain = capB('lain', 'Dokumen & layanan lain');
-    const baris = [...pita('laut', 'Tarif laut FCL', 'per kontainer', 'b1', fclRows(), true), ...pita('laut', 'Tarif laut LCL', 'per pengiriman dan per CBM', 'b2', lclRows()),
+    const baris = [...pita('laut', 'Tarif laut FCL', 'per kontainer', 'b1', fclRows(), true), ...pita('laut', 'Tarif laut LCL', 'per ton atau CBM, mana yang lebih tinggi', 'b2', lclRows()),
       ...pita('udara', 'Tarif udara', 'handling utama + tambahan per KG', 'b3', udaraRows()), ...pita('pib', cPib.cap, namaB('pib') ? '' : 'satu tarif, tidak per jalur', 'b4', pibRows())];
     const bawah = pita('dok', cLain.cap, namaB('lain') ? '' : 'satu harga, tidak per jalur', 'b5', lainRows());
     /* sel pojok: chip pelabuhan (kapal) dan bandara CGK (pesawat); "Tanjung X" disingkat "Tj. X" */

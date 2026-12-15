@@ -1,3 +1,5 @@
+Diperbarui 15 Des 2026: Depo, CC, Trailer mengikuti prototipe seragam; lihat quotation-seragam.md
+
 # Catatan perubahan tampilan
 
 Setiap perubahan tampilan dicatat di sini: tanggal, halaman, apa yang berubah, dan PR-nya. Yang terbaru di atas.
@@ -289,21 +291,21 @@ Aturan yang ditegakkan: **tema gelap = seluruh latar gelap, tema terang = seluru
 
 ## 4 Nov 2026: tabel PDF Customs Clearance, desain "Kartu ringan" varian C
 - Dipilih dari 3 gambar usulan (A kartu per jalur, B kartu per kelompok berlencana huruf, C pita jalur + kartu per sub-kelompok). Pemilik memilih C dan meminta blok di luar jalur berwarna biru atau oranye, bukan abu-abu.
-- **Pita jalur tipis** berlatar lembut dengan garis tebal di kiri: Green Line (hijau), Red Line (merah), **PIB / PEB (biru)**, **Layanan Tambahan (oranye)**. Nama blok yang diubah lewat ikon pensil tetap dipakai.
+- **Pita jalur tipis** berlatar lembut dengan garis tebal di kiri: Green Line (hijau), Red Line (merah), **PIB / PEB (ungu)**, **Dokumen & layanan lain (abu)**; LCL punya pita sendiri "per ton atau CBM, mana yang lebih tinggi" (desain final: matriks Green/Red, lihat quotation-seragam.md). Nama blok yang diubah lewat ikon pensil tetap dipakai.
 - **Kartu per sub-kelompok** (FCL, LCL, Airport Handling, PIB/PEB, Layanan Tambahan): kepala kartu memuat judul dan kolom harga (20 FT, 40 FT, atau Tarif/Price), jadi tiap kartu punya kepala sendiri. Satuan kecil di bawah nama layanan, awalan Rp di sel harga. Kartu yang lebih tinggi dari satu halaman mengalir per baris dengan tanda "(lanjutan)".
-- Dokumen CC yang sudah terbit tetap dirender dengan desain lama (kelas `isl-d3`, pita polos); tes `uji-kartu.js` memeriksanya. Lini lain (Gudang, Sewa Unit, Open Yard, Freight Forwarding, tabel universal) belum diubah.
+- Dokumen CC yang sudah terbit tetap dirender dengan desain lama (kelas `isl-d3`, pita polos); tes `uji-kartu.js` memeriksanya. Lini lain (Gudang, Sewa Unit, Open Yard, Freight Forwarding, tabel universal) belum diubah. Dokumen CC baru memakai matriks seragam (15 Des 2026).
 
 ## 4 Nov 2026: tabel PDF Trucking Trailer, "Kartu ringan" Desain A + D2
-- Dipilih dari gambar usulan: A (kartu + pita), lalu warna pita **V1** (biru ISL gradasi dengan aksen oranye; biru gelap sebelumnya dinilai "mati"), lalu cara menampilkan buntut **D2** (lencana berwarna di dalam sel tarif; pilihan lain D1 label teks, D3 sub-kolom Buntut).
+- Dipilih dari gambar usulan: A (kartu + pita), lalu warna pita **V1** (biru ISL gradasi dengan aksen oranye; biru gelap sebelumnya dinilai "mati"), lalu cara menampilkan sasis **D2** (lencana di dalam sel tarif). Desain final 15 Des 2026: tabel rute berpita (chip asal → tujuan, 20 ft biru, 40 ft oranye) dan emblem sasis semua oranye tanpa ikon; sebutan "buntut" diganti "sasis".
 - Susunan: pita biru ISL per jenis pengiriman (Import dan Export + port; Domestik tanpa port), lalu satu kartu dengan kepala sendiri (Lokasi gudang atau Rute, 20 ft, 40 ft). Kelas `isl-kartu isl-kartu--cc isl-kartu--trl`; pita `isl-jalur--k-isl`.
-- Buntut di dalam sel tarif: sel bertipe `{ ln: [{ l, w, v }] }` (renderer `taruhFL`). **Rangka tidak pernah tampil** (bawaan); Flatbed oranye, Lowbed hijau, Dolly dan buntut lain abu (`.pl--*`). Baris dengan lokasi/rute sama (tanpa membedakan huruf besar kecil) digabung jadi satu baris; urutan Rangka, Flatbed, Lowbed, Dolly.
+- Buntut di dalam sel tarif: sel bertipe `{ ln: [{ l, w, v }] }` (renderer `taruhFL`). **Skeleton (dulu "Rangka") tidak pernah tampil** (bawaan); Flatbed, Lowbed, Dolly dan sasis lain berlencana oranye tanpa ikon (`.q2-l`). Baris dengan lokasi/rute sama (tanpa membedakan huruf besar kecil) digabung jadi satu baris; urutan Rangka, Flatbed, Lowbed, Dolly.
 - Data: kolom `bnt` per baris (default Rangka), `buntutDipakai(st)` menggabungkan chip dan buntut di baris untuk S&K dan validasi. Draf lama tanpa `bnt` dibaca sebagai Rangka. Rute domestik bebas, pemisah `-`, `–`, `>` jadi panah.
 - Dokumen terbit lama tidak berubah. Tes: `tests/asap/uji-kartu.js` (bagian Trailer dan buntut).
 - **Belum:** S&K Trailer (butir lama seperti "Kepala Engkel atau Tronton dicantumkan di kolom Keterangan" perlu ditinjau, serta TOP layanan/reimbursement mengikuti contoh customer contoh).
 
 ## 4 Nov 2026: UI formulir Trucking Trailer, kartu per lokasi (usulan A)
 - Dipilih dari 3 gambar (A kartu per lokasi + baris buntut, B chip buntut, C tempel dari Excel). Tempel dari Excel tidak dikerjakan dulu. Berlaku di web dan HP (kartu 1 kolom di HP, grid dua kolom di desktop lebar).
-- Satu kartu per lokasi (Import dan Export) atau rute (Domestik): nama sekali, di bawahnya baris harga per buntut (pilihan Rangka, Flatbed, Lowbed, Dolly; label 20 ft dan 40 ft hanya di baris pertama). Tombol "+ Buntut lain" (menambah baris di kartu yang sama), "+ Keterangan" (opsional, per kartu), × per lokasi, × per baris buntut tambahan. Warna lencana pilihan memakai variabel tema (`color-mix`), jadi ikut tema gelap.
+- Satu kartu per lokasi (Import dan Export) atau rute (Domestik): nama sekali, di bawahnya baris harga per buntut (pilihan Skeleton, Flatbed, Lowbed, Dolly; label 20 ft dan 40 ft hanya di baris pertama). Tombol "+ Sasis lain" (menambah baris di kartu yang sama), "+ Keterangan" (opsional, per kartu), × per lokasi, × per baris sasis tambahan. Warna lencana pilihan memakai variabel tema (`color-mix`), jadi ikut tema gelap.
 - Kartu "Buntut yang dipakai" (chip, S&K buntut) dihapus. Buntut dikosongkan berarti Rangka standar, tidak ditulis di PDF, dan **tidak memblokir penerbitan**; S&K wajib hanya untuk buntut non-standar yang berharga.
 - Data tetap datar: satu baris per (lokasi, buntut); baris satu kartu diikat `g` yang sama, lokasi dan keterangan kartu hanya di baris kepala (`lokasiKartu`, `kelompokKartu`). Draf lama tanpa `g` tampil sebagai kartu sendiri-sendiri dan tetap digabung di PDF bila lokasinya sama. Jenis pengiriman memakai mekanisme blok yang ada (sembunyikan/tampilkan blok); port hanya tampil bila blok Import dan Export aktif.
 - Teknis: `htmlKartuLokasi`, aksi `buntut-tambah` dan `lokasi-hapus` di `formulir-lini.js`; CSS `.fl-lok*` di `tambahan.css`. Tes: `tests/asap/uji-kartu.js`.
