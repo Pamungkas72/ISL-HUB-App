@@ -5,7 +5,7 @@
 // ===========================================================
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
 import { getAuth, setPersistence, browserSessionPersistence } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
-import { getFirestore } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
+import { initializeFirestore } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyACncDGAWhLlGL67kz43hIh9xbLPYN9cns",
@@ -20,4 +20,5 @@ export const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 /* Sesi masuk hanya bertahan selama jendela browser atau aplikasi masih terbuka. Setelah ditutup dan dibuka lagi, akun harus masuk ulang. */
 export const siapAuth = setPersistence(auth, browserSessionPersistence).catch((e) => console.warn("Penyimpanan sesi tidak bisa diatur:", e));
-export const db = getFirestore(app);
+/* Deteksi otomatis jaringan yang memblokir WebChannel (proxy kantor/seluler): tanpa ini baca pertama menggantung ±10 dtk lalu gagal. */
+export const db = initializeFirestore(app, { experimentalAutoDetectLongPolling: true });

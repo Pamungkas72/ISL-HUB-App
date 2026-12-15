@@ -15,6 +15,7 @@ const S = () => (window.__FS = window.__FS || JSON.parse(JSON.stringify(window._
 const snapDoc = (kol, id, d) => ({ id, ref: { type: 'doc', kol, id }, exists: () => d !== undefined, data: () => (d === undefined ? undefined : JSON.parse(JSON.stringify(d))) });
 const snapKol = (kol, filt) => { const o = S()[kol] || {}; let ids = Object.keys(o); (filt || []).forEach(f => { if (f.t === 'where') ids = ids.filter(i => f.op === '==' ? o[i][f.f] === f.v : f.op === 'in' ? (f.v || []).includes(o[i][f.f]) : f.op === '>=' ? o[i][f.f] >= f.v : f.op === '>' ? o[i][f.f] > f.v : f.op === '<' ? o[i][f.f] < f.v : true); if (f.t === 'limit') ids = ids.slice(0, f.n); }); const docs = ids.map(i => snapDoc(kol, i, o[i])); return { docs, size: docs.length, empty: !docs.length, forEach: fn => docs.forEach(fn), docChanges: () => [] }; };
 export const getFirestore = () => ({});
+export const initializeFirestore = () => ({});
 export const collection = (db, ...p) => ({ type: 'col', kol: p.join('/') });
 export const doc = (a, ...p) => a && a.type === 'col' ? { type: 'doc', kol: a.kol, id: p[0] || ('x' + Math.random().toString(36).slice(2, 9)) } : { type: 'doc', kol: p.slice(0, -1).join('/'), id: p[p.length - 1] };
 export const where = (f, op, v) => ({ t: 'where', f, op, v }); export const orderBy = () => ({ t: 'order' }); export const limit = n => ({ t: 'limit', n });
