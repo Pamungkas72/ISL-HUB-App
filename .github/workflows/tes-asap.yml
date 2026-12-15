@@ -169,6 +169,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/tes/node_modules
         run: node tests/asap/uji-kartu.js
+      - name: Uji blok tambahan manual senada template
+        env:
+          NODE_PATH: ${{ runner.temp }}/tes/node_modules
+        run: node tests/asap/uji-blok-manual.js
       - name: Uji formulir Trucking Distribusi (grid spreadsheet)
         env:
           NODE_PATH: ${{ runner.temp }}/tes/node_modules
