@@ -392,7 +392,7 @@ table.isl-fl{margin-top:12px}
 .tc .gj th.c20,.tc .gj th.c40{color:#fff;text-align:right;padding:6px 10px;font-size:11px}.tc .gj th.c20{background:var(--bl)}.tc .gj th.c40{background:var(--or)}
 .tc td.c20{background:#F4F8FC}.tc td.c40{background:#FEF8F0}
 .tc tr.z td{background:#F8FAFC}.tc tr.z td.c20{background:#E9F2FA}.tc tr.z td.c40{background:#FCEFDD}
-.rc{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.rc{display:flex;align-items:center;gap:5px;white-space:nowrap;min-width:0}.rc .cp{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .rc .cp{padding:2px 8px;border-radius:999px;font:700 10.5px ISLPJS,Arial;color:var(--nv)}.rc .cp.o{background:#E1EEF9}.rc .cp.d{background:#EEF1F5}
 .q2-l{display:inline-block;font-family:ISLPJS,Arial;font-weight:800;font-size:7.6px;letter-spacing:.5px;text-transform:uppercase;padding:2px 7px;border-radius:9px;color:#56657A;background:#EDF0F4;vertical-align:middle}
 .q2-l--oranye{color:#B9640E;background:#FDEBD7}
