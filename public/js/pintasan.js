@@ -2,7 +2,7 @@
 // PINTASAN KEYBOARD & PROTEKSI LAYAR
 // - Ctrl/⌘+F dan / : fokus ke kolom cari yang sedang tampil (bukan pencarian browser).
 // - Ctrl/⌘+Enter : menjalankan tombol simpan pada panel yang terbuka.
-// - Halaman rahasia (harga, modal, identitas vendor, quotation) untuk selain akun master:
+// - Halaman rahasia (harga, modal, identitas vendor, quotation) untuk selain akun master dan admin:
 //   isi kabur saat jendela tidak fokus, watermark email (tidak untuk admin dan sales), klik kanan/salin/cetak diblokir.
 // Catatan: browser tidak bisa memblokir screenshot sistem operasi sepenuhnya.
 // ===========================================================
@@ -10,7 +10,9 @@
 const HALAMAN_RAHASIA = ["master-rate", "quotation", "customer"];
 
 const ruteSekarang = () => (location.hash.replace(/^#/, "") || "beranda").split("/")[0];
-const dilindungi = () => HALAMAN_RAHASIA.includes(ruteSekarang()) && window.__ISL_MASTER !== true;
+// master dan admin bebas proteksi (boleh screenshot, salin, cetak di semua halaman); peran lain tetap dibatasi
+const akunBebas = () => window.__ISL_MASTER === true || !!(window.__ISL && (window.__ISL.master || window.__ISL.admin));
+const dilindungi = () => HALAMAN_RAHASIA.includes(ruteSekarang()) && !akunBebas();
 const sedangMengetik = (el) => !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
 
 // kolom cari yang tampil di layar (pencarian tarif di desktop/HP, atau kolom cari tab lain)
@@ -95,8 +97,8 @@ wm.setAttribute("aria-hidden", "true");
 document.body.appendChild(wm);
 function aturWatermark() {
   const email = window.__ISL_EMAIL || "";
-  // akun admin dan sales tidak diberi watermark; proteksi lain (kabur, larangan salin) tetap berlaku
-  const tanpaWatermark = !!(window.__ISL && (window.__ISL.admin || window.__ISL.sales) && !window.__ISL.master);
+  // akun sales tidak diberi watermark; proteksi lain (kabur, larangan salin) tetap berlaku
+  const tanpaWatermark = !!(window.__ISL && window.__ISL.sales);
   const aktif = dilindungi() && !!email && !tanpaWatermark;
   wm.hidden = !aktif;
   if (!aktif) return;
