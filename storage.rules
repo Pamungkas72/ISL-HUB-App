@@ -51,10 +51,12 @@ service firebase.storage {
         && firestore.get(/databases/(default)/documents/pengguna/$(request.auth.uid)).data.peran == 'admin';
     }
 
+    // Gambar hanya format raster (bukan SVG/HTML yang bisa membawa skrip; audit 17 Des 2026).
+    function gambarAman() { return request.resource.contentType.matches('image/(jpe?g|png|webp|gif|heic|heif|bmp)'); }
     // Batas 4 MB per file di semua folder; aplikasi mengecilkan file sebelum diunggah (gambar-> 1600 px, PDF dirender ulang).
     function fileBolehDiunggah(maks) {
       return request.resource.size <= maks
-        && (request.resource.contentType.matches('image/.*')
+        && (gambarAman()
             || request.resource.contentType == 'application/pdf'
             || request.resource.contentType == 'application/msword'
             || request.resource.contentType == 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
@@ -70,7 +72,7 @@ service firebase.storage {
     match /tarif_sumber/{kunci}/{berkas} {
       allow read: if isMaster() || isAdmin();
       allow create: if resource == null && (isMaster() || isAdmin()) && request.resource.size <= 4 * 1024 * 1024
-        && (request.resource.contentType.matches('image/.*') || request.resource.contentType in ['application/pdf', 'text/csv',
+        && (gambarAman() || request.resource.contentType in ['application/pdf', 'text/csv',
           'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
       allow delete: if isMaster();
     }
@@ -85,7 +87,7 @@ service firebase.storage {
       return profilAktif() && firestore.get(/databases/(default)/documents/pengguna/$(request.auth.uid)).data.get('kelompokDJ', null) == k;
     }
     function djBoleh() { return request.resource.size <= 4 * 1024 * 1024
-      && (request.resource.contentType.matches('image/.*') || request.resource.contentType in ['application/pdf', 'text/csv', 'text/plain', 'application/zip', 'application/x-zip-compressed',
+      && (gambarAman() || request.resource.contentType in ['application/pdf', 'text/csv', 'text/plain', 'application/zip', 'application/x-zip-compressed',
         'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.ms-excel',
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/vnd.ms-powerpoint', 'application/vnd.openxmlformats-officedocument.presentationml.presentation']); }
     // driver/ (foto dari tautan driver) hanya ditulis server (Admin SDK); dana/ (nota pengajuan dana) punya aturan sendiri di bawah.
@@ -108,7 +110,7 @@ service firebase.storage {
       allow read: if isMaster() || isAdmin() || (profilAktif() && request.auth.uid == uid) || kepalaDJ(kelompok);
       // Nota tidak boleh ditimpa (bukti): hanya create pada path baru; mengganti = hapus (master) lalu unggah ulang.
       allow create: if resource == null && profilAktif() && request.auth.uid == uid && anggotaDJ(kelompok) && request.resource.size <= 5 * 1024 * 1024
-        && (request.resource.contentType.matches('image/.*') || request.resource.contentType == 'application/pdf');
+        && (gambarAman() || request.resource.contentType == 'application/pdf');
       allow delete: if isMaster();
     }
 
@@ -117,13 +119,13 @@ service firebase.storage {
     match /absensi/{uid}/{tanggal}/{berkas} {
       allow read: if isMaster() || isAdmin() || isHrd() || (profilAktif() && request.auth.uid == uid);
       allow create: if resource == null && profilAktif() && request.auth.uid == uid && tanggal.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-        && berkas.matches('^(masuk|pulang)-[0-9]{10,14}\\.jpg$') && request.resource.size <= 1024 * 1024 && request.resource.contentType.matches('image/.*');
+        && berkas.matches('^(masuk|pulang)-[0-9]{10,14}\\.jpg$') && request.resource.size <= 1024 * 1024 && gambarAman();
       allow delete: if isMaster();
     }
     match /absensi_dinas/{uid}/{id}/{berkas} {
       allow read: if isMaster() || isAdmin() || isHrd() || (profilAktif() && request.auth.uid == uid);
       allow create: if resource == null && profilAktif() && request.auth.uid == uid && request.resource.size <= 5 * 1024 * 1024
-        && (request.resource.contentType.matches('image/.*') || request.resource.contentType == 'application/pdf');
+        && (gambarAman() || request.resource.contentType == 'application/pdf');
       allow delete: if isMaster();
     }
 

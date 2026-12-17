@@ -154,6 +154,13 @@ Revisi (komentar prototipe, koreksi tampilan, bug kecil) harus jauh lebih efisie
 - Temuan yang belum diperbaiki dicatat di `docs/keamanan/temuan-terbuka.md` (urut risiko). Langkah keamanan yang hanya bisa pemilik/pengguna lakukan dicatat di `docs/keamanan/tugas-pemilik-keamanan.md`, dan di `docs/TUGAS-PEMILIK.md` hanya muncul satu baris **#9 Tugas keamanan** (aturan pemilik, 14 Des 2026): **jangan dirinci** di laporan atau pengingat; rincikan hanya bila pemilik membukanya.
 - **Setiap laporan akhir sesi** menyertakan pengingat singkat: jumlah temuan keamanan terbuka per tingkat, dan tugas pemilik #9 (tanpa rincian).
 
+## Keamanan unggah berkas dan tautan berbagi (aturan pemilik, 17 Des 2026)
+Berlaku untuk setiap fitur yang menerima foto/berkas atau membuat tautan publik. Rincian dan alasannya: `docs/keamanan/aturan-unggah-tautan.md`.
+- **Unggah**: tiap folder Storage punya `match` sendiri (jangan mengandalkan aturan umum `/{folder}`); cek sesi + status `aktif` + peran/kelompok/pemilik `uid`; batas ukuran; tipe dari daftar putih. Gambar hanya `gambarAman()` (JPEG/PNG/WebP/GIF/HEIC/BMP), **tidak pernah `image/.*`, SVG, atau HTML**. Bukti (nota, absen, sumber tarif) hanya `create` pada path baru (`resource == null`), hapus hanya master. Unggah tanpa login hanya lewat Cloud Function yang memeriksa tanda berkas (magic bytes) dan batas laju.
+- **Tautan berbagi**: token acak ≥ 128 bit dari `crypto.getRandomValues`/`crypto.randomBytes` (bukan `Math.random`); dokumen per token hanya `get` (tanpa `list`), wajib `aktif` boolean + `berlakuSampai` (maks 367 hari) + bisa dicabut; pembuat, kelompok, dan id sumber tidak bisa diganti setelah dibuat. Isi publik = snapshot terpilih **tanpa** tarif, rate, modal, vendor, komentar internal, email, atau data pribadi yang tidak perlu. URL berkas di tautan dibatasi ke bucket dan folder sendiri (bukan URL bebas); URL luar hanya `https?` dan di-escape. Token tidak boleh terkirim ke pihak ketiga (Sentry disamarkan, `Referrer-Policy`, `noindex`).
+- **Tampilan isi pengguna**: selalu escape; HTML hasil konversi lewat `bersihkanHtml`; jangan `innerHTML` isian mentah.
+- Setiap aturan baru wajib punya uji di `tests/rules` (termasuk akun tanpa login, kelompok lain, tipe berkas terlarang).
+
 ## Daftar tugas pemilik (aturan pemilik, 3 Des 2026)
 - Langkah yang hanya bisa dilakukan pemilik (kunci API, pengaturan console, file contoh, keputusan tertunda) dicatat di `docs/TUGAS-PEMILIK.md`.
 - **Setiap laporan akhir revisi/perbaikan yang selesai** ditutup dengan pengingat singkat daftar itu (tugas yang masih terbuka). Sesi menambah baris baru saat muncul tugas pemilik, dan menghapusnya saat pemilik mengonfirmasi selesai.

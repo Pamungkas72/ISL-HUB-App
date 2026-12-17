@@ -581,13 +581,19 @@ service cloud.firestore {
     // Tautan bagikan tanpa login (lihat saja): satu dokumen per tautan, dibaca per token (tanpa daftar), berlaku sampai berlakuSampai (ms) atau dicabut.
     // Masa tautan publik maks 367 hari dari sekarang (dj_atur.bagi.hari maks 365; review keamanan 14 Des 2026).
     function masaBagiOk(d) { return d.berlakuSampai is number && d.berlakuSampai <= request.time.toMillis() + 31708800000; }
+    // Isi tautan publik: aktif boolean, snapshot map (maks 20 kunci). Audit 17 Des 2026.
+    function bagiSah(d) { return d.aktif is bool && d.get('snapshot', {}) is map && d.get('snapshot', {}).size() <= 20; }
+    // PDF tautan /b/ hanya boleh menunjuk berkas Daily Job di bucket sendiri (bukan URL luar/bucket lain). Kosong = belum ada PDF.
+    function pdfBagiOk(u) { return u is string && u.size() <= 1500 && (u == '' || u.matches('^https://firebasestorage[.]googleapis[.]com/v0/b/system-marketing-bd-isl-2026[.]firebasestorage[.]app/o/dailyjob%2F[^?]+[?]alt=media&token=[A-Za-z0-9-]+$')); }
+    function dokBagiSah(d) { return d.aktif is bool && pdfBagiOk(d.get('pdfUrl', '')) && d.get('judul', '') is string && d.get('judul', '').size() <= 80 && d.get('no', '') is string && d.get('no', '').size() <= 40 && d.get('ent', '') in ['isl', 'lpc', '']; }
     match /dj_bagikan/{token} {
       allow get: if resource.data.aktif == true && resource.data.berlakuSampai > request.time.toMillis();
       allow list: if false;
       allow create: if kelola('dj') && ((isKelola() || djAnggota(request.resource.data.get('kelompokId', null))) && token.size() >= 20 && token.size() <= 40
-        && request.resource.data.keys().hasOnly(['jobId', 'kelompokId', 'dibuatOleh', 'aktif', 'berlakuSampai', 'unduh', 'snapshot', 'diubah']) && request.resource.data.dibuatOleh == request.auth.uid && masaBagiOk(request.resource.data));
+        && request.resource.data.keys().hasOnly(['jobId', 'kelompokId', 'dibuatOleh', 'aktif', 'berlakuSampai', 'unduh', 'snapshot', 'diubah']) && request.resource.data.dibuatOleh == request.auth.uid && masaBagiOk(request.resource.data) && bagiSah(request.resource.data));
       allow update: if kelola('dj') && ((isKelola() || djAnggota(resource.data.get('kelompokId', null))) && request.resource.data.get('kelompokId', null) == resource.data.get('kelompokId', null)
         && request.resource.data.keys().hasOnly(['jobId', 'kelompokId', 'dibuatOleh', 'aktif', 'berlakuSampai', 'unduh', 'snapshot', 'diubah'])
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['jobId', 'dibuatOleh']) && bagiSah(request.resource.data)
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['berlakuSampai']) || masaBagiOk(request.resource.data)));
       allow delete: if kelola('dj') && (isKelola() || djAnggota(resource.data.get('kelompokId', null)));
     }
@@ -651,9 +657,10 @@ service cloud.firestore {
       allow list: if false;
       allow create: if kelola('dj') && (isKelola() || djAnggota(request.resource.data.get('kelompokId', null))) && token.size() >= 20 && token.size() <= 40
         && request.resource.data.keys().hasOnly(['dokId', 'kelompokId', 'judul', 'no', 'ent', 'pdfUrl', 'dibuatOleh', 'aktif', 'berlakuSampai', 'diubah'])
-        && request.resource.data.dibuatOleh == request.auth.uid && request.resource.data.get('pdfUrl', '') is string && request.resource.data.get('pdfUrl', '').size() <= 1500 && masaBagiOk(request.resource.data);
+        && request.resource.data.dibuatOleh == request.auth.uid && dokBagiSah(request.resource.data) && masaBagiOk(request.resource.data);
       allow update: if kelola('dj') && (isKelola() || djAnggota(resource.data.get('kelompokId', null))) && request.resource.data.get('kelompokId', null) == resource.data.get('kelompokId', null)
         && request.resource.data.keys().hasOnly(['dokId', 'kelompokId', 'judul', 'no', 'ent', 'pdfUrl', 'dibuatOleh', 'aktif', 'berlakuSampai', 'diubah'])
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['dokId', 'dibuatOleh']) && dokBagiSah(request.resource.data)
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['berlakuSampai']) || masaBagiOk(request.resource.data));
       allow delete: if kelola('dj') && (isKelola() || djAnggota(resource.data.get('kelompokId', null)) || resource.data.get('dibuatOleh', null) == request.auth.uid);
     }
@@ -994,11 +1001,10 @@ service cloud.firestore {
         );
       allow delete: if false;
     }
-    // Tautan driver/pantau tanpa login (server saja menulis): dibaca per token selama aktif dan belum kedaluwarsa.
+    // Tautan driver/pantau tanpa login: server saja membaca dan menulis.
     match /dj_tautan/{token} {
-      allow get: if resource.data.aktif == true
-        && ((resource.data.berlakuSampai is timestamp && resource.data.berlakuSampai > request.time) || (resource.data.berlakuSampai is number && resource.data.berlakuSampai > request.time.toMillis()));
-      allow list, write: if false;
+      // Hanya dibaca Cloud Function (djDriver/djPantau) yang memeriksa batas laju dan job batal; baca langsung ditutup (audit 17 Des 2026).
+      allow read, write: if false;
     }
     // Penghitung nomor DO/BA per kelompok-bulan: server saja.
     match /dj_nomor/{kunci} {
