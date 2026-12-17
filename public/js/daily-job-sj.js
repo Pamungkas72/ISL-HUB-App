@@ -160,7 +160,7 @@ const sigCetak = (f) => JSON.stringify([f.ck, f.kontak, f.col, f.emp]);
 async function buatPdf(f) { return pdfSj(await tampilanDari(f, { ent: f.ent || "isl", strip: f.ck.f === "karbon" })); }
 async function selesaikanPdf(f, bagi = true) {
   const { blob } = await buatPdf(f), path = `dailyjob/${f.kelompokId}/dok/${f.id}/${B.namaBerkas(f)}`, url = await unggahBlob(path, blob, "application/pdf"), token = f.token || tokenBaru();
-  await setDoc(doc(db, "dj_dok_bagi", token), { dokId: f.id, kelompokId: f.kelompokId, judul: B.NAMA_DOK[f.mode], no: B.nomorDok(f), ent: f.ent, pdfUrl: url, dibuatOleh: X.c.u.uid, aktif: true, berlakuSampai: Date.now() + masaBagiMs(aturDari(f.kelompokId)), diubah: serverTimestamp() });
+  await setDoc(doc(db, "dj_dok_bagi", token), { dokId: f.id, kelompokId: f.kelompokId, judul: B.NAMA_DOK[f.mode], no: B.nomorDok(f), ent: f.ent, pdfPath: path, dibuatOleh: X.c.u.uid, aktif: true, berlakuSampai: Date.now() + masaBagiMs(aturDari(f.kelompokId)), diubah: serverTimestamp() });
   await updateDoc(rekRef(f.id), { pdf: path, token, diubah: serverTimestamp() });
   f.pdf = path; f.token = token; f.pdfUrl = url; f.blob = blob; f.sig = sigCetak(f); upsert(rekDari(f));
   if (bagi) bagikan(f);

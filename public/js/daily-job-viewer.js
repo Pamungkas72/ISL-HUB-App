@@ -70,14 +70,14 @@ async function renderPdf(el, buf) {
 }
 
 /** Tampilkan pratinjau di el. Mengembalikan {tipe}. Gagal: pesan ramah dengan tombol unduh (bila diizinkan). */
-export async function tampilkanPratinjau(el, { url, nama, mime = "", unduh = true }) {
-  const tipe = tipeBerkas(nama, mime), unduhHtml = unduh && url ? `<a class="mr-btn mr-btn--utama" href="${esc(url)}" target="_blank" rel="noopener" download>Unduh berkas</a>` : "";
+export async function tampilkanPratinjau(el, { url, nama, mime = "", unduh = true, buf: isi = null }) { // isi: ArrayBuffer yang sudah diambil (tautan publik lewat server)
+  const tipe = tipeBerkas(nama, mime), unduhHtml = unduh && url ? `<a class="mr-btn mr-btn--utama" href="${esc(url)}" target="_blank" rel="noopener" download="${esc(nama)}">Unduh berkas</a>` : "";
   el.dataset.tipe = tipe;
   if (tipe === "lain") { el.innerHTML = `<div class="dj-pv__kosong"><b>${esc(nama)}</b><p class="mr-sub">Jenis berkas ini tidak bisa dipratinjau di aplikasi. ${unduh ? "Unduh untuk membukanya." : ""}</p>${unduhHtml}</div>`; return { tipe }; }
   el.innerHTML = `<p class="mr-sub dj-pv__muat">Memuat pratinjau…</p>`;
   try {
     if (tipe === "gambar") { el.innerHTML = `<img class="dj-pv__img" src="${esc(url)}" alt="${esc(nama)}">`; return { tipe }; }
-    const buf = await ambil(url);
+    const buf = isi || await ambil(url);
     if (tipe === "pdf") await renderPdf(el, buf); else if (tipe === "docx") await renderDocx(el, buf); else await renderXlsx(el, buf, tipe === "csv");
   } catch (err) { console.warn("Pratinjau gagal:", err); el.innerHTML = `<div class="dj-pv__kosong"><b>${esc(nama)}</b><p class="mr-sub">Pratinjau belum bisa dimuat (${esc(err.message || err)}). ${unduh ? "Unduh berkas untuk membukanya." : ""}</p>${unduhHtml}</div>`; }
   return { tipe };

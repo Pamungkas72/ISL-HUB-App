@@ -277,7 +277,7 @@ describe("Daily Job: akses per kelompok", () => {
     await assertSucceeds(setDoc(doc(dj1(), "dj_bagikan/tokenMasaUji0000000000001"), t(365)));
     await assertFails(setDoc(doc(dj1(), "dj_bagikan/tokenMasaUji0000000000002"), t(3650)));
     await assertFails(updateDoc(doc(dj1(), "dj_bagikan/tokenMasaUji0000000000001"), { berlakuSampai: Date.now() + 3650 * 864e5 }));
-    const d = (n) => ({ dokId: "d1", kelompokId: "k1", judul: "BAST", no: "1", ent: "isl", pdfUrl: "", dibuatOleh: "uid-dj1", aktif: true, berlakuSampai: Date.now() + n * 864e5, diubah: 1 });
+    const d = (n) => ({ dokId: "d1", kelompokId: "k1", judul: "BAST", no: "1", ent: "isl", pdfPath: "dailyjob/k1/dok/d1/bast.pdf", dibuatOleh: "uid-dj1", aktif: true, berlakuSampai: Date.now() + n * 864e5, diubah: 1 });
     await assertSucceeds(setDoc(doc(dj1(), "dj_dok_bagi/tokenMasaUji0000000000003"), d(30)));
     await assertFails(setDoc(doc(dj1(), "dj_dok_bagi/tokenMasaUji0000000000004"), d(9999)));
   });
@@ -389,18 +389,20 @@ describe("Daily Job: BAST (dj_dok) dan tautan publik (dj_dok_bagi)", () => {
   it("tautan BAST aktif dibuka tanpa login", () => assertSucceeds(getDoc(doc(anon(), "dj_dok_bagi/bAktif000000000000000001"))));
   it("tautan BAST kedaluwarsa ditolak", () => assertFails(getDoc(doc(anon(), "dj_dok_bagi/bLewat000000000000000001"))));
   it("daftar tautan BAST ditolak", () => assertFails(getDocs(collection(anon(), "dj_dok_bagi"))));
-  it("anggota membuat tautan BAST", () => assertSucceeds(setDoc(doc(sales2(), "dj_dok_bagi/bBaru000000000000000001"), { dokId: "d-terbit", kelompokId: "k1", judul: "BAST", no: "x", ent: "isl", pdfUrl: "https://firebasestorage.googleapis.com/v0/b/system-marketing-bd-isl-2026.firebasestorage.app/o/dailyjob%2Fk1%2Fdok%2Fd1%2Fbast.pdf?alt=media&token=1a2b-3c4d", dibuatOleh: "uid-sales2", aktif: true, berlakuSampai: Date.now() + 864e5, diubah: Date.now() })));
-  it("tautan BAST: PDF dari URL luar atau bucket lain ditolak; pembuat dan dokId tidak bisa diganti", async () => {
-    const d = (u) => ({ dokId: "d-terbit", kelompokId: "k1", judul: "BAST", no: "x", ent: "isl", pdfUrl: u, dibuatOleh: "uid-sales2", aktif: true, berlakuSampai: Date.now() + 864e5, diubah: 1 });
-    await assertFails(setDoc(doc(sales2(), "dj_dok_bagi/bJahat00000000000000001"), d("https://evil.test/x.pdf")));
-    await assertFails(setDoc(doc(sales2(), "dj_dok_bagi/bJahat00000000000000002"), d("https://firebasestorage.googleapis.com/v0/b/bucket-lain.appspot.com/o/x.pdf?alt=media&token=1")));
-    await assertFails(setDoc(doc(sales2(), "dj_dok_bagi/bJahat00000000000000003"), d("https://firebasestorage.googleapis.com/v0/b/system-marketing-bd-isl-2026.firebasestorage.app/o/dailyjob%2Fk1%2Fdok%2Fd1%2Fbast.pdf?alt=media&token=1a2b-3c4d".replace("dailyjob%2F", "rahasia%2F"))));
-    await assertFails(setDoc(doc(sales2(), "dj_dok_bagi/bJahat00000000000000004"), { ...d(""), aktif: "ya" }));
-    await assertSucceeds(setDoc(doc(sales2(), "dj_dok_bagi/bSah000000000000000000001"), d("https://firebasestorage.googleapis.com/v0/b/system-marketing-bd-isl-2026.firebasestorage.app/o/dailyjob%2Fk1%2Fdok%2Fd1%2Fbast.pdf?alt=media&token=1a2b-3c4d")));
+  it("anggota membuat tautan BAST", () => assertSucceeds(setDoc(doc(sales2(), "dj_dok_bagi/bBaru000000000000000001"), { dokId: "d-terbit", kelompokId: "k1", judul: "BAST", no: "x", ent: "isl", pdfPath: "dailyjob/k1/dok/d-terbit/bast.pdf", dibuatOleh: "uid-sales2", aktif: true, berlakuSampai: Date.now() + 864e5, diubah: Date.now() })));
+  it("tautan BAST: hanya path PDF Daily Job; pdfUrl baru, path lain, pembuat dan dokId ditolak (temuan #16)", async () => {
+    const d = (o) => ({ dokId: "d-terbit", kelompokId: "k1", judul: "BAST", no: "x", ent: "isl", pdfPath: "dailyjob/k1/dok/d1/bast.pdf", dibuatOleh: "uid-sales2", aktif: true, berlakuSampai: Date.now() + 864e5, diubah: 1, ...o });
+    await assertFails(setDoc(doc(sales2(), "dj_dok_bagi/bJahat00000000000000001"), d({ pdfUrl: "https://firebasestorage.googleapis.com/v0/b/system-marketing-bd-isl-2026.firebasestorage.app/o/dailyjob%2Fk1%2Fdok%2Fd1%2Fbast.pdf?alt=media&token=1a2b-3c4d" })));
+    await assertFails(setDoc(doc(sales2(), "dj_dok_bagi/bJahat00000000000000002"), d({ pdfPath: "rahasia/ttd.png" })));
+    await assertFails(setDoc(doc(sales2(), "dj_dok_bagi/bJahat00000000000000003"), d({ pdfPath: "dailyjob/k1/dana/u/nota.pdf" })));
+    await assertFails(setDoc(doc(sales2(), "dj_dok_bagi/bJahat00000000000000004"), d({ aktif: "ya" })));
+    await assertSucceeds(setDoc(doc(sales2(), "dj_dok_bagi/bSah000000000000000000001"), d({})));
     await assertFails(updateDoc(doc(sales2(), "dj_dok_bagi/bSah000000000000000000001"), { dibuatOleh: "uid-lain" }));
     await assertFails(updateDoc(doc(sales2(), "dj_dok_bagi/bSah000000000000000000001"), { pdfUrl: "https://evil.test/x.pdf" }));
+    await assertFails(updateDoc(doc(sales2(), "dj_dok_bagi/bSah000000000000000000001"), { pdfUrl: "https://firebasestorage.googleapis.com/v0/b/system-marketing-bd-isl-2026.firebasestorage.app/o/dailyjob%2Fk1%2Fdok%2Fd1%2Fbast.pdf?alt=media&token=1a2b-3c4d" }));
+    await assertSucceeds(setDoc(doc(sales2(), "dj_dok_bagi/bAktif000000000000000001"), d({ dokId: "d-terbit", berlakuSampai: Date.now() + 2 * 864e5 })));
   });
-  it("kelompok lain tidak membuat tautan BAST k1", () => assertFails(setDoc(doc(dj2(), "dj_dok_bagi/bBaru000000000000000002"), { dokId: "d-terbit", kelompokId: "k1", judul: "BAST", no: "x", ent: "isl", pdfUrl: "https://x/y.pdf", dibuatOleh: "uid-dj2", aktif: true, berlakuSampai: Date.now() + 864e5 })));
+  it("kelompok lain tidak membuat tautan BAST k1", () => assertFails(setDoc(doc(dj2(), "dj_dok_bagi/bBaru000000000000000002"), { dokId: "d-terbit", kelompokId: "k1", judul: "BAST", no: "x", ent: "isl", pdfPath: "dailyjob/k1/dok/d-terbit/bast.pdf", dibuatOleh: "uid-dj2", aktif: true, berlakuSampai: Date.now() + 864e5 })));
 });
 
 describe("Daily Job: Berita Acara (dj_dok jenis ba) dan template jenis BA (dj_ba_jenis)", () => {
