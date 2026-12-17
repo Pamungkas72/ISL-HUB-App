@@ -413,15 +413,16 @@ const htmlEl = h => { const d = document.createElement('div'); d.innerHTML = h.t
 /* Kop surat quotation (logo, nama, deskripsi berikon, garis). Dipakai dokumen quotation dan dokumen lain (MOM). */
 const KOP_IKON = { pin: '<path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z"/><circle cx="12" cy="10" r="2.6"/>', tel: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/>', mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>', web: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>', npwp: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h4M7 14h6M15 10h2"/>' };
 const kopItem = (k, v, kelas = '') => String(v || '').trim() ? `<span class="it${kelas}"><svg viewBox="0 0 24 24" aria-hidden="true">${KOP_IKON[k]}</svg><span>${esc(String(v).trim())}</span></span>` : '';
-/* Kop B (14 Des 2026): tagline seragam, alamat ringkas 2 baris, pita 7 layanan ISL (tidak untuk LPCL). Tagline lama bawaan dianggap kosong. */
-const KOP_TAGLINE = 'Integrated Logistics Services', KOP_TAGLINE_LAMA = 'Container Yard, Warehousing, Transportation';
+/* Kop B (14 Des 2026): tagline seragam, alamat ringkas 2 baris, pita 7 layanan ISL (tidak untuk LPCL). Tagline ISL terkunci. */
+const KOP_TAGLINE = 'Integrated Logistics Services';   /* terkunci di kode untuk ISL; isian kop.tagline hanya dipakai LPCL */
+const tagKop = (kop, ent) => ent === 'lpc' ? String(kop.tagline || '').trim() : KOP_TAGLINE;
 const KOP_LAYANAN = { id: ['Customs Clearance', 'Depo Container', 'Gudang & PLB', 'Open Yard', 'Trucking', 'Sewa Unit & Container', 'Freight Forwarding'], en: ['Customs Clearance', 'Container Depot', 'Warehouse & PLB', 'Open Yard', 'Trucking', 'Unit & Container Rental', 'Freight Forwarding'] };
 const kopSuratHtml = (kop, logo, ent = 'isl', en = false, q2 = false) => {
   if (!q2) {   /* susunan lama: dokumen terbit sebelum 14 Des 2026 dan dokumen non-quotation (BAST, MOM, rate) sampai pemilik memutuskan */
     const kopRinci = kopItem('pin', kop.alamat, ' al') + kopItem('tel', kop.telp) + kopItem('mail', kop.email) + kopItem('web', kop.web) + kopItem('npwp', kop.npwp);
-    return `<div class="isl-kopA"><img class="lg" src="${logo}" alt=""><span class="dv"></span><div class="ki"><b>${ent === 'lpc' ? ENTITAS.lpc.kop : 'PT INDO SUKSES LOGISTIK'}</b>${kop.tagline ? `<span class="tg">${esc(kop.tagline)}</span>` : ''}<div class="kk">${kopRinci}</div></div></div><div class="isl-kopA-garis"></div>`;
+    return `<div class="isl-kopA"><img class="lg" src="${logo}" alt=""><span class="dv"></span><div class="ki"><b>${ent === 'lpc' ? ENTITAS.lpc.kop : 'PT INDO SUKSES LOGISTIK'}</b>${tagKop(kop, ent) ? `<span class="tg">${esc(tagKop(kop, ent))}</span>` : ''}<div class="kk">${kopRinci}</div></div></div><div class="isl-kopA-garis"></div>`;
   }
-  const lpc = ent === 'lpc', tg = String(kop.tagline || '').trim(), tagline = lpc ? tg : (!tg || tg === KOP_TAGLINE_LAMA ? KOP_TAGLINE : tg);
+  const lpc = ent === 'lpc', tagline = tagKop(kop, ent);
   const t = v => String(v || '').trim(), sep = '<em>·</em>', kontak = [kop.telp, kop.email].map(t).filter(Boolean).map(v => `<span>${esc(v)}</span>`).join(sep);
   return `<div class="isl-kopA kb"><img class="lg" src="${logo}" alt=""><span class="dv"></span><div class="ki"><b>${lpc ? ENTITAS.lpc.kop : 'PT INDO SUKSES LOGISTIK'}</b>${tagline ? `<span class="tg">${esc(tagline)}</span>` : ''}<div class="q2-ad">${t(kop.alamat) ? `<span class="al">${esc(t(kop.alamat))}</span>` : ''}${t(kop.alamat) && kontak ? '<br>' : ''}${kontak}</div></div></div><div class="isl-kopA-garis kb${lpc ? ' tp' : ''}"></div>${lpc ? '' : `<div class="q2-pl">${KOP_LAYANAN[en ? 'en' : 'id'].map((x, i) => (i ? '<i></i>' : '') + `<span>${esc(x)}</span>`).join('')}</div>`}`;
 };
@@ -486,5 +487,5 @@ function buat(s) {
   };
 }
 
-window.ISLDokInti = { ENTITAS, entDari, warnaLpc, cssLpc, logoEntitas, pilihEntitas, DOC_CSS, DOC_CSS_LPC, pasangCssDok, siapkanFont, htmlEl, kopSuratHtml, kopLanjutHtml, pasKop, tungguGambar, renderDokUmum, pdfDariHalaman, KOP_AWAL, REK_LPCL, rekLpcl, buat };
+window.ISLDokInti = { ENTITAS, entDari, warnaLpc, cssLpc, logoEntitas, pilihEntitas, DOC_CSS, DOC_CSS_LPC, pasangCssDok, siapkanFont, htmlEl, kopSuratHtml, kopLanjutHtml, KOP_TAGLINE, tagKop, pasKop, tungguGambar, renderDokUmum, pdfDariHalaman, KOP_AWAL, REK_LPCL, rekLpcl, buat };
 })();
