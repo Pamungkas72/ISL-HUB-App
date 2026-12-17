@@ -69,3 +69,7 @@ Baca berkas ini lebih dulu; tidak perlu membaca riwayat chat. Keputusan lengkap 
 3. Setelah PDF cukup: terapkan ke app (dok + form seperti sesi ini). Form: gambar opsi dulu bila ada pilihan UX; pakai pola saklar/chip ringkas seperti Trailer.
 4. Setelah semua lini diseragamkan: prototipe 2 (alur pembuatan bertahap Customer → Layanan → Harga → Dokumen → Terbitkan) dan tabel CC di Quotation Project.
 5. Pelajaran: prototipe jangan didorong ke branch tiap perubahan kecil saat PR berjalan (CI mengulang; hook Stop memaksa push); simpan beberapa perubahan lalu push sekali. Nama kelas CSS baru jangan bentrok (`.pn` sudah dipakai ikon oranye; dipakai `.pnp`).
+
+## Sesi 17 Des 2026 (akun Claude baru)
+- Artifact lama (`6b4f3f00-…`) tidak terjangkau dari akun ini. **Artifact baru**: slug `48c5094b-7256-4333-b91d-964cc5761125`, https://claude.ai/artifact/9zBbmX81ds7drPytdJxh88 (terbit ulang dari repo, komentar lama tidak ikut). Pakai slug ini untuk revisi berikutnya.
+- Distribusi: pemilik setuju struktur tabel mengikuti aplikasi (blok per tipe body, kolom kelas armada, baris tujuan, Reguler/Express). 3 opsi tabel sedang dibuat.
