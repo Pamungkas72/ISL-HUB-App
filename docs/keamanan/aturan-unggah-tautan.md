@@ -27,5 +27,7 @@ Ditetapkan pemilik 17 Des 2026 setelah audit unggah foto/berkas dan tautan pende
 | 9 | Token tidak bocor: Sentry disamarkan (galat dan transaksi), `noindex`, `Referrer-Policy`, `Cache-Control: no-store` | `sentry.js`, `firebase.json` |
 | 10 | Uji aturan: tanpa login, kedaluwarsa, dicabut, kelompok lain, URL luar | `tests/rules/aturan.test.mjs` |
 
-## Batas yang masih diterima
-- Berkas yang dilihat lewat `/j/` dan `/b/` memakai tautan unduh Storage bertoken. Selama tautan aktif, penerima yang menyalin alamat berkas tetap bisa membukanya setelah tautan dicabut. Lihat temuan #16 di `temuan-terbuka.md`.
+## Berkas di tautan publik
+- Berkas `/j/` dan `/b/` dibuka lewat Cloud Function `djBagiBerkas` (`functions/bagi-berkas.js`): token dicek tiap kali dibuka, path dibatasi ke `dailyjob/<kelompok pembuat>/` (tanpa nota dana). Dokumen tautan menyimpan **path**, bukan tautan unduh `getDownloadURL` (tautan itu berlaku selamanya walau tautan berbagi dicabut).
+- Tautan publik baru yang menampilkan berkas wajib memakai pola yang sama (`public/js/bagi-berkas.js`).
+- Sisa lama: tautan yang dibuat sebelum 17 Des 2026 masih menyimpan tautan unduh di dokumennya sampai dibuat/diterbitkan ulang; setelah dicabut atau kedaluwarsa dokumennya tidak bisa dibaca lagi.

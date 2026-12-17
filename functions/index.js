@@ -98,4 +98,5 @@ Object.assign(exports, { geocodeAlamat: require("./geocode").geocodeAlamat });
 exports.tarifVendorDariJob = require("./master-rute-vendor").tarifVendorDariJob;
 // Tautan driver/pantau tanpa login, nomor dokumen, dan pemicu snapshot/rate job Tracking.
 const T = require("./dailyjob-tautan");
+exports.djBagiBerkas = require("./bagi-berkas").djBagiBerkas; // berkas tautan /j/ dan /b/ lewat server (temuan #16)
 Object.assign(exports, { djTautan: T.djTautan, djDriver: T.djDriver, djPantau: T.djPantau, djNomor: T.djNomor, kirimDariJobTracking: require("./dailyjob-kirim-trigger").kirimDariJobTracking });

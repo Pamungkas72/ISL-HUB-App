@@ -362,7 +362,7 @@ const render_tanpaDetail = () => { if (!S.detail) render(); };
 const urlTautan = (t) => tautanBagi("j", t);
 const tokenAcak = () => { const a = new Uint8Array(24); crypto.getRandomValues(a); return [...a].map((b) => "abcdefghijkmnpqrstuvwxyz23456789"[b % 32]).join(""); };
 const snapshotJob = (j) => ({ judul: j.judul, kategori: j.kategori || "", customer: j.customer || "", pic: j.pic || "", status: j.status, tglMasuk: j.tglMasuk || null, tglMulai: j.tglMulai || null, tglTarget: j.tglTarget || null, tglSelesai: j.tglSelesai || null, deskripsi: j.deskripsi || "",
-  file: (j.file || []).map((f) => ({ nama: f.nama, url: f.url, ukuran: f.ukuran || 0, tipe: f.tipe || "" })), tautan: (j.tautan || []).map((x) => ({ url: x.url, nama: x.nama || "" })) });
+  file: (j.file || []).map((f) => ({ nama: f.nama, ...(f.path ? { path: f.path } : { url: f.url }), ukuran: f.ukuran || 0, tipe: f.tipe || "" })) /* path, bukan tautan unduh permanen: berkas dibuka lewat djBagiBerkas (temuan #16) */, tautan: (j.tautan || []).map((x) => ({ url: x.url, nama: x.nama || "" })) });
 /** Perbarui isi tautan bila job berubah (hanya kalau tautannya aktif). Gagal diam-diam: tautan lama tetap berlaku. */
 function segarkanTautan(j) { if (j && j.bagikan && j.bagikan.token) updateDoc(doc(db, "dj_bagikan", j.bagikan.token), { snapshot: snapshotJob(j), diubah: Date.now() }).catch((err) => console.warn("Tautan belum diperbarui:", err)); }
 function panelBagikan(id) {
