@@ -43,8 +43,8 @@
   </div>
   <div class="login-dock">
   <nav class="mob-modul" aria-label="Pilih modul">
-    <button type="button" class="mob-chip is-pilih" data-modul="isl" data-nama="ISL HUB" data-aktif="1"><i style="background:#1d5fd6"></i>ISL HUB</button>
-    <button type="button" class="mob-chip" data-modul="m2" data-nama="Modul 2" data-aktif="0"><i style="background:#e8601c"></i>Modul 2</button>
+    <button type="button" class="mob-chip is-pilih" data-modul="isl" data-nama="ISL HUB" data-aktif="1" aria-pressed="true"><i style="background:#1d5fd6"></i>ISL HUB</button>
+    <button type="button" class="mob-chip" data-modul="depo" data-nama="DEPO ISL" data-aktif="1" aria-pressed="false"><i style="background:#e8601c"></i>DEPO ISL</button>
     <button type="button" class="mob-chip" data-modul="m3" data-nama="Modul 3" data-aktif="0"><i style="background:#2a9d3f"></i>Modul 3</button>
     <button type="button" class="mob-chip" data-modul="m4" data-nama="Modul 4" data-aktif="0"><i style="background:#d63a2e"></i>Modul 4</button>
     <button type="button" class="mob-chip" data-modul="m5" data-nama="Modul 5" data-aktif="0"><i style="background:#f5b81c"></i>Modul 5</button>
@@ -52,6 +52,13 @@
   <p class="mob-info" id="mob-info" role="status" aria-live="polite"></p>
   <div class="login-form-side">
     <div class="login-form-wrap">
+      <div id="pintu-depo" class="pintu-depo hidden">
+        <h2>DEPO ISL</h2>
+        <p class="login-sub">Aplikasi DEPO ISL punya login sendiri. Anda akan diarahkan ke aplikasi DEPO untuk masuk; ISL HUB tidak menerima kata sandi Anda.</p>
+        <button type="button" class="btn-primary" id="pintu-lanjut">Lanjut ke aplikasi DEPO</button>
+        <p class="login-hint" id="pintu-info" role="status"></p>
+      </div>
+      <div id="pintu-isl">
       <div class="login-mark">ISL <span>HUB</span></div>
       <h2 id="login-judul">Masuk</h2>
       <p class="login-sub" id="login-sub">Gunakan akun yang sudah terdaftar. Belum punya? Daftar akun.</p>
@@ -88,6 +95,7 @@
       <p class="login-hint"><a href="#" id="tog-daftar" style="color:inherit;text-decoration:underline">Belum punya akun? Daftar akun</a></p>
       <p class="login-hint"><a href="#" id="lupa-sandi" style="color:inherit;text-decoration:underline">Lupa kata sandi?</a></p>
       <p class="login-hint hidden" id="lupa-info" role="status"></p>
+      </div>
     </div>
   </div>
   </div>
@@ -97,6 +105,7 @@
 <script type="module" src="js/login-portal.js"></script>
 <script type="module" src="js/gulir-tetap.js"></script>
 <script type="module" src="js/login.js"></script>
+<script type="module" src="js/login-pintu.js"></script>
 <script type="module" src="js/anti-salin.js"></script>
 </body>
 </html>

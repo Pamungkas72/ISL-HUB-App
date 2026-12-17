@@ -32,7 +32,7 @@ if (portal) {
 
   // tab modul: ISL HUB = fokus ke form; modul lain menampilkan keterangan singkat
   const mobInfo = document.getElementById("mob-info"); let mobTimer = 0;
-  document.querySelectorAll(".mob-chip").forEach((c) => c.addEventListener("click", () => {
+  document.querySelectorAll(".mob-modul .mob-chip:not([data-modul=\"depo\"])").forEach((c) => c.addEventListener("click", () => {
     if (c.dataset.aktif === "1") { const e1 = document.getElementById("email"), e2 = document.getElementById("df-nama"); const f = [e1, e2].find((x) => x && x.offsetParent); if (f) f.focus(); return; }
     mobInfo.textContent = c.dataset.nama + " belum aktif. Login-nya muncul di sini saat modul dirilis.";
     mobInfo.classList.add("on"); clearTimeout(mobTimer); mobTimer = setTimeout(() => mobInfo.classList.remove("on"), 3200);
