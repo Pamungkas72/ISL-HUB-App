@@ -12,7 +12,7 @@ function pesan(judul, isi) { root.innerHTML = `<section class="dr-kartu dr-pesan
 const tidakAktif = () => pesan("Dokumen tidak tersedia", "Tautan ini tidak ditemukan, sudah kedaluwarsa, atau dicabut. Minta pengirim membagikan tautan yang baru.");
 const gagal = (t) => { galat.textContent = t; galat.hidden = false; };
 const namaFile = () => (String(D.no || D.judul || "dokumen").replace(/[^\w.-]+/g, "_") || "dokumen") + ".pdf";
-const urlAman = (u) => /^https:\/\/firebasestorage\.googleapis\.com\//.test(String(u || ""));
+const urlAman = (u) => /^https:\/\/firebasestorage\.googleapis\.com\/v0\/b\/system-marketing-bd-isl-2026\.firebasestorage\.app\/o\/dailyjob%2F/.test(String(u || "")); // hanya PDF Daily Job di bucket sendiri
 
 // Ambil PDF sebagai blob (butuh CORS bucket); bila gagal, pemanggil memakai cadangan buka tab.
 async function ambilBlob() {

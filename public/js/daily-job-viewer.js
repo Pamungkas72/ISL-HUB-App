@@ -24,9 +24,9 @@ export function temaGelap() {
 /** Bersihkan HTML hasil konversi: buang skrip, bingkai, atribut on*, dan tautan javascript:. */
 export function bersihkanHtml(html) {
   const dok = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
-  dok.querySelectorAll("script,style,iframe,object,embed,link,meta,form,base").forEach((x) => x.remove());
+  dok.querySelectorAll("script,style,iframe,frame,object,embed,link,meta,form,base,svg,math,template,noscript").forEach((x) => x.remove());
   dok.body.querySelectorAll("*").forEach((el) => {
-    [...el.attributes].forEach((a) => { if (/^on/i.test(a.name) || (/^(href|src|xlink:href)$/i.test(a.name) && /^\s*javascript:/i.test(a.value))) el.removeAttribute(a.name); });
+    [...el.attributes].forEach((a) => { if (/^on/i.test(a.name) || (/^(href|src|xlink:href)$/i.test(a.name) && /^\s*(javascript|vbscript):/i.test(a.value)) || (/href$/i.test(a.name) && /^\s*data:/i.test(a.value))) el.removeAttribute(a.name); });
     if (el.tagName === "A") { el.setAttribute("target", "_blank"); el.setAttribute("rel", "noopener noreferrer"); }
   });
   return dok.body.innerHTML;

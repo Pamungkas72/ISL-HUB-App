@@ -75,6 +75,13 @@ describe("Storage Daily Job: driver/ dan dana/", () => {
     await assertSucceeds(uploadBytes(ref(a(), "dailyjob/kt/umum.pdf"), kecil, { contentType: "application/pdf" }));
     await assertFails(uploadBytes(ref(b(), "dailyjob/kt/job1/x.pdf"), kecil, { contentType: "application/pdf" }));
   });
+  it("gambar hanya format raster: SVG dan HTML ditolak (audit 17 Des 2026)", async () => {
+    await assertFails(uploadBytes(ref(a(), "dailyjob/kt/job1/x.svg"), kecil, { contentType: "image/svg+xml" }));
+    await assertFails(uploadBytes(ref(a(), "dailyjob/kt/dana/uid-a/d4/x.svg"), kecil, { contentType: "image/svg+xml" }));
+    await assertFails(uploadBytes(ref(a(), "dailyjob/kt/job1/x.html"), kecil, { contentType: "text/html" }));
+    await assertSucceeds(uploadBytes(ref(a(), "dailyjob/kt/job1/x.png"), kecil, { contentType: "image/png" }));
+    await assertSucceeds(uploadBytes(ref(a(), "dailyjob/kt/job1/x.webp"), kecil, { contentType: "image/webp" }));
+  });
 });
 
 describe("Storage Absensi: foto absen dan lampiran dinas", () => {
