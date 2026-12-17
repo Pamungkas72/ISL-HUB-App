@@ -857,6 +857,7 @@
     "Alamat delivery": "Delivery address",
     "Alamat detail": "Detailed address",
     "Alamat kantor": "Office address",
+    "Tagline kop LPCL saja (ISL tetap: Integrated Logistics Services)": "LPCL letterhead tagline only (ISL is fixed: Integrated Logistics Services)",
     "Alamat penagihan": "Billing address",
     "Alamat pickup": "Pickup address",
     "Alamat, NPWP, dan PIC": "Address, tax ID (NPWP), and PIC",

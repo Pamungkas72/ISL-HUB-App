@@ -39,7 +39,7 @@ export function hitungBiaya({ J, k, peng, kapal, markup }) {
   const cost = solar + tol + penyeberangan + insentif + komponen;
   return { solar, tol, penyeberangan, insentif, komponen, cost, saran: bulat1000(cost * (1 + markup / 100)), tanpaTol, kapalHilang };
 }
-const kop = () => ({ tagline: "Container Yard, Warehousing, Transportation", alamat: "Jl. Sulawesi No.01, Tanjung Priok, Jakarta Utara, DKI Jakarta", telp: "(62) 21-22495947", email: "market@indosukseslogistik.com", ...(((window.__qt || {})._PENG || {}).kop || {}) });
+const kop = () => ({ alamat: "Jl. Sulawesi No.01, Tanjung Priok, Jakarta Utara, DKI Jakarta", telp: "(62) 21-22495947", email: "market@indosukseslogistik.com", ...(((window.__qt || {})._PENG || {}).kop || {}) });
 const penandatangan = () => { const p = ((window.__qt || {})._PENG || {}).penandatangan || {}; return { nama: p.nama || "", jabatan: (p.jabatan && (p.jabatan.id || p.jabatan)) || "Marketing" }; };
 
 // ---------- data ----------
@@ -341,7 +341,7 @@ async function unduhPdf() {
     const nomor = `ISL/DH/${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 1).padStart(2, "0")}/${String(d.getDate()).padStart(2, "0")}${String(d.getHours()).padStart(2, "0")}${String(d.getMinutes()).padStart(2, "0")}`;
     try { if (window.__ISL_LOGO) doc.addImage(window.__ISL_LOGO, "PNG", 14, 8, 30, 14); } catch (err) { /* tanpa logo */ }
     doc.setFont("helvetica", "bold"); doc.setFontSize(15); doc.setTextColor(...NAVY); doc.text("PT INDO SUKSES LOGISTIK", 50, 13);
-    doc.setFont("helvetica", "italic"); doc.setFontSize(8.5); doc.setTextColor(...ORANYE); doc.text(K.tagline || "", 50, 18);
+    doc.setFont("helvetica", "italic"); doc.setFontSize(8.5); doc.setTextColor(...ORANYE); doc.text("Integrated Logistics Services", 50, 18);
     doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(...ABU); doc.text(K.alamat || "", 50, 22.5); doc.text([K.telp, K.email].filter(Boolean).join("   "), 50, 26.5);
     doc.setDrawColor(...ORANYE); doc.setLineWidth(0.6); doc.line(14, 31, W - 14, 31);
     doc.setFont("helvetica", "bold"); doc.setFontSize(18); doc.setTextColor(...NAVY); doc.text("DAFTAR HARGA TRUCKING", 14, 41);
