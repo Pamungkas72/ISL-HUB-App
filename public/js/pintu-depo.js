@@ -3,7 +3,7 @@
 // DEPO = project Firebase terpisah: ISL HUB tidak memproses kredensial, tidak bertukar token/kode, tidak membaca data DEPO.
 // Isi alamat aplikasi DEPO di sini saja (satu konstanta, daftar putih). Kosong = pintu belum aktif (tombol nonaktif).
 // ===========================================================
-export const URL_APLIKASI_DEPO = ""; // bentuk: "https://<alamat-aplikasi-depo>/" (wajib https)
+export const URL_APLIKASI_DEPO = "https://depo-isl-1.web.app/"; // alamat aplikasi DEPO (wajib https); kosongkan untuk menonaktifkan pintu
 
 /* Tujuan pengalihan: hanya dari konstanta di atas (bukan dari parameter pengguna). "" bila belum diisi atau tidak aman. */
 export function tujuanDepo(basis = URL_APLIKASI_DEPO) {

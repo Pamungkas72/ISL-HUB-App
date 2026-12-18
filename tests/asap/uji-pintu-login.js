@@ -5,7 +5,7 @@ const path = require('path'), fs = require('fs');
 const { pasang } = require('../audit/firebase-tiruan.js');
 const PUBLIK = path.join(__dirname, '..', '..', 'public') + path.sep;
 const OUT = process.env.AUDIT_OUT || '/tmp/audit/', GAMBAR = process.argv.includes('--gambar'); if (GAMBAR) fs.mkdirSync(OUT, { recursive: true });
-const DEPO = 'https://depo.example.test/';
+const DEPO = 'https://depo.example.test/', DEPO_ASLI = 'https://depo-isl-1.web.app/';
 const gagal = [], cek = (k, m) => { if (!k) gagal.push(m); };
 const LANJUT = { id: 'Lanjut ke aplikasi DEPO', en: 'Continue to the DEPO app' };
 
@@ -16,8 +16,8 @@ async function buka(browser, { hp, tema, bahasa, urlDepo }) {
   await pasang(p, PUBLIK, { email: 'uji@isl.test', bahasa });
   await p.addInitScript(() => { window.__USER = null; });
   await p.addInitScript(t => { try { localStorage.setItem('isl-tema', t); } catch (e) {} }, tema);
-  if (urlDepo) await p.route('http://isl.test/js/pintu-depo.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: fs.readFileSync(PUBLIK + 'js/pintu-depo.js', 'utf8').replace('URL_APLIKASI_DEPO = ""', `URL_APLIKASI_DEPO = "${urlDepo}"`) }));
-  await p.route('https://depo.example.test/**', r => { tujuan.push(r.request().url()); r.fulfill({ status: 200, contentType: 'text/html', body: '<title>depo</title>' }); });
+  if (urlDepo !== undefined) await p.route('http://isl.test/js/pintu-depo.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: fs.readFileSync(PUBLIK + 'js/pintu-depo.js', 'utf8').replace(/URL_APLIKASI_DEPO = "[^"]*"/, `URL_APLIKASI_DEPO = "${urlDepo}"`) }));
+  await p.route(/https:\/\/(depo\.example\.test|depo-isl-1\.web\.app)\/.*/, r => { tujuan.push(r.request().url()); r.fulfill({ status: 200, contentType: 'text/html', body: '<title>depo</title>' }); });
   await p.goto('http://isl.test/index.html'); await p.waitForTimeout(1200);
   return { p, err, tujuan };
 }
@@ -44,13 +44,17 @@ const chipDepo = p => p.locator('.mob-chip[data-modul="depo"]'), chipIsl = p => 
       await p.goto('http://isl.test/index.html'); await p.waitForTimeout(600); await chipDepo(p).click(); await chipIsl(p).click();
       cek(await p.locator('#login-form').isVisible() && !(await p.locator('#pintu-depo').isVisible()), `${k}: kembali ke ISL HUB harus memulihkan form`);
       cek(!err.length, `${k}: pageerror ${err}`); await p.context().close(); }
-    // URL DEPO belum diisi (konfigurasi asli repo): tombol nonaktif, tanpa navigasi
-    if (!hp && tema === 'terang') { const { p, tujuan } = await buka(browser, { hp, tema, bahasa });
+    // URL DEPO kosong: tombol nonaktif, tanpa navigasi
+    if (!hp && tema === 'terang') { const { p, tujuan } = await buka(browser, { hp, tema, bahasa, urlDepo: '' });
       await chipDepo(p).click();
       cek(await p.locator('#pintu-lanjut').isDisabled() && await p.locator('#pintu-info').isVisible(), `${k}: tombol nonaktif dan info tampil bila URL DEPO kosong`);
       cek(p.url().startsWith('http://isl.test/') && !tujuan.length, `${k}: tidak boleh ada navigasi keluar`);
       await p.context().close(); }
   }
+  // Konfigurasi asli repo: chip DEPO ISL menuju alamat DEPO
+  { const { p, tujuan } = await buka(browser, { hp: false, tema: 'terang', bahasa: 'id' });
+    await chipDepo(p).click(); await p.locator('#pintu-lanjut').click(); await p.waitForTimeout(500);
+    cek(tujuan.length === 1 && tujuan[0] === DEPO_ASLI, 'konfigurasi asli harus menuju ' + DEPO_ASLI + ', didapat ' + tujuan.join(',')); await p.context().close(); }
   // Login bawaan tetap diproses ISL HUB, tidak menyentuh DEPO
   { const { p, tujuan } = await buka(browser, { hp: false, tema: 'terang', bahasa: 'id', urlDepo: DEPO });
     await p.fill('#email', 'karyawan@isl.test'); await p.fill('#password', 'rahasia-uji'); await p.click('#btn-submit'); await p.waitForTimeout(1500);
