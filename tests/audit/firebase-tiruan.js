@@ -2,6 +2,7 @@
 // Dipakai audit tampilan (tests/audit/audit-tema.js). Data awal lewat window.__FS_AWAL = { namaKoleksi: { idDokumen: { ... } } }.
 // Bukan pengganti uji aturan Firestore (itu tests/rules).
 const AUTH = `
+export const initializeAuth = () => window.__AUTH_DEPO || (window.__AUTH_DEPO = {});
 export const getAuth = () => window.__AUTH || (window.__AUTH = { currentUser: window.__USER, languageCode: 'id' });
 export const setPersistence = async () => {};
 export const browserSessionPersistence = {}; export const inMemoryPersistence = {};
