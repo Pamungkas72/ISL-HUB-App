@@ -134,7 +134,7 @@
     }).join('');
     return `<table class="isl-t isl-kartu dp-p dp-n${cols.length}">${cg(...w)}<thead><tr>${th}</tr></thead><tbody>${body}</tbody></table>`;
   };
-  const dInfo = (t, bx) => `<div class="q2-info"><span>Tipe unit <b>${t}</b></span><span>Jenis box <b>${bx}</b></span><span>Satuan <b>per ritase</b></span></div>`;
+  const dInfo = (t, bx) => `<div class="q2-info"><span>Jenis box <b>${bx}</b></span><span>Satuan <b>per ritase</b></span></div>`;
   const P = (cde, cdeL, cdd, cddL, fuso, tr) => ({ cde, cdeL, cdd, cddL, fuso, tr });
   const D1 = [
     ['Marunda', 'Bekasi', 'Reguler', P(650000, 750000, 850000, 0, 1300000, 1900000), ['Include biaya helper']],
