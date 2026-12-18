@@ -227,3 +227,12 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .dp-rt .dp-pn{flex:none;width:18px;min-width:18px;height:8px}
 .dp-rt .dp-o,.dp-rt .dp-d{overflow-wrap:break-word}
 .dp-rt .dp-o,.dp-rt .dp-d{min-width:auto;max-width:100%}
+
+/* Tabel rute Distribusi: berkotak penuh + kolom No (opsi B, dipilih 18 Des 2026) */
+.dp-nh{text-align:center}
+.dp-no{display:inline-block;font:800 11px ISLPJS,Arial;color:var(--nv)}
+.dp-p td.dp-nm{text-align:center;vertical-align:middle;width:34px}
+.isl-page.tema-b table.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr td.dp-nm{padding-left:2px !important;padding-right:2px !important;background:#F3F8FC !important}
+.isl-page.tema-b table.dp-oB:not(.isl-mx):not(.isl-kisi){border-top:1px solid #B9C7D8 !important;border-left:1px solid #B9C7D8 !important}
+.isl-page.tema-b table.dp-oB:not(.isl-mx):not(.isl-kisi) th,.isl-page.tema-b table.dp-oB:not(.isl-mx):not(.isl-kisi) tbody tr td{border-right:1px solid #B9C7D8 !important;border-bottom:1px solid #B9C7D8 !important}
+.isl-page.tema-b table.dp-oB:not(.isl-mx):not(.isl-kisi) tbody tr.dp-ct td{border-bottom:1px dashed #D5DEE9 !important}
