@@ -182,3 +182,5 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .dp-fn{font:600 9px ISLInt,Arial;color:var(--ab);margin:2px 0 6px}
 /* Kepala q2: NPWP dan UP rata kiri satu kolom, tanpa garis pemisah */
 .q2-kp .u,.q2-kp .pnp .u{flex:none;width:208px;max-width:208px;border-left:0;padding-left:0;white-space:nowrap}
+/* Kepala q2: NPWP dan UP rata kanan (rapat ke tepi kanan kotak) */
+.q2-kp .u,.q2-kp .pnp .u{justify-content:flex-end;text-align:right}
