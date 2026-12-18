@@ -9,7 +9,7 @@ Pemilik merevisi desain PDF tiap lini lewat **komentar Artifact**. Sesi membalas
 - **Depo**: final, sudah di aplikasi (PR #232 merged): S&K 10 butir, sapaan Bapak/Ibu per PIC, kepala dan TTD q2.
 - **CC, Trailer**: final, sudah di aplikasi sebelumnya.
 - **Distribusi**: komentar pemilik selesai (18 Des). Di prototipe: dua blok (satu asal banyak tujuan, rute berpasangan + multi drop vertikal), kolom Long, catatan sub-baris, kolom Rute dengan panah, tabel berkotak + kolom No, kolom Layanan di kanan rute bila jenis unit <=3, judul kolom tebal rata tengah, teks hitam (keterangan hitam lembut), judul blok dan chip besar, S&K 11 butir (`distribusi-sk.md`), 2 lembar A4.
-- **Distribusi ke aplikasi**: sub-agent sedang membangun (PDF saja). Cek `git log` dan PR terbaru di branch ini untuk statusnya; fitur yang tidak didukung model data dilaporkan "belum didukung data".
+- **Distribusi ke aplikasi**: selesai, PR #233 merged (18 Des): S&K 11 butir (migrasi aman), tabel berkotak + No + Layanan, judul/teks/ukuran sesuai prototipe, English. **Belum didukung data aplikasi**: multi drop (alur vertikal + butir S&K multi drop), blok "rute berpasangan" terpisah, jenis box ganda. Perlu rancangan data/form dulu.
 
 ## Belum
 - **Sewa Unit (berikut)**, lalu Gudang, PLB, Sewa Container, Open Yard, FF, Quotation Project: komentar pemilik belum masuk.
