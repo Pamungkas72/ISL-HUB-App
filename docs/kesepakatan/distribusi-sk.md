@@ -16,3 +16,5 @@ Angka [..] bisa diisi di UI per customer; bawaan: batal 500rb/1,5jt, tunggu 700r
 12. Transfer Bank Mandiri 120-001117384-1 a.n. PT Indo Sukses Logistik.
 
 UI: pilihan TKBM dan Asuransi per rute/quotation (pernyataannya keluar dari S&K, kecuali butir 2). Butir tol Express/Reguler dan estimasi 1-3 hari dihapus.
+
+Catatan: rancangan UI (kolom biaya, pilihan TKBM/asuransi/TOP) dicatat, dirancang bersama UI lain nanti; saat ini fokus PDF. Prototipe memuat versi S&K ini.
