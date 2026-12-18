@@ -1588,8 +1588,6 @@
     "Masa sewa (ketik bebas)": "Rental period (free text)",
     "Masih dipakai # tarif. Hapus tarifnya dulu.": "Still used by # rate§. Delete those rates first.",
     "Masuk": "Sign in",
-    "Aplikasi DEPO ISL punya login sendiri. Anda akan diarahkan ke aplikasi DEPO untuk masuk; ISL HUB tidak menerima kata sandi Anda.": "DEPO ISL has its own sign-in. You will be taken to the DEPO app to sign in; ISL HUB never receives your password.",
-    "Lanjut ke aplikasi DEPO": "Continue to the DEPO app",
     "Aplikasi DEPO belum tersedia. Hubungi admin ISL HUB.": "The DEPO app is not available yet. Contact the ISL HUB admin.",
     "Masuk Master Rate sebagai vendor Draf, bisa dilengkapi di sana.": "Added to Master Rate as a Draft vendor; it can be completed there.",
     "Masuk dulu.": "Sign in first.",
