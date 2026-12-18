@@ -184,3 +184,5 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .q2-kp .u,.q2-kp .pnp .u{flex:none;width:208px;max-width:208px;border-left:0;padding-left:0;white-space:nowrap}
 /* Kepala q2: NPWP dan UP rata kanan (rapat ke tepi kanan kotak) */
 .q2-kp .u,.q2-kp .pnp .u{justify-content:flex-end;text-align:right}
+/* Kepala q2: tinggi kartu mengikuti panjang alamat (1 atau 2 baris), tidak lagi tetap */
+.q2-kp{height:auto;overflow:visible}
