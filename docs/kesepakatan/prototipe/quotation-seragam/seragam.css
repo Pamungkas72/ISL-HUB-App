@@ -239,3 +239,5 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* Layanan di kanan rute bila jenis unit <=3: rute lebih tebal, baris lebih pendek */
 .dp-p td.dp-sv{text-align:center;vertical-align:middle}
 .dp-n2 .dp-rt b,.dp-n3 .dp-rt b{font-weight:800;font-size:12.5px}
+/* Judul kolom tabel rute Distribusi: tebal, lebih besar, rata tengah */
+.isl-page.tema-b table.dp-p:not(.isl-mx):not(.isl-kisi) thead th{text-align:center !important;font-weight:900 !important;font-size:11px !important;letter-spacing:.6px;padding-top:7px !important;padding-bottom:7px !important}
