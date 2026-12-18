@@ -121,16 +121,15 @@
   const flow = (a, t) => `<div class="dp-fl"><div class="dp-m">${a}<em>asal</em></div>${t.map(x => `<div>${x}</div>`).join('')}</div>`;
   // rute: [asal, tujuan (teks | daftar multi drop), layanan, harga {cde,cdeL,cdd,cddL,fuso,tr}, catatan[]]; kolom Long hanya bila ada di cols
   const dpTab = (rows, cols, w, satuAsal) => {
-    const lg = k => /L$/.test(k) ? ' dp-lg' : '', n = cols.length + 2;
-    const th = ['Asal', 'Tujuan'].map(x => `<th>${x}</th>`).join('') + cols.map(k => `<th class="r${lg(k)}">${NU[k].toUpperCase().replace('CDE LONG', 'CDE LONG')}</th>`).join('');
+    const lg = k => /L$/.test(k) ? ' dp-lg' : '', n = cols.length + 1;
+    const th = ['Rute'].map(x => `<th>${x}</th>`).join('') + cols.map(k => `<th class="r${lg(k)}">${NU[k].toUpperCase().replace('CDE LONG', 'CDE LONG')}</th>`).join('');
     const extra = rows.filter(x => x[4].length).length;
     const body = rows.map((x, i) => {
       const [a, t, sl, h, c] = x, multi = Array.isArray(t);
-      const asal = satuAsal ? (i === 0 ? `<td class="dp-as" rowspan="${rows.length + extra}"><b>${a}</b></td>` : '') : `<td><b>${a}</b></td>`;
-      const tj = (multi ? flow(a, t) : `<b><span class="dp-pn">&rarr;</span> ${t}</b>`) + `<div class="dp-lay">${sv(sl)}</div>`;
+      const tj = (multi ? flow(a, t) : `<b>${a} <span class="dp-pn">&rarr;</span> ${t}</b>`) + `<div class="dp-lay">${sv(sl)}</div>`;
       const hs = cols.map(k => h[k] ? `<td class="r${lg(k)}">${r(h[k])}</td>` : `<td class="r${lg(k)} dp-ko">&mdash;</td>`).join('');
-      const sub = c.length ? `<tr class="dp-cs">${satuAsal ? '' : '<td></td>'}<td colspan="${satuAsal ? n - 1 : n - 1}">${c.map(k => `<span class="dp-cn"><i>i</i>${k}</span>`).join('')}</td></tr>` : '';
-      return `<tr class="${multi ? 'dp-md' : ''}${c.length ? ' dp-ct' : ''}">${asal}<td class="dp-tj">${tj}</td>${hs}</tr>${sub}`;
+      const sub = c.length ? `<tr class="dp-cs"><td colspan="${n}">${c.map(k => `<span class="dp-cn"><i>i</i>${k}</span>`).join('')}</td></tr>` : '';
+      return `<tr class="${multi ? 'dp-md' : ''}${c.length ? ' dp-ct' : ''}"><td class="dp-tj">${tj}</td>${hs}</tr>${sub}`;
     }).join('');
     return `<table class="isl-t isl-kartu dp-p dp-n${cols.length}">${cg(...w)}<thead><tr>${th}</tr></thead><tbody>${body}</tbody></table>`;
   };
@@ -138,9 +137,9 @@
   const P = (cde, cdeL, cdd, cddL, fuso, tr) => ({ cde, cdeL, cdd, cddL, fuso, tr });
   const D1 = [
     ['Marunda', 'Bekasi', 'Reguler', P(650000, 750000, 850000, 0, 1300000, 1900000), ['Include biaya helper']],
-    ['', 'Tangerang', 'Reguler', P(700000, 805000, 900000, 0, 1400000, 2000000), []],
-    ['', 'Bogor', 'Express', P(950000, 0, 1250000, 0, 1900000, 2700000), ['Include TKBM', 'Free waiting time 2 jam']],
-    ['', 'Bandung', 'Reguler', P(1450000, 1665000, 1850000, 0, 2900000, 4100000), ['Termasuk tol']]];
+    ['Marunda', 'Tangerang', 'Reguler', P(700000, 805000, 900000, 0, 1400000, 2000000), []],
+    ['Marunda', 'Bogor', 'Express', P(950000, 0, 1250000, 0, 1900000, 2700000), ['Include TKBM', 'Free waiting time 2 jam']],
+    ['Marunda', 'Bandung', 'Reguler', P(1450000, 1665000, 1850000, 0, 2900000, 4100000), ['Termasuk tol']]];
   const D2 = [
     ['Bekasi', 'Cikarang', 'Reguler', P(600000, 690000, 800000, 0, 1200000, 1750000), ['Include biaya helper']],
     ['Cibitung', ['Tangerang', 'Serpong', 'BSD'], 'Reguler', P(1250000, 1440000, 1650000, 1900000, 2600000, 3700000), ['Termasuk tol', 'Free waiting time 2 jam']],
@@ -148,11 +147,11 @@
     ['Marunda', ['Bekasi', 'Cikarang', 'Karawang', 'Cibitung'], 'Reguler', P(1650000, 1900000, 2150000, 2470000, 3400000, 4800000), ['Include TKBM']],
     ['Karawang', 'Jakarta Timur', 'Reguler', P(700000, 0, 900000, 0, 1400000, 2000000), []]];
   const dist1 = '<div class="q2-pita q2-pita--oranye">Satu asal, banyak tujuan <small>Pick up Jakarta (Gudang Marunda)</small></div>' + dInfo('CDE, CDE Long, CDD, FUSO, TRONTON', 'Box, Lossbak, Bak')
-    + dpTab(D1, ['cde', 'cdeL', 'cdd', 'fuso', 'tr'], [76, 150, 92, 92, 92, 92, 92], true);
+    + dpTab(D1, ['cde', 'cdeL', 'cdd', 'fuso', 'tr'], [226, 92, 92, 92, 92, 92], true);
   const dist2 = '<div class="q2-pita q2-pita--oranye">Rute berpasangan <small>5 pasang, 2 di antaranya multi drop</small></div>' + dInfo('CDE, CDE Long, CDD, CDD Long, FUSO, TRONTON', 'Box, Bak, Triway')
-    + dpTab(D2, ['cde', 'cdeL', 'cdd', 'cddL', 'fuso', 'tr'], [76, 122, 81, 81, 81, 81, 81, 81], false)
+    + dpTab(D2, ['cde', 'cdeL', 'cdd', 'cddL', 'fuso', 'tr'], [198, 81, 81, 81, 81, 81, 81], false)
     + '<div class="dp-fn">Titik drop di luar paket: Rp 150.000 per titik tambahan.</div>';
   const distSK = ['Tarif per ritase, belum termasuk PPN, tol, dan parkir. Express: pengiriman prioritas hari yang sama.', 'Order armada paling lambat H-1; pembatalan sepihak hari H didenda Rp 500.000.', 'Waktu bongkar muat maksimal 8 jam; kelebihan dikenakan biaya inap per 24 jam.', 'Keamanan barang selama perjalanan tanggung jawab kami; harga dapat berubah bila tarif vendor atau BBM berubah.', 'Multi drop: titik drop berurutan sesuai daftar; titik di luar paket dikenakan biaya tambahan per titik.', 'Varian Long: berlaku untuk bak lebih panjang sesuai kolom Long pada tabel.', 'Pembayaran 30 hari setelah invoice diterima, transfer ke Bank Mandiri 120-001117384-1 a.n PT Indo Sukses Logistik.'];
-  Q2.daftar({ id: 'distribusi', grup: 'lini', nama: 'Trucking Distribusi', ket: 'Tarif per ritase CDE/CDD/FUSO/TRONTON; satu asal banyak tujuan dan rute berpasangan (multi drop)', status: 'diseragamkan', catatan: 'Dua blok dalam satu dokumen: (1) Satu asal, banyak tujuan; (2) Rute berpasangan: tabel datar Asal | Tujuan | harga unit (kolom CDE Long/CDD Long hanya di blok yang memakainya; Reguler/Express lencana di bawah tujuan; catatan per rute sebagai sub-baris), rute multi drop menampilkan alur vertikal titik drop dengan satu harga paket per rute; titik di luar paket Rp 150.000 per titik.',
+  Q2.daftar({ id: 'distribusi', grup: 'lini', nama: 'Trucking Distribusi', ket: 'Tarif per ritase CDE/CDD/FUSO/TRONTON; satu asal banyak tujuan dan rute berpasangan (multi drop)', status: 'diseragamkan', catatan: 'Dua blok dalam satu dokumen: (1) Satu asal, banyak tujuan; (2) Rute berpasangan: tabel datar Rute (Asal → Tujuan satu kolom) | harga unit (kolom CDE Long/CDD Long hanya di blok yang memakainya; Reguler/Express lencana di bawah tujuan; catatan per rute sebagai sub-baris), rute multi drop menampilkan alur vertikal titik drop dengan satu harga paket per rute; titik di luar paket Rp 150.000 per titik.',
     halaman: Q2.halaman([buka('tarif trucking distribusi per ritase') + dist1, dist2 + SK + Q2.sk(distSK) + tutup2 + Q2.ttd()], { perihal: 'Penawaran Tarif Trucking Distribusi' }) });
 }
