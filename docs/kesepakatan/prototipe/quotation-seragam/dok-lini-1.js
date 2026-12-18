@@ -1,7 +1,7 @@
 {
   const r = Q2.rp;
-  const buka = t => `<p class="isl-p">Dengan hormat,<br>Terima kasih atas kepercayaan Bapak/Ibu kepada PT Indo Sukses Logistik. Menindaklanjuti permintaan penawaran Anda, bersama ini kami sampaikan ${t} sebagai berikut:</p>`;
-  const tutup = '<p class="isl-p">Penawaran ini berlaku sampai dengan <b>12 Januari 2027</b>. Demikian penawaran ini kami sampaikan. Besar harapan kami dapat bekerja sama dengan Bapak/Ibu. Apabila ada hal yang perlu didiskusikan, silakan menghubungi kami. Atas perhatian dan kepercayaannya, kami ucapkan terima kasih.</p>';
+  const buka = t => `<p class="isl-p">Dengan hormat,<br>Terima kasih atas kepercayaan Bapak kepada PT Indo Sukses Logistik. Menindaklanjuti permintaan penawaran Anda, bersama ini kami sampaikan ${t} sebagai berikut:</p>`;
+  const tutup = '<p class="isl-p">Penawaran ini berlaku sampai dengan <b>12 Januari 2027</b>. Demikian penawaran ini kami sampaikan. Besar harapan kami dapat bekerja sama dengan Bapak. Apabila ada hal yang perlu didiskusikan, silakan menghubungi kami. Atas perhatian dan kepercayaannya, kami ucapkan terima kasih.</p>';
   const SK = '<div class="isl-h4">Syarat dan Ketentuan</div>';
   const bank = 'Ketentuan pembayaran: biaya layanan dibayarkan 30 hari setelah invoice dan bukti kegiatan diterima. Pembayaran hanya melalui transfer ke Bank Mandiri, No. Rek. 120-001117384-1, a.n PT Indo Sukses Logistik.';
   const sec = (h, b, k, m) => `<div class="q2-sec"><i>${h}</i><b>${b}</b>${k ? `<small>${k}</small>` : ''}${m ? `<span>${m}</span>` : ''}</div>`;
@@ -14,6 +14,7 @@
   const kt = (w, h, body) => `<table class="isl-t isl-kartu">${cg(...w)}${h}<tbody>${body}</tbody></table>`;
 
   /* 1. DEPO */
+  const tutupDepo = tutup;
   const depoA = sec('A', 'Storage', 'Penyimpanan kontainer') + kt([366, 160, 160], hd('Layanan', '20 ft', '40 ft'),
     rw('Storage empty', 'per kontainer per hari, 5 hari pertama gratis', 12000, 18000) + rw('Storage full', 'per kontainer per hari', 25000, 40000) + rw('Storage DG', 'per kontainer per hari, barang berbahaya', 45000, 70000))
     + sec('B', 'Handling', 'Lift on dan lift off') + kt([366, 160, 160], hd('Layanan', '20 ft', '40 ft'),
@@ -22,9 +23,9 @@
     rw('Stripping manual', 'per kontainer', 650000, 950000) + rw('Stuffing manual', 'per kontainer', 650000, 950000) + rw('Stripping / stuffing forklift', 'per kontainer, termasuk forklift 2,5 ton', 850000, 1200000));
   const depoB = sec('D', 'Trucking REPO', 'Pemindahan kontainer dari dan ke depo') + kt([366, 160, 160], hd('Rute', '20 ft', '40 ft'),
     rw('Depo → Tanjung Priok', 'per trip', 750000, 950000) + rw('Depo → Cakung', 'per trip', 900000, 1150000) + rw('Depo → Cikarang', 'per trip', 1450000, 1800000));
-  const depoSK = SK + Q2.sk(['Operasional depo 24 jam.', 'Tarif belum termasuk PPN; PPN dikenakan sesuai ketentuan yang berlaku.', 'Jam operasional stripping / stuffing: Senin - Jumat 08:00 - 17:00 (one shift), Sabtu 08:00 - 12:00.', 'Overtime charge per shift: Rp 3.500.000 (termasuk forklift 2,5 ton).', 'Forklift di atas 2,5 ton: charge dikonfirmasi terlebih dahulu sebelum kegiatan karena dikenakan oleh pihak ketiga.', 'Tarif belum termasuk pajak yang timbul.', 'Perubahan harga dapat terjadi apabila terdapat perubahan tarif vendor, BBM, atau kebijakan pemerintah.', 'Segala kerusakan atau kehilangan kontainer selama masa penyimpanan menjadi tanggung jawab PT Indo Sukses Logistik.', bank, 'Keterlambatan pembayaran dikenakan denda 2% per bulan dari nilai invoice.']);
+  const depoSK = SK + Q2.sk(['Tarif belum termasuk PPN dan pajak lain yang timbul; dikenakan sesuai ketentuan yang berlaku.', 'Perubahan harga dapat terjadi apabila terdapat perubahan tarif vendor, BBM, atau kebijakan pemerintah.', 'Alamat depo: Jl. Raya Sulawesi No. 01, Tj. Priok, Jakarta. Lokasi strategis dekat Pelabuhan Tanjung Priok dan dipantau CCTV 24 jam.', 'Gate depo (akses keluar masuk kontainer) buka 24 jam, 24/7. Kegiatan stripping / stuffing mengikuti jam operasional pada butir berikut.', 'Jam operasional stripping / stuffing: Senin - Jumat 08:00 - 17:00 (one shift), Sabtu 08:00 - 12:00.', 'Overtime charge per shift: Rp 3.500.000 (termasuk forklift 2,5 ton).', 'Forklift di atas 2,5 ton: charge dikonfirmasi terlebih dahulu sebelum kegiatan karena dikenakan oleh pihak ketiga.', 'Segala kerusakan atau kehilangan kontainer selama masa penyimpanan menjadi tanggung jawab PT Indo Sukses Logistik.', bank, 'Keterlambatan pembayaran dikenakan denda 2% per bulan dari nilai invoice.']);
   Q2.daftar({ id: 'depo', grup: 'lini', nama: 'Depo Container', ket: 'Storage, handling, stripping/stuffing, REPO', status: 'tetap', catatan: 'Gaya kartu ringan sudah dipakai; dirapikan: judul bagian A sampai D memakai .q2-sec (bukan caption) dan satuan seragam.',
-    halaman: Q2.halaman([buka('tarif layanan depo container (storage, handling, stripping/stuffing, dan trucking REPO)') + depoA + depoC, depoB + depoSK + tutup + Q2.ttd()], { perihal: 'Penawaran Tarif Depo Container' }) });
+    halaman: Q2.halaman([buka('tarif layanan depo container (storage, handling, stripping/stuffing, dan trucking REPO)') + depoA + depoC, depoB + depoSK + tutupDepo + Q2.ttd()], { perihal: 'Penawaran Tarif Depo Container' }) });
 
   /* 2. CUSTOMS CLEARANCE */
   const ccW = [366, 160, 160];
@@ -115,14 +116,43 @@
 
   /* 4. TRUCKING DISTRIBUSI */
   const tutup2 = '<p class="isl-p">Penawaran ini berlaku sampai dengan <b>12 Januari 2027</b>. Demikian penawaran ini kami sampaikan; atas perhatian dan kepercayaannya, kami ucapkan terima kasih.</p>';
-  const dW = [186, 100, 100, 100, 100, 100];
   const sv = x => `<span class="q2-l${x === 'Express' ? ' q2-l--biru' : ''}">${x}</span>`;
-  const dr = (t, s, a, b, c, d) => `<tr><td>${nm(t)}</td><td class="r">${sv(s)}</td><td class="r">${r(a)}</td><td class="r">${r(b)}</td><td class="r">${r(c)}</td><td class="r">${r(d)}</td></tr>`;
-  const dH = hd('Tujuan', 'Layanan', 'CDE', 'CDD', 'FUSO', 'TRONTON');
-  const dist = '<div class="q2-info"><span>Tipe unit <b>CDE, CDD, FUSO, TRONTON</b></span><span>Satuan <b>per ritase</b></span></div>'
-    + '<div class="q2-pita q2-pita--oranye">Pick up Jakarta (Gudang Marunda)</div>' + kt(dW, dH,
-      dr('Bekasi', 'Reguler', 650000, 850000, 1300000, 1900000) + dr('Tangerang', 'Reguler', 700000, 900000, 1400000, 2000000) + dr('Bogor', 'Express', 950000, 1250000, 1900000, 2700000) + dr('Bandung', 'Reguler', 1450000, 1850000, 2900000, 4100000));
-  const distSK = ['Tarif per ritase, belum termasuk PPN, tol, dan parkir. Express: pengiriman prioritas hari yang sama.', 'Order armada paling lambat H-1; pembatalan sepihak hari H didenda Rp 500.000.', 'Waktu bongkar muat maksimal 8 jam; kelebihan dikenakan biaya inap per 24 jam.', 'Keamanan barang selama perjalanan tanggung jawab kami; harga dapat berubah bila tarif vendor atau BBM berubah.', 'Pembayaran 30 hari setelah invoice diterima, transfer ke Bank Mandiri 120-001117384-1 a.n PT Indo Sukses Logistik.'];
-  Q2.daftar({ id: 'distribusi', grup: 'lini', nama: 'Trucking Distribusi', ket: 'Tarif per ritase CDE/CDD/FUSO/TRONTON', status: 'diseragamkan', catatan: 'Diseragamkan ke kartu ringan v2: chip tipe unit dan satuan, pita per asal pick up, lencana Reguler/Express.',
-    halaman: Q2.halaman([buka('tarif trucking distribusi per ritase') + dist + SK + Q2.sk(distSK) + tutup2 + Q2.ttd()], { perihal: 'Penawaran Tarif Trucking Distribusi' }) });
+  const NU = { cde: 'CDE', cdeL: 'CDE Long', cdd: 'CDD', cddL: 'CDD Long', fuso: 'FUSO', tr: 'TRONTON' };
+  const flow = (a, t) => `<div class="dp-fl"><div class="dp-m">${a}<em>asal</em></div>${t.map(x => `<div>${x}</div>`).join('')}</div>`;
+  // rute: [asal, tujuan (teks | daftar multi drop), layanan, harga {cde,cdeL,cdd,cddL,fuso,tr}, catatan[]]; kolom Long hanya bila ada di cols
+  const dpTab = (rows, cols, w, satuAsal) => {
+    const lg = k => /L$/.test(k) ? ' dp-lg' : '', n = cols.length + 1;
+    const th = ['Rute'].map(x => `<th>${x}</th>`).join('') + cols.map(k => `<th class="r${lg(k)}">${NU[k].toUpperCase().replace('CDE LONG', 'CDE LONG')}</th>`).join('');
+    const extra = rows.filter(x => x[4].length).length;
+    const body = rows.map((x, i) => {
+      const [a, t, sl, h, c] = x, multi = Array.isArray(t);
+      const tj = (multi ? flow(a, t) : `<div class="dp-rt"><b class="dp-o">${a}</b><span class="dp-pn" aria-hidden="true"></span><b class="dp-d">${t}</b></div>`) + `<div class="dp-lay">${sv(sl)}</div>`;
+      const hs = cols.map(k => h[k] ? `<td class="r${lg(k)}">${r(h[k])}</td>` : `<td class="r${lg(k)} dp-ko">&mdash;</td>`).join('');
+      const z = i % 2 ? ' dp-z' : '';
+      const sub = c.length ? `<tr class="dp-cs${z}"><td colspan="${n}">${c.map(k => `<span class="dp-cn"><i>i</i>${k}</span>`).join('')}</td></tr>` : '';
+      return `<tr class="${multi ? 'dp-md' : ''}${c.length ? ' dp-ct' : ''}${z}"><td class="dp-tj">${tj}</td>${hs}</tr>${sub}`;
+    }).join('');
+    return `<table class="isl-t isl-kartu dp-p dp-n${cols.length}">${cg(...w)}<thead><tr>${th}</tr></thead><tbody>${body}</tbody></table>`;
+  };
+  const dInfo = (t, bx) => `<div class="q2-info"><span>Jenis box <b>${bx}</b></span><span>Satuan <b>per ritase</b></span></div>`;
+  const P = (cde, cdeL, cdd, cddL, fuso, tr) => ({ cde, cdeL, cdd, cddL, fuso, tr });
+  const D1 = [
+    ['Marunda', 'Bekasi', 'Reguler', P(650000, 750000, 850000, 0, 1300000, 1900000), ['Include biaya helper']],
+    ['Marunda', 'Tangerang', 'Reguler', P(700000, 805000, 900000, 0, 1400000, 2000000), []],
+    ['Marunda', 'Bogor', 'Express', P(950000, 0, 1250000, 0, 1900000, 2700000), ['Include TKBM', 'Free waiting time 2 jam']],
+    ['Marunda', 'Bandung', 'Reguler', P(1450000, 1665000, 1850000, 0, 2900000, 4100000), ['Termasuk tol']]];
+  const D2 = [
+    ['Bekasi', 'Cikarang', 'Reguler', P(600000, 690000, 800000, 0, 1200000, 1750000), ['Include biaya helper']],
+    ['Cibitung', ['Tangerang', 'Serpong', 'BSD'], 'Reguler', P(1250000, 1440000, 1650000, 1900000, 2600000, 3700000), ['Termasuk tol', 'Free waiting time 2 jam']],
+    ['Bandung', 'Bogor', 'Express', P(1250000, 0, 1650000, 0, 2600000, 3700000), []],
+    ['Marunda', ['Bekasi', 'Cikarang', 'Karawang', 'Cibitung'], 'Reguler', P(1650000, 1900000, 2150000, 2470000, 3400000, 4800000), ['Include TKBM']],
+    ['Karawang', 'Jakarta Timur', 'Reguler', P(700000, 0, 900000, 0, 1400000, 2000000), []]];
+  const dist1 = '<div class="q2-pita q2-pita--oranye">Satu asal, banyak tujuan <small>Pick up Jakarta (Gudang Marunda)</small></div>' + dInfo('CDE, CDE Long, CDD, FUSO, TRONTON', 'Box, Lossbak, Bak')
+    + dpTab(D1, ['cde', 'cdeL', 'cdd', 'fuso', 'tr'], [226, 92, 92, 92, 92, 92], true);
+  const dist2 = '<div class="q2-pita q2-pita--oranye">Rute berpasangan <small>5 pasang, 2 di antaranya multi drop</small></div>' + dInfo('CDE, CDE Long, CDD, CDD Long, FUSO, TRONTON', 'Box, Bak, Triway')
+    + dpTab(D2, ['cde', 'cdeL', 'cdd', 'cddL', 'fuso', 'tr'], [198, 81, 81, 81, 81, 81, 81], false)
+    + '<div class="dp-fn">Titik drop di luar paket: Rp 150.000 per titik tambahan.</div>';
+  const distSK = ['Tarif per ritase, belum termasuk PPN, tol, dan parkir. Express: pengiriman prioritas hari yang sama.', 'Order armada paling lambat H-1; pembatalan sepihak hari H didenda Rp 500.000.', 'Waktu bongkar muat maksimal 8 jam; kelebihan dikenakan biaya inap per 24 jam.', 'Keamanan barang selama perjalanan tanggung jawab kami; harga dapat berubah bila tarif vendor atau BBM berubah.', 'Multi drop: titik drop berurutan sesuai daftar; titik di luar paket dikenakan biaya tambahan per titik.', 'Varian Long: berlaku untuk bak lebih panjang sesuai kolom Long pada tabel.', 'Pembayaran 30 hari setelah invoice diterima, transfer ke Bank Mandiri 120-001117384-1 a.n PT Indo Sukses Logistik.'];
+  Q2.daftar({ id: 'distribusi', grup: 'lini', nama: 'Trucking Distribusi', ket: 'Tarif per ritase CDE/CDD/FUSO/TRONTON; satu asal banyak tujuan dan rute berpasangan (multi drop)', status: 'diseragamkan', catatan: 'Dua blok dalam satu dokumen: (1) Satu asal, banyak tujuan; (2) Rute berpasangan: tabel datar Rute (Asal → Tujuan satu kolom) | harga unit (kolom CDE Long/CDD Long hanya di blok yang memakainya; Reguler/Express lencana di bawah tujuan; catatan per rute sebagai sub-baris), rute multi drop menampilkan alur vertikal titik drop dengan satu harga paket per rute; titik di luar paket Rp 150.000 per titik.',
+    halaman: Q2.halaman([buka('tarif trucking distribusi per ritase') + dist1, dist2 + SK + Q2.sk(distSK) + tutup2 + Q2.ttd()], { perihal: 'Penawaran Tarif Trucking Distribusi' }) });
 }

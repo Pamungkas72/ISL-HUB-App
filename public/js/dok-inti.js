@@ -341,13 +341,13 @@ table.isl-fl{margin-top:12px}
 .isl-kop2.k2b{height:62px;min-height:62px;max-height:62px;gap:10px}.isl-kop2.k2b .lg2{height:44px}
 .isl-kop2 .nm{border-left:1px solid #dfe4ea;padding-left:10px;font:800 11px ISLPJS,Arial;color:#10233F;line-height:1.25;white-space:nowrap}
 .isl-kop2 .nm small{display:block;font:italic 600 8.5px ISLInt,Arial;color:#F2994A}
-/* Kepala surat A: baris berlabel, kotak tetap 96 px; teks panjang mengecil (pasKop) lalu dipotong "…" */
-.q2-kp{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:16px;row-gap:5px;align-content:start;height:96px;overflow:hidden;margin-bottom:10px;padding:9px 16px;border-radius:10px;background:#EEF8FD;border-left:5px solid #1E8FC0;font-size:11px;color:var(--nv)}
+/* Kepala surat A: baris berlabel, tinggi mengikuti isi; NPWP dan UP rata kanan satu kolom; teks panjang mengecil (pasKop) lalu dipotong "…" */
+.q2-kp{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:16px;row-gap:5px;align-content:start;margin-bottom:10px;padding:9px 16px;border-radius:10px;background:#EEF8FD;border-left:5px solid #1E8FC0;font-size:11px;color:var(--nv)}
 .q2-kp .l{padding-top:2px;font-size:8.6px;letter-spacing:1.3px;text-transform:uppercase;color:#1E8FC0;font-weight:700;white-space:nowrap}
 .q2-kp b{font-family:ISLPJS,Arial;font-weight:700;font-size:11.6px}.q2-kp .pr{font-size:12px}.q2-kp .nm{font-size:12.5px}
 .q2-fit{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;line-height:1.35}.q2-kp .al{-webkit-line-clamp:2}
 .q2-kp .rr{display:flex;align-items:baseline;gap:14px;min-width:0}.q2-kp .rr .nm{flex:1;min-width:0}
-.q2-kp .pnp .pr{flex:1;min-width:0}.q2-kp .pnp .u{max-width:none;white-space:nowrap}.q2-kp .u{flex:none;display:flex;gap:8px;align-items:baseline;max-width:190px;min-width:0;border-left:1px solid #b9dcee;padding-left:14px}.q2-kp .u .l{padding-top:0}
+.q2-kp .pnp .pr{flex:1;min-width:0}.q2-kp .u{flex:none;display:flex;gap:8px;align-items:baseline;justify-content:flex-end;text-align:right;width:208px;max-width:208px;min-width:0;white-space:nowrap}.q2-kp .u .l{padding-top:0}
 /* Kaki: kiri nomor + halaman, kanan chip kontak marketing akun penerbit */
 .isl-foot.q2fC{align-items:center;gap:10px;padding-top:5px}.q2fC .kl{white-space:nowrap;flex:none}
 .q2fC .chip{display:flex;align-items:center;gap:7px;min-width:0;background:#F3F8FD;border:1px solid #dde6ef;border-radius:999px;padding:2.5px 10px;font-size:7.6px;color:#4a5866}
@@ -361,7 +361,9 @@ table.isl-fl{margin-top:12px}
 .isl-ttd .tcB .gr{display:grid;grid-template-columns:1fr 1fr;gap:3px 12px;border-top:1px solid #dfe5ea;padding-top:4px}
 .isl-ttd .tcB .f{display:flex;flex-direction:column-reverse;height:25px;text-align:left}.isl-ttd .tcB .f.w{grid-column:1/3}
 .isl-ttd .tcB .f span{font-family:ISLScript,cursive;font-size:11.5px;font-weight:500;line-height:13px;color:#10233F;opacity:.3}
-.isl-ttd .tcB .f i{display:block;height:12px;border-bottom:1px solid #10233F}
+.isl-ttd .tcB .f i{display:block;height:12px;border-bottom:1px solid rgba(16,35,63,.28)}.isl-ttd .tcB .f.w i{border-bottom:1.5px solid #10233F}
+/* garis nama kita sejajar dengan garis Nama customer: area TTD kolom kiri disamakan dengan kotak kanan (selisih diukur dengan Playwright per kepadatan) */
+.isl-ttd:has(.tcB) .col:first-child>.sg{flex:none;height:99px}.isl-page.d1 .isl-ttd:has(.tcB) .col:first-child>.sg{height:87px}.isl-page.d2 .isl-ttd:has(.tcB) .col:first-child>.sg{height:79px}
 /* Judul bagian Depo (A-D): lencana huruf oranye + nama + keterangan, di dalam caption agar ikut tabelnya antar halaman */
 .q2-sec{display:flex;align-items:center;gap:9px;margin:0;font-family:ISLPJS,Arial;color:var(--nv)}
 .q2-sec>i{flex:none;width:24px;height:24px;line-height:24px;border-radius:50%;background:var(--or);color:#fff;font-style:normal;font-weight:800;font-size:11.5px;text-align:center}

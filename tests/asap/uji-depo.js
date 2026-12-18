@@ -52,12 +52,12 @@ async function siapkan(browser, peran, pengaturan) {
       const sk = R.syaratLini('depo');
       return { id, en, mati, dua, sk };
     });
-    cek(r.id.length === 12, 'S&K depo harus 12 butir, dapat ' + r.id.length);
+    cek(r.id.length === 10, 'S&K depo harus 10 butir, dapat ' + r.id.length);
     cek(!r.id.some(t => /reimbursement|invoice pihak ketiga|penggantian biaya/i.test(t)), 'S&K depo masih memuat reimbursement: ' + JSON.stringify(r.id.filter(t => /reimbursement|invoice pihak ketiga|penggantian biaya/i.test(t))));
     cek(r.id.some(t => /^Ketentuan pembayaran: biaya layanan dibayarkan 30 hari setelah invoice/.test(t)), 'butir TOP 30 hari tidak ada: ' + JSON.stringify(r.id));
     cek(r.id.some(t => t === 'Keterlambatan pembayaran dikenakan denda sebesar 2% per bulan dari nilai invoice tagihan.'), 'butir denda 2% per bulan tidak ada: ' + JSON.stringify(r.id.filter(t => /Keterlambatan/.test(t))));
     cek(!r.id.some(t => /\{/.test(t)), 'placeholder belum terisi: ' + JSON.stringify(r.id.filter(t => /\{/.test(t))));
-    cek(!r.mati.some(t => /Keterlambatan/.test(t)) && r.mati.length === 11, 'denda per bulan nonaktif harus menghapus butir denda: ' + r.mati.length);
+    cek(!r.mati.some(t => /Keterlambatan/.test(t)) && r.mati.length === 9, 'denda per bulan nonaktif harus menghapus butir denda: ' + r.mati.length);
     cek(r.dua.some(t => /denda sebesar 3% per bulan/.test(t)), 'persen denda tidak mengikuti isian');
     cek(r.en.some(t => /penalty of 2% per month/.test(t)) && !r.en.some(t => /reimbursement|third-party invoice/i.test(t)), 'S&K English depo salah: ' + JSON.stringify(r.en.slice(-4)));
     cek(r.sk && r.sk.dendaBulan === 2 && r.sk.dendaBulanAktif === true && r.sk.tanpaReimb === true, 'syaratLini depo salah: ' + JSON.stringify(r.sk));
@@ -244,7 +244,7 @@ async function siapkan(browser, peran, pengaturan) {
     }));
     cek(f.toplayanan && !f.toppihak && !f.dendaPihak, `[${peran}] panel depo: TOP reimbursement/denda pihak ketiga tidak boleh ada (${JSON.stringify(f)})`);
     cek(f.dendaBulan === '2' && f.dendaBulanOn === true, `[${peran}] denda per bulan bawaan harus 2% aktif: ${f.dendaBulan}/${f.dendaBulanOn}`);
-    cek(f.butir.length === 12 && !f.butir.some(t => /reimbursement|invoice pihak ketiga/i.test(t)), `[${peran}] daftar S&K di form salah (${f.butir.length})`);
+    cek(f.butir.length === 10 && !f.butir.some(t => /reimbursement|invoice pihak ketiga/i.test(t)), `[${peran}] daftar S&K di form salah (${f.butir.length})`);
     // sakelar denda mengikuti butir
     await p.evaluate(() => { const c = document.getElementById('qt-dendabulanaktif'); c.checked = false; c.dispatchEvent(new Event('change', { bubbles: true })); });
     const off = await p.evaluate(() => ({ persen: document.getElementById('qt-dendabulan').disabled, baris: document.querySelector('#qt-tnc [data-denda-bulan]').classList.contains('is-off'), cek: document.querySelector('#qt-tnc [data-denda-bulan] [data-tcc-on]').checked }));
@@ -367,7 +367,7 @@ async function siapkan(browser, peran, pengaturan) {
     const buka = async lini => { await p.evaluate(l => { const b = document.createElement('button'); b.dataset.qt = 'atur-template'; b.dataset.lini = l; b.dataset.tab = 'tnc'; document.body.appendChild(b); b.click(); b.remove(); }, lini); await p.waitForTimeout(300); };
     await buka('depo');
     let d = await p.evaluate(() => ({ topPihak: !!document.querySelector('[data-tsk="topPihak"]'), dendaPihak: !!document.querySelector('[data-tsk="dendaPihak"]'), bulan: (document.querySelector('[data-tsk="dendaBulan"]') || {}).value, tl: (document.querySelector('[data-tsk="topLayanan"]') || {}).value, butir: document.querySelectorAll('#tl-p-tnc [data-tt="id"]').length }));
-    cek(!d.topPihak && !d.dendaPihak && d.bulan === '2' && d.tl === '30' && d.butir === 12, 'template depo: kolom/isian salah ' + JSON.stringify(d));
+    cek(!d.topPihak && !d.dendaPihak && d.bulan === '2' && d.tl === '30' && d.butir === 10, 'template depo: kolom/isian salah ' + JSON.stringify(d));
     await p.evaluate(() => { const i = document.querySelector('[data-tsk="dendaBulan"]'); i.value = '2.5'; i.dispatchEvent(new Event('input', { bubbles: true })); });
     await p.evaluate(() => document.querySelector('[data-tl="simpan"]').click()); await p.waitForTimeout(500);
     const sk = await p.evaluate(() => window.__qt._R.syaratLini('depo'));

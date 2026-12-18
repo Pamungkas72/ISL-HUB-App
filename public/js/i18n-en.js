@@ -1364,6 +1364,9 @@
     "Izin Usaha": "Business License",
     "Jabatan": "Position",
     "Jabatan PIC": "PIC position",
+    "Sapaan UP": "UP salutation",
+    "Bapak": "Mr",
+    "Ibu": "Ms",
     "Jabatan notulen": "Note-taker position",
     "Jabatan penyetuju": "Approver position",
     "Jadikan Rp# tarif rekomendasi jual untuk layanan ini di Master Rate": "Set Rp# as the recommended selling rate for this service in Master Rate",
@@ -4307,6 +4310,7 @@
     /* /K-AKUN-TIM-POLA */
     /*POLA-MULAI*/
     [/^Margin (.+?)( ▼)?$/, "Margin $1$2"],
+    [/^(.*(?:kepercayaan|bekerja sama dengan) )(Bapak|Ibu)([ .].*)$/, function (m, tr) { return tr(m[1] + "Bapak/Ibu" + m[3]); }],   /* sapaan UP (18 Des 2026): kalimat baku lama memakai Bapak/Ibu */
     [/^Harga jual (.+)$/, function (m, tr) { return "Selling price " + (tr(m[1]) || m[1]); }],
     [/^(\d+) perangkat dicabut\.$/, "$1 devices revoked."],
     [/^Berlaku (.+)$/, "Expires $1"],

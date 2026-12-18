@@ -168,3 +168,62 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .q2-hd{display:inline-flex;align-items:center;gap:3px;margin-right:2px}.q2-hd svg{width:14px;height:14px}
 /* NPWP customer di ujung baris alamat (14 Des) */
 .q2-kp .pnp .pr{flex:1;min-width:0}.q2-kp .pnp .u{max-width:none;white-space:nowrap}
+
+/* Distribusi: rute berpasangan + multi drop */
+.dp-pn{color:var(--or);font-weight:800}
+.isl-page.tema-b table.isl-t.isl-kartu.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr td.dp-tj{vertical-align:middle}
+.isl-page.tema-b table.isl-t.isl-kartu.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr.dp-md td{background:#FFFBF5 !important}
+.dp-fl{position:relative;padding-left:16px;margin:2px 0}.dp-fl:before{content:"";position:absolute;left:4px;top:7px;bottom:7px;width:2px;background:var(--or)}
+.dp-fl div{position:relative;font:700 10.5px ISLInt,Arial;color:var(--nv);padding:2px 0;white-space:nowrap}
+.dp-fl div:before{content:"";position:absolute;left:-16px;top:6px;width:6px;height:6px;border-radius:50%;background:#fff;border:2px solid var(--or)}
+.dp-fl div.dp-m{color:var(--ab);font-weight:600}.dp-fl div.dp-m:before{border-color:#9fb1c6}
+.dp-fl div:last-child:before{background:var(--or)}
+.dp-fl em{font:700 8px ISLInt,Arial;font-style:normal;color:var(--ab);margin-left:4px}
+.dp-fn{font:600 9px ISLInt,Arial;color:var(--ab);margin:2px 0 6px}
+/* Kepala q2: NPWP dan UP rata kiri satu kolom, tanpa garis pemisah */
+.q2-kp .u,.q2-kp .pnp .u{flex:none;width:208px;max-width:208px;border-left:0;padding-left:0;white-space:nowrap}
+/* Kepala q2: NPWP dan UP rata kanan (rapat ke tepi kanan kotak) */
+.q2-kp .u,.q2-kp .pnp .u{justify-content:flex-end;text-align:right}
+/* Kepala q2: tinggi kartu mengikuti panjang alamat (1 atau 2 baris), tidak lagi tetap */
+.q2-kp{height:auto;overflow:visible}
+/* TTD: garis nama kita sejajar dengan garis Nama customer (sama tebal); garis Jabatan/Tanggal lebih samar */
+.isl-ttd .col:first-child{padding-bottom:12px}
+.isl-ttd .tcB .f.w i{border-bottom:1.5px solid #10233F}
+.isl-ttd .tcB .f:not(.w) i{border-bottom:1px solid rgba(16,35,63,.28)}
+
+/* Distribusi lengkap: kolom Long, lencana layanan, catatan sub-baris */
+.dp-p td.dp-as{vertical-align:middle}
+.dp-lay{margin-top:3px}.dp-lay .q2-l{display:inline-block}
+.dp-p td.dp-ko{color:#b7c2d0;font-weight:600}
+.isl-page.tema-b table.isl-t.isl-kartu.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr td{padding-top:7px !important;padding-bottom:7px !important}
+.isl-page.tema-b table.isl-t.isl-kartu.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr td.dp-lg{background:#F3F8FC !important}
+.isl-page.tema-b table.isl-t.isl-kartu.dp-p:not(.isl-mx):not(.isl-kisi) thead th.dp-lg{background:#E3EEF8 !important;color:#1F5F96}
+.dp-n6 th,.dp-n6 td.r{padding-left:4px !important;padding-right:5px !important}.dp-n6 td.r{font-size:10.5px}.dp-n6 td.r .rp{font-size:8px}
+.dp-n5 td.r{font-size:11px}
+.isl-page.tema-b table.isl-t.isl-kartu.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr.dp-ct td{padding-bottom:2px !important;border-bottom:0 !important}
+.isl-page.tema-b table.isl-t.isl-kartu.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr.dp-cs td{padding:0 8px 7px 8px !important;border-top:0 !important;background:#fff !important}
+.dp-cn{display:inline-flex;align-items:center;gap:4px;font:600 9px ISLInt,Arial;color:#6b7c93;margin-right:12px;white-space:nowrap}
+.dp-cn i{display:inline-block;width:11px;height:11px;line-height:11px;text-align:center;border-radius:50%;border:1px solid #9fb1c6;font:700 8px ISLInt,Arial;font-style:italic;color:#6b7c93}
+.dp-p td.dp-as,.dp-p td:first-child{white-space:nowrap}
+/* Rute: panah selalu di tengah kolom; asal rata kanan ke panah, tujuan rata kiri dari panah */
+.dp-rt{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);column-gap:6px;align-items:center}
+.dp-rt .dp-o{text-align:right;overflow-wrap:anywhere}.dp-rt .dp-d{text-align:left;overflow-wrap:anywhere}.dp-rt .dp-pn{text-align:center}
+.dp-p td.dp-tj{white-space:normal}.dp-fl div{white-space:nowrap}
+.dp-rt .dp-o{text-align:left}
+/* Zebra: rute genap diberi latar lembut (baris catatan ikut rute-nya); latar krem multi drop dihapus */
+.isl-page.tema-b table.isl-t.isl-kartu.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr.dp-md td{background:#fff !important}
+.isl-page.tema-b table.isl-t.isl-kartu.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr.dp-z td,.isl-page.tema-b table.isl-t.isl-kartu.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr.dp-cs.dp-z td{background:#F4F7FB !important}
+.isl-page.tema-b table.isl-t.isl-kartu.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr.dp-z td.dp-lg{background:#E9F1F9 !important}
+/* Panah rute digambar: ekor menyesuaikan lebar kolom panah (proporsional), kepala chevron di ujung */
+.dp-rt{grid-template-columns:minmax(0,1fr) minmax(30px,.8fr) minmax(0,1fr)}
+.dp-rt .dp-pn{position:relative;display:block;height:12px;min-width:30px;font-size:0;line-height:0}
+.dp-rt .dp-pn:before{content:"";position:absolute;left:0;right:3px;top:50%;border-top:1.6px solid var(--or);transform:translateY(-50%)}
+.dp-rt .dp-pn:after{content:"";position:absolute;right:0;top:50%;width:6px;height:6px;border-top:1.8px solid var(--or);border-right:1.8px solid var(--or);transform:translateY(-50%) rotate(45deg);transform-origin:center}
+.dp-rt .dp-pn{height:6px}
+.dp-rt{grid-template-columns:minmax(0,1fr) 30px minmax(0,1fr);column-gap:4px}
+/* Rute: asal, panah tetap (ukuran sama), tujuan; tujuan merapat ke panah dan asal, tanpa celah tengah */
+.dp-rt{display:flex;align-items:center;gap:5px;flex-wrap:nowrap}
+.dp-rt .dp-o,.dp-rt .dp-d{flex:0 1 auto;min-width:0;text-align:left;overflow-wrap:anywhere}
+.dp-rt .dp-pn{flex:none;width:18px;min-width:18px;height:8px}
+.dp-rt .dp-o,.dp-rt .dp-d{overflow-wrap:break-word}
+.dp-rt .dp-o,.dp-rt .dp-d{min-width:auto;max-width:100%}

@@ -1786,7 +1786,7 @@ const R = {
     return {
       id: null, labelDraf: null, nomor: null, urut: null, tahun: null, status: 'draf',
       revisiKe: jenis === 'revisi' ? (q.revisiKe || 0) + 1 : 0, indukId: jenis === 'revisi' ? q.id : null,
-      judul: q.judul, customerId: q.customerId, customerNama: q.customerNama, alamat: q.alamat ?? (cust(q.customerId) || {}).alamat ?? '', npwp: q.npwp ?? (cust(q.customerId) || {}).npwp ?? '', picNama: q.picNama, picJabatan: q.picJabatan, picTelp: q.picTelp || '', picEmail: q.picEmail || '',
+      judul: q.judul, customerId: q.customerId, customerNama: q.customerNama, alamat: q.alamat ?? (cust(q.customerId) || {}).alamat ?? '', npwp: q.npwp ?? (cust(q.customerId) || {}).npwp ?? '', picNama: q.picNama, picJabatan: q.picJabatan, sapaan: q.sapaan, picTelp: q.picTelp || '', picEmail: q.picEmail || '',
       templateId: q.templateId, modeTambahan: q.modeTambahan, ppn: q.ppn, berlakuSampai: akhirTahun(hi),
       sebutTermasuk: q.sebutTermasuk !== false, nominalTermasuk: !!q.nominalTermasuk, seri: q.seri || AQ.kodeNomor, entitas: entDari(q.entitas), bahasa: q.bahasa || 'id', tipe: q.tipe || 'satuan', pembukaTeks: q.pembukaTeks ?? null, penutupTeks: q.penutupTeks ?? null, pembukaEn: q.pembukaEn || '', penutupEn: q.penutupEn || '', presetId: q.presetId || null, syaratVendor: q.syaratVendor || null, gayaLini: q.gayaLini || '', ...(Array.isArray(q.tncCc) ? { tncCc: clone(q.tncCc) } : {}), ...['topLayanan', 'topPihak', 'dendaPihak', 'dendaPihakAktif', 'dendaBulan', 'dendaBulanAktif'].reduce((o, k) => (q[k] !== undefined ? { ...o, [k]: q[k] } : o), {}), tncOff: clone(q.tncOff || []), tncManual: clone(q.tncManual || []), tncKritisSudah: clone(q.tncKritisSudah || []), tncDiperiksa: q.tncDiperiksa || '', pakaiTtd: q.pakaiTtd !== false, pakaiCap: q.pakaiCap !== false,
       catatanInternal: q.catatanInternal || '', baris, dibuat: hi,
@@ -1892,10 +1892,10 @@ const UNI_AWAL = () => ({ subtotal: false, kolom: [
 /* ===== KALIMAT PEMBUKA DAN PENUTUP BAKU (disepakati 3 Nov 2026): satu kerangka untuk SEMUA quotation dan semua lini.
    Yang berubah hanya info spesifik penawaran: {rincian} (layanan dan keterangan khusus lini), {port} (CC), dan {berlaku} (tanggal). ===== */
 const KAL_PEMBUKA = {
-  id: 'Terima kasih atas kepercayaan Bapak/Ibu kepada PT Indo Sukses Logistik. Menindaklanjuti permintaan penawaran Anda, bersama ini kami sampaikan {rincian} sebagaimana rincian berikut:',
+  id: 'Terima kasih atas kepercayaan {sapaan} kepada PT Indo Sukses Logistik. Menindaklanjuti permintaan penawaran Anda, bersama ini kami sampaikan {rincian} sebagaimana rincian berikut:',
   en: 'Thank you for your trust in PT Indo Sukses Logistik. Further to your request, we are pleased to submit {rincian} as detailed below:' };
 const KAL_PENUTUP = {
-  id: 'Penawaran ini berlaku sampai dengan {berlaku}. Demikian penawaran ini kami sampaikan. Besar harapan kami dapat bekerja sama dengan Bapak/Ibu. Apabila ada hal yang perlu didiskusikan, silakan menghubungi kami. Atas perhatian dan kepercayaannya, kami ucapkan terima kasih.',
+  id: 'Penawaran ini berlaku sampai dengan {berlaku}. Demikian penawaran ini kami sampaikan. Besar harapan kami dapat bekerja sama dengan {sapaan}. Apabila ada hal yang perlu didiskusikan, silakan menghubungi kami. Atas perhatian dan kepercayaannya, kami ucapkan terima kasih.',
   en: 'This quotation is valid until {berlaku}. We trust the above meets your requirements and look forward to working with you. Should you have any questions, please do not hesitate to contact us. Thank you for your attention and trust.' };
 /* info spesifik per lini yang masuk ke {rincian}: [Indonesia, English] */
 const RINCIAN_UMUM = ['penawaran harga untuk perihal di atas', 'our quotation for the subject above'];
@@ -1962,19 +1962,20 @@ const SYARAT_CC_BAWAAN = [
 /* kalimat pembuka dan penutup contoh PDF Customs Clearance (dipakai bila quotation belum diberi kalimat sendiri) */
 const CC_PEMBUKA = kalimatBaku('customs_clearance', 'pembuka', 'id');
 const CC_PENUTUP = kalimatBaku('customs_clearance', 'penutup', 'id');
+const BANK_DEPO = 'Pembayaran hanya dilakukan melalui transfer ke: Bank Mandiri, Account No. 120-001117384-1, a.n PT Indo Sukses Logistik.';
+const BANK_DEPO_EN = 'Payment is made only by bank transfer to: Bank Mandiri, Account No. 120-001117384-1, a.n. PT Indo Sukses Logistik.';
+/* 18 Des 2026: urutan baru; alamat depo default butir 3 (S&K bisa disunting per quotation) */
 const SYARAT_DEPO_BAWAAN = [
-  'Operational depo 24 jam.',
+  'Tarif belum termasuk PPN dan pajak lain yang timbul; dikenakan sesuai ketentuan yang berlaku.',
+  'Perubahan harga dapat terjadi apabila terdapat perubahan tarif vendor, BBM, atau kebijakan pemerintah.',
+  'Alamat depo: Jl. Raya Sulawesi No. 01, Tj. Priok, Jakarta. Lokasi strategis dekat Pelabuhan Tanjung Priok dan dipantau CCTV 24 jam.',
+  'Gate depo (akses keluar masuk kontainer) buka 24 jam, 24/7. Kegiatan stripping / stuffing mengikuti jam operasional pada butir berikut.',
   'Jam operasional (stripping / stuffing): Senin – Jumat 08:00 – 17:00 (one shift), Sabtu 08:00 – 12:00.',
   'Overtime charge per shift: Rp 3.500.000 (include forklift 2,5 ton).',
   'Forklift di atas 2,5 ton: charge dikonfirmasi terlebih dahulu sebelum kegiatan, karena dikenakan oleh pihak ketiga.',
-  'Tarif tersebut belum termasuk pajak yang timbul.',
-  'Perubahan harga dapat terjadi apabila terdapat perubahan tarif vendor, BBM, atau kebijakan pemerintah.',
-  'Biaya tambahan akan dikonfirmasi terlebih dahulu.',
   'Segala kerusakan atau kehilangan kontainer selama masa penyimpanan sepenuhnya menjadi tanggung jawab PT. Indo Sukses Logistik.',
-  'Dengan menyetujui penawaran ini, customer dianggap menyetujui syarat dan ketentuan di atas.',
-  TERMIN_DEPO,
+  TERMIN_DEPO + ' ' + BANK_DEPO,
   KLAUSUL_DENDA_BULAN,
-  'Pembayaran hanya dilakukan melalui transfer ke: Bank Mandiri, Account No. 120-001117384-1, a.n PT Indo Sukses Logistik.',
 ];
 /* klausul pihak ketiga dan denda dalam bahasa Inggris (untuk quotation umum dan Customs Clearance) */
 const KLAUSUL_PIHAK_EN = 'Payments for third-party invoices or reimbursements must be settled within {topPihak} working days from the date the documents are received and confirmed complete. This term applies only to third-party invoices/reimbursements.';
@@ -1991,19 +1992,31 @@ const SYARAT_CC_EN = [
   'Payment terms:\na. for service fees: {topLayanan} days after the invoice is received;\nb. reimbursement: {topPihak} working days (excluding Saturdays, Sundays, and national holidays).',
   'Payment method: by bank transfer only to the following account: Bank Mandiri, Account No. 120.00.1117384.1, Account Holder PT. INDO SUKSES LOGISTIK.',
 ];
+const SYARAT_DEPO_LAMA18 = [
+  'Operational depo 24 jam.',
+  'Jam operasional (stripping / stuffing): Senin – Jumat 08:00 – 17:00 (one shift), Sabtu 08:00 – 12:00.',
+  'Overtime charge per shift: Rp 3.500.000 (include forklift 2,5 ton).',
+  'Forklift di atas 2,5 ton: charge dikonfirmasi terlebih dahulu sebelum kegiatan, karena dikenakan oleh pihak ketiga.',
+  'Tarif tersebut belum termasuk pajak yang timbul.',
+  'Perubahan harga dapat terjadi apabila terdapat perubahan tarif vendor, BBM, atau kebijakan pemerintah.',
+  'Biaya tambahan akan dikonfirmasi terlebih dahulu.',
+  'Segala kerusakan atau kehilangan kontainer selama masa penyimpanan sepenuhnya menjadi tanggung jawab PT. Indo Sukses Logistik.',
+  'Dengan menyetujui penawaran ini, customer dianggap menyetujui syarat dan ketentuan di atas.',
+  TERMIN_DEPO,
+  KLAUSUL_DENDA_BULAN,
+  'Pembayaran hanya dilakukan melalui transfer ke: Bank Mandiri, Account No. 120-001117384-1, a.n PT Indo Sukses Logistik.',
+];
 const SYARAT_DEPO_EN = [
-  'The depot operates 24 hours.',
+  'Rates exclude VAT and other applicable taxes; these are charged in accordance with prevailing regulations.',
+  'Prices may change if there are changes in vendor tariffs, fuel prices (BBM), or government policy.',
+  'Depot address: Jl. Raya Sulawesi No. 01, Tj. Priok, Jakarta. Strategically located near Tanjung Priok Port and monitored by CCTV 24 hours.',
+  'The depot gate (container in/out access) is open 24 hours, 24/7. Stripping / stuffing activities follow the operating hours in the next item.',
   'Stripping / stuffing operating hours: Monday – Friday 08:00 – 17:00 (one shift), Saturday 08:00 – 12:00.',
   'Overtime charge per shift: Rp 3,500,000 (includes 2.5-ton forklift).',
   'Forklift above 2.5 tons: charge is confirmed before the activity, as it is charged by a third party.',
-  'The above rates do not include applicable taxes.',
-  'Prices may change if there are changes in vendor tariffs, fuel prices (BBM), or government policy.',
-  'Additional charges will be confirmed in advance.',
   'All damage or loss of containers during the storage period is fully the responsibility of PT. Indo Sukses Logistik.',
-  'By accepting this quotation, the customer is deemed to agree to the above terms and conditions.',
-  TERMIN_DEPO_EN,
+  TERMIN_DEPO_EN + ' ' + BANK_DEPO_EN,
   KLAUSUL_DENDA_BULAN_EN,
-  'Payment is made only by bank transfer to: Bank Mandiri, Account No. 120-001117384-1, a.n. PT Indo Sukses Logistik.',
 ];
 const DEPO_PEMBUKA = kalimatBaku('depo', 'pembuka', 'id');
 const DEPO_PENUTUP = kalimatBaku('depo', 'penutup', 'id');
@@ -2155,6 +2168,7 @@ R.tncDasar = q => {
   const lini = [...new Set([...(FL ? [FL.liniKey(q.formLini)] : []), ...R.liniDipakai(q)].filter(Boolean))], off = new Set(q.tncOff || []), lihat = new Set(), daftar = [];
   if (!ganti) lini.forEach(k => R.tncTemplateLini(k).forEach(t => { const kk = norm(t.teks); if (lihat.has(kk)) return; lihat.add(kk); daftar.push(off.has(t.id) ? { ...t, aktif: false } : t); }));
   eng.forEach((teks, i) => { const kk = norm(teks); if (lihat.has(kk)) return; lihat.add(kk); daftar.push({ id: 'fx' + i, teks, aktif: true }); });
+  /* Depo: butir umum u4 (biaya di luar penawaran) tidak dipakai, S&K Depo baku 10 butir (18 Des 2026) */
   /* butir Umum otomatis masuk ke semua lini, kecuali bila bentrok atau dobel: sama/mirip dengan butir yang ada (kata >= 0,6), sejenis isinya (pajak, pembayaran, biaya tambahan, perubahan harga) dengan butir yang sudah ada,
      sejenis dengan butir lini menurut kategorinya, atau soal masa berlaku (sudah ada di kalimat penutup baku, keputusan 3 Nov 2026) */
   const jenisLini = new Set((PENG.tnc || []).filter(t => lini.includes(t.kat) && t.aktif !== false && t.kategori && t.kategori !== 'lainnya').map(t => t.kategori)), kataT = x => new Set(String(x || '').toLowerCase().match(/[a-z0-9]+/g) || []);
@@ -2163,7 +2177,7 @@ R.tncDasar = q => {
   const adaJenis = new Set(daftar.flatMap(x => [...jenisT(x.teks)]));
   (PENG.tnc || []).filter(t => t.kat === 'umum' && t.aktif !== false && t.teks && String(t.teks.id || '').trim()).forEach(t => {
     const kk = norm(t.teks.id), ks = kataT(t.teks.id), jt = jenisT(t.teks.id);
-    if (lihat.has(kk) || jt.has('berlaku') || t.kategori === 'masa_berlaku' || [...jt].some(j => adaJenis.has(j)) || daftar.some(x => miripT(kataT(x.teks), ks) >= 0.6) || (t.kategori && t.kategori !== 'lainnya' && jenisLini.has(t.kategori))) return;
+    if (lihat.has(kk) || (lini.includes('depo') && t.id === 'u4') || jt.has('berlaku') || t.kategori === 'masa_berlaku' || [...jt].some(j => adaJenis.has(j)) || daftar.some(x => miripT(kataT(x.teks), ks) >= 0.6) || (t.kategori && t.kategori !== 'lainnya' && jenisLini.has(t.kategori))) return;
     lihat.add(kk); jt.forEach(j => adaJenis.add(j)); daftar.push({ id: t.id, teks: t.teks.id, en: R.enAsli(t.teks.id, t.teks.en), aktif: !off.has(t.id) });
   });
   (q.tncManual || []).filter(m => String(m.teks || '').trim()).forEach(m => { const kk = norm(m.teks); if (!lihat.has(kk)) { lihat.add(kk); daftar.push({ id: m.id, teks: String(m.teks).trim(), aktif: true }); } });   /* butir manual dari draf lama */
@@ -2235,6 +2249,12 @@ function pastikanSyaratCC(dariDb = false) {
   if (dariDb) migrasiSyaratDepoTanpaReimb();   /* hanya untuk data tersimpan: PENG bawaan (modul baru dimuat) tidak boleh memberi tanda sudah dimigrasi */
   /* 4 Nov 2026: S&K CC/Depo/Trailer tersimpan dengan kolom English berisi salinan teks Indonesia, sehingga bahasa Inggris tidak berubah. Perbaiki dari terjemahan baku. */
   PENG.tnc.forEach(t => { if (t && t.teks && SYARAT_SENDIRI[t.kat]) { const en = R.enAsli(t.teks.id, t.teks.en === 'Operational depo 24 hours.' ? '' : t.teks.en); if (en !== (t.teks.en || '')) t.teks = { ...t.teks, en }; } });
+  /* 18 Des 2026: S&K Depo tersimpan diganti bawaan baru hanya bila masih persis bawaan lama; hasil sunting pengguna tidak disentuh (sekali) */
+  if (dariDb && !(PENG.syaratDepoVer >= 1)) {
+    const dp = PENG.tnc.filter(t => t.kat === 'depo'), lamaSet = new Set(SYARAT_DEPO_LAMA18.map(norm)), idD = t => norm((t.teks && t.teks.id) || '');
+    if (dp.length && dp.every(t => lamaSet.has(idD(t)))) { const c = SYARAT_SENDIRI.depo; PENG.tnc = PENG.tnc.filter(t => t.kat !== 'depo'); c.syarat.forEach((tx, i) => PENG.tnc.push({ id: c.awalan + (i + 1), kat: 'depo', kategori: 'lainnya', teks: { id: tx, en: c.en[i] || '' }, aktif: true })); }
+    PENG.syaratDepoVer = 1;
+  }
   if (PENG.syaratSampelVer >= 8) return;
   if (PENG.syaratSampelVer !== 7) Object.entries(SYARAT_SENDIRI).filter(([kat]) => kat !== 'trucking_trailer').forEach(([kat, c]) => {
     PENG.tnc = PENG.tnc.filter(t => t.kat !== kat);
@@ -2285,7 +2305,10 @@ R.portQ = q => String((q.formLini && q.formLini.s && q.formLini.s.info && q.form
 /* Kalimat baku seragam di semua lini; isian lama per lini (PENG.kalimatLini) tidak lagi menimpa. Tiap quotation tetap bisa mengubahnya di formnya. */
 R.kalimatLiniEfektif = (l, jenis, b) => kalimatBawaanLini(l, jenis, b);
 R.presetAktif = q => q.presetId ? ((PENG.presetKalimat || []).find(x => x.id === q.presetId) || null) : null;
-R.kalimatDasar = (q, jenis) => {
+/* {sapaan} = pilihan Bapak/Ibu di form UP; dokumen lama tanpa field tetap 'Bapak/Ibu' */
+R.sapaanTeks = q => (q.sapaan === 'Bapak' || q.sapaan === 'Ibu') ? q.sapaan : 'Bapak/Ibu';
+R.kalimatDasar = (q, jenis) => String(R.kalimatDasar0(q, jenis) || '').replace(/\{sapaan\}/g, R.sapaanTeks(q));
+R.kalimatDasar0 = (q, jenis) => {
   const b = q.bahasa === 'en' ? 'en' : 'id', pr = R.presetAktif(q);
   if (pr) { const t = (pr[jenis] || {}), v = String(t[b] || '').trim(); if (v) return v; if (b === 'en') { const tr = terjemahOtomatis(t.id); if (tr) return tr; } else if (String(t.id || '').trim()) return t.id; }
   if (q.formLini && q.formLini.lini) {
@@ -4357,6 +4380,7 @@ function formEdit(e) {
       <div class="qt-grid" style="margin-top:10px">
         <label class="mr-f qt-c6"><span>Alamat customer</span><textarea id="qt-alamat" rows="2" placeholder="Alamat kantor customer">${esc(e.alamat || '')}</textarea></label>
         <label class="mr-f qt-c6"><span>NPWP customer</span><input id="qt-npwp" value="${esc(e.npwp || '')}" placeholder="00.000.000.0-000.000" inputmode="numeric" autocomplete="off"></label>
+        <label class="mr-f qt-c3"><span>Sapaan UP</span><select id="qt-sapaan"><option value="Bapak" ${e.sapaan === 'Ibu' ? '' : 'selected'}>Bapak</option><option value="Ibu" ${e.sapaan === 'Ibu' ? 'selected' : ''}>Ibu</option></select></label>
         <label class="mr-f qt-c3"><span>PIC (UP)</span><input id="qt-pic" list="qt-dl-pic" value="${esc(e.picNama || '')}" placeholder="Pilih atau ketik nama" autocomplete="off"></label>
         <label class="mr-f qt-c3"><span>Jabatan PIC</span><input id="qt-jabatan" value="${esc(e.picJabatan || '')}" autocomplete="off"></label>
         <label class="mr-f qt-c3"><span>Telepon PIC</span><input id="qt-telp" value="${esc(e.picTelp || '')}" inputmode="tel" autocomplete="off"></label>
@@ -4858,9 +4882,10 @@ const angkaQty = t => { const s = String(t ?? '').trim().replace(',', '.'); if (
 function bacaForm(sentuh = null) {
   const e = Q.edit; if (!e || !$('#qt-form')) return;
   const val = id => { const el = $('#' + id); return el ? el.value : null; };
+  let sapLama = e.sapaan;
   if ($('#qt-nama')) {
     e.customerNama = val('qt-nama').trim(); e.npwp = val('qt-npwp').trim(); e.alamat = val('qt-alamat').trim();
-    e.picNama = val('qt-pic').trim(); e.picJabatan = val('qt-jabatan').trim(); e.picTelp = val('qt-telp').trim(); e.picEmail = val('qt-email').trim();
+    e.picNama = val('qt-pic').trim(); e.picJabatan = val('qt-jabatan').trim(); e.picTelp = val('qt-telp').trim(); e.picEmail = val('qt-email').trim(); if ($('#qt-sapaan')) { sapLama = e.sapaan; e.sapaan = val('qt-sapaan'); }
     const c = cariCustomer({ customerNama: e.customerNama, npwp: e.npwp }); e.customerId = c ? c.id : null;
   }
   if ($('#qt-judul')) e.judul = val('qt-judul').trim();
@@ -4868,8 +4893,10 @@ function bacaForm(sentuh = null) {
   if ($('#qt-cat')) e.catatanInternal = val('qt-cat').trim();
   if ($('#qt-mgb')) { const g = angkaRp(val('qt-mgb')); e.marginBawaan = g === null ? null : g; }
   if ($('#qt-mu')) { const pl = val('qt-mu'); let kode = pl === 'LAIN' ? ($('#qt-mu-kode') ? val('qt-mu-kode').trim().toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5) : (e.valuta && e.valuta.pilih === 'LAIN' ? e.valuta.kode || '' : '')) : pl; if (kode === 'IDR') kode = ''; const kr = $('#qt-kurs') ? angkaRp(val('qt-kurs')) : (e.valuta ? e.valuta.kurs : null), tg = $('#qt-kurs-tgl') ? val('qt-kurs-tgl') : (e.valuta ? e.valuta.tgl : ''); e.valuta = { pilih: pl, kode, kurs: kr, tgl: tg || '' }; }
-  if ($('#qt-pembuka')) e.pembukaTeks = val('qt-pembuka');
-  if ($('#qt-penutup')) e.penutupTeks = val('qt-penutup');
+  /* teks yang masih sama dengan kalimat baku (sapaan lama atau baru) disimpan null, supaya ganti sapaan ikut mengubah kalimat */
+  const bakuSapaan = (v, j) => [e.sapaan, sapLama].some(sp => v === R.kalimatDasar({ ...e, sapaan: sp, bahasa: 'id' }, j));
+  if ($('#qt-pembuka')) { const v = val('qt-pembuka'); e.pembukaTeks = e.formLini && bakuSapaan(v, 'pembuka') ? null : v; if (e.pembukaTeks == null && sapLama !== e.sapaan) $('#qt-pembuka').value = R.kalimatDasar({ ...e, bahasa: 'id' }, 'pembuka'); }
+  if ($('#qt-penutup')) { const v = val('qt-penutup'); e.penutupTeks = e.formLini && bakuSapaan(v, 'penutup') ? null : v; if (e.penutupTeks == null && sapLama !== e.sapaan) $('#qt-penutup').value = R.kalimatDasar({ ...e, bahasa: 'id' }, 'penutup'); }
   if ($('#qt-pembuka-en')) e.pembukaEn = val('qt-pembuka-en'); if ($('#qt-penutup-en')) e.penutupEn = val('qt-penutup-en');
   if ($('#qt-gaya')) {
     const g = val('qt-gaya') || '';
@@ -5592,7 +5619,7 @@ async function aksiTlBaru(btn) {
   } catch (er) { pulih(); galatPanel(`<b>GAGAL menyimpan.</b> ${esc(er.message)}`); }
 }
 function tlKalHtml() {
-  const tampil = (j, b) => esc(kalimatBaku(TL.lini, j, b).replace(/\{berlaku\}/g, '[tanggal berlaku]'));
+  const tampil = (j, b) => esc(kalimatBaku(TL.lini, j, b).replace(/\{berlaku\}/g, '[tanggal berlaku]').replace(/\{sapaan\}/g, 'Bapak/Ibu'));
   return `<p class="mr-sub qt-ket">Kalimat pembuka dan penutup <b>seragam di semua lini dan semua quotation</b> (kesepakatan 3 Nov 2026). Yang berubah hanya info spesifik penawaran: <b>layanan lini ini</b>, port (Customs Clearance), dan tanggal berlaku. Tiap quotation tetap bisa mengubah kalimatnya sendiri di formulir quotation (bagian Kalimat pembuka dan penutup).</p>
     <div class="qt-grid"><div class="mr-f qt-c6"><span>Kalimat pembuka (Indonesia)</span><div class="qt-kalprev">${tampil('pembuka', 'id')}</div></div><div class="mr-f qt-c6"><span>Kalimat pembuka (English)</span><div class="qt-kalprev">${tampil('pembuka', 'en')}</div></div>
     <div class="mr-f qt-c6"><span>Kalimat penutup (Indonesia)</span><div class="qt-kalprev">${tampil('penutup', 'id')}</div></div><div class="mr-f qt-c6"><span>Kalimat penutup (English)</span><div class="qt-kalprev">${tampil('penutup', 'en')}</div></div></div>`;
@@ -7511,7 +7538,7 @@ function isiDariCustomer(e, c) {
 }
 function draftBaru(c) {
   const hi = HARI_INI();
-  const e = { id: null, status: 'draf', customerId: null, customerNama: '', alamat: '', npwp: '', judul: '', picNama: '', picJabatan: '', picTelp: '', picEmail: '', templateId: R.templateDefault(), modeTambahan: 'gabung',
+  const e = { id: null, status: 'draf', customerId: null, customerNama: '', alamat: '', npwp: '', judul: '', picNama: '', picJabatan: '', picTelp: '', picEmail: '', sapaan: 'Bapak', templateId: R.templateDefault(), modeTambahan: 'gabung',
     ppn: PENG.ppnBawaan || 'exclude', berlakuSampai: akhirTahun(hi), catatanInternal: '', revisiKe: 0, indukId: null, baris: [], log: [],
     seri: seriBawaan(), sebutTermasuk: true, nominalTermasuk: false, bahasa: PENG.bahasaBawaan || 'id', tipe: 'satuan', pembukaTeks: null, penutupTeks: null, pembukaEn: '', penutupEn: '', presetId: null, gayaLini: '', tncGabung: null, tncOff: [], tncManual: [], pakaiTtd: true, pakaiCap: true,
     pemilikUid: (window.__ISL && window.__ISL.uid) || '', pemilikEmail: (window.__ISL && window.__ISL.email) || '', pemilikNama: (window.__ISL && (window.__ISL.nama || '')) || '' };
