@@ -210,3 +210,7 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .dp-rt .dp-o{text-align:right;overflow-wrap:anywhere}.dp-rt .dp-d{text-align:left;overflow-wrap:anywhere}.dp-rt .dp-pn{text-align:center}
 .dp-p td.dp-tj{white-space:normal}.dp-fl div{white-space:nowrap}
 .dp-rt .dp-o{text-align:left}
+/* Zebra: rute genap diberi latar lembut (baris catatan ikut rute-nya); latar krem multi drop dihapus */
+.isl-page.tema-b table.isl-t.isl-kartu.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr.dp-md td{background:#fff !important}
+.isl-page.tema-b table.isl-t.isl-kartu.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr.dp-z td,.isl-page.tema-b table.isl-t.isl-kartu.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr.dp-cs.dp-z td{background:#F4F7FB !important}
+.isl-page.tema-b table.isl-t.isl-kartu.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr.dp-z td.dp-lg{background:#E9F1F9 !important}

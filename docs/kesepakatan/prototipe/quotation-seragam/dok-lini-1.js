@@ -128,8 +128,9 @@
       const [a, t, sl, h, c] = x, multi = Array.isArray(t);
       const tj = (multi ? flow(a, t) : `<div class="dp-rt"><b class="dp-o">${a}</b><span class="dp-pn">&rarr;</span><b class="dp-d">${t}</b></div>`) + `<div class="dp-lay">${sv(sl)}</div>`;
       const hs = cols.map(k => h[k] ? `<td class="r${lg(k)}">${r(h[k])}</td>` : `<td class="r${lg(k)} dp-ko">&mdash;</td>`).join('');
-      const sub = c.length ? `<tr class="dp-cs"><td colspan="${n}">${c.map(k => `<span class="dp-cn"><i>i</i>${k}</span>`).join('')}</td></tr>` : '';
-      return `<tr class="${multi ? 'dp-md' : ''}${c.length ? ' dp-ct' : ''}"><td class="dp-tj">${tj}</td>${hs}</tr>${sub}`;
+      const z = i % 2 ? ' dp-z' : '';
+      const sub = c.length ? `<tr class="dp-cs${z}"><td colspan="${n}">${c.map(k => `<span class="dp-cn"><i>i</i>${k}</span>`).join('')}</td></tr>` : '';
+      return `<tr class="${multi ? 'dp-md' : ''}${c.length ? ' dp-ct' : ''}${z}"><td class="dp-tj">${tj}</td>${hs}</tr>${sub}`;
     }).join('');
     return `<table class="isl-t isl-kartu dp-p dp-n${cols.length}">${cg(...w)}<thead><tr>${th}</tr></thead><tbody>${body}</tbody></table>`;
   };
