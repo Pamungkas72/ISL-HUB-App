@@ -200,7 +200,7 @@ async function hapusKatalog(id) {
 FL.TNC_LINI_EN = {
   depo: ['Rates exclude VAT and other applicable taxes; these are charged in accordance with prevailing regulations.', 'Prices may change if there are changes in vendor tariffs, fuel prices (BBM), or government policy.', 'Depot address: Jl. Raya Sulawesi No. 01, Tj. Priok, Jakarta. Strategically located near Tanjung Priok Port and monitored by CCTV 24 hours.', 'The depot gate (container in/out access) is open 24 hours, 24/7. Stripping / stuffing activities follow the operating hours in the next item.', 'Stripping / stuffing operating hours: Monday – Friday 08:00 – 17:00 (one shift), Saturday 08:00 – 12:00.', 'Overtime charge per shift: Rp 3,500,000 (includes 2.5-ton forklift).', 'Forklift above 2.5 tons: charge is confirmed before the activity, as it is charged by a third party.', 'All damage or loss of containers during the storage period is fully the responsibility of PT. Indo Sukses Logistik.', 'Payment terms: service fees are payable {topLayanan} days after the invoice and proof of service are received. Payment is made only by bank transfer to: Bank Mandiri, Account No. 120-001117384-1, a.n. PT Indo Sukses Logistik.', 'Late payments will incur a penalty of {dendaBulan}% per month of the invoiced amount.'],
   trucking_trailer: [],   /* S&K Trailer: SYARAT_TRAILER_EN di app-core */
-  distribusi_kecil: ['Rates are per trip.', 'Express service includes toll fees. Regular service excludes toll fees.', 'Estimated Regular delivery is 1 to 3 days, depending on distance.', 'Long variants (CDE long and CDD long) are IDR 300,000 to IDR 500,000 higher than the standard rate and are billed upon the customer’s request.', 'Delivery documents (DO, POD) are provided by PT Indo Sukses Logistik.', 'Waiting time exceeding 4 hours will be subject to additional charges.'],
+  distribusi_kecil: ['Rates are per trip.', 'Long variants (CDE long and CDD long) are IDR 300,000 to IDR 500,000 higher than the standard rate and are billed upon the customer’s request.', 'Delivery documents (DO, POD) are provided by PT Indo Sukses Logistik.', 'Waiting time exceeding 4 hours will be subject to additional charges.'],
   sewa_unit: ['Rental period as agreed (monthly, 3, 6, or 12 months).', 'The unit is handed over ready for use.'],
   customs_clearance: ['Price excludes trucking costs.', 'Charges from relevant authorities (liner charges, packing, demurrage, detention, cleaning, LOLO, mechanic, storage, CFS, DOC, overtime, and the like) are billed cost-to-cost according to official receipts.', 'Additional charges will be confirmed in advance.', 'Marine insurance premium is billed according to the invoice value if required.'],
   gudang_plb: ['The revenue ton basis is the greater of weight (tons) and volume (m3).', 'Monthly storage is charged per multiple of 30 days.', 'Services follow the regulations of the Bonded Logistics Center.'],
@@ -213,7 +213,7 @@ FL.TNC_LINI_EN = {
 FL.TNC_LINI = {
   depo: ['Tarif belum termasuk PPN dan pajak lain yang timbul; dikenakan sesuai ketentuan yang berlaku.', 'Perubahan harga dapat terjadi apabila terdapat perubahan tarif vendor, BBM, atau kebijakan pemerintah.', 'Alamat depo: Jl. Raya Sulawesi No. 01, Tj. Priok, Jakarta. Lokasi strategis dekat Pelabuhan Tanjung Priok dan dipantau CCTV 24 jam.', 'Gate depo (akses keluar masuk kontainer) buka 24 jam, 24/7. Kegiatan stripping / stuffing mengikuti jam operasional pada butir berikut.', 'Jam operasional (stripping / stuffing): Senin – Jumat 08:00 – 17:00 (one shift), Sabtu 08:00 – 12:00.', 'Overtime charge per shift: Rp 3.500.000 (include forklift 2,5 ton).', 'Forklift di atas 2,5 ton: charge dikonfirmasi terlebih dahulu sebelum kegiatan, karena dikenakan oleh pihak ketiga.', 'Segala kerusakan atau kehilangan kontainer selama masa penyimpanan sepenuhnya menjadi tanggung jawab PT. Indo Sukses Logistik.', 'Ketentuan pembayaran: biaya layanan dibayarkan {topLayanan} hari setelah invoice dan bukti kegiatan diterima. Pembayaran hanya dilakukan melalui transfer ke: Bank Mandiri, Account No. 120-001117384-1, a.n PT Indo Sukses Logistik.', 'Keterlambatan pembayaran dikenakan denda sebesar {dendaBulan}% per bulan dari nilai invoice tagihan.'],
   trucking_trailer: [],   /* S&K Trailer dari SYARAT_TRAILER_BAWAAN di app-core (surat penawaran customer + TOP/reimbursement) */
-  distribusi_kecil: ['Tarif per ritase.', 'Service Express sudah termasuk biaya tol. Service Reguler belum termasuk biaya tol.', 'Estimasi pengiriman Reguler 1 sampai 3 hari, tergantung jarak.', 'Varian long (CDE long dan CDD long) lebih tinggi Rp300.000 sampai Rp500.000 dari tarif standar, dan ditagihkan sesuai permintaan customer.', 'Surat jalan (DO, POD) disediakan oleh PT Indo Sukses Logistik.', 'Waktu tunggu lebih dari 4 jam dikenakan biaya tambahan.'],
+  distribusi_kecil: ['Tarif per ritase.', 'Varian long (CDE long dan CDD long) lebih tinggi Rp300.000 sampai Rp500.000 dari tarif standar, dan ditagihkan sesuai permintaan customer.', 'Surat jalan (DO, POD) disediakan oleh PT Indo Sukses Logistik.', 'Waktu tunggu lebih dari 4 jam dikenakan biaya tambahan.'],
   sewa_unit: ['Masa sewa sesuai kesepakatan (bulanan, 3, 6, atau 12 bulan).', 'Unit diserahkan dalam kondisi siap pakai.'],
   customs_clearance: ['Harga belum termasuk biaya trucking.', 'Biaya dari instansi terkait (liner charges, packing, demurrage, detention, cleaning, LOLO, mechanic, storage, CFS, DOC, overtime, dan sejenisnya) ditagihkan cost to cost sesuai kwitansi resmi.', 'Biaya tambahan akan dikonfirmasi terlebih dahulu.', 'Marine insurance premium ditagihkan sesuai invoice value jika diperlukan.'],
   gudang_plb: ['Basis revenue ton adalah yang lebih besar antara berat (ton) dan volume (m3).', 'Storage bulanan dihitung per kelipatan 30 hari.', 'Layanan mengikuti ketentuan Pusat Logistik Berikat.'],
@@ -1450,31 +1450,34 @@ MESIN.trucking = {
     return out;
   },
   dok(st) {
-    /* Kartu ringan (4 Nov 2026): satu kartu per tipe body; kapasitas di bawah nama kelas; pita pick up (skema 'tetap') atau "asal → tujuan" (skema 'pasangan');
-       kolom Layanan (Reguler/Express); TKBM: satu label di kepala kartu, hanya baris pengecualian yang ditandai; keterangan jadi sub-baris. */
-    let n = 0; const blok = [];
+    /* Desain Distribusi 18 Des 2026: tabel berkotak (No, Rute asal → tujuan, Layanan, harga per unit). Layanan jadi kolom sendiri bila unit <= 3, selain itu lencana di bawah rute. Catatan, TKBM, dan asuransi jadi sub-baris. Multi drop, kolom paket, dan jenis box ganda belum ada di data. */
+    const blok = [];
     this.aktif(st).forEach(b => {
       const sk = st.bodies[b.key].skema || '', semuaRows = st.bodies[b.key].rows || [];
       /* kelas yang dicentang menentukan kolom PDF. Kelas bawaan yang tidak berisi satu harga pun disembunyikan, kecuali pemilik mencentangnya sendiri (tampil kosong "—"). */
       const kelas = b.kelas.filter(k => kelasOn(st, k) && (semuaRows.some(r => num((r.h || {})[k]) > 0) || (st.tipe && st.tipe[k] === true)));
       const rows = semuaRows.filter(r => kelas.some(k => num((r.h || {})[k]) > 0)); if (!rows.length || !kelas.length) return;
-      const wK = Math.floor((100 - 24 - 9) / kelas.length), baris = [];
-      /* TKBM dan asuransi: harga FOT, tidak termasuk kecuali ditandai. Bila SEMUA baris di kartu termasuk, cukup satu label di kepala kartu; bila hanya sebagian, hanya baris itu yang diberi tanda. */
-      const FIT = [['tkbm', 'TKBM termasuk', 'TKBM included'], ['asuransi', 'Asuransi termasuk', 'Insurance included']].map(([f, id, en]) => ({ f, id, en, n: rows.filter(r => r[f] === 'Termasuk').length }));
+      const ls = kelas.length <= 3, hg = kelas.length <= 2 ? 140 : kelas.length === 3 ? 112 : Math.floor((674 - 34 - 190) / kelas.length), lg = k => / long$/i.test(k) ? ' dp-lg' : '';
+      const kolom = [{ h: 'No', w: 34, a: 'c dp-nh' }, { h: 'Rute', hEn: 'Route', w: ls ? 674 - 34 - 76 - hg * kelas.length : 674 - 34 - hg * kelas.length, a: 'l' }, ...(ls ? [{ h: 'Layanan', hEn: 'Service', w: 76, a: 'c' }] : []), ...kelas.map(k => ({ h: k.toUpperCase(), w: hg, a: 'r' + lg(k) }))];
+      /* TKBM dan asuransi: harga FOT, tidak termasuk kecuali ditandai. Bila SEMUA baris di blok termasuk, cukup satu chip info; bila hanya sebagian, hanya baris itu yang diberi catatan. */
+      const FIT = [['tkbm', 'TKBM', 'TKBM', 'TKBM termasuk', 'TKBM included'], ['asuransi', 'Asuransi', 'Insurance', 'Asuransi termasuk', 'Insurance included']].map(([f, i1, e1, i2, e2]) => ({ f, i1, e1, i2, e2, n: rows.filter(r => r[f] === 'Termasuk').length }));
       const semua = FIT.filter(x => x.n === rows.length), sebagian = FIT.filter(x => x.n > 0 && x.n < rows.length);
-      const cip = semua.length ? [semua.map(x => x.id).join(' · '), semua.map(x => x.en).join(' · ')] : null;
-      const tag = r => { const t = sebagian.filter(x => r[x.f] === 'Termasuk'); return t.length ? { tag: t.map(x => x.id).join(' · '), tagEn: t.map(x => x.en).join(' · '), tagK: 'ok' } : {}; };
-      const sel = r => ({ v: ruteSkema(r, sk), b: true, sat: r.ket || '', ...tag(r) }), svc = r => r.service === 'Express' ? { v: 'Express', chip: 'ex' } : { v: 'Reguler', vEn: 'Regular', chip: 'rg' }, harga = r => kelas.map(k => ({ v: hargaSel((r.h || {})[k]), rp: true }));
-      if (sk === 'tetap') {
-        [...new Set(rows.map(r => r.asal || ''))].forEach(a => {
-          const g = rows.filter(r => (r.asal || '') === a);
-          if (a) baris.push({ g: `Pick up  ${a}`, w: g.every(r => r.service === 'Express') ? 'oranye' : 'biru' });
-          g.forEach((r, i) => baris.push({ k: (i === 0 ? 'gf ' : '') + (i === g.length - 1 ? 'gl' : ''), c: [sel(r), svc(r), ...harga(r)] }));
+      const judul = judulBlok(st, b), grup = sk === 'tetap' ? [...new Set(rows.map(r => r.asal || ''))].map(a => rows.filter(r => (r.asal || '') === a)) : [rows];
+      const PIT = { tetap: ['Satu asal, banyak tujuan', 'One origin, multiple destinations'], pasangan: ['Rute berpasangan', 'Paired routes'] }[sk] || ['Tarif rute', 'Route rates'];
+      let no = 0;
+      grup.forEach((g, gi) => {
+        const asalG = sk === 'tetap' ? (g[0].asal || '') : '', baris = [];
+        g.forEach((r, i) => {
+          const notes = [...(r.ket ? [r.ket] : []), ...sebagian.filter(x => r[x.f] === 'Termasuk').map(x => ({ v: x.i2, vEn: x.e2 }))];
+          const lay = r.service === 'Express' ? { v: 'Express', biru: 1 } : { v: 'Reguler', vEn: 'Regular' }, z = i % 2 ? ' dp-z' : '';
+          baris.push({ k: ((notes.length ? 'dp-ct' : '') + z).trim(), c: [{ dp: 'no', v: String(++no), ...(notes.length ? { rs: 2 } : {}) }, { dp: 'rt', v: r.tujuan || r.asal || '—', asal: sk && r.tujuan ? r.asal || '' : '', ...(ls ? {} : { lay }) }, ...(ls ? [{ dp: 'sv', ...lay }] : []), ...kelas.map(k => { const v = hargaSel((r.h || {})[k]); return { v, rp: true, a: 'r' + lg(k) + (v === '—' ? ' dp-ko' : '') }; })] });
+          if (notes.length) baris.push({ k: ('dp-cs' + z).trim(), c: [{ dp: 'nt', nt: notes, cs: kolom.length - 1 }] });
         });
-      } else rows.forEach((r, i) => baris.push({ k: (i === 0 ? 'gf ' : '') + (i === rows.length - 1 ? 'gl' : ''), c: [sel(r), svc(r), ...harga(r)] }));
-      blok.push({ jenis: 'tabel', huruf: huruf(n++), cap: String(st.bodies[b.key].judul || '').trim() || (b.salinan ? `Tipe ${judulBlok(st, b)}` : `Tipe ${b.nama}`), cip: cip && cip[0], cipEn: cip && cip[1], kelas: 'isl-kartu isl-kartu--dst' + (kelas.length > 5 ? ' isl-kartu--rapat' : ''), kolom: [{ h: sk === 'pasangan' ? 'Rute' : 'Tujuan', hEn: sk === 'pasangan' ? 'Route' : 'Destination', w: 24, a: 'l' }, { h: 'Layanan', hEn: 'Service', w: 9, a: 'c' }, ...kelas.map(k => ({ h: k, sub: kapDari(st, k), w: wK, a: 'r' }))], baris });
+        const info = [['Jenis box', 'Box type', judul, judul], ['Satuan', 'Unit', 'per ritase', 'per trip'], ...(gi === 0 && semua.length ? [['Termasuk', 'Included', semua.map(x => x.i1).join(' · '), semua.map(x => x.e1).join(' · ')]] : [])];
+        blok.push({ jenis: 'tabel', dp: true, headSendiri: true, alir: true, kelas: `isl-kartu isl-kartu--dp dp-p dp-n${kelas.length} dp-oB`, cap: judul, pit: PIT, pitSub: sk === 'tetap' ? (asalG ? ['Pick up ' + asalG, 'Pick up ' + asalG] : null) : sk === 'pasangan' ? [g.length + ' pasang', g.length + (g.length === 1 ? ' pair' : ' pairs')] : null, info, kolom, baris });
+      });
     });
-    return { blok, catatan: ['Satuan tarif per ritase.'] };
+    return { blok, catatan: [] };   /* satuan sudah ada di chip info tiap blok */
   },
   tnc(st) { const sk = skTipeMaster('distribusi_kecil'); return this.aktif(st).filter(b => !b.salinan).map(b => ({ judul: `Syarat dan ketentuan tipe ${b.nama}`, items: satuDua(sk[b.key]) })).filter(g => g.items.length); },
   cek(st) {
@@ -1917,7 +1920,7 @@ function dokBlokX(st, tpl = []) {
   const tb = tpl.filter(b => b.jenis === 'tabel'), pita = tpl.filter(b => b.jenis === 'rt' || b.jenis === 'mx'), hs = [...tb.map(hurufDok), ...pita.flatMap(b => (b.baris || []).filter(r => r.p && r.h).map(r => String(r.h).trim()[0]))].filter(Boolean), pakaiH = hs.length > 0;
   let n = pakaiH ? Math.max(...hs.map(h => h.charCodeAt(0) - 64)) : 0;
   const kt = tb.map(b => b.kelas || '').find(k => /\bisl-kartu\b/.test(k)) || '', kelasT = (tb[0] && tb[0].kelas) || '';
-  const gaya = /--dst/.test(kt) ? { kelas: 'isl-kartu isl-kartu--dst' } : (/--cc/.test(kt) || pita.length) ? { kelas: 'isl-kartu isl-kartu--cc' } : /--dep/.test(kt) ? { kelas: 'isl-kartu isl-kartu--dep', q2: true, headSendiri: true } : null;
+  const gaya = /--dst|--dp\b/.test(kt) ? { kelas: 'isl-kartu isl-kartu--dst' } : (/--cc/.test(kt) || pita.length) ? { kelas: 'isl-kartu isl-kartu--cc' } : /--dep/.test(kt) ? { kelas: 'isl-kartu isl-kartu--dep', q2: true, headSendiri: true } : null;
   return blokXAda(st).map(b => ({ b, rows: (b.rows || []).filter(barisXValid) })).filter(x => x.rows.length).map(({ b, rows }) => {
     const judul = String(b.judul || 'Layanan tambahan').trim(), h = pakaiH ? String.fromCharCode(65 + (n++ % 26)) : '', qty = r => fmt(ada(num(r.qty)) ? num(r.qty) : 1);
     if (gaya) return { jenis: 'tabel', ...gaya, ...(h ? { huruf: h } : {}), cap: pakaiH ? tanpaHuruf(judul) : judul, kolom: [{ h: 'Layanan', hEn: 'Service', w: 58, a: 'l' }, { h: 'Qty', w: 12, a: 'c' }, { h: 'Tarif (Rp)', hEn: 'Rate (Rp)', w: 30, a: 'r' }],
