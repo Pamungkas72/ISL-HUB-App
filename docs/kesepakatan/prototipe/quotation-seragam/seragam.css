@@ -205,3 +205,7 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .dp-cn{display:inline-flex;align-items:center;gap:4px;font:600 9px ISLInt,Arial;color:#6b7c93;margin-right:12px;white-space:nowrap}
 .dp-cn i{display:inline-block;width:11px;height:11px;line-height:11px;text-align:center;border-radius:50%;border:1px solid #9fb1c6;font:700 8px ISLInt,Arial;font-style:italic;color:#6b7c93}
 .dp-p td.dp-as,.dp-p td:first-child{white-space:nowrap}
+/* Rute: panah selalu di tengah kolom; asal rata kanan ke panah, tujuan rata kiri dari panah */
+.dp-rt{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);column-gap:6px;align-items:center}
+.dp-rt .dp-o{text-align:right;overflow-wrap:anywhere}.dp-rt .dp-d{text-align:left;overflow-wrap:anywhere}.dp-rt .dp-pn{text-align:center}
+.dp-p td.dp-tj{white-space:normal}.dp-fl div{white-space:nowrap}
