@@ -186,3 +186,7 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .q2-kp .u,.q2-kp .pnp .u{justify-content:flex-end;text-align:right}
 /* Kepala q2: tinggi kartu mengikuti panjang alamat (1 atau 2 baris), tidak lagi tetap */
 .q2-kp{height:auto;overflow:visible}
+/* TTD: garis nama kita sejajar dengan garis Nama customer (sama tebal); garis Jabatan/Tanggal lebih samar */
+.isl-ttd .col:first-child{padding-bottom:12px}
+.isl-ttd .tcB .f.w i{border-bottom:1.5px solid #10233F}
+.isl-ttd .tcB .f:not(.w) i{border-bottom:1px solid rgba(16,35,63,.28)}
