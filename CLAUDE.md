@@ -24,6 +24,11 @@ Berlaku untuk **fitur, konsep, menu, atau logika baru** (bukan perbaikan bug kec
 4. **Persetujuan eksplisit** lewat pop-up ("Sepakat, bangun" di urutan pertama). Tanpa itu, jangan mulai membangun.
 5. **Dokumen kesepakatan** `docs/kesepakatan/<fitur>.md` (ringkasan + gambar/prototipe + tabel logika + keputusan). Jadi acuan builder sub-agent dan pemeriksaan akhir. Bila saat membangun perlu menyimpang, **berhenti dan tanya** dulu.
 
+## Wajib dibaca: kontrak portal login terpadu dengan DEPO ISL (aturan pemilik, 18 Des 2026)
+- Portal login ISL HUB (`public/index.html`) adalah **satu-satunya pintu login** ISL HUB dan DEPO ISL. Kontrak dengan repo DEPO: `docs/kesepakatan/serah-terima-isl-hub-chip-depo.md` dan `docs/kesepakatan/login-portal-depo.md` (salinan dari repo `Pamungkas72/DEPO-ISL-App`; bila berbeda, repo DEPO yang benar). **Baca sebelum menyentuh portal, kartu login, atau chip.**
+- Ringkas: chip menukar form **di tempat** (tanpa navigasi); alur DEPO (Firebase depo, `buatKodeMasuk`, `/serah-terima#k=`) berjalan hanya **setelah Masuk**; `#depo`/`#isl` memilih chip dan pilihan diingat; urutan chip ISL HUB, DEPO ISL, Modul 3–5; **kartu login tidak boleh terlihat berubah** antar chip (judul, label, tombol, tautan sama; tombol sidik jari tidak tampil di DEPO). Mengubah kartu ISL HUB berarti mengubah sisi DEPO juga: berhenti dan tanya pemilik.
+- Dijaga `tests/unit/pintu-depo.test.mjs` dan `tests/asap/uji-pintu-login.js`. Jangan melanggar tanpa persetujuan pemilik.
+
 ## Bertanya bila ragu (aturan pemilik, 4 Nov 2026)
 - **Sebelum mengubah kode untuk revisi yang bisa ditafsirkan berbeda, tanyakan dulu** dengan rekomendasi jawaban (dicatat ulang 1 Des 2026), supaya kode tidak diubah berulang karena beda persepsi.
 - **Selalu tanyakan** hal yang masih membingungkan atau butuh keputusan pemilik, jangan ditebak. Contoh: data asli yang tidak bisa diakses, dua tafsir yang sama masuk akal, urutan penggabungan PR.

@@ -1,17 +1,18 @@
-// Chip ISL HUB (bawaan, form login.js tidak berubah) dan DEPO ISL di portal login.
-// Memilih chip DEPO ISL langsung mengalihkan ke aplikasi DEPO (alamat dari pintu-depo.js); ISL HUB tidak memproses kredensial DEPO.
-import { tujuanDepo } from "./pintu-depo.js";
+// Chip ISL HUB dan DEPO ISL di portal login: chip menukar form DI TEMPAT (tanpa navigasi). Alur DEPO baru jalan setelah Masuk (login-depo.js).
+// Chip dipilih lewat #depo / #isl, lalu pilihan terakhir (localStorage). Kontrak: docs/kesepakatan/serah-terima-isl-hub-chip-depo.md
+import { K_CHIP, chipAwal } from "./pintu-depo.js";
 
 const chipIsl = document.querySelector('.mob-chip[data-modul="isl"]'), chipDepo = document.querySelector('.mob-chip[data-modul="depo"]');
-const panelIsl = document.getElementById("pintu-isl"), panelDepo = document.getElementById("pintu-depo"), info = document.getElementById("pintu-info");
+const panelIsl = document.getElementById("pintu-isl"), panelDepo = document.getElementById("pintu-depo");
+const simpan = () => { try { return localStorage.getItem(K_CHIP) || ""; } catch (_) { return ""; } };
 
-function pilih(depo) {
+function pilih(depo, { fokus = false, ingat = true } = {}) {
   for (const [c, on] of [[chipIsl, !depo], [chipDepo, depo]]) { c.classList.toggle("is-pilih", on); c.setAttribute("aria-pressed", String(on)); }
-  const tujuan = depo ? tujuanDepo() : ""; // dihitung dari konstanta; tidak ada URL atau parameter dari halaman
-  if (tujuan) return void window.location.assign(tujuan); // form tetap tampil sampai halaman berpindah (tanpa kedipan kosong)
   panelIsl.classList.toggle("hidden", depo); panelDepo.classList.toggle("hidden", !depo);
-  info.textContent = depo ? "Aplikasi DEPO belum tersedia. Hubungi admin ISL HUB." : "";
+  if (ingat) { try { localStorage.setItem(K_CHIP, depo ? "depo" : "isl"); } catch (_) { /* tanpa penyimpanan: tidak diingat */ } history.replaceState(null, "", location.pathname + location.search + (depo ? "#depo" : "#isl")); }
+  if (fokus) { const f = panelDepo.classList.contains("hidden") ? null : [document.getElementById("dp-email"), document.getElementById("dp-mk-nama")].find((x) => x && x.offsetParent); if (f) f.focus(); }
 }
-chipDepo.addEventListener("click", () => pilih(true));
-chipIsl.addEventListener("click", () => pilih(false)); // fokus ke isian tetap ditangani login-portal.js
-window.addEventListener("pageshow", (e) => { if (e.persisted) pilih(false); }); // kembali dari aplikasi DEPO: chip ISL HUB terpilih lagi
+chipDepo.addEventListener("click", () => pilih(true, { fokus: true }));
+chipIsl.addEventListener("click", () => pilih(false)); // fokus ke isian ISL HUB ditangani login-portal.js
+window.addEventListener("hashchange", () => { if (/^#(depo|isl)$/.test(location.hash)) pilih(location.hash === "#depo", { ingat: false }); });
+pilih(chipAwal(location.hash, simpan()) === "depo", { ingat: false }); // keadaan awal tanpa mengubah alamat
