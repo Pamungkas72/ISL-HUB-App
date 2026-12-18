@@ -135,7 +135,7 @@
     }).join('');
     return `<table class="isl-t isl-kartu dp-p dp-n${cols.length} dp-oB">${cg(...w)}<thead><tr>${th}</tr></thead><tbody>${body}</tbody></table>`;
   };
-  const dInfo = (t, bx) => `<div class="q2-info"><span>Jenis box <b>${bx}</b></span><span>Satuan <b>per ritase</b></span></div>`;
+  const dInfo = (t, bx) => `<div class="q2-info dp-info"><span>Jenis box <b>${bx}</b></span><span>Satuan <b>per ritase</b></span></div>`;
   const P = (cde, cdeL, cdd, cddL, fuso, tr) => ({ cde, cdeL, cdd, cddL, fuso, tr });
   const D1 = [
     ['Marunda', 'Bekasi', 'Reguler', P(650000, 750000, 850000, 0, 1300000, 1900000), ['Include biaya helper']],
@@ -148,10 +148,10 @@
     ['Bandung', 'Bogor', 'Express', P(1250000, 0, 1650000, 0, 2600000, 3700000), []],
     ['Marunda', ['Bekasi', 'Cikarang', 'Karawang', 'Cibitung'], 'Reguler', P(1650000, 1900000, 2150000, 2470000, 3400000, 4800000), ['Include TKBM']],
     ['Karawang', 'Jakarta Timur', 'Reguler', P(700000, 0, 900000, 0, 1400000, 2000000), []]];
-  const dist1 = '<div class="q2-pita q2-pita--oranye">Satu asal, banyak tujuan <small>Pick up Jakarta (Gudang Marunda)</small></div>' + dInfo('CDE, CDE Long, CDD, FUSO, TRONTON', 'Box, Lossbak, Bak')
+  const dist1 = '<div class="q2-pita q2-pita--oranye dp-pita">Satu asal, banyak tujuan <small>Pick up Jakarta (Gudang Marunda)</small></div>' + dInfo('CDE, CDE Long, CDD, FUSO, TRONTON', 'Box, Lossbak, Bak')
     + dpTab(D1, ['cde', 'cdeL', 'cdd', 'fuso', 'tr'], [226, 92, 92, 92, 92, 92], true);
   const K2 = ['cde', 'cdeL', 'cdd', 'cddL', 'fuso', 'tr'], W2 = [198, 81, 81, 81, 81, 81, 81];
-  const dist2 = '<div class="q2-pita q2-pita--oranye">Rute berpasangan <small>5 pasang, 2 di antaranya multi drop</small></div>' + dInfo('CDE, CDE Long, CDD, CDD Long, FUSO, TRONTON', 'Box, Bak, Triway')
+  const dist2 = '<div class="q2-pita q2-pita--oranye dp-pita">Rute berpasangan <small>5 pasang, 2 di antaranya multi drop</small></div>' + dInfo('CDE, CDE Long, CDD, CDD Long, FUSO, TRONTON', 'Box, Bak, Triway')
     + dpTab(D2.slice(0, 2), K2, W2, false);
   const dist2b = dpTab(D2.slice(2), K2, W2, false, 2)
     + '<div class="dp-fn">Titik drop di luar paket: Rp 150.000 per titik tambahan.</div>';

@@ -248,3 +248,7 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .dp-p td.r .rp{font-weight:700 !important;opacity:.7}
 .dp-p .dp-cs,.dp-p .dp-cn,.dp-p .dp-cn i,.dp-p .dp-fl em{color:rgba(0,0,0,.55) !important;font-weight:500 !important}
 .dp-fn{color:rgba(0,0,0,.55) !important}
+/* Judul blok dan chip info Distribusi: sepadan dengan judul kolom */
+.dp-pita{font-size:13px;gap:8px;margin:10px 0 6px;color:#000}.dp-pita:before{width:4px;height:17px}
+.dp-pita small{font-size:10.5px;color:rgba(0,0,0,.55)}
+.dp-info span{font-size:10.5px;padding:4px 12px;color:rgba(0,0,0,.55)}.dp-info b{font-size:11.5px;color:#000;font-weight:800}
