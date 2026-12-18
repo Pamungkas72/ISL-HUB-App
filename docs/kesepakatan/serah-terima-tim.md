@@ -140,30 +140,31 @@ Prototipe: alur Tracking https://claude.ai/artifact/1Q1jXTxaRVa1NSysjMyPLh (`pro
 ## 3. PR dan branch terbuka (per 18 Des 2026)
 | PR | Branch | Isi | Status | Tindakan |
 |---|---|---|---|---|
-| [#219](https://github.com/Pamungkas72/ISL-HUB-App/pull/219) | `claude/dazzling-cray-k2rwlw` | S&K bawaan Trailer **10 butir disederhanakan** (migrasi `syaratTrailerVer=2`) | CI hijau, belum merge | **Bertentangan dengan #220** (teks pemilik 15 Des sudah merged). Tanya pemilik: pakai teks #220 (tutup #219) atau ganti ke 10 butir #219 |
+| [#219](https://github.com/Pamungkas72/ISL-HUB-App/pull/219) | `claude/dazzling-cray-k2rwlw` | S&K bawaan Trailer **10 butir disederhanakan** (migrasi `syaratTrailerVer=2`) | **Ditutup 18 Des 2026** | Pemilik memilih teks #220 (sudah tayang); #219 tidak dipakai |
 | [#229](https://github.com/Pamungkas72/ISL-HUB-App/pull/229) | `claude/relaxed-volta-mkxik4` | Portal login: chip DEPO ISL langsung mengalihkan | CI berjalan (sesi lain) | Biarkan sesi pemiliknya menyelesaikan; merge otomatis bila hijau |
 | #208, #211 | dependabot | Naik versi `firebase` dan `@firebase/rules-unit-testing` di `tests/rules` (versi mayor) | Terbuka | Uji `tests/rules` dulu; jangan merge bila uji aturan gagal |
 
 ---
 
 ## 4. Keputusan yang menunggu pemilik
-1. S&K Trailer: #220 (sudah tayang) atau #219 (10 butir)?
-2. Quotation Distribusi: struktur harga (kolom unit, asal pick up, Reguler/Express) sebelum 3 opsi tabel.
-3. Angka asli CC: Red line LCL, Udara, minimum LCL.
-4. Kop B untuk BAST/MOM/PDF rate: ikut gaya quotation baru atau tetap?
-5. Thread komentar Artifact quotation `4bd75a68-…` ("masih terpotong" sel Rp 5.000): menunggu perangkat/bahasa/bagian dari pemilik.
-6. Data tol: ruas yang belum masuk dan tarif perkiraan (cari sumber atau isi manual).
-7. Order Marketing → Tracking: koreksi ringkasan dan tabel logika DRAF sebelum gambar alur.
-8. Tally/DSR Puma: format DSR yang biasa diterima Puma.
-9. Legal: contoh template kontrak (pasal baku).
-10. GPS: jawaban pertanyaan terbuka `RENCANA-GPS.md`.
+Sudah diputuskan 18 Des 2026: S&K bawaan Trailer = teks #220 (#219 ditutup).
+
+1. Quotation Distribusi: struktur harga (kolom unit, asal pick up, Reguler/Express) sebelum 3 opsi tabel.
+2. Angka asli CC: Red line LCL, Udara, minimum LCL.
+3. Kop B untuk BAST/MOM/PDF rate: ikut gaya quotation baru atau tetap?
+4. Thread komentar Artifact quotation `4bd75a68-…` ("masih terpotong" sel Rp 5.000): menunggu perangkat/bahasa/bagian dari pemilik.
+5. Data tol: ruas yang belum masuk dan tarif perkiraan (cari sumber atau isi manual).
+6. Order Marketing → Tracking: koreksi ringkasan dan tabel logika DRAF sebelum gambar alur.
+7. Tally/DSR Puma: format DSR yang biasa diterima Puma.
+8. Legal: contoh template kontrak (pasal baku).
+9. GPS: jawaban pertanyaan terbuka `RENCANA-GPS.md`.
 
 ---
 
 ## 5. Urutan kerja tim yang disarankan (searah dengan rancangan awal)
 Langkah bernomor; yang bertanda ∥ boleh paralel oleh pembangun berbeda (satu pembangun = satu kelompok berkas).
 
-1. Tutup PR terbuka: putuskan #219 vs #220; biarkan #229 selesai.
+1. Biarkan #229 selesai (sesi lain). S&K Trailer sudah diputuskan: teks #220.
 2. ∥ **Quotation Distribusi** (sepakati struktur → 3 opsi → Artifact → bangun). Berkas: `formulir-lini.js`, `app-core.js`, `dok-inti.js`, `i18n-en.js` (`DOK_EN`), prototipe `dok-lini-1.js`.
 3. ∥ **Tracking: Pengaturan dibaca modul + PR8 SLA/POD fisik** (keputusan 15, 27, 55). Berkas: `daily-job-sla.js` + `functions/dailyjob-sla-inti.js`, `daily-job-kirim-*.js`, functions baru penjadwal SLA.
 4. Tracking PR10 Pemberitahuan (setelah langkah 3, memakai `notif_pengaturan`).
