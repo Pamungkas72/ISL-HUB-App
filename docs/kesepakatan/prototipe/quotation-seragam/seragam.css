@@ -190,3 +190,18 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .isl-ttd .col:first-child{padding-bottom:12px}
 .isl-ttd .tcB .f.w i{border-bottom:1.5px solid #10233F}
 .isl-ttd .tcB .f:not(.w) i{border-bottom:1px solid rgba(16,35,63,.28)}
+
+/* Distribusi lengkap: kolom Long, lencana layanan, catatan sub-baris */
+.dp-p td.dp-as{vertical-align:middle}
+.dp-lay{margin-top:3px}.dp-lay .q2-l{display:inline-block}
+.dp-p td.dp-ko{color:#b7c2d0;font-weight:600}
+.isl-page.tema-b table.isl-t.isl-kartu.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr td{padding-top:7px !important;padding-bottom:7px !important}
+.isl-page.tema-b table.isl-t.isl-kartu.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr td.dp-lg{background:#F3F8FC !important}
+.isl-page.tema-b table.isl-t.isl-kartu.dp-p:not(.isl-mx):not(.isl-kisi) thead th.dp-lg{background:#E3EEF8 !important;color:#1F5F96}
+.dp-n6 th,.dp-n6 td.r{padding-left:4px !important;padding-right:5px !important}.dp-n6 td.r{font-size:10.5px}.dp-n6 td.r .rp{font-size:8px}
+.dp-n5 td.r{font-size:11px}
+.isl-page.tema-b table.isl-t.isl-kartu.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr.dp-ct td{padding-bottom:2px !important;border-bottom:0 !important}
+.isl-page.tema-b table.isl-t.isl-kartu.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr.dp-cs td{padding:0 8px 7px 8px !important;border-top:0 !important;background:#fff !important}
+.dp-cn{display:inline-flex;align-items:center;gap:4px;font:600 9px ISLInt,Arial;color:#6b7c93;margin-right:12px;white-space:nowrap}
+.dp-cn i{display:inline-block;width:11px;height:11px;line-height:11px;text-align:center;border-radius:50%;border:1px solid #9fb1c6;font:700 8px ISLInt,Arial;font-style:italic;color:#6b7c93}
+.dp-p td.dp-as,.dp-p td:first-child{white-space:nowrap}
