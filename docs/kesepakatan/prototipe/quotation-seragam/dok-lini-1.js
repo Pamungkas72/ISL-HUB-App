@@ -1,7 +1,7 @@
 {
   const r = Q2.rp;
-  const buka = t => `<p class="isl-p">Dengan hormat,<br>Terima kasih atas kepercayaan Bapak/Ibu kepada PT Indo Sukses Logistik. Menindaklanjuti permintaan penawaran Anda, bersama ini kami sampaikan ${t} sebagai berikut:</p>`;
-  const tutup = '<p class="isl-p">Penawaran ini berlaku sampai dengan <b>12 Januari 2027</b>. Demikian penawaran ini kami sampaikan. Besar harapan kami dapat bekerja sama dengan Bapak/Ibu. Apabila ada hal yang perlu didiskusikan, silakan menghubungi kami. Atas perhatian dan kepercayaannya, kami ucapkan terima kasih.</p>';
+  const buka = t => `<p class="isl-p">Dengan hormat,<br>Terima kasih atas kepercayaan Bapak kepada PT Indo Sukses Logistik. Menindaklanjuti permintaan penawaran Anda, bersama ini kami sampaikan ${t} sebagai berikut:</p>`;
+  const tutup = '<p class="isl-p">Penawaran ini berlaku sampai dengan <b>12 Januari 2027</b>. Demikian penawaran ini kami sampaikan. Besar harapan kami dapat bekerja sama dengan Bapak. Apabila ada hal yang perlu didiskusikan, silakan menghubungi kami. Atas perhatian dan kepercayaannya, kami ucapkan terima kasih.</p>';
   const SK = '<div class="isl-h4">Syarat dan Ketentuan</div>';
   const bank = 'Ketentuan pembayaran: biaya layanan dibayarkan 30 hari setelah invoice dan bukti kegiatan diterima. Pembayaran hanya melalui transfer ke Bank Mandiri, No. Rek. 120-001117384-1, a.n PT Indo Sukses Logistik.';
   const sec = (h, b, k, m) => `<div class="q2-sec"><i>${h}</i><b>${b}</b>${k ? `<small>${k}</small>` : ''}${m ? `<span>${m}</span>` : ''}</div>`;
@@ -14,7 +14,7 @@
   const kt = (w, h, body) => `<table class="isl-t isl-kartu">${cg(...w)}${h}<tbody>${body}</tbody></table>`;
 
   /* 1. DEPO */
-  const tutupDepo = tutup.replace('silakan menghubungi kami.', 'silakan menghubungi PIC depo: <b>Budi Santoso</b>, telepon <b>0812-0000-1111</b>.');
+  const tutupDepo = tutup;
   const depoA = sec('A', 'Storage', 'Penyimpanan kontainer') + kt([366, 160, 160], hd('Layanan', '20 ft', '40 ft'),
     rw('Storage empty', 'per kontainer per hari, 5 hari pertama gratis', 12000, 18000) + rw('Storage full', 'per kontainer per hari', 25000, 40000) + rw('Storage DG', 'per kontainer per hari, barang berbahaya', 45000, 70000))
     + sec('B', 'Handling', 'Lift on dan lift off') + kt([366, 160, 160], hd('Layanan', '20 ft', '40 ft'),
