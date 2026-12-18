@@ -214,3 +214,16 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .isl-page.tema-b table.isl-t.isl-kartu.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr.dp-md td{background:#fff !important}
 .isl-page.tema-b table.isl-t.isl-kartu.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr.dp-z td,.isl-page.tema-b table.isl-t.isl-kartu.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr.dp-cs.dp-z td{background:#F4F7FB !important}
 .isl-page.tema-b table.isl-t.isl-kartu.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr.dp-z td.dp-lg{background:#E9F1F9 !important}
+/* Panah rute digambar: ekor menyesuaikan lebar kolom panah (proporsional), kepala chevron di ujung */
+.dp-rt{grid-template-columns:minmax(0,1fr) minmax(30px,.8fr) minmax(0,1fr)}
+.dp-rt .dp-pn{position:relative;display:block;height:12px;min-width:30px;font-size:0;line-height:0}
+.dp-rt .dp-pn:before{content:"";position:absolute;left:0;right:3px;top:50%;border-top:1.6px solid var(--or);transform:translateY(-50%)}
+.dp-rt .dp-pn:after{content:"";position:absolute;right:0;top:50%;width:6px;height:6px;border-top:1.8px solid var(--or);border-right:1.8px solid var(--or);transform:translateY(-50%) rotate(45deg);transform-origin:center}
+.dp-rt .dp-pn{height:6px}
+.dp-rt{grid-template-columns:minmax(0,1fr) 30px minmax(0,1fr);column-gap:4px}
+/* Rute: asal, panah tetap (ukuran sama), tujuan; tujuan merapat ke panah dan asal, tanpa celah tengah */
+.dp-rt{display:flex;align-items:center;gap:5px;flex-wrap:nowrap}
+.dp-rt .dp-o,.dp-rt .dp-d{flex:0 1 auto;min-width:0;text-align:left;overflow-wrap:anywhere}
+.dp-rt .dp-pn{flex:none;width:18px;min-width:18px;height:8px}
+.dp-rt .dp-o,.dp-rt .dp-d{overflow-wrap:break-word}
+.dp-rt .dp-o,.dp-rt .dp-d{min-width:auto;max-width:100%}

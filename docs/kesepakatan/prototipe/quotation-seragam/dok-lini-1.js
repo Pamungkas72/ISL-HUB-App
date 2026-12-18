@@ -126,7 +126,7 @@
     const extra = rows.filter(x => x[4].length).length;
     const body = rows.map((x, i) => {
       const [a, t, sl, h, c] = x, multi = Array.isArray(t);
-      const tj = (multi ? flow(a, t) : `<div class="dp-rt"><b class="dp-o">${a}</b><span class="dp-pn">&rarr;</span><b class="dp-d">${t}</b></div>`) + `<div class="dp-lay">${sv(sl)}</div>`;
+      const tj = (multi ? flow(a, t) : `<div class="dp-rt"><b class="dp-o">${a}</b><span class="dp-pn" aria-hidden="true"></span><b class="dp-d">${t}</b></div>`) + `<div class="dp-lay">${sv(sl)}</div>`;
       const hs = cols.map(k => h[k] ? `<td class="r${lg(k)}">${r(h[k])}</td>` : `<td class="r${lg(k)} dp-ko">&mdash;</td>`).join('');
       const z = i % 2 ? ' dp-z' : '';
       const sub = c.length ? `<tr class="dp-cs${z}"><td colspan="${n}">${c.map(k => `<span class="dp-cn"><i>i</i>${k}</span>`).join('')}</td></tr>` : '';
