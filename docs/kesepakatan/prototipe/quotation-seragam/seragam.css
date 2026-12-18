@@ -241,3 +241,10 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .dp-n2 .dp-rt b,.dp-n3 .dp-rt b{font-weight:800;font-size:12.5px}
 /* Judul kolom tabel rute Distribusi: tebal, lebih besar, rata tengah */
 .isl-page.tema-b table.dp-p:not(.isl-mx):not(.isl-kisi) thead th{text-align:center !important;font-weight:900 !important;font-size:11px !important;letter-spacing:.6px;padding-top:7px !important;padding-bottom:7px !important}
+/* Warna tabel rute Distribusi: judul, No, rute, jenis unit, harga hitam tebal; keterangan hitam lembut */
+.isl-page.tema-b table.dp-p thead th,.isl-page.tema-b table.dp-p thead th.dp-lg{color:#000 !important;font-weight:900 !important}
+.dp-p .dp-no,.dp-p .dp-rt b,.dp-p .dp-fl,.dp-p .dp-fl div,.dp-p td.r,.dp-p td.r .rp,.dp-p .q2-l{color:#000 !important;font-weight:800 !important}
+.dp-p .dp-fl .dp-m{color:#000 !important;font-weight:800 !important}
+.dp-p td.r .rp{font-weight:700 !important;opacity:.7}
+.dp-p .dp-cs,.dp-p .dp-cn,.dp-p .dp-cn i,.dp-p .dp-fl em{color:rgba(0,0,0,.55) !important;font-weight:500 !important}
+.dp-fn{color:rgba(0,0,0,.55) !important}
