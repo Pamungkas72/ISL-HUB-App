@@ -209,3 +209,4 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .dp-rt{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);column-gap:6px;align-items:center}
 .dp-rt .dp-o{text-align:right;overflow-wrap:anywhere}.dp-rt .dp-d{text-align:left;overflow-wrap:anywhere}.dp-rt .dp-pn{text-align:center}
 .dp-p td.dp-tj{white-space:normal}.dp-fl div{white-space:nowrap}
+.dp-rt .dp-o{text-align:left}
