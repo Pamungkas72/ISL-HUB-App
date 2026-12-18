@@ -1,5 +1,7 @@
 # Titik lanjut Daily Job Tracking (dibaca sesi berikut LEBIH DULU, tanpa membuka riwayat chat)
 
+> **Status terbaru semua bagian (18 Des 2026): `serah-terima-tim.md`.** Berkas ini rincian lama (sampai 10 Des).
+
 Diperbarui: 10 Des 2026.
 
 ## BAST/BA/SJ (10 Des 2026)

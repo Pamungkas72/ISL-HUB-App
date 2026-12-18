@@ -1,5 +1,7 @@
 # Serah terima: Quotation seragam + Project (titik lanjut, 14 Des 2026)
 
+> **Status terbaru semua bagian (18 Des 2026): `serah-terima-tim.md`.** Berkas ini rincian quotation sampai 15 Des.
+
 Baca berkas ini lebih dulu; tidak perlu membaca riwayat chat. Keputusan lengkap ada di `quotation-seragam.md` (tabel "Keputusan pemilik").
 
 ## Status
