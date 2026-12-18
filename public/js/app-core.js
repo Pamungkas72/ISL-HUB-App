@@ -2099,7 +2099,8 @@ const TERMIN_DIST_EN = 'Payment terms: service fees are payable {topLayanan} day
 const KLAUSUL_DENDA_MAKS_LAMA = 'Keterlambatan pembayaran setelah melewati TOP dikenakan denda maksimal {dendaBulan}% dari nilai outstanding invoice.';
 const KLAUSUL_DENDA_MAKS = 'Keterlambatan pembayaran setelah melewati TOP layanan ({topLayanan} hari) dikenakan denda bulanan maksimal {dendaBulan}% dari nilai outstanding invoice.';
 const KLAUSUL_DENDA_MAKS_EN = 'Late payments beyond the service payment terms (TOP of {topLayanan} days) will incur a monthly penalty of up to {dendaBulan}% of the outstanding invoice amount.';
-const SYARAT_DISTRIBUSI_BAWAAN = [
+/* S&K bawaan baru 18 Des 2026 (docs/kesepakatan/distribusi-sk.md). Butir multi drop belum ada: model data rute belum punya multi drop. */
+const SYARAT_DISTRIBUSI_LAMA18 = [
   'Harga di atas merupakan harga per unit per ritase (FOT) dan belum termasuk pajak, asuransi, serta biaya TKBM, kecuali pada rute yang ditandai termasuk TKBM atau termasuk asuransi di tabel.',
   'Service Express sudah termasuk biaya tol. Service Reguler belum termasuk biaya tol.',
   'Estimasi pengiriman Reguler 1 sampai 3 hari, tergantung jarak.',
@@ -2114,16 +2115,27 @@ const SYARAT_DISTRIBUSI_BAWAAN = [
   KLAUSUL_DENDA_MAKS,
   'Pembayaran dilakukan melalui transfer ke: Bank Mandiri, Account No. 120-001117384-1, a.n PT Indo Sukses Logistik.',
 ];
+const SYARAT_DISTRIBUSI_BAWAAN = [
+  'Harga di atas merupakan harga per unit per ritase (FOT) dan belum termasuk pajak, asuransi, serta biaya TKBM, kecuali pada rute yang ditandai termasuk TKBM atau termasuk asuransi di tabel.',
+  'Pemilik barang wajib mengasuransikan barangnya sebelum pengiriman. Bila asuransi melalui kami (termasuk dalam harga), customer wajib menyerahkan dokumen nilai barang; premi sesuai perusahaan asuransi atau pihak ketiga.',
+  'Informasi order wajib disampaikan paling lambat H-1 sebelum jadwal pengiriman.',
+  'Pembatalan order di hari H dikenakan biaya sebesar Rp500.000 untuk kendaraan jenis CDE, CDD, dan Blind Van, serta Rp1.500.000 untuk kendaraan jenis Fuso dan Tronton.',
+  'Biaya inap dikenakan sebesar Rp1.000.000 per 24 jam untuk kendaraan jenis CDE, CDD, dan Blind Van, serta Rp1.500.000 per 24 jam untuk kendaraan jenis Fuso dan Tronton, dihitung sejak mulai aktivitas gudang pukul 08.00-17.00 WIB; kedatangan di luar jam tersebut belum dihitung.',
+  'Waktu tunggu bongkar lebih dari 12 jam namun kurang dari 24 jam dikenakan biaya minimum sebesar Rp700.000 untuk kendaraan jenis CDE, CDD, dan Blind Van, serta Rp1.000.000 untuk kendaraan jenis Fuso dan Tronton; waktu tunggu 24 jam atau lebih dihitung sebagai biaya inap.',
+  'Kerusakan dan keamanan barang selama pengiriman menjadi tanggung jawab PT Indo Sukses Logistik.',
+  'Perubahan harga dapat terjadi apabila terdapat perubahan tarif vendor, BBM, atau kebijakan pemerintah.',
+  TERMIN_DIST,
+  KLAUSUL_DENDA_MAKS,
+  'Pembayaran dilakukan melalui transfer ke: Bank Mandiri, Account No. 120-001117384-1, a.n PT Indo Sukses Logistik.',
+];
 const SYARAT_DISTRIBUSI_EN = [
   'Prices above are per unit per trip (FOT) and exclude taxes, insurance, and TKBM (loading/unloading labor) fees, except for routes marked as including TKBM or insurance in the table.',
-  'Express service includes toll fees. Regular service excludes toll fees.',
-  'Estimated Regular delivery is 1 to 3 days, depending on distance.',
-  'Cargo insurance is entirely the responsibility of the goods owner.',
-  'Order information must be submitted no later than D-1 before the scheduled pickup.',
-  'Order cancellation on the day of pickup (D-day) is charged Rp500,000 for CDD, CDE, and Blind Van vehicles, and Rp1,000,000 for Fuso and Tronton vehicles.',
-  'Overnight stay charges at the destination warehouse are Rp1,000,000 per 24 hours for CDE, CDD, and Blind Van vehicles, and Rp1,500,000 per 24 hours for Fuso and Tronton vehicles.',
-  'Unloading waiting time is a maximum of 12 hours, counted from the arrival of the truck, with the earliest start time at 08:00 WIB. Trucks arriving after 18:00 WIB are not charged waiting time on that day, unless requested by the customer, in which case waiting time is counted from the arrival time. Excess waiting time is charged Rp700,000.',
-  'Damage to and security of the goods during transit are the responsibility of PT Indo Sukses Logistik.',
+  'The goods owner must insure the goods before shipment. If insurance is arranged through us (included in the price), the customer must provide the cargo value documents; the premium follows the insurance company or third party.',
+  'Order information must be submitted no later than D-1 before the scheduled delivery.',
+  'Order cancellation on the day of delivery (D-day) is charged Rp500,000 for CDE, CDD, and Blind Van vehicles, and Rp1,500,000 for Fuso and Tronton vehicles.',
+  'Overnight stay is charged Rp1,000,000 per 24 hours for CDE, CDD, and Blind Van vehicles, and Rp1,500,000 per 24 hours for Fuso and Tronton vehicles, counted from the start of warehouse activity at 08:00-17:00 WIB; arrivals outside these hours are not yet counted.',
+  'Unloading waiting time of more than 12 hours but less than 24 hours is charged a minimum fee of Rp700,000 for CDE, CDD, and Blind Van vehicles, and Rp1,000,000 for Fuso and Tronton vehicles; waiting time of 24 hours or more is charged as overnight stay.',
+  'Damage to and security of the goods during delivery are the responsibility of PT Indo Sukses Logistik.',
   'Prices may change if there are changes in vendor rates, fuel prices, or government policy.',
   TERMIN_DIST_EN,
   KLAUSUL_DENDA_MAKS_EN,
@@ -2227,16 +2239,19 @@ function migrasiSyaratDepoTanpaReimb() {
 /* S&K Distribusi bawaan = contoh PDF pemilik (tanpa reimbursement). Data pengaturan yang sudah tersimpan diganti SATU KALI dengan template ini (versi 2; versi 1 dulu tidak pernah berlaku untuk data tersimpan).
    PENG bawaan (modul baru dimuat) tidak boleh memberi tanda versi: PENG tersimpan digabung ke PENG bawaan lewat fusi(), sehingga tanda dari bawaan membuat data tersimpan dianggap sudah dimigrasi. */
 function pastikanSyaratDistribusi(dariDb) {
-  const c = SYARAT_SENDIRI.distribusi_kecil, buat = () => c.syarat.map((tx, i) => ({ id: c.awalan + (i + 1), kat: 'distribusi_kecil', kategori: i >= 10 ? 'pembayaran' : 'lainnya', teks: { id: tx, en: c.en[i] || '' }, aktif: true }));
+  const c = SYARAT_SENDIRI.distribusi_kecil, iTop = c.syarat.indexOf(TERMIN_DIST), buat = () => c.syarat.map((tx, i) => ({ id: c.awalan + (i + 1), kat: 'distribusi_kecil', kategori: i >= iTop ? 'pembayaran' : 'lainnya', teks: { id: tx, en: c.en[i] || '' }, aktif: true }));
   if (!dariDb) { if (!PENG.tnc.some(t => t.kat === 'distribusi_kecil')) PENG.tnc.push(...buat()); return; }
-  if (PENG.syaratDistVer >= 3) return;
+  if (PENG.syaratDistVer >= 4) return;
   if (!(PENG.syaratDistVer >= 2)) PENG.tnc = PENG.tnc.filter(t => t.kat !== 'distribusi_kecil').concat(buat());
   else {
-    /* versi 2 sudah tersimpan: hanya kalimat denda yang diperbarui (denda bulanan, mengikuti TOP layanan), dan hanya bila belum diubah pengguna */
+    /* versi 2 tersimpan: kalimat denda diperbarui (denda bulanan, mengikuti TOP layanan) hanya bila belum diubah pengguna */
     const i = c.syarat.indexOf(KLAUSUL_DENDA_MAKS);
     PENG.tnc.forEach(t => { if (t.kat === 'distribusi_kecil' && t.teks && norm(t.teks.id) === norm(KLAUSUL_DENDA_MAKS_LAMA)) t.teks = { id: KLAUSUL_DENDA_MAKS, en: c.en[i] || '' }; });
+    /* 18 Des 2026: diganti bawaan baru hanya bila SEMUA butir masih persis bawaan lama; hasil sunting pengguna tidak disentuh */
+    const lama = new Set(SYARAT_DISTRIBUSI_LAMA18.map(norm)), dk = PENG.tnc.filter(t => t.kat === 'distribusi_kecil');
+    if (dk.length && dk.every(t => lama.has(norm((t.teks && t.teks.id) || '')))) PENG.tnc = PENG.tnc.filter(t => t.kat !== 'distribusi_kecil').concat(buat());
   }
-  PENG.syaratDistVer = 3;
+  PENG.syaratDistVer = 4;
 }
 function pastikanSyaratCC(dariDb = false) {
   if (!Array.isArray(PENG.tnc)) PENG.tnc = [];
@@ -3368,18 +3383,29 @@ async function renderDok(m, aset, o = {}) {
       const buat = lanjut => {
         const kartuCC = kartu && /\bisl-kartu--cc\b/.test(bk.kelas || ''), wd = kol.map(k => Math.floor(lebar() * k.w / sum)), adaHead = !(kv || bk.noHeader) && !(kartu && !kartuCC && !bk.headSendiri && !/\bisl-kartu--dst\b/.test(bk.kelas || '') && body.querySelector('table.isl-kartu thead'));   /* kartu CC dan Distribusi: tiap kartu punya kepala sendiri (kolom berbeda per kartu) */
         const judulK = k => { const h = m.bahasa === 'en' && k.hEn ? k.hEn : k.h; return esc(kartu ? String(h).replace(/\s*\(Rp\)\s*$/i, '') : h); };
-        const cap = !bk.cap ? '' : bk.q2
+        const en = m.bahasa === 'en', pl = x => en ? x[1] : x[0], cap = !bk.cap ? '' : bk.pit
+          ? `<caption><div class="q2-pita q2-pita--oranye dp-pita">${esc(pl(bk.pit))}${lanjut ? `<small>(${esc(L.lanjut.toLowerCase())})</small>` : bk.pitSub ? `<small>${esc(pl(bk.pitSub))}</small>` : ''}</div>${!lanjut && bk.info ? `<div class="q2-info dp-info">${bk.info.map(x => `<span>${esc(pl(x))} <b>${esc(en ? x[3] : x[2])}</b></span>`).join('')}</div>` : ''}</caption>`
+          : bk.q2
           ? `<caption><div class="q2-sec">${bk.huruf ? `<i>${esc(bk.huruf)}</i>` : ''}<b>${esc(bk.cap)}</b>${lanjut ? `<small>(${esc(L.lanjut.toLowerCase())})</small>` : (bk.sub ? `<small>${esc(bk.sub)}</small>` : '')}</div></caption>`
           : kartu
           ? `<caption>${bk.huruf ? `<i class="bd">${esc(bk.huruf)}</i>` : ''}<b>${esc(bk.cap)}</b>${lanjut ? '<small>(lanjutan)</small>' : (bk.sub ? `<small>${esc(bk.sub)}</small>` : '')}${bk.cip ? `<span class="isl-chip isl-chip--ok isl-chip--cap">${esc(m.bahasa === 'en' && bk.cipEn ? bk.cipEn : bk.cip)}</span>` : ''}</caption>`
           : `<caption>${esc(bk.cap)}${lanjut ? ' <span class="isl-fl-sub">(lanjutan)</span>' : (bk.sub ? `<span class="isl-fl-sub">${esc(bk.sub)}</span>` : '')}</caption>`;
         return htmlEl(`<table class="isl-t isl-fl${kv ? ' isl-kv' : ''}${bk.kelas ? ' ' + bk.kelas : ''}">${cap}<colgroup>${wd.map(x => `<col style="width:${x}px">`).join('')}</colgroup>${adaHead ? `<thead><tr>${kol.map((k, ki) => `<th class="${k.a === 'l' ? '' : k.a}">${judulK(k)}${k.sub ? `<small class="isl-hsub">${esc(k.sub)}</small>` : ''}${kartuCC && lanjut && ki === 0 ? ' <span class="isl-fl-sub">(lanjutan)</span>' : ''}</th>`).join('')}</tr></thead>` : ''}<tbody></tbody></table>`);
       };
+      const dpLay = o => `<span class="q2-l${o.biru ? ' q2-l--biru' : ''}">${esc(m.bahasa === 'en' && o.vEn ? o.vEn : o.v)}</span>`;
+      /* sel tabel Distribusi: No, rute asal → tujuan (lencana layanan di bawahnya bila ada), layanan, dan catatan sub-baris */
+      const dpSel = o => {
+        const at = `${o.cs ? ` colspan="${o.cs}"` : ''}${o.rs ? ` rowspan="${o.rs}"` : ''}`;
+        if (o.dp === 'no') return `<td class="dp-nm"${at}><span class="dp-no">${esc(o.v)}</span></td>`;
+        if (o.dp === 'rt') return `<td class="dp-tj"><div class="dp-rt">${o.asal ? `<b class="dp-o">${esc(o.asal)}</b><span class="dp-pn" aria-hidden="true"></span>` : ''}<b class="dp-d">${esc(o.v)}</b></div>${o.lay ? `<div class="dp-lay">${dpLay(o.lay)}</div>` : ''}</td>`;
+        if (o.dp === 'sv') return `<td class="dp-sv">${dpLay(o)}</td>`;
+        return `<td${at}>${o.nt.map(x => `<span class="dp-cn"><i>i</i>${esc(typeof x === 'string' ? x : m.bahasa === 'en' && x.vEn ? x.vEn : x.v)}</span>`).join('')}</td>`;
+      };
       const tr = r => kv ? htmlTr(`<tr><td class="k">${esc(r.k)}</td><td>${/^https?:\/\//i.test(String(r.v)) ? `<span class="lnk">${esc(r.v)}</span>` : esc(r.v)}</td></tr>`)
         : r.g !== undefined ? htmlTr(`<tr class="bag${r.w ? ' bag--' + esc(r.w) : ''}"><td colspan="${n}">${esc(r.g)}</td></tr>`)
         : r.sub ? htmlTr(`<tr class="sub"><td colspan="${n - 1}" style="text-align:right">${esc(r.sub[0])}</td><td class="r">${esc(r.sub[1])}</td></tr>`)
         : r.tot ? htmlTr(`<tr class="tot"><td colspan="${n - 1}" style="text-align:right">${esc(r.tot[0])}</td><td class="r">${esc(r.tot[1])}</td></tr>`)
-        : htmlTr(`<tr${r.k ? ` class="${esc(r.k.trim())}"` : ''}>${r.c.map((v, i) => { if (v === null) return ''; const o = (v && typeof v === 'object') ? v : { v }; if (o.ln) return `<td class="r">${o.ln.map(x => `<div class="ln">${x.l ? `<span class="pl pl--${esc(x.w || 'abu')}">${esc(x.l)}</span>` : ''}<span>${x.v !== '—' ? '<em class="rp">Rp</em>' : ''}${esc(x.v)}</span></div>`).join('')}</td>`; return `<td class="${[o.a || (kol[i] && kol[i].a !== 'l' ? kol[i].a : ''), o.ind ? 'ind' : ''].filter(Boolean).join(' ')}"${o.cs ? ` colspan="${o.cs}"` : ''}${o.rs ? ` rowspan="${o.rs}"` : ''}>${o.rp && String(o.v) !== '—' ? `<em class="rp${o.rpSama ? ' rp--sama' : ''}">Rp</em>` : ''}${o.pre ? `<span class="isl-chip isl-chip--t isl-chip--${esc(o.preK)}">${esc(o.pre)}</span> ` : ''}${o.chip ? `<span class="isl-chip isl-chip--${esc(o.chip)}">${esc(m.bahasa === 'en' && o.vEn ? o.vEn : o.v)}</span>` : o.b ? `<b>${esc(o.v)}</b>` : esc(o.v)}${o.sat ? `<small class="isl-sat">${esc(o.sat)}</small>` : ''}${o.tag ? `<small class="isl-sat"><span class="isl-chip isl-chip--${esc(o.tagK)}">${esc(m.bahasa === 'en' && o.tagEn ? o.tagEn : o.tag)}</span></small>` : ''}</td>`; }).join('')}</tr>`);
+        : htmlTr(`<tr${r.k ? ` class="${esc(r.k.trim())}"` : ''}>${r.c.map((v, i) => { if (v === null) return ''; const o = (v && typeof v === 'object') ? v : { v }; if (o.dp) return dpSel(o); if (o.ln) return `<td class="r">${o.ln.map(x => `<div class="ln">${x.l ? `<span class="pl pl--${esc(x.w || 'abu')}">${esc(x.l)}</span>` : ''}<span>${x.v !== '—' ? '<em class="rp">Rp</em>' : ''}${esc(x.v)}</span></div>`).join('')}</td>`; return `<td class="${[o.a || (kol[i] && kol[i].a !== 'l' ? kol[i].a : ''), o.ind ? 'ind' : ''].filter(Boolean).join(' ')}"${o.cs ? ` colspan="${o.cs}"` : ''}${o.rs ? ` rowspan="${o.rs}"` : ''}>${o.rp && String(o.v) !== '—' ? `<em class="rp${o.rpSama ? ' rp--sama' : ''}">Rp</em>` : ''}${o.pre ? `<span class="isl-chip isl-chip--t isl-chip--${esc(o.preK)}">${esc(o.pre)}</span> ` : ''}${o.chip ? `<span class="isl-chip isl-chip--${esc(o.chip)}">${esc(m.bahasa === 'en' && o.vEn ? o.vEn : o.v)}</span>` : o.b ? `<b>${esc(o.v)}</b>` : esc(o.v)}${o.sat ? `<small class="isl-sat">${esc(o.sat)}</small>` : ''}${o.tag ? `<small class="isl-sat"><span class="isl-chip isl-chip--${esc(o.tagK)}">${esc(m.bahasa === 'en' && o.tagEn ? o.tagEn : o.tag)}</span></small>` : ''}</td>`; }).join('')}</tr>`);
       const rs = kv ? bk.baris : bk.baris, units = []; let i = 0;
       /* baris yang punya sel dengan rowspan (mis. nomor untuk baris utama + baris "Additional" di bawahnya) harus satu unit: tidak boleh terpisah antar halaman */
       const jmlGrup = k => { const c = !kv && rs[k] && rs[k].c && rs[k].c[0]; return (c && typeof c === 'object' && c.rs > 1) ? c.rs : 1; };
@@ -3387,13 +3413,13 @@ async function renderDok(m, aset, o = {}) {
       const ikutGrup = u => { const n = jmlGrup(i); if (n > 8) return; for (let k = 1; k < n && i + 1 < rs.length; k++) { u.push(rs[i + 1]); i++; } };
       if (kartu) units.push(rs.slice()); else while (i < rs.length) { const u = [rs[i]]; if (!kv && rs[i].g !== undefined && i + 1 < rs.length) { u.push(rs[i + 1]); i++; ikutGrup(u); } else ikutGrup(u); if (!kv && i + 1 === rs.length - 1 && rs[i + 1] && (rs[i + 1].tot || rs[i + 1].sub)) { u.push(rs[i + 1]); i++; } i++; units.push(u); }
       /* pecah per baris, tetapi pita kelompok (tr.bag) ikut baris di bawahnya supaya tidak tertinggal sendirian di dasar halaman */
-      const pecahBag = trs => trs.reduce((o, x, i) => { if (i > 0 && trs[i - 1].classList.contains('bag')) o[o.length - 1].push(x); else o.push([x]); return o; }, []);
+      const pecahBag = trs => trs.reduce((o, x, i) => { if (i > 0 && (trs[i - 1].classList.contains('bag') || trs[i - 1].classList.contains('dp-ct'))) o[o.length - 1].push(x); else o.push([x]); return o; }, []);
       let tb = null;
       const letakkan = (trs, ui) => {
         if (!tb) { tb = buat(false); body.appendChild(tb); }
         let tbody = tb.querySelector('tbody'); trs.forEach(x => tbody.appendChild(x));
         /* kartu yang lebih tinggi dari satu halaman penuh tidak mungkin utuh: alirkan per baris mulai dari halaman ini (jangan memindahkan semuanya dan menyisakan halaman kosong) */
-        if (kartu && trs.length > 1 && lewat() && tb.offsetHeight > body.clientHeight - 90) { trs.forEach(x => x.remove()); pecahBag(trs).forEach(x => letakkan(x, -1)); if (ui === 0) bandTunda = null; return; }
+        if (kartu && trs.length > 1 && lewat() && (bk.alir || tb.offsetHeight > body.clientHeight - 90)) { trs.forEach(x => x.remove()); pecahBag(trs).forEach(x => letakkan(x, -1)); if (ui === 0) bandTunda = null; return; }
         if (lewat()) {
           trs.forEach(x => x.remove()); const adaIsi = tbody.children.length > 0;
           if (!adaIsi) tb.remove();
@@ -6006,6 +6032,12 @@ const TERJEMAH_TAMBAHAN = [
   ["Kerusakan dan keamanan barang selama perjalanan menjadi tanggung jawab PT Indo Sukses Logistik.", "Damage and security of goods during transit are the responsibility of PT Indo Sukses Logistik."],
   ["Harga di atas merupakan harga per unit per ritase dan belum termasuk pajak, Asuransi, serta biaya TKBM.", "The above prices are per unit per trip and exclude taxes, insurance, and TKBM costs."],
   ["Asuransi barang sepenuhnya menjadi tanggung jawab pemilik barang.", "Cargo insurance is fully the responsibility of the cargo owner."],
+  ['Pemilik barang wajib mengasuransikan barangnya sebelum pengiriman. Bila asuransi melalui kami (termasuk dalam harga), customer wajib menyerahkan dokumen nilai barang; premi sesuai perusahaan asuransi atau pihak ketiga.', 'The goods owner must insure the goods before shipment. If insurance is arranged through us (included in the price), the customer must provide the cargo value documents; the premium follows the insurance company or third party.'],
+  ['Informasi order wajib disampaikan paling lambat H-1 sebelum jadwal pengiriman.', 'Order information must be submitted no later than D-1 before the scheduled delivery.'],
+  ['Pembatalan order di hari H dikenakan biaya sebesar Rp500.000 untuk kendaraan jenis CDE, CDD, dan Blind Van, serta Rp1.500.000 untuk kendaraan jenis Fuso dan Tronton.', 'Order cancellation on the day of delivery (D-day) is charged Rp500,000 for CDE, CDD, and Blind Van vehicles, and Rp1,500,000 for Fuso and Tronton vehicles.'],
+  ['Biaya inap dikenakan sebesar Rp1.000.000 per 24 jam untuk kendaraan jenis CDE, CDD, dan Blind Van, serta Rp1.500.000 per 24 jam untuk kendaraan jenis Fuso dan Tronton, dihitung sejak mulai aktivitas gudang pukul 08.00-17.00 WIB; kedatangan di luar jam tersebut belum dihitung.', 'Overnight stay is charged Rp1,000,000 per 24 hours for CDE, CDD, and Blind Van vehicles, and Rp1,500,000 per 24 hours for Fuso and Tronton vehicles, counted from the start of warehouse activity at 08:00-17:00 WIB; arrivals outside these hours are not yet counted.'],
+  ['Waktu tunggu bongkar lebih dari 12 jam namun kurang dari 24 jam dikenakan biaya minimum sebesar Rp700.000 untuk kendaraan jenis CDE, CDD, dan Blind Van, serta Rp1.000.000 untuk kendaraan jenis Fuso dan Tronton; waktu tunggu 24 jam atau lebih dihitung sebagai biaya inap.', 'Unloading waiting time of more than 12 hours but less than 24 hours is charged a minimum fee of Rp700,000 for CDE, CDD, and Blind Van vehicles, and Rp1,000,000 for Fuso and Tronton vehicles; waiting time of 24 hours or more is charged as overnight stay.'],
+  ['Kerusakan dan keamanan barang selama pengiriman menjadi tanggung jawab PT Indo Sukses Logistik.', 'Damage to and security of the goods during delivery are the responsibility of PT Indo Sukses Logistik.'],
   ["Pembatalan order di hari H dikenakan biaya sebesar Rp 500.000 untuk kendaraan jenis CDD dan CDE serta Rp 1.000.000 untuk kendaraan jenis Fuso dan Tronton.", "Order cancellation on D-day is charged Rp 500,000 for CDD and CDE vehicles and Rp 1,000,000 for Fuso and Tronton vehicles."],
   ["Biaya inap di gudang tujuan dikenakan sebesar Rp1.000.000 per 24 jam untuk kendaraan jenis CDE dan CDD, serta Rp1.500.000 per 24 jam untuk kendaraan jenis Fuso dan Tronton.", "Overnight storage at the destination warehouse is charged Rp 1,000,000 per 24 hours for CDE and CDD vehicles, and Rp 1,500,000 per 24 hours for Fuso and Tronton vehicles."],
   ["Waktu tunggu bongkar maksimal 12 jam, dihitung sejak kedatangan armada dengan jam mulai paling awal pukul 08.00 WIB. Armada yang tiba setelah pukul 18.00 WIB tidak dihitung waktu tunggu pada hari tersebut, kecuali atas permintaan customer, maka waktu tunggu dihitung sejak waktu kedatangan armada. Kelebihan waktu tunggu dikenakan biaya Rp 700.000.", "Unloading waiting time is a maximum of 12 hours, counted from fleet arrival with a starting time no earlier than 08:00 WIB. Fleets arriving after 18:00 WIB have no waiting time counted that day, unless requested by the customer, in which case waiting time is counted from the fleet's arrival. Excess waiting time is charged Rp 700,000."],
@@ -6149,7 +6181,7 @@ R.terjemahBagian = (v, b, kunci = '') => {
 R.terjemahFL = (d, b) => {
   if (b !== 'en' || !d) return d;
   const T = s => typeof s === 'string' ? terjemahTeksDok(s) : s, S = s => typeof s === 'string' ? terjemahTeksDok(s, false) : s;
-  const sel = c => c && typeof c === 'object' ? { ...c, ...(typeof c.v === 'string' ? { v: S(c.v) } : {}), ...(typeof c.sat === 'string' ? { sat: S(c.sat) } : {}) } : S(c);
+  const sel = c => c && typeof c === 'object' ? { ...c, ...(typeof c.v === 'string' ? { v: S(c.v) } : {}), ...(typeof c.sat === 'string' ? { sat: S(c.sat) } : {}), ...(Array.isArray(c.nt) ? { nt: c.nt.map(x => typeof x === 'string' ? S(x) : x) } : {}) } : S(c);
   const kv = x => Array.isArray(x) ? [T(x[0]), S(x[1])] : x && typeof x === 'object' ? { ...x, k: T(x.k), v: S(x.v) } : x;
   return {
     ...d, info: (d.info || []).map(kv), catatan: (d.catatan || []).map(T), ...(d.lampiran ? { lampiran: d.lampiran.map(l => ({ ...l, cap: T(l.cap) })) } : {}),

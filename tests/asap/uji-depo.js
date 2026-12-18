@@ -156,12 +156,12 @@ async function siapkan(browser, peran, pengaturan) {
       return { d: d.map(t => t.teks.id), tampil, en, cc, ver: R.PENG.syaratDistVer };
     });
     const tag = '(tersimpan, versi ' + (verTersimpan || 'kosong') + ')';
-    cek(r.d.length === 13 && /^Harga di atas merupakan harga per unit per ritase \(FOT\)/.test(r.d[0]) && /^Pembayaran dilakukan melalui transfer ke: Bank Mandiri/.test(r.d[12]), 'migrasi Distribusi ' + tag + ': template harus diganti 13 butir bawaan: ' + JSON.stringify(r.d.map(x => x.slice(0, 40))));
+    cek(r.d.length === 11 && /^Harga di atas merupakan harga per unit per ritase \(FOT\)/.test(r.d[0]) && /^Pembayaran dilakukan melalui transfer ke: Bank Mandiri/.test(r.d[10]), 'migrasi Distribusi ' + tag + ': template harus diganti 11 butir bawaan: ' + JSON.stringify(r.d.map(x => x.slice(0, 40))));
     cek(!r.d.some(t => /reimbursement|invoice pihak ketiga|Tarif per ritase\.|Toleransi waktu tunggu bongkar\/muat/i.test(t)), 'migrasi Distribusi ' + tag + ': butir lama (reimbursement, tarif per ritase, toleransi 6 jam) harus hilang');
     cek(r.d.some(t => /denda bulanan maksimal \{dendaBulan\}%/.test(t)) && r.d.some(t => /^Ketentuan pembayaran: biaya layanan dibayarkan \{topLayanan\} hari/.test(t)), 'migrasi Distribusi ' + tag + ': termin dan denda harus ada');
-    cek(r.cc === 1 && r.ver === 3, 'migrasi Distribusi ' + tag + ': lini lain tidak tersentuh dan versi 3 diset: ' + JSON.stringify([r.cc, r.ver]));
+    cek(r.cc === 1 && r.ver === 4, 'migrasi Distribusi ' + tag + ': lini lain tidak tersentuh dan versi 4 diset: ' + JSON.stringify([r.cc, r.ver]));
     cek(r.tampil.some(t => /30 hari setelah invoice/.test(t)) && r.tampil.some(t => /denda bulanan maksimal 2%/.test(t)), 'migrasi Distribusi ' + tag + ': hasil S&K Indonesia salah: ' + JSON.stringify(r.tampil.map(x => x.slice(0, 50))));
-    cek(r.en.length === 13 && r.en.some(t => /Order cancellation/.test(t)) && r.en.some(t => /up to 2% of the outstanding/.test(t)) && !r.en.some(t => /\b(dan|yang|untuk|dikenakan)\b/i.test(t)), 'migrasi Distribusi ' + tag + ': S&K English harus 13 butir tanpa kata Indonesia: ' + JSON.stringify(r.en.map(x => x.slice(0, 50))));
+    cek(r.en.length === 11 && r.en.some(t => /Order cancellation/.test(t)) && r.en.some(t => /up to 2% of the outstanding/.test(t)) && !r.en.some(t => /\b(dan|yang|untuk|dikenakan)\b/i.test(t)), 'migrasi Distribusi ' + tag + ': S&K English harus 11 butir tanpa kata Indonesia: ' + JSON.stringify(r.en.map(x => x.slice(0, 50))));
     cek(err.length === 0, 'galat konsol (2b): ' + err.join(' | '));
     await p.close();
   }
@@ -177,6 +177,14 @@ async function siapkan(browser, peran, pengaturan) {
       cek(harusBaru ? (!!baru && /monthly penalty of up to/.test(baru[1]) && d.length === 2) : (!baru && d.some(x => x[0] === teks) && d.length === 2), 'denda Distribusi ' + nama + ': ' + JSON.stringify(d));
       cek(err.length === 0, 'galat konsol (2c): ' + err.join(' | '));
       await p.close();
+    }
+    // versi 3 yang masih persis bawaan lama diganti S&K baru (11 butir, tanpa tol Express dan estimasi 1-3 hari)
+    {
+      const lama3 = { tnc: ['Service Express sudah termasuk biaya tol. Service Reguler belum termasuk biaya tol.', 'Estimasi pengiriman Reguler 1 sampai 3 hari, tergantung jarak.'].map((t, i) => ({ id: 'ds' + (i + 1), kat: 'distribusi_kecil', kategori: 'lainnya', teks: { id: t, en: 'x' }, aktif: true })), syaratSampelVer: 8, syaratDistVer: 3 };
+      const { p, err } = await siapkan(browser, 'master', lama3);
+      const d = await p.evaluate(() => ({ t: window.__qt._R.PENG.tnc.filter(t => t.kat === 'distribusi_kecil').map(t => t.teks.id), v: window.__qt._R.PENG.syaratDistVer }));
+      cek(d.t.length === 11 && d.v === 4 && !d.t.some(t => /tol|1 sampai 3 hari/i.test(t)) && d.t.some(t => /minimum sebesar Rp700\.000/.test(t)), 'Distribusi versi 3 masih bawaan lama: diganti S&K baru 11 butir tanpa tol/estimasi: ' + JSON.stringify(d));
+      cek(err.length === 0, 'galat konsol (2c-baru): ' + err.join(' | ')); await p.close();
     }
     // pengingat sebelum terbit + tanpa reimbursement
     const { p, err } = await siapkan(browser, 'master', null);
@@ -196,9 +204,9 @@ async function siapkan(browser, peran, pengaturan) {
     const pop = await p.evaluate(() => ({ judul: [...document.querySelectorAll('.mr-konfirm h3')].map(h => h.textContent).join('|'), ingat: !!document.querySelector('.mr-konfirm__ingat'), sorot: [...document.querySelectorAll('.mr-konfirm__sorot')].map(x => x.textContent), jml: document.querySelectorAll('.mr-konfirm__daftar li').length }));
     cek(/Periksa syarat dan ketentuan \(biaya yang diatur lewat teks\)/.test(pop.judul) && pop.ingat, 'pengingat: judul dan kotak pengingat Distribusi harus tampil: ' + JSON.stringify(pop));
     cek(await p.evaluate(() => document.querySelectorAll('.mr-konfirm__ingat-d li').length === 3), 'pengingat: ketiga butir ada di dalam kotak pengingat (terlihat tanpa scroll)');
-    cek(pop.sorot.length === 3 && pop.sorot.some(x => /Pembatalan order/.test(x)) && pop.sorot.some(x => /Biaya inap/.test(x)) && pop.sorot.some(x => /Waktu tunggu/.test(x)) && pop.jml === 13, 'pengingat: 3 butir (pembatalan, biaya inap, waktu tunggu) disorot dari 13 butir: ' + JSON.stringify([pop.sorot.map(x => x.slice(0, 30)), pop.jml]));
+    cek(pop.sorot.length === 3 && pop.sorot.some(x => /Pembatalan order/.test(x)) && pop.sorot.some(x => /Biaya inap/.test(x)) && pop.sorot.some(x => /Waktu tunggu/.test(x)) && pop.jml === 11, 'pengingat: 3 butir (pembatalan, biaya inap, waktu tunggu) disorot dari 11 butir: ' + JSON.stringify([pop.sorot.map(x => x.slice(0, 30)), pop.jml]));
     cek(pop.sorot.every(x => true) && await p.evaluate(() => [...document.querySelectorAll('.mr-konfirm__sorot b')].some(b => /^Rp/.test(b.textContent)) && [...document.querySelectorAll('.mr-konfirm__sorot b')].some(b => /jam/.test(b.textContent))), 'pengingat: nominal Rp dan jam dicetak tebal di butir yang disorot');
-    // HP kecil: daftar 13 butir tidak boleh mendorong tombol aksi keluar layar; isi yang bergulir
+    // HP kecil: daftar 11 butir tidak boleh mendorong tombol aksi keluar layar; isi yang bergulir
     await p.setViewportSize({ width: 360, height: 640 }); await p.waitForTimeout(150);
     const hp = await p.evaluate(() => { const r = x => document.querySelector(x).getBoundingClientRect(), isi = document.querySelector('.mr-konfirm__isi'); return { okB: r('.mr-konfirm [data-x="ok"]').bottom, batB: r('.mr-konfirm [data-x="batal"]').bottom, okT: r('.mr-konfirm [data-x="ok"]').top, kotakT: r('.mr-konfirm__kotak').top, kotakB: r('.mr-konfirm__kotak').bottom, h: innerHeight, gulir: isi.scrollHeight > isi.clientHeight }; });
     cek(hp.okB <= hp.h && hp.batB <= hp.h && hp.okT >= 0 && hp.kotakT >= 0 && hp.kotakB <= hp.h && hp.gulir, 'pop-up S&K di HP: tombol "Sudah sesuai, lanjutkan" dan "Kembali" terlihat di layar, isi bergulir sendiri: ' + JSON.stringify(hp));
