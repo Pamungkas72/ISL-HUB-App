@@ -168,3 +168,15 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .q2-hd{display:inline-flex;align-items:center;gap:3px;margin-right:2px}.q2-hd svg{width:14px;height:14px}
 /* NPWP customer di ujung baris alamat (14 Des) */
 .q2-kp .pnp .pr{flex:1;min-width:0}.q2-kp .pnp .u{max-width:none;white-space:nowrap}
+
+/* Distribusi: rute berpasangan + multi drop */
+.dp-pn{color:var(--or);font-weight:800}
+.isl-page.tema-b table.isl-t.isl-kartu.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr td.dp-tj{vertical-align:middle}
+.isl-page.tema-b table.isl-t.isl-kartu.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr.dp-md td{background:#FFFBF5 !important}
+.dp-fl{position:relative;padding-left:16px;margin:2px 0}.dp-fl:before{content:"";position:absolute;left:4px;top:7px;bottom:7px;width:2px;background:var(--or)}
+.dp-fl div{position:relative;font:700 10.5px ISLInt,Arial;color:var(--nv);padding:2px 0;white-space:nowrap}
+.dp-fl div:before{content:"";position:absolute;left:-16px;top:6px;width:6px;height:6px;border-radius:50%;background:#fff;border:2px solid var(--or)}
+.dp-fl div.dp-m{color:var(--ab);font-weight:600}.dp-fl div.dp-m:before{border-color:#9fb1c6}
+.dp-fl div:last-child:before{background:var(--or)}
+.dp-fl em{font:700 8px ISLInt,Arial;font-style:normal;color:var(--ab);margin-left:4px}
+.dp-fn{font:600 9px ISLInt,Arial;color:var(--ab);margin:2px 0 6px}
