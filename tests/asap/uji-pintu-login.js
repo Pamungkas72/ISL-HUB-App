@@ -42,6 +42,8 @@ const bentuk = p => p.evaluate(() => [...document.querySelectorAll('.login-form-
     await p.fill('#dp-email', 'owner@depo.test'); await p.fill('#dp-password', 'rahasia-uji'); await p.click('#dp-submit'); await p.waitForTimeout(1200);
     cek(p.url() === `${DEPO}serah-terima#k=${KODE}`, `${k}: Masuk harus langsung ke serah-terima, didapat ${p.url()}`);
     cek(!depo.some(u => /[?&]k=/.test(u)), `${k}: kode tidak boleh di query`);
+    await p.goBack(); await p.waitForTimeout(800);
+    cek(await p.inputValue('#dp-password') === '' && await p.inputValue('#dp-email') === '', `${k}: setelah tombol kembali isian DEPO harus kosong`);
     await p.goto('http://isl.test/index.html'); await p.waitForTimeout(600);
     cek(await chip(p, 'depo').getAttribute('aria-pressed') === 'true', `${k}: chip terakhir harus diingat`);
     await chip(p, 'isl').click(); await p.waitForTimeout(300);

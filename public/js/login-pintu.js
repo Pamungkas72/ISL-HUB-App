@@ -16,3 +16,8 @@ chipDepo.addEventListener("click", () => pilih(true, { fokus: true }));
 chipIsl.addEventListener("click", () => pilih(false)); // fokus ke isian ISL HUB ditangani login-portal.js
 window.addEventListener("hashchange", () => { if (/^#(depo|isl)$/.test(location.hash)) pilih(location.hash === "#depo", { ingat: false }); });
 pilih(chipAwal(location.hash, simpan()) === "depo", { ingat: false }); // keadaan awal tanpa mengubah alamat
+
+// Tombol kembali (docs/kesepakatan/login-satu-portal.md): setelah Masuk lalu kembali ke portal, isian kosong dan tidak ada data akun sebelumnya.
+const bersihkan = () => document.querySelectorAll("#login-form input, #dp-form input, #daftar-form input, #dp-minta input").forEach((i) => { i.value = ""; });
+const kembali = () => (performance.getEntriesByType("navigation")[0] || {}).type === "back_forward";
+window.addEventListener("pageshow", (e) => { if (e.persisted || kembali()) bersihkan(); }); // dipulihkan dari cache tombol kembali
