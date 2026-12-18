@@ -236,3 +236,6 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .isl-page.tema-b table.dp-oB:not(.isl-mx):not(.isl-kisi){border-top:1px solid #B9C7D8 !important;border-left:1px solid #B9C7D8 !important}
 .isl-page.tema-b table.dp-oB:not(.isl-mx):not(.isl-kisi) th,.isl-page.tema-b table.dp-oB:not(.isl-mx):not(.isl-kisi) tbody tr td{border-right:1px solid #B9C7D8 !important;border-bottom:1px solid #B9C7D8 !important}
 .isl-page.tema-b table.dp-oB:not(.isl-mx):not(.isl-kisi) tbody tr.dp-ct td{border-bottom:1px dashed #D5DEE9 !important}
+/* Layanan di kanan rute bila jenis unit <=3: rute lebih tebal, baris lebih pendek */
+.dp-p td.dp-sv{text-align:center;vertical-align:middle}
+.dp-n2 .dp-rt b,.dp-n3 .dp-rt b{font-weight:800;font-size:12.5px}

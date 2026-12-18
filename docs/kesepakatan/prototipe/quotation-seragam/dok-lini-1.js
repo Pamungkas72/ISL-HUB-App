@@ -121,17 +121,17 @@
   const flow = (a, t) => `<div class="dp-fl"><div class="dp-m">${a}<em>asal</em></div>${t.map(x => `<div>${x}</div>`).join('')}</div>`;
   // rute: [asal, tujuan (teks | daftar multi drop), layanan, harga {cde,cdeL,cdd,cddL,fuso,tr}, catatan[]]; kolom Long hanya bila ada di cols
   const dpTab = (rows, cols, w, satuAsal, off = 0) => {
-    const hg = cols.length <= 2 ? 150 : Math.floor((674 - 34 - 190) / cols.length); w = [34, 674 - 34 - hg * cols.length, ...cols.map(() => hg)];
-    const lg = k => /L$/.test(k) ? ' dp-lg' : '', n = cols.length + 1;
-    const th = ['No', 'Rute'].map(x => `<th class="${x === 'No' ? 'dp-nh' : ''}">${x}</th>`).join('') + cols.map(k => `<th class="r${lg(k)}">${NU[k].toUpperCase().replace('CDE LONG', 'CDE LONG')}</th>`).join('');
+    const ls = cols.length <= 3, hg = cols.length <= 2 ? 140 : cols.length === 3 ? 112 : Math.floor((674 - 34 - 190) / cols.length); w = ls ? [34, 674 - 34 - 76 - hg * cols.length, 76, ...cols.map(() => hg)] : [34, 674 - 34 - hg * cols.length, ...cols.map(() => hg)];
+    const lg = k => /L$/.test(k) ? ' dp-lg' : '', n = cols.length + 1 + (cols.length <= 3 ? 1 : 0);
+    const th = (cols.length <= 3 ? ['No', 'Rute', 'Layanan'] : ['No', 'Rute']).map(x => `<th class="${x === 'No' ? 'dp-nh' : ''}">${x}</th>`).join('') + cols.map(k => `<th class="r${lg(k)}">${NU[k].toUpperCase().replace('CDE LONG', 'CDE LONG')}</th>`).join('');
     const extra = rows.filter(x => x[4].length).length;
     const body = rows.map((x, i) => {
       const [a, t, sl, h, c] = x, multi = Array.isArray(t);
-      const tj = (multi ? flow(a, t) : `<div class="dp-rt"><b class="dp-o">${a}</b><span class="dp-pn" aria-hidden="true"></span><b class="dp-d">${t}</b></div>`) + `<div class="dp-lay">${sv(sl)}</div>`;
+      const tj = (multi ? flow(a, t) : `<div class="dp-rt"><b class="dp-o">${a}</b><span class="dp-pn" aria-hidden="true"></span><b class="dp-d">${t}</b></div>`) + (cols.length <= 3 ? '' : `<div class="dp-lay">${sv(sl)}</div>`);
       const hs = cols.map(k => h[k] ? `<td class="r${lg(k)}">${r(h[k])}</td>` : `<td class="r${lg(k)} dp-ko">&mdash;</td>`).join('');
       const z = i % 2 ? ' dp-z' : '';
       const sub = c.length ? `<tr class="dp-cs${z}"><td colspan="${n}">${c.map(k => `<span class="dp-cn"><i>i</i>${k}</span>`).join('')}</td></tr>` : '';
-      return `<tr class="${multi ? 'dp-md' : ''}${c.length ? ' dp-ct' : ''}${z}"><td class="dp-nm" rowspan="${c.length ? 2 : 1}"><span class="dp-no">${off + i + 1}</span></td><td class="dp-tj">${tj}</td>${hs}</tr>${sub}`;
+      return `<tr class="${multi ? 'dp-md' : ''}${c.length ? ' dp-ct' : ''}${z}"><td class="dp-nm" rowspan="${c.length ? 2 : 1}"><span class="dp-no">${off + i + 1}</span></td><td class="dp-tj">${tj}</td>${cols.length <= 3 ? `<td class="dp-sv">${sv(sl)}</td>` : ''}${hs}</tr>${sub}`;
     }).join('');
     return `<table class="isl-t isl-kartu dp-p dp-n${cols.length} dp-oB">${cg(...w)}<thead><tr>${th}</tr></thead><tbody>${body}</tbody></table>`;
   };
