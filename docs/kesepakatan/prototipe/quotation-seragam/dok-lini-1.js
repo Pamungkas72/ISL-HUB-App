@@ -70,7 +70,7 @@
     tr('Depo Marunda → Tanjung Priok', 'Head Tronton', r(750000), r(950000)) + tr('Depo Cakung → Tanjung Priok', 'Head Tronton', r(900000), r(1150000)) + tr('Tanjung Priok → Depo Cikarang', 'Head Tronton', r(1450000), r(1800000)));
   const trB = sec('C', 'Domestik', 'Pengiriman antar kota') + kt(trW, hd('Rute', '20 ft', '40 ft'),
     tr('Jakarta → Surabaya', 'Head Tronton, include solar dan tol', r(9500000), r(11500000)) + tr('Jakarta → Semarang', 'Head Tronton, include solar dan tol', r(6800000), r(8300000)) + tr('Jakarta → Medan', 'via Tol Trans Sumatera, include solar dan tol', r(14500000), r(17500000)));
-  const trSK = SK + Q2.sk(['Tarif di atas belum termasuk PPN dan pajak lain yang berlaku, asuransi kargo, TKBM, handling pelabuhan, dan pemilihan container empty.', 'Informasi order (permintaan armada) wajib disampaikan paling lambat H-1 sebelum jadwal pemuatan.', 'Biaya inap per 24 jam: hari pertama 50%, hari kedua 75%, hari ketiga dan seterusnya 100% dari nilai tagihan.', 'Pembatalan order secara sepihak pada hari pelaksanaan (hari H) dikenakan denda Rp 1.000.000.', 'Pembatalan muat akibat kesalahan pemilik barang, tarif dibebankan penuh kepada pemilik barang.', 'Kerusakan dan keamanan barang selama perjalanan menjadi tanggung jawab PT Indo Sukses Logistik.', 'Perubahan harga dapat terjadi apabila terdapat perubahan tarif vendor, BBM, atau kebijakan pemerintah.', bank]);
+  const trSK = SK + Q2.sk(['Harga belum termasuk pajak, asuransi kargo, TKBM, handling pelabuhan, dan pemilihan container empty.', 'Order armada paling lambat H-1 sebelum jadwal pengiriman.', 'Biaya tunggu bongkar ditagih per kasus, setelah dikonfirmasi terlebih dahulu.', 'Biaya inap: 50% untuk 24 jam pertama, lalu 100% untuk setiap 24 jam berikutnya.', 'Pembatalan order pada hari pelaksanaan (hari H) dikenakan biaya sebesar 100% dari tarif bila armada sudah tiba di lokasi, atau 50% dari tarif bila armada masih di depo atau dalam perjalanan. Apabila pembatalan atau gagal muat disebabkan oleh pemilik barang, biaya sebesar 100% dari tarif dibebankan kepada pemilik barang.', 'Kerusakan dan keamanan barang selama perjalanan menjadi tanggung jawab PT Indo Sukses Logistik.', 'Harga dapat berubah jika ada perubahan tarif vendor, BBM, atau kebijakan pemerintah.', 'Invoice pihak ketiga/reimbursement wajib dibayar paling lambat 7 hari kerja sejak dokumen diterima lengkap. Keterlambatan pembayaran dikenakan denda maksimal 2% per bulan dari nilai outstanding invoice.', 'Termin pembayaran: jasa pengiriman 14 hari kerja setelah invoice diterima; pihak ketiga/reimbursement 7 hari kerja (tidak termasuk Sabtu, Minggu, dan libur nasional).', 'Pembayaran via transfer ke Bank Mandiri, No. Rekening 120.00.1117384.1 a.n. PT Indo Sukses Logistik.']);
   /* Tabel Trailer: rute berpita (opsi C, dipilih pemilik 14 Des) */
   const ic = (d, w = 13) => `<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
   ik.truk = '<path d="M1 6h13v10H1z"/><path d="M14 10h4l3 3v3h-7z"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>';
@@ -92,20 +92,42 @@
   const hdc = (st, h, ket) => (st && h === 'Tronton' ? `<span class="q2-hd">Head ${h}</span>` : '') + (ket || '');
   const subk = (st, h, ket) => { const t = hdc(st, h, ket && st && h === 'Tronton' ? ' · ' + ket : ket); return t ? `<small class="isl-sat">${t}</small>` : ''; };
   let zi = 0;
-  const rA = (o, d, s, a, b, e) => `<tr class="rt${(zi++) % 2 ? ' z' : ''}"><td><span class="rc"><span class="cp o">${o}</span>${ARW}<span class="cp d">${d}</span>${e ? em(e) : ''}</span>${s}</td>${mc(a, 'c20')}${mc(b, 'c40')}</tr>`;
+  let SS = false; // sasis berat dipilih: semua tabel tarif mendapat kolom Sasis
+  const ssC = (e, rs = 1) => SS ? `<td class="dp-ss"${rs > 1 ? ' rowspan="2"' : ''}>${e ? em(e) : '<span class="dp-sk">Skeleton</span>'}</td>` : '';
+  const ssH = () => SS ? '<th>Sasis</th>' : '', cgT = () => SS ? cg(34, 346, 100, 97, 97) : cg(34, 450, 95, 95);
+  const rA = (o, d, s, a, b, e) => { const n = zi++; return `<tr class="${n % 2 ? 'dp-z' : ''}"><td class="dp-nm"><span class="dp-no">${n + 1}</span></td><td class="dp-tj"><div class="dp-rt"><b class="dp-o">${o}</b><span class="dp-pn" aria-hidden="true"></span><b class="dp-d">${d}</b>${e && !SS ? em(e) : ''}</div>${s}</td>${ssC(e)}<td class="r dp-a">${r(a)}</td><td class="r dp-b">${r(b)}</td></tr>`; };
+  const tD = (judul, ket, rows) => `<div class="q2-pita q2-pita--oranye dp-pita">${judul} <small>${ket}</small></div><table class="isl-t isl-kartu dp-p dp-n2 dp-oB${SS ? ' dp-ss-on' : ''}">${cgT()}<thead><tr><th class="dp-nh">No</th><th>Rute</th>${ssH()}<th class="r">20 FT</th><th class="r">40 FT</th></tr></thead><tbody>${rows}</tbody></table>`;
   const trailer = (st, ss, blok = 'ABC') => {
-    zi = 0; const x = (n, h, a, b, e) => rA('Tj. Priok', n, subk(st, h), a, b, e);
+    SS = !!(ss.flat || ss.low || ss.dolly); zi = 0; const x = (n, h, a, b, e) => rA('Tj. Priok', n, subk(st, h), a, b, e);
     const A = [x('Cakung, Jakarta Timur', 'Engkel', 1350000, 1700000), x('Cikarang, Bekasi', 'Engkel', 1900000, 2350000), x('Karawang', 'Tronton', 2400000, 2900000)]
       .concat([x('Cibitung, Bekasi', 'Tronton', 1600000, 2000000)], ss.flat ? [x('Cibitung, Bekasi', 'Tronton', 1850000, 2300000, 'Flatbed')] : [], ss.low ? [x('Cibitung, Bekasi', 'Tronton', 2250000, 2700000, 'Lowbed')] : [], ss.dolly ? [x('Cibitung, Bekasi', 'Tronton', 2050000, 2500000, 'Dolly')] : [])
       .concat([x('Cileungsi, Bogor', 'Tronton', 2100000, 2600000)]).join('');
     const PB = [['Depo Marunda', 'Tanjung Priok', 750000, 950000], ['Depo Cakung', 'Tanjung Priok', 900000, 1150000], ['Tanjung Priok', 'Depo Cikarang', 1450000, 1800000]];
-    const B = PB.map(p => rA(p[0], p[1], subk(st, 'Tronton'), p[2], p[3])).join('');
+    zi = 0; const B = PB.map(p => rA(p[0], p[1], subk(st, 'Tronton'), p[2], p[3])).join('');
     zi = 0; const PC = [['Jakarta', 'Surabaya', 'include solar dan tol', 9500000, 11500000], ['Jakarta', 'Semarang', 'include solar dan tol', 6800000, 8300000], ['Jakarta', 'Medan', 'via Tol Trans Sumatera, include solar dan tol', 14500000, 17500000]];
-    const C = PC.map(p => rA(p[0], p[1], subk(st, 'Tronton', p[2]) || `<small class="isl-sat">${p[2]}</small>`, p[3], p[4])).join('');
+    const OP = 'C'; // opsi C dipilih pemilik (19 Des 2026): rute satu baris, chip titik
+    const J = (a, b, c) => ({ a, t: b, n: c });
+    // rute: [titik[], harga20, harga40, catatan[], ruas[[harga20,harga40],...]]
+    const RC = [[['Jakarta', 'Surabaya'], 9500000, 11500000, ['include solar dan tol'], null], [['Jakarta', 'Medan'], 14500000, 17500000, ['via Tol Trans Sumatera, include solar dan tol'], null],
+      [['Jakarta', 'Semarang', 'Surabaya', 'Malang'], 11900000, 14500000, ['include solar dan tol'], [[6800000, 8300000], [3200000, 3900000], [1900000, 2300000]]],
+      [['Jakarta', 'Cirebon', 'Semarang'], 7000000, 8500000, ['include solar dan tol'], [[3600000, 4400000], [3400000, 4100000]]]];
+    const fl = t => `<div class="dp-fl"><div class="dp-m">${t[0]}<em>asal</em></div>${t.slice(1).map(x => `<div>${x}</div>`).join('')}</div>`;
+    const pr = (v, k, rs = 1) => `<td class="r dp-${k}"${rs > 1 ? ' rowspan="2"' : ''}>${r(v)}</td>`;
+    const cn = c => `<tr class="dp-cs@Z"><td>${c.map(k => `<span class="dp-cn"><i>i</i>${k}</span>`).join('')}</td></tr>`;
+    let no = 0;
+    const C = RC.map((x, i) => { const [t, h1, h2, c, rs] = x, mj = t.length > 2, z = i % 2 ? ' dp-z' : '', sp = rs && OP === 'B', rowsp = 1 + (c.length && !sp ? 1 : 0) + (sp ? rs.length : 0);
+      let rute = mj ? (OP === 'A' ? fl(t) : OP === 'B' ? `<div class="dp-rt"><b class="dp-o">${t.join(' &rarr; ')}</b></div><span class="dp-bj">Multi drop &middot; ${t.length} titik</span>` : `<div class="dc-ch">${t.map(p => `<span class="cp">${p}</span>`).join('<i class="dc-s">&rsaquo;</i>')}</div><span class="dp-bj">Multi drop &middot; ${t.length} titik</span>`)
+        : `<div class="dp-rt"><b class="dp-o">${t[0]}</b><span class="dp-pn" aria-hidden="true"></span><b class="dp-d">${t[1]}</b></div>`;
+      const ct = c.length && !sp ? ' dp-ct' : '';
+      if (sp) rute += `<span class="dp-cn" style="margin-left:8px"><i>i</i>${c.join(', ')}</span>`;
+      let h = `<tr class="${mj && OP === 'A' ? 'dp-md' : ''}${ct}${z}"><td class="dp-nm" rowspan="${rowsp}"><span class="dp-no">${++no}</span></td><td class="dp-tj">${rute}</td>${ssC('', ct ? 2 : 1)}${pr(h1, 'a', ct ? 2 : 1)}${pr(h2, 'b', ct ? 2 : 1)}</tr>`;
+      if (sp) h += rs.map((q, j) => `<tr class="dp-rs${z}"><td class="dp-tj"><span class="dp-ru">Ruas ${j + 1}</span> ${t[j]} &rarr; ${t[j + 1]}</td>${pr(q[0], 'a')}${pr(q[1], 'b')}</tr>`).join('');
+      return h + (c.length && !sp ? cn(c).replace('@Z', z) : ''); }).join('');
+    const CT = `<div class="q2-pita q2-pita--oranye dp-pita">Domestik <small>antar kota${OP === 'A' ? ', multi drop berupa alur titik' : OP === 'B' ? ', harga per ruas' : ', rute satu baris'}</small></div><table class="isl-t isl-kartu dp-p dp-n2 dp-oB${SS ? ' dp-ss-on' : ''}">${cgT()}<thead><tr><th class="dp-nh">No</th><th>Rute</th>${ssH()}<th class="r">20 FT</th><th class="r">40 FT</th></tr></thead><tbody>${C}</tbody></table>${OP === 'B' ? '<div class="dp-fn">Harga rute multi drop = jumlah harga tiap ruas. Titik drop di luar paket: Rp 150.000 per titik tambahan.</div>' : '<div class="dp-fn">Titik drop di luar paket: Rp 150.000 per titik tambahan.</div>'}`;
     const NB = { A: 'Import dan Export', B: 'REPO', C: 'Domestik' }, ls = [...blok].map(k => NB[k]);
     const lay = ls.length > 1 ? ls.slice(0, -1).join(', ') + ', dan ' + ls[ls.length - 1] : ls[0];
-    const tA = blok.includes('A') ? bdt('trailer', 'A &nbsp;Import dan Export', 'per trip', 'b1') + A : '', tB = blok.includes('B') ? bdt('rute', 'B &nbsp;REPO', 'antar depo atau pelabuhan', 'b2') + B : '', tCc = blok.includes('C') ? bdt('peta', 'C &nbsp;Domestik', 'antar kota', 'b3') + C : '';
-    const p1 = tC(tA + tB), p2 = tCc ? tC(tCc) : '';
+    const tA = blok.includes('A') ? tD('A &nbsp;Import dan Export', 'per trip', A) : '', tB = blok.includes('B') ? tD('B &nbsp;REPO', 'antar depo atau pelabuhan', B) : '', tCc = blok.includes('C') ? CT : '';
+    const p1 = tA + tB, p2 = tCc;
     const b1 = buka('tarif trucking trailer per trip untuk layanan ' + lay) + p1;
     return [b1, p2 + trSK + tutup + Q2.ttd()];
   };
@@ -116,25 +138,27 @@
 
   /* 4. TRUCKING DISTRIBUSI */
   const tutup2 = '<p class="isl-p">Penawaran ini berlaku sampai dengan <b>12 Januari 2027</b>. Demikian penawaran ini kami sampaikan; atas perhatian dan kepercayaannya, kami ucapkan terima kasih.</p>';
-  const sv = x => `<span class="q2-l${x === 'Express' ? ' q2-l--biru' : ''}">${x}</span>`;
+  const sv = x => x === 'Express' ? '<b class="dp-ex">Express</b>' : ''; // hanya Express yang tampil (Reguler = default), teks polos
   const NU = { cde: 'CDE', cdeL: 'CDE Long', cdd: 'CDD', cddL: 'CDD Long', fuso: 'FUSO', tr: 'TRONTON' };
   const flow = (a, t) => `<div class="dp-fl"><div class="dp-m">${a}<em>asal</em></div>${t.map(x => `<div>${x}</div>`).join('')}</div>`;
   // rute: [asal, tujuan (teks | daftar multi drop), layanan, harga {cde,cdeL,cdd,cddL,fuso,tr}, catatan[]]; kolom Long hanya bila ada di cols
-  const dpTab = (rows, cols, w, satuAsal) => {
-    const lg = k => /L$/.test(k) ? ' dp-lg' : '', n = cols.length + 1;
-    const th = ['Rute'].map(x => `<th>${x}</th>`).join('') + cols.map(k => `<th class="r${lg(k)}">${NU[k].toUpperCase().replace('CDE LONG', 'CDE LONG')}</th>`).join('');
+  const dpTab = (rows, cols, w, satuAsal, off = 0) => {
+    const ls = cols.length <= 3 && rows.some(x => x[2] === 'Express'), hg = cols.length <= 2 ? 140 : cols.length === 3 ? 112 : Math.floor((674 - 34 - 190) / cols.length); w = ls ? [34, 674 - 34 - 76 - hg * cols.length, 76, ...cols.map(() => hg)] : [34, 674 - 34 - hg * cols.length, ...cols.map(() => hg)];
+    const lg = k => /L$/.test(k) ? ' dp-lg' : '', n = cols.length + 1 + (ls ? 1 : 0);
+    const th = (ls ? ['No', 'Rute', 'Layanan'] : ['No', 'Rute']).map(x => `<th class="${x === 'No' ? 'dp-nh' : ''}">${x}</th>`).join('') + cols.map(k => `<th class="r${lg(k)}">${NU[k].toUpperCase().replace('CDE LONG', 'CDE LONG')}</th>`).join('');
     const extra = rows.filter(x => x[4].length).length;
     const body = rows.map((x, i) => {
       const [a, t, sl, h, c] = x, multi = Array.isArray(t);
-      const tj = (multi ? flow(a, t) : `<div class="dp-rt"><b class="dp-o">${a}</b><span class="dp-pn" aria-hidden="true"></span><b class="dp-d">${t}</b></div>`) + `<div class="dp-lay">${sv(sl)}</div>`;
-      const hs = cols.map(k => h[k] ? `<td class="r${lg(k)}">${r(h[k])}</td>` : `<td class="r${lg(k)} dp-ko">&mdash;</td>`).join('');
+      const tj = (multi ? flow(a, t) : `<div class="dp-rt"><b class="dp-o">${a}</b><span class="dp-pn" aria-hidden="true"></span><b class="dp-d">${t}</b></div>`) + (ls || !sv(sl) ? '' : `<div class="dp-lay">${sv(sl)}</div>`);
+      const rsx = c.length ? ' rowspan="2"' : '';
+      const hs = cols.map(k => h[k] ? `<td class="r${lg(k)}"${rsx}>${r(h[k])}</td>` : `<td class="r${lg(k)} dp-ko"${rsx}>&mdash;</td>`).join('');
       const z = i % 2 ? ' dp-z' : '';
-      const sub = c.length ? `<tr class="dp-cs${z}"><td colspan="${n}">${c.map(k => `<span class="dp-cn"><i>i</i>${k}</span>`).join('')}</td></tr>` : '';
-      return `<tr class="${multi ? 'dp-md' : ''}${c.length ? ' dp-ct' : ''}${z}"><td class="dp-tj">${tj}</td>${hs}</tr>${sub}`;
+      const sub = c.length ? `<tr class="dp-cs${z}"><td>${c.map(k => `<span class="dp-cn"><i>i</i>${k}</span>`).join('')}</td></tr>` : '';
+      return `<tr class="${multi ? 'dp-md' : ''}${c.length ? ' dp-ct' : ''}${z}"><td class="dp-nm" rowspan="${c.length ? 2 : 1}"><span class="dp-no">${off + i + 1}</span></td><td class="dp-tj">${tj}</td>${ls ? `<td class="dp-sv"${rsx}>${sv(sl)}</td>` : ''}${hs}</tr>${sub}`;
     }).join('');
-    return `<table class="isl-t isl-kartu dp-p dp-n${cols.length}">${cg(...w)}<thead><tr>${th}</tr></thead><tbody>${body}</tbody></table>`;
+    return `<table class="isl-t isl-kartu dp-p dp-n${cols.length} dp-oB">${cg(...w)}<thead><tr>${th}</tr></thead><tbody>${body}</tbody></table>`;
   };
-  const dInfo = (t, bx) => `<div class="q2-info"><span>Jenis box <b>${bx}</b></span><span>Satuan <b>per ritase</b></span></div>`;
+  const dInfo = (t, bx) => `<div class="q2-info dp-info"><span>Jenis box <b>${bx}</b></span><span>Satuan <b>per ritase</b></span></div>`;
   const P = (cde, cdeL, cdd, cddL, fuso, tr) => ({ cde, cdeL, cdd, cddL, fuso, tr });
   const D1 = [
     ['Marunda', 'Bekasi', 'Reguler', P(650000, 750000, 850000, 0, 1300000, 1900000), ['Include biaya helper']],
@@ -147,12 +171,14 @@
     ['Bandung', 'Bogor', 'Express', P(1250000, 0, 1650000, 0, 2600000, 3700000), []],
     ['Marunda', ['Bekasi', 'Cikarang', 'Karawang', 'Cibitung'], 'Reguler', P(1650000, 1900000, 2150000, 2470000, 3400000, 4800000), ['Include TKBM']],
     ['Karawang', 'Jakarta Timur', 'Reguler', P(700000, 0, 900000, 0, 1400000, 2000000), []]];
-  const dist1 = '<div class="q2-pita q2-pita--oranye">Satu asal, banyak tujuan <small>Pick up Jakarta (Gudang Marunda)</small></div>' + dInfo('CDE, CDE Long, CDD, FUSO, TRONTON', 'Box, Lossbak, Bak')
+  const dist1 = '<div class="q2-pita q2-pita--oranye dp-pita">Satu asal, banyak tujuan <small>Pick up Jakarta (Gudang Marunda)</small></div>' + dInfo('CDE, CDE Long, CDD, FUSO, TRONTON', 'Box, Lossbak, Bak')
     + dpTab(D1, ['cde', 'cdeL', 'cdd', 'fuso', 'tr'], [226, 92, 92, 92, 92, 92], true);
-  const dist2 = '<div class="q2-pita q2-pita--oranye">Rute berpasangan <small>5 pasang, 2 di antaranya multi drop</small></div>' + dInfo('CDE, CDE Long, CDD, CDD Long, FUSO, TRONTON', 'Box, Bak, Triway')
-    + dpTab(D2, ['cde', 'cdeL', 'cdd', 'cddL', 'fuso', 'tr'], [198, 81, 81, 81, 81, 81, 81], false)
+  const K2 = ['cde', 'cdeL', 'cdd', 'cddL', 'fuso', 'tr'], W2 = [198, 81, 81, 81, 81, 81, 81];
+  const dist2 = '<div class="q2-pita q2-pita--oranye dp-pita">Rute berpasangan <small>5 pasang, 2 di antaranya multi drop</small></div>' + dInfo('CDE, CDE Long, CDD, CDD Long, FUSO, TRONTON', 'Box, Bak, Triway')
+    + dpTab(D2.slice(0, 2), K2, W2, false);
+  const dist2b = dpTab(D2.slice(2), K2, W2, false, 2)
     + '<div class="dp-fn">Titik drop di luar paket: Rp 150.000 per titik tambahan.</div>';
-  const distSK = ['Tarif per ritase, belum termasuk PPN, tol, dan parkir. Express: pengiriman prioritas hari yang sama.', 'Order armada paling lambat H-1; pembatalan sepihak hari H didenda Rp 500.000.', 'Waktu bongkar muat maksimal 8 jam; kelebihan dikenakan biaya inap per 24 jam.', 'Keamanan barang selama perjalanan tanggung jawab kami; harga dapat berubah bila tarif vendor atau BBM berubah.', 'Multi drop: titik drop berurutan sesuai daftar; titik di luar paket dikenakan biaya tambahan per titik.', 'Varian Long: berlaku untuk bak lebih panjang sesuai kolom Long pada tabel.', 'Pembayaran 30 hari setelah invoice diterima, transfer ke Bank Mandiri 120-001117384-1 a.n PT Indo Sukses Logistik.'];
+  const distSK = ['Harga per unit per ritase (FOT), belum termasuk pajak, asuransi, dan TKBM.', 'Pemilik barang wajib mengasuransikan barangnya sebelum pengiriman. Bila asuransi melalui kami (termasuk dalam harga), customer wajib menyerahkan dokumen nilai barang; premi sesuai perusahaan asuransi atau pihak ketiga.', 'Informasi order paling lambat H-1 sebelum jadwal pengiriman.', 'Pembatalan di hari H: Rp 500.000 (CDE, CDD, Blind Van) atau Rp 1.500.000 (Fuso, Tronton).', 'Multi drop dihitung mulai titik kedua: Rp 150.000 per titik.', 'Biaya inap Rp 1.000.000 (kecil) atau Rp 1.500.000 (besar) per 24 jam, dihitung sejak mulai aktivitas gudang pukul 08.00-17.00; kedatangan di luar jam itu belum dihitung.', 'Waktu tunggu bongkar lebih dari 12 jam namun kurang dari 24 jam dikenakan biaya minimum Rp 700.000 (kecil) atau Rp 1.000.000 (besar).', 'Kerusakan dan keamanan barang selama pengiriman menjadi tanggung jawab PT Indo Sukses Logistik.', 'Harga dapat berubah bila tarif vendor, BBM, atau kebijakan pemerintah berubah.', 'Pembayaran: TOP 30 hari setelah invoice diterima. Keterlambatan melewati TOP dikenai denda maksimal 2% per bulan dari nilai invoice.', 'Transfer ke Bank Mandiri 120-001117384-1 a.n. PT Indo Sukses Logistik.'];
   Q2.daftar({ id: 'distribusi', grup: 'lini', nama: 'Trucking Distribusi', ket: 'Tarif per ritase CDE/CDD/FUSO/TRONTON; satu asal banyak tujuan dan rute berpasangan (multi drop)', status: 'diseragamkan', catatan: 'Dua blok dalam satu dokumen: (1) Satu asal, banyak tujuan; (2) Rute berpasangan: tabel datar Rute (Asal → Tujuan satu kolom) | harga unit (kolom CDE Long/CDD Long hanya di blok yang memakainya; Reguler/Express lencana di bawah tujuan; catatan per rute sebagai sub-baris), rute multi drop menampilkan alur vertikal titik drop dengan satu harga paket per rute; titik di luar paket Rp 150.000 per titik.',
-    halaman: Q2.halaman([buka('tarif trucking distribusi per ritase') + dist1, dist2 + SK + Q2.sk(distSK) + tutup2 + Q2.ttd()], { perihal: 'Penawaran Tarif Trucking Distribusi' }) });
+    halaman: Q2.halaman([buka('tarif trucking distribusi per ritase') + dist1 + dist2, dist2b + SK + Q2.sk(distSK) + tutup2 + Q2.ttd()], { perihal: 'Penawaran Tarif Trucking Distribusi' }) });
 }
