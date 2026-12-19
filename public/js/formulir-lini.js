@@ -176,7 +176,7 @@ const pilihan = (path, opsi, v) => `<select data-fl="${esc(path)}">${opsi.map(o 
 const datalist = (id, opsi) => `<datalist id="${esc(id)}">${opsi.map(o => `<option value="${esc(o)}">`).join('')}</datalist>`;
 function getPath(o, p) { return String(p).split('.').reduce((a, k) => (a == null ? undefined : a[k]), o); }
 function setPath(o, p, v) { const ks = String(p).split('.'); let t = o; ks.slice(0, -1).forEach((k, i) => { if (t[k] == null || typeof t[k] !== 'object') t[k] = /^\d+$/.test(ks[i + 1]) ? [] : {}; t = t[k]; }); t[ks[ks.length - 1]] = v; }
-const satuDua = s => String(s || '').split(/\r?\n/).map(x => x.replace(/^\s*(\d+[.)]|[-•*])\s*/, '').trim()).filter(Boolean);
+const satuDua = s => String(s || '').split(/\r?\n/).map(x => x.replace(/^\s*(\d+[.)]|[-•]|\*(?=\s))\s*/, '').trim()).filter(Boolean);
 
 /* ============================ KATALOG LAYANAN TAMBAHAN (Firestore: layanan_tambahan) ============================ */
 /* dokumen: { id, lini, grup, ...isi, dibuat, oleh }. Disimpan lewat lapisan penyimpanan yang sama (tulis -> baca ulang -> cocokkan). */
@@ -1774,9 +1774,9 @@ MESIN.ff = {
           <div class="fl-f"><span>Bumper (pembulatan ke atas)</span><div class="fl-chips">${bumperOpt(c).map(v => `<button type="button" class="fl-chipbtn" data-fla="set" data-flx="kurs.${c}.bumper|${v}" aria-pressed="${num(k.bumper) === v}">${fmt(v)}</button>`).join('')}</div></div><div class="fl-kj" data-flo>Kurs jual: <b>${kj ? 'Rp' + fmt(kj) + ' / ' + c : 'Isi kurs dulu'}</b></div></div>`; }).join('') : '<div class="fl-mut">Belum ada item dengan mata uang asing.</div>'}</div>
       <details class="fl-kartu"><summary class="fl-sub-h">Template S&amp;K Freight Forwarding (master)</summary>
         <div class="fl-grid2"><label class="fl-f"><span>Masa berlaku default (hari)</span><input data-ffm="masaBerlakuHari" inputmode="numeric" value="${esc(ff.masaBerlakuHari)}"></label><label class="fl-f"><span>TOP default (hari)</span><input data-ffm="topHari" inputmode="numeric" value="${esc(ff.topHari)}"></label></div>
-        <label class="fl-f"><span>S&amp;K impor (satu butir per baris)</span><textarea data-ffm="impor" rows="6">${esc((ff.impor || []).join('\n'))}</textarea></label>
-        <label class="fl-f"><span>S&amp;K ekspor (satu butir per baris)</span><textarea data-ffm="ekspor" rows="6">${esc((ff.ekspor || []).join('\n'))}</textarea></label>
-        <label class="fl-f"><span>Butir penutup ({masaBerlakuHari} dan {topHari} diganti otomatis)</span><textarea data-ffm="penutup" rows="4">${esc((ff.penutup || []).join('\n'))}</textarea></label>
+        <label class="fl-f"><span>S&amp;K impor (satu butir per baris) <button type="button" class="tebal-btn" data-tebal title="Tebalkan kata terpilih (Ctrl+B). Pilih kata dulu, tekan lagi untuk melepas." aria-label="Tebalkan kata terpilih"><b>B</b></button></span><textarea data-ffm="impor" rows="6">${esc((ff.impor || []).join('\n'))}</textarea></label>
+        <label class="fl-f"><span>S&amp;K ekspor (satu butir per baris) <button type="button" class="tebal-btn" data-tebal title="Tebalkan kata terpilih (Ctrl+B). Pilih kata dulu, tekan lagi untuk melepas." aria-label="Tebalkan kata terpilih"><b>B</b></button></span><textarea data-ffm="ekspor" rows="6">${esc((ff.ekspor || []).join('\n'))}</textarea></label>
+        <label class="fl-f"><span>Butir penutup ({masaBerlakuHari} dan {topHari} diganti otomatis) <button type="button" class="tebal-btn" data-tebal title="Tebalkan kata terpilih (Ctrl+B). Pilih kata dulu, tekan lagi untuk melepas." aria-label="Tebalkan kata terpilih"><b>B</b></button></span><textarea data-ffm="penutup" rows="4">${esc((ff.penutup || []).join('\n'))}</textarea></label>
         ${bisaEdit() ? '<button type="button" class="mr-btn mr-btn--kecil" data-fla="ff-simpan-sk">Simpan template S&amp;K FF</button>' : ''}<div class="fl-mut">Berlaku untuk penawaran berikutnya. Penawaran yang sudah terbit tidak berubah.</div></details>`;
   },
   hItem(st, it, idx, int) {
