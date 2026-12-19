@@ -311,3 +311,5 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .q2fC .chip .it svg{display:block;margin:0;flex:none}
 .q2fC .chip .it.x,.q2fC .chip .x{display:inline-flex;align-items:center;line-height:1}
 .q2fC .chip .it svg{transform:translateY(-.5px)}
+/* garis kop satu warna biru, tanpa degradasi (19 Des), berlaku di semua quotation */
+.isl-page .isl-kopA-garis{background:#1E8FC0 !important}.isl-page .isl-kopA .dv{background:#1E8FC0 !important}
