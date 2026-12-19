@@ -47,3 +47,6 @@
 .su-tg--f{color:#1F5F96;background:#E1EEF9}.su-tg--v{color:#B9640E;background:#FDEBD7}
 .su-t th:first-child,.su-t td:first-child{padding-left:6px !important;padding-right:4px !important}
 .isl-page .q2-skg~.isl-p,.isl-page .isl-ti+.isl-p{margin-top:12px}
+/* judul tabel hitam tebal; tanpa garis vertikal, hanya horizontal */
+.isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) thead th{color:#000 !important;font-weight:800 !important}
+.isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) :is(th,td){border-left:0 !important;border-right:0 !important}
