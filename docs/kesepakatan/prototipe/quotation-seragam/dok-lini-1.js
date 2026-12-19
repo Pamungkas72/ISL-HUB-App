@@ -101,11 +101,29 @@
     const PB = [['Depo Marunda', 'Tanjung Priok', 750000, 950000], ['Depo Cakung', 'Tanjung Priok', 900000, 1150000], ['Tanjung Priok', 'Depo Cikarang', 1450000, 1800000]];
     const B = PB.map(p => rA(p[0], p[1], subk(st, 'Tronton'), p[2], p[3])).join('');
     zi = 0; const PC = [['Jakarta', 'Surabaya', 'include solar dan tol', 9500000, 11500000], ['Jakarta', 'Semarang', 'include solar dan tol', 6800000, 8300000], ['Jakarta', 'Medan', 'via Tol Trans Sumatera, include solar dan tol', 14500000, 17500000]];
-    const C = PC.map(p => rA(p[0], p[1], subk(st, 'Tronton', p[2]) || `<small class="isl-sat">${p[2]}</small>`, p[3], p[4])).join('');
+    const OP = 'C'; // opsi C dipilih pemilik (19 Des 2026): rute satu baris, chip titik
+    const J = (a, b, c) => ({ a, t: b, n: c });
+    // rute: [titik[], harga20, harga40, catatan[], ruas[[harga20,harga40],...]]
+    const RC = [[['Jakarta', 'Surabaya'], 9500000, 11500000, ['include solar dan tol'], null], [['Jakarta', 'Medan'], 14500000, 17500000, ['via Tol Trans Sumatera, include solar dan tol'], null],
+      [['Jakarta', 'Semarang', 'Surabaya', 'Malang'], 11900000, 14500000, ['include solar dan tol'], [[6800000, 8300000], [3200000, 3900000], [1900000, 2300000]]],
+      [['Jakarta', 'Cirebon', 'Semarang'], 7000000, 8500000, ['include solar dan tol'], [[3600000, 4400000], [3400000, 4100000]]]];
+    const fl = t => `<div class="dp-fl"><div class="dp-m">${t[0]}<em>asal</em></div>${t.slice(1).map(x => `<div>${x}</div>`).join('')}</div>`;
+    const pr = (v, k) => `<td class="r dp-${k}">${r(v)}</td>`;
+    const cn = c => `<tr class="dp-cs@Z"><td colspan="3">${c.map(k => `<span class="dp-cn"><i>i</i>${k}</span>`).join('')}</td></tr>`;
+    let no = 0;
+    const C = RC.map((x, i) => { const [t, h1, h2, c, rs] = x, mj = t.length > 2, z = i % 2 ? ' dp-z' : '', sp = rs && OP === 'B', rowsp = 1 + (c.length && !sp ? 1 : 0) + (sp ? rs.length : 0);
+      let rute = mj ? (OP === 'A' ? fl(t) : OP === 'B' ? `<div class="dp-rt"><b class="dp-o">${t.join(' &rarr; ')}</b></div><span class="dp-bj">Multi drop &middot; ${t.length} titik</span>` : `<div class="dc-ch">${t.map(p => `<span class="cp">${p}</span>`).join('<i class="dc-s">&rsaquo;</i>')}</div><span class="dp-bj">Multi drop &middot; ${t.length} titik</span>`)
+        : `<div class="dp-rt"><b class="dp-o">${t[0]}</b><span class="dp-pn" aria-hidden="true"></span><b class="dp-d">${t[1]}</b></div>`;
+      const ct = c.length && !sp ? ' dp-ct' : '';
+      if (sp) rute += `<span class="dp-cn" style="margin-left:8px"><i>i</i>${c.join(', ')}</span>`;
+      let h = `<tr class="${mj && OP === 'A' ? 'dp-md' : ''}${ct}${z}"><td class="dp-nm" rowspan="${rowsp}"><span class="dp-no">${++no}</span></td><td class="dp-tj">${rute}</td>${pr(h1, 'a')}${pr(h2, 'b')}</tr>`;
+      if (sp) h += rs.map((q, j) => `<tr class="dp-rs${z}"><td class="dp-tj"><span class="dp-ru">Ruas ${j + 1}</span> ${t[j]} &rarr; ${t[j + 1]}</td>${pr(q[0], 'a')}${pr(q[1], 'b')}</tr>`).join('');
+      return h + (c.length && !sp ? cn(c).replace('@Z', z) : ''); }).join('');
+    const CT = `<div class="q2-pita q2-pita--oranye dp-pita">Domestik <small>antar kota${OP === 'A' ? ', multi drop berupa alur titik' : OP === 'B' ? ', harga per ruas' : ', rute satu baris'}</small></div><table class="isl-t isl-kartu dp-p dp-n2 dp-oB">${cg(34, 450, 95, 95)}<thead><tr><th class="dp-nh">No</th><th>Rute</th><th class="r">20 FT</th><th class="r">40 FT</th></tr></thead><tbody>${C}</tbody></table>${OP === 'B' ? '<div class="dp-fn">Harga rute multi drop = jumlah harga tiap ruas. Titik drop di luar paket: Rp 150.000 per titik tambahan.</div>' : '<div class="dp-fn">Titik drop di luar paket: Rp 150.000 per titik tambahan.</div>'}`;
     const NB = { A: 'Import dan Export', B: 'REPO', C: 'Domestik' }, ls = [...blok].map(k => NB[k]);
     const lay = ls.length > 1 ? ls.slice(0, -1).join(', ') + ', dan ' + ls[ls.length - 1] : ls[0];
-    const tA = blok.includes('A') ? bdt('trailer', 'A &nbsp;Import dan Export', 'per trip', 'b1') + A : '', tB = blok.includes('B') ? bdt('rute', 'B &nbsp;REPO', 'antar depo atau pelabuhan', 'b2') + B : '', tCc = blok.includes('C') ? bdt('peta', 'C &nbsp;Domestik', 'antar kota', 'b3') + C : '';
-    const p1 = tC(tA + tB), p2 = tCc ? tC(tCc) : '';
+    const tA = blok.includes('A') ? bdt('trailer', 'A &nbsp;Import dan Export', 'per trip', 'b1') + A : '', tB = blok.includes('B') ? bdt('rute', 'B &nbsp;REPO', 'antar depo atau pelabuhan', 'b2') + B : '', tCc = blok.includes('C') ? CT : '';
+    const p1 = tC(tA + tB), p2 = tCc;
     const b1 = buka('tarif trucking trailer per trip untuk layanan ' + lay) + p1;
     return [b1, p2 + trSK + tutup + Q2.ttd()];
   };

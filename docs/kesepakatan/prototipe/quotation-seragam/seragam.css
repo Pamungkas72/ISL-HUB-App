@@ -252,3 +252,10 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .dp-pita{font-size:13px;gap:8px;margin:10px 0 6px;color:#000}.dp-pita:before{width:4px;height:17px}
 .dp-pita small{font-size:10.5px;color:rgba(0,0,0,.55)}
 .dp-info span{font-size:10.5px;padding:4px 12px;color:rgba(0,0,0,.55)}.dp-info b{font-size:11.5px;color:#000;font-weight:800}
+
+/* opsi blok C multi drop */
+.dp-bj{display:inline-block;margin-top:3px;padding:1px 8px;border-radius:999px;border:1px solid #F2994A;font:800 8.5px ISLPJS,Arial;color:#000;background:#FFF4E8}
+.dc-ch{display:flex;flex-wrap:wrap;align-items:center;gap:3px}.dc-ch .cp{padding:2px 8px;border-radius:999px;background:#E1EEF9;font:800 10.5px ISLPJS,Arial;color:#000}.dc-s{font:800 13px ISLPJS,Arial;color:var(--or);font-style:normal}
+.dp-rs td{font:700 10px ISLInt,Arial;color:#000}.dp-rs td.r{font-size:10.5px !important;font-weight:600 !important}.dp-ru{display:inline-block;margin-right:6px;padding:0 6px;border-radius:4px;background:#EEF1F5;font:800 8.5px ISLPJS,Arial;color:rgba(0,0,0,.6)}
+.dp-p .dp-rs td.dp-tj{padding-left:22px !important}
+.isl-page.tema-b table.dp-p tbody tr.dp-rs td{padding-top:3px !important;padding-bottom:3px !important}
