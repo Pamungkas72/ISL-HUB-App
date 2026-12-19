@@ -644,24 +644,26 @@ LINI.trucking_trailer = {
     })));
     return out;
   },
-  /* Rute berpita (14 Des 2026): satu blok 'rt' berisi pita A/B/C + baris rute (chip asal → tujuan); satu baris per sasis. Head Tronton jadi label kecil di bawah rute, sasis berat lencana oranye; Engkel dan Skeleton = bawaan, tidak ditulis. */
+  /* Tabel berkotak seperti Distribusi (19 Des 2026): No, Rute asal → tujuan, Sasis (hanya bila ada sasis berat), 20 FT, 40 FT; satu baris per sasis. Head Tronton jadi label kecil di bawah rute, keterangan jadi sub-baris (sel No, Sasis, 20, 40 menyatu dua baris). Multi drop belum ada di model data. */
   dok(st) {
-    const baris = [], port = String(st.opsi.port || '').trim().split(',')[0].trim().replace(/^Tanjung\s+/i, 'Tj. '), SUB = ['per trip', 'antar depo atau pelabuhan', 'antar kota'], IK = ['trailer', 'rute', 'peta'];
-    const urutB = r => URUT_BNT.indexOf(kunciBuntut(r.bnt)) + 1 || 99;
+    const blok = [], port = String(st.opsi.port || '').trim().split(',')[0].trim().replace(/^Tanjung\s+/i, 'Tj. '), SUB = [['per trip', 'per trip'], ['antar depo atau pelabuhan', 'between depots or ports'], ['antar kota', 'between cities']];
+    const urutB = r => URUT_BNT.indexOf(kunciBuntut(r.bnt)) + 1 || 99, EN = { 'Import dan Export': 'Import and Export', 'Domestik': 'Domestic' };
+    const bagian = this.bagian.map((b, bi) => ({ b, bi, rows: st.off && st.off[bi] ? [] : rowsBlok(this, st, bi).filter(r => adaHarga(r, b.kolom)) })).filter(x => x.rows.length);
+    const ss = bagian.some(x => x.rows.some(r => kunciBuntut(r.bnt) !== 'rangka')), kolom = [{ h: 'No', w: 34, a: 'c dp-nh' }, { h: 'Rute', hEn: 'Route', w: ss ? 346 : 450, a: 'l' }, ...(ss ? [{ h: 'Sasis', hEn: 'Chassis', w: 100, a: 'c' }] : []), { h: '20 FT', w: ss ? 97 : 95, a: 'r' }, { h: '40 FT', w: ss ? 97 : 95, a: 'r' }];
     let n = 0;
-    this.bagian.forEach((b, bi) => {
-      if (st.off && st.off[bi]) return;
-      const rows = rowsBlok(this, st, bi).filter(r => adaHarga(r, b.kolom)); if (!rows.length) return;
-      const domestik = !!b.rutaBebas, judul = tanpaHuruf(judulTampil(st, bi, b)), grup = new Map();
+    bagian.forEach(({ b, bi, rows }) => {
+      const domestik = !!b.rutaBebas, judul = tanpaHuruf(judulTampil(st, bi, b)), grup = new Map(), hr = huruf(n++), baris = []; let no = 0;
       rows.forEach(r => { const nm = domestik ? (rapiRute(r.rute) || '—') : (String(r.rute || '').trim() || '—'), k = nm.toLowerCase(); (grup.get(k) || grup.set(k, { nm, rs: [] }).get(k)).rs.push(r); });
-      baris.push({ p: IK[bi] || 'rute', w: 'b' + (bi + 1), h: huruf(n++), t: judul, tEn: ({ 'Import dan Export': 'Import and Export', 'Domestik': 'Domestic' })[judul] || judul, s: SUB[bi] || '' });
-      let z = 0;
       [...grup.values()].forEach(g => g.rs.slice().sort((x, y) => urutB(x) - urutB(y)).forEach(r => {
-        const k = kunciBuntut(r.bnt), ch = domestik ? g.nm.split(' → ').filter(Boolean) : [port, g.nm].filter(Boolean);
-        baris.push({ z: z++ % 2, ch, em: k === 'rangka' ? '' : (BUNTUT[k] || String(r.bnt).trim()), hd: headTronton(r) ? 'Head Tronton' : '', ket: String(r.ket || '').trim(), a: hargaSel(r.h20), b: hargaSel(r.h40) });
+        const k = kunciBuntut(r.bnt), ch = domestik ? g.nm.split(' → ').filter(Boolean) : [port, g.nm].filter(Boolean), ket = String(r.ket || '').trim(), z = no % 2 ? ' dp-z' : '', rs = ket ? { rs: 2 } : {};
+        const harga = (v, kk) => { const x = hargaSel(v); return { v: x, rp: true, a: 'r dp-' + kk + (x === '—' ? ' dp-ko' : ''), ...rs }; };
+        baris.push({ k: ((ket ? 'dp-ct' : '') + z).trim(), c: [{ dp: 'no', v: String(++no), ...rs }, { dp: 'rt', v: ch.length > 1 ? ch.slice(1).join(' → ') : ch[0] || '—', asal: ch.length > 1 ? ch[0] : '', sub: headTronton(r) ? 'Head Tronton' : '' },
+          ...(ss ? [{ dp: 'ss', v: k === 'rangka' ? '' : (BUNTUT[k] || String(r.bnt).trim()), ...rs }] : []), harga(r.h20, 'a'), harga(r.h40, 'b')] });
+        if (ket) baris.push({ k: ('dp-cs' + z).trim(), c: [{ dp: 'nt', nt: [ket] }] });
       }));
+      blok.push({ jenis: 'tabel', dp: true, headSendiri: true, alir: true, huruf: hr, cap: judul, kelas: `isl-kartu isl-kartu--dp dp-p dp-n2 dp-oB${ss ? ' dp-ss-on' : ''}`, pit: [`${hr}\u00a0\u00a0${judul}`, `${hr}\u00a0\u00a0${EN[judul] || judul}`], pitSub: SUB[bi] || null, kolom, baris });
     });
-    return { blok: baris.length ? [{ jenis: 'rt', q2: true, baris }] : [], info: [], catatan: [] };
+    return { blok, info: [], catatan: [] };
   },
   /* kalimat pembuka mengikuti blok yang terbit: "untuk layanan A, B, dan C" */
   rincianDok(st) {

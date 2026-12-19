@@ -134,7 +134,7 @@ async function siapkan(browser, peran, pengaturan) {
     const r = await hitung();
     cek(r.t[0] === 'Butir sunting pemilik.' && r.t.length === 11, 'migrasi trailer: butir sunting harus tetap di depan lalu 10 butir bawaan baru, dapat ' + r.t.length + ' ' + JSON.stringify(r.t.map(x => x.slice(0, 30))));
     cek(!r.t.some(x => /(^|[^0-9])4 jam|Surat jalan|at cost/.test(x)) && r.t.some(x => /H-1/.test(x)) && r.t.filter(x => /^Termin pembayaran/.test(x)).length === 1, 'migrasi trailer: butir lama harus hilang, bawaan baru ada, tanpa duplikat: ' + JSON.stringify(r.t.map(x => x.slice(0, 30))));
-    cek(r.cc === 1 && r.flag === 2, 'migrasi trailer: lini lain tersentuh atau tanda tidak diset');
+    cek(r.cc === 1 && r.flag === 3, 'migrasi trailer: lini lain tersentuh atau tanda tidak diset');
     cek(err.length === 0, 'galat konsol (migrasi trailer): ' + err.join(' | '));
     await p.close();
   }

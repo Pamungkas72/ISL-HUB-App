@@ -460,6 +460,25 @@ table.isl-fl{margin-top:12px}
 .dp-pita{font-size:13px;gap:8px;margin:10px 0 6px;color:#000}.dp-pita:before{width:4px;height:17px}
 .dp-pita small{font-size:10.5px;color:rgba(0,0,0,.55)}
 .dp-info span{font-size:10.5px;padding:4px 12px;color:rgba(0,0,0,.55)}.dp-info b{font-size:11.5px;color:#000;font-weight:800}
+/* Trailer 19 Des 2026: kolom Sasis, judul kolom tengah, tabel berkotak tertutup, keterangan Domestik menyatu dua baris */
+.dp-p td.dp-tj{white-space:normal}
+.isl-page.tema-b table.dp-p:not(.isl-mx):not(.isl-kisi) thead th{vertical-align:middle !important;text-align:center !important;letter-spacing:.6px;text-indent:.6px}
+.isl-page.tema-b table.dp-p:not(.isl-mx):not(.isl-kisi) thead th.dp-nh{padding-left:0 !important;padding-right:0 !important;letter-spacing:.2px !important;text-indent:0}
+.dp-ss{text-align:center;vertical-align:middle}.dp-ss .q2-em{margin:0}
+.dp-sk{font:800 9px ISLPJS,Arial;letter-spacing:.3px;color:rgba(0,0,0,.55);text-transform:uppercase}
+.isl-page.tema-b table.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr td.dp-ss{background:transparent !important}
+.isl-page.tema-b table.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr.dp-z td.dp-ss{background:#F4F7FB !important}
+.isl-page.tema-b table.isl-t.isl-kartu.dp-ss-on:not(.isl-mx):not(.isl-kisi) tbody tr td:nth-child(3){background:transparent !important}
+.isl-page.tema-b table.isl-t.isl-kartu.dp-ss-on:not(.isl-mx):not(.isl-kisi) tbody tr.dp-z td:nth-child(3){background:#F4F7FB !important}
+.dp-ss .q2-em,.dp-ss .q2-l.q2-em{background:none !important;border:0 !important;box-shadow:none !important;text-shadow:none !important;padding:0 !important;border-radius:0 !important;font:800 9px ISLPJS,Arial !important;letter-spacing:.3px;color:#000 !important;text-transform:uppercase}
+.dp-ss .q2-em svg{display:none}
+.isl-page.tema-b table.isl-t.isl-kartu.dp-p.dp-oB:not(.isl-mx):not(.isl-kisi) tbody tr.dp-ct td.dp-ss,.isl-page.tema-b table.isl-t.isl-kartu.dp-p.dp-oB:not(.isl-mx):not(.isl-kisi) tbody tr.dp-ct td.dp-a,.isl-page.tema-b table.isl-t.isl-kartu.dp-p.dp-oB:not(.isl-mx):not(.isl-kisi) tbody tr.dp-ct td.dp-b{border-bottom:1px solid #B9C7D8 !important;padding-bottom:6px !important;vertical-align:middle}
+.isl-page.tema-b table.isl-t.isl-kartu.dp-p.dp-oB:not(.isl-mx):not(.isl-kisi) tbody tr.dp-cs td{border-bottom:1px solid #B9C7D8 !important}
+.isl-page.tema-b table.isl-t.isl-kartu.dp-p.dp-oB:not(.isl-mx):not(.isl-kisi) tbody td{border-radius:0 !important}
+.isl-page.tema-b table.isl-t.isl-kartu.dp-p.dp-oB:not(.isl-mx):not(.isl-kisi) tbody tr.dp-ct td.dp-nm{border-bottom:1px solid #B9C7D8 !important}
+/* label kepala surat (Perihal, Kepada Yth., Alamat, NPWP, UP) hitam, setara isiannya; berlaku di semua dokumen */
+.q2-kp .l,.q2-kp .u .l{font-family:ISLPJS,Arial !important;font-weight:900 !important;font-size:9.6px !important;letter-spacing:1px !important;color:#000 !important;-webkit-text-stroke:.25px #000}
+.q2-kp .al{font-weight:700 !important}
 `;
 /* kop LPCL lebih pendek (logo melebar, 50 px) dan nama di kop tidak berubah ukuran */
 const DOC_CSS_LPC = `.isl-page.lpc .isl-kopA .lg{height:50px}.isl-page.lpc .isl-kop2 .lg2{height:26px}.isl-page.lpc .isl-kop2.k2b .lg2{height:34px}.isl-page.lpc .isl-kopA .ki b{font-size:12px;letter-spacing:.7px}.isl-page.lpc .isl-kopA{gap:12px}.isl-page.lpc .isl-kopA .kk{column-gap:10px}`;
