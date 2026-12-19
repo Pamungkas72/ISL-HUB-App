@@ -259,3 +259,7 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .dp-rs td{font:700 10px ISLInt,Arial;color:#000}.dp-rs td.r{font-size:10.5px !important;font-weight:600 !important}.dp-ru{display:inline-block;margin-right:6px;padding:0 6px;border-radius:4px;background:#EEF1F5;font:800 8.5px ISLPJS,Arial;color:rgba(0,0,0,.6)}
 .dp-p .dp-rs td.dp-tj{padding-left:22px !important}
 .isl-page.tema-b table.dp-p tbody tr.dp-rs td{padding-top:3px !important;padding-bottom:3px !important}
+/* Judul kolom tepat di tengah sel (kolom No tidak terpotong) */
+.isl-page.tema-b table.dp-p:not(.isl-mx):not(.isl-kisi) thead th{vertical-align:middle !important;text-align:center !important}
+.isl-page.tema-b table.dp-p:not(.isl-mx):not(.isl-kisi) thead th.dp-nh{padding-left:0 !important;padding-right:0 !important;letter-spacing:.2px !important}
+.isl-page.tema-b table.dp-p:not(.isl-mx):not(.isl-kisi) thead th{letter-spacing:.6px;text-indent:.6px}

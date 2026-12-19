@@ -92,14 +92,15 @@
   const hdc = (st, h, ket) => (st && h === 'Tronton' ? `<span class="q2-hd">Head ${h}</span>` : '') + (ket || '');
   const subk = (st, h, ket) => { const t = hdc(st, h, ket && st && h === 'Tronton' ? ' · ' + ket : ket); return t ? `<small class="isl-sat">${t}</small>` : ''; };
   let zi = 0;
-  const rA = (o, d, s, a, b, e) => `<tr class="rt${(zi++) % 2 ? ' z' : ''}"><td><span class="rc"><span class="cp o">${o}</span>${ARW}<span class="cp d">${d}</span>${e ? em(e) : ''}</span>${s}</td>${mc(a, 'c20')}${mc(b, 'c40')}</tr>`;
+  const rA = (o, d, s, a, b, e) => { const n = zi++; return `<tr class="${n % 2 ? 'dp-z' : ''}"><td class="dp-nm"><span class="dp-no">${n + 1}</span></td><td class="dp-tj"><div class="dp-rt"><b class="dp-o">${o}</b><span class="dp-pn" aria-hidden="true"></span><b class="dp-d">${d}</b>${e ? em(e) : ''}</div>${s}</td><td class="r dp-a">${r(a)}</td><td class="r dp-b">${r(b)}</td></tr>`; };
+  const tD = (judul, ket, rows) => `<div class="q2-pita q2-pita--oranye dp-pita">${judul} <small>${ket}</small></div><table class="isl-t isl-kartu dp-p dp-n2 dp-oB">${cg(34, 450, 95, 95)}<thead><tr><th class="dp-nh">No</th><th>Rute</th><th class="r">20 FT</th><th class="r">40 FT</th></tr></thead><tbody>${rows}</tbody></table>`;
   const trailer = (st, ss, blok = 'ABC') => {
     zi = 0; const x = (n, h, a, b, e) => rA('Tj. Priok', n, subk(st, h), a, b, e);
     const A = [x('Cakung, Jakarta Timur', 'Engkel', 1350000, 1700000), x('Cikarang, Bekasi', 'Engkel', 1900000, 2350000), x('Karawang', 'Tronton', 2400000, 2900000)]
       .concat([x('Cibitung, Bekasi', 'Tronton', 1600000, 2000000)], ss.flat ? [x('Cibitung, Bekasi', 'Tronton', 1850000, 2300000, 'Flatbed')] : [], ss.low ? [x('Cibitung, Bekasi', 'Tronton', 2250000, 2700000, 'Lowbed')] : [], ss.dolly ? [x('Cibitung, Bekasi', 'Tronton', 2050000, 2500000, 'Dolly')] : [])
       .concat([x('Cileungsi, Bogor', 'Tronton', 2100000, 2600000)]).join('');
     const PB = [['Depo Marunda', 'Tanjung Priok', 750000, 950000], ['Depo Cakung', 'Tanjung Priok', 900000, 1150000], ['Tanjung Priok', 'Depo Cikarang', 1450000, 1800000]];
-    const B = PB.map(p => rA(p[0], p[1], subk(st, 'Tronton'), p[2], p[3])).join('');
+    zi = 0; const B = PB.map(p => rA(p[0], p[1], subk(st, 'Tronton'), p[2], p[3])).join('');
     zi = 0; const PC = [['Jakarta', 'Surabaya', 'include solar dan tol', 9500000, 11500000], ['Jakarta', 'Semarang', 'include solar dan tol', 6800000, 8300000], ['Jakarta', 'Medan', 'via Tol Trans Sumatera, include solar dan tol', 14500000, 17500000]];
     const OP = 'C'; // opsi C dipilih pemilik (19 Des 2026): rute satu baris, chip titik
     const J = (a, b, c) => ({ a, t: b, n: c });
@@ -122,8 +123,8 @@
     const CT = `<div class="q2-pita q2-pita--oranye dp-pita">Domestik <small>antar kota${OP === 'A' ? ', multi drop berupa alur titik' : OP === 'B' ? ', harga per ruas' : ', rute satu baris'}</small></div><table class="isl-t isl-kartu dp-p dp-n2 dp-oB">${cg(34, 450, 95, 95)}<thead><tr><th class="dp-nh">No</th><th>Rute</th><th class="r">20 FT</th><th class="r">40 FT</th></tr></thead><tbody>${C}</tbody></table>${OP === 'B' ? '<div class="dp-fn">Harga rute multi drop = jumlah harga tiap ruas. Titik drop di luar paket: Rp 150.000 per titik tambahan.</div>' : '<div class="dp-fn">Titik drop di luar paket: Rp 150.000 per titik tambahan.</div>'}`;
     const NB = { A: 'Import dan Export', B: 'REPO', C: 'Domestik' }, ls = [...blok].map(k => NB[k]);
     const lay = ls.length > 1 ? ls.slice(0, -1).join(', ') + ', dan ' + ls[ls.length - 1] : ls[0];
-    const tA = blok.includes('A') ? bdt('trailer', 'A &nbsp;Import dan Export', 'per trip', 'b1') + A : '', tB = blok.includes('B') ? bdt('rute', 'B &nbsp;REPO', 'antar depo atau pelabuhan', 'b2') + B : '', tCc = blok.includes('C') ? CT : '';
-    const p1 = tC(tA + tB), p2 = tCc;
+    const tA = blok.includes('A') ? tD('A &nbsp;Import dan Export', 'per trip', A) : '', tB = blok.includes('B') ? tD('B &nbsp;REPO', 'antar depo atau pelabuhan', B) : '', tCc = blok.includes('C') ? CT : '';
+    const p1 = tA + tB, p2 = tCc;
     const b1 = buka('tarif trucking trailer per trip untuk layanan ' + lay) + p1;
     return [b1, p2 + trSK + tutup + Q2.ttd()];
   };
