@@ -25,4 +25,13 @@
 .su-ik{display:flex;flex-direction:column;justify-content:center;gap:7px;border:1px solid var(--gr);border-radius:10px;padding:12px 14px;font:700 12px ISLPJS,Arial;color:var(--nv)}
 .su-ik>b{font-size:14px}.su-ik small{display:block;font:500 8.6px ISLInt,Arial;color:var(--ab)}
 .su-ik .rp{font:700 8px ISLPJS;color:var(--bl);margin-right:2px;vertical-align:3px}
-.su-t th{letter-spacing:.03em !important;font-size:8px !important;padding-left:6px !important;padding-right:6px !important}.su-t th.c{padding-left:2px !important;padding-right:2px !important}.su-t td.c{white-space:nowrap}
+.su-t td.c{white-space:nowrap}
+/* senada tabel Trailer/Distribusi: baris lega, zebra, kolom harga berlatar tint, kepala rata kanan */
+.isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) thead th{font-size:9px !important;letter-spacing:.9px !important}
+.isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) tbody tr td{padding-top:9px !important;padding-bottom:9px !important;background:#fff !important;font-weight:500}
+.isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) tbody tr td b{font-weight:800;color:var(--nv)}
+.isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) tbody tr:nth-child(even) td{background:#F4F7FB !important}
+.isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) tbody tr td.lg{background:#F3F8FC !important}
+.isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) tbody tr:nth-child(even) td.lg{background:#E9F1F9 !important}
+.isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) thead th.lg{background:#E3EEF8 !important;color:#1F5F96}
+.isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) tbody tr td.lg{font-weight:700;color:var(--nv)}

@@ -31,7 +31,7 @@ const FOTO = [...SU.map(u => [u.n, u.th]), ['CDE box', '2023'], ['CDD box', '202
 
 const tabel = t => { const dr = t > 0, w = dr ? [30, 100, 54, 130, 118, 254] : [34, 126, 58, 160, 308];
  const th = ['No', 'Tipe', 'Tahun', 'Harga sewa minimum<small>per bulan</small>', ...(dr ? ['Driver / orang<small>per bulan</small>'] : []), 'Keterangan'], kl = dr ? ['c', '', 'c', 'r', 'r', ''] : ['c', '', 'c', 'r', ''];
- return `<table class="isl-t isl-kartu su-t"><colgroup>${w.map(x => `<col style="width:${x}px">`).join('')}</colgroup><thead><tr>${th.map((x, i) => `<th class="${kl[i]}">${x}</th>`).join('')}</tr></thead><tbody>${SU.map((u, i) => `<tr>${[i + 1, `<b>${u.n}</b>`, u.th, r(u.sewa), ...(dr ? [r(SUDRV)] : []), u.ket + (dr ? ', 1 driver' : '')].map((x, j) => `<td class="${kl[j]}${j == kl.length - 1 ? ' k' : ''}">${x}</td>`).join('')}</tr>`).join('')}</tbody></table>`; };
+ return `<table class="isl-t isl-kartu su-t"><colgroup>${w.map(x => `<col style="width:${x}px">`).join('')}</colgroup><thead><tr>${th.map((x, i) => `<th class="${kl[i]}${kl[i] == 'r' ? ' lg' : ''}">${x}</th>`).join('')}</tr></thead><tbody>${SU.map((u, i) => `<tr>${[i + 1, `<b>${u.n}</b>`, u.th, r(u.sewa), ...(dr ? [r(SUDRV)] : []), u.ket + (dr ? ', 1 driver' : '')].map((x, j) => `<td class="${kl[j]}${kl[j] == 'r' ? ' lg' : ''}${j == kl.length - 1 ? ' k' : ''}">${x}</td>`).join('')}</tr>`).join('')}</tbody></table>`; };
 
 /* butir S&K: aturan komersial pindah ke sini (bukan kolom tabel) */
 const UMUM = ['Harga sewa pada tabel adalah harga minimum per unit per bulan untuk masa sewa 12 bulan.',
