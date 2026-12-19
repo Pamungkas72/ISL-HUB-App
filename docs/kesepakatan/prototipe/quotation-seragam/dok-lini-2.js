@@ -19,7 +19,7 @@ const W3 = [379, 149, 158], W3b = [330, 178, 178];
 /* 1. Sewa Unit (revisi 19 Des: tabel 5 kolom, aturan di S&K, lampiran foto otomatis) */
 /* Sewa Unit v2: tabel 5 kolom, aturan lain di S&K, lembar lampiran foto (3 opsi tata letak). Data contoh = prototipe sebelumnya. */
 { const r = Q2.rp;
-const sec = (h, b, s = '') => `<div class="q2-sec"><i>${h}</i><b>${b}</b>${s ? `<small>${s}</small>` : ''}</div>`;
+const sec = (h, b, s = '', tg = '') => `<div class="q2-sec"><i>${h}</i><b>${b}</b>${tg ? `<em class="su-tg su-tg--${tg[0]}">${tg[1]}</em>` : ''}${s ? `<small>${s}</small>` : ''}</div>`;
 const info = a => `<div class="q2-info">${a.map(([k, v]) => `<span>${k} <b>${v}</b></span>`).join('')}</div>`;
 const sk = (...a) => `\u0004${a.join('\u0003')}\u0004`;
 const H = (a, o) => Q2.halaman(a.flatMap(s => { const m = s.match(/\u0004([^\u0004]*)\u0004/); if (!m) return [s]; const it = m[1].split('\u0003'), n = Math.min(o.n || 99, it.length), A = s.slice(0, m.index), Z = s.slice(m.index + m[0].length), h4 = '<div class="isl-h4">Syarat dan Ketentuan</div>'; return n < it.length ? [A + h4 + Q2.sk(it.slice(0, n)), Q2.sk(it.slice(n), n + 1) + Z] : [A + h4 + Q2.sk(it) + Z]; }), o);
@@ -56,8 +56,8 @@ const lamp = (ly, n) => { const hd = sec('L', 'Lampiran: Foto Unit', 'Penawaran 
 
 Q2.daftar({ id: 'sewa-unit', grup: 'lini', nama: 'Sewa Unit', ket: 'Tarif sewa bulanan, 3 tipe sewa, lampiran foto', status: 'diseragamkan', catatan: 'Tabel hanya No, Tipe, Tahun, Harga minimum, Keterangan; aturan lain di S&K; foto unit di lembar lampiran.',
  opsi: [{ k: 'tipe', label: 'Tipe sewa', pil: TIPE.map((x, i) => [String(i), x]) }, { k: 'ly', label: 'Lampiran', pil: [['c', 'Dengan foto'], ['x', 'Tanpa foto']] }, { k: 'n', label: 'Jumlah foto', pil: [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['6', '6']] }],
- buat: op => { const t = +op.tipe, pg = [BUKA + info([['Tipe sewa', TIPE[t]], ['Masa sewa', '12 bulan']]) + sec('A', 'Tarif sewa unit', 'Per unit') + tabel(t) +
-   (t == 2 ? sec('B', 'Uang jalan per rute', 'Per rit') + '<div class="q2-pita">Fix Cost</div>' + `<table class="isl-t isl-kartu"><colgroup><col style="width:506px"><col style="width:180px"></colgroup><thead><tr><th>Rute</th><th class="r">Tarif per rit</th></tr></thead><tbody><tr><td><b>Port Patimban – GD VF Subang – Depo Retur Patimban</b><small class="isl-sat">Rute 1</small></td><td class="r">${r(1250000)}</td></tr></tbody></table>` : '') +
+ buat: op => { const t = +op.tipe, pg = [BUKA + info([['Tipe sewa', TIPE[t]], ['Masa sewa', '12 bulan']]) + sec('A', 'Tarif sewa unit', t == 2 ? 'Tarif tetap per unit' : 'Per unit', t == 2 ? ['f', 'Fix Cost'] : '') + tabel(t) +
+   (t == 2 ? sec('B', 'Uang jalan per rute', 'Per rit, dapat berubah bila ada penyesuaian tarif', ['v', 'Variable Cost']) + `<table class="isl-t isl-kartu"><colgroup><col style="width:506px"><col style="width:180px"></colgroup><thead><tr><th>Rute</th><th class="r">Tarif per rit</th></tr></thead><tbody><tr><td><b>Port Patimban – GD VF Subang – Depo Retur Patimban</b><small class="isl-sat">Rute 1</small></td><td class="r">${r(1250000)}</td></tr></tbody></table>` : '') +
    sk(...KHAS[t], ...UMUM, ...SAKIT) + TUTUP + Q2.ttd()];
   if (op.ly != 'x') pg.push(lamp(op.ly, +op.n)); return H(pg, { n: 10, perihal: 'Penawaran Sewa Unit' }); } });
 }
