@@ -270,3 +270,5 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .isl-page.tema-b table.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr.dp-z td.dp-ss{background:#F4F7FB !important}
 .isl-page.tema-b table.isl-t.isl-kartu.dp-ss-on:not(.isl-mx):not(.isl-kisi) tbody tr td:nth-child(3){background:transparent !important}
 .isl-page.tema-b table.isl-t.isl-kartu.dp-ss-on:not(.isl-mx):not(.isl-kisi) tbody tr.dp-z td:nth-child(3){background:#F4F7FB !important}
+/* Label kepala surat (Perihal, Kepada Yth., Alamat, NPWP, UP) hitam, senada isi */
+.q2-kp .l,.q2-kp .u .l{color:#000 !important}
