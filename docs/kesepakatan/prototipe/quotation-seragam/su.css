@@ -33,5 +33,4 @@
 .isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) tbody tr:nth-child(even) td{background:#F4F7FB !important}
 .isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) tbody tr td.lg{background:#F3F8FC !important}
 .isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) tbody tr:nth-child(even) td.lg{background:#E9F1F9 !important}
-.isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) thead th.lg{background:#E3EEF8 !important;color:#1F5F96}
 .isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) tbody tr td.lg{font-weight:700;color:var(--nv)}
