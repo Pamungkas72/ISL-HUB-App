@@ -282,3 +282,6 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* Judul dokumen: teks degradasi biru, hijau, kuning, oranye (sama dengan garis di sampingnya) */
 .isl-page.tema-b .isl-hd::before{background:linear-gradient(#1E8FC0,#2FB36A 38%,#F5C400 68%,#F89000)}
 .isl-page.tema-b .isl-hd h1{background:linear-gradient(100deg,#1E8FC0 0%,#2FB36A 36%,#F5C400 68%,#F89000 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;width:max-content;max-width:100%;filter:drop-shadow(0 1px 0 rgba(255,255,255,.6))}
+/* Degradasi judul dan garis: dominan biru, hijau/kuning/oranye hanya di ujung */
+.isl-page.tema-b .isl-hd::before{background:linear-gradient(#1E8FC0 0%,#1E8FC0 55%,#2FB36A 74%,#F5C400 88%,#F89000 100%)}
+.isl-page.tema-b .isl-hd h1{background:linear-gradient(100deg,#1E8FC0 0%,#1E8FC0 58%,#2FB36A 76%,#F5C400 90%,#F89000 100%);-webkit-background-clip:text;background-clip:text}
