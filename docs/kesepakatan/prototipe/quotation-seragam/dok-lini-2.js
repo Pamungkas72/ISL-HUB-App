@@ -47,12 +47,20 @@ const KHAS = [['BBM, tol, dan parkir ditanggung penyewa.', 'Pengemudi disediakan
  ['Driver disediakan PT Indo Sukses Logistik (1 orang per unit); BBM, tol, dan parkir ditanggung PT Indo Sukses Logistik sesuai uang jalan per rute.', 'Rute di luar daftar uang jalan dikonfirmasi terlebih dahulu sebelum kegiatan dilakukan.']];
 const SAKIT = ['Tarif belum termasuk PPN dan pajak yang timbul.', 'Perubahan harga dapat terjadi apabila terdapat perubahan tarif vendor, BBM, atau kebijakan pemerintah.', 'Pembayaran 30 hari setelah invoice dan bukti kegiatan diterima, melalui transfer ke Bank Mandiri, Account No. 120-001117384-1, a.n PT Indo Sukses Logistik.'];
 
-/* S&K Lepas kunci berkelompok (19 Des): isi memakai teks yang ada; nomor menerus antar kelompok */
-const SKG0 = [['Ketentuan sewa', ['Sewa lepas kunci: pengemudi disediakan penyewa dan wajib memiliki SIM yang sesuai dengan jenis unit.', 'Harga sewa pada tabel adalah harga minimum per unit per bulan untuk masa sewa 12 bulan.', 'Unit diserahkan dalam kondisi siap pakai dan dikembalikan dalam kondisi baik sesuai berita acara serah terima.']],
- ['Biaya dan pembayaran', ['BBM, tol, dan parkir ditanggung penyewa.', 'Deposit minimum 2 (dua) kali harga sewa per unit, dibayar sebelum serah terima unit dan dikembalikan di akhir masa sewa setelah dikurangi kewajiban yang belum diselesaikan.', SAKIT[0], SAKIT[2], 'Keterlambatan pembayaran dikenakan denda administrasi 2% per bulan dari nilai tagihan.', SAKIT[1]]],
- ['Pemakaian unit', ['Batas berat muatan (Ton) dan kubikasi (CBM) pada tabel adalah muatan maksimum per unit; kelebihan muatan (overload), termasuk denda dan kerusakan yang timbul, menjadi tanggung jawab penyewa.', 'Area pemakaian dibatasi di wilayah Jabodetabek dan Jawa Barat; pemakaian di luar area wajib mendapat persetujuan tertulis dari PT Indo Sukses Logistik.', 'Denda tilang dan pelanggaran lalu lintas selama masa sewa ditanggung penyewa.']],
- ['Perawatan, kerusakan, dan asuransi', ['Perawatan berkala ditanggung PT Indo Sukses Logistik.', 'Kerusakan minor pada body atau panel dikenakan biaya Rp 500.000 per panel; kerusakan mayor diperbaiki sesuai estimasi bengkel dan ditanggung penyewa.', 'Kehilangan unit, kelengkapan, atau komponen ditanggung penyewa sebesar nilai penggantian.', 'Asuransi kendaraan tidak termasuk (exclude); penyewa dapat mengasuransikan unit atas biaya sendiri.']]];
-const skG = (gs, off = 0, l0 = 0) => gs.map(([j, it], gi) => { const n0 = gs.slice(0, gi).reduce((a, g) => a + g[1].length, off) + 1; return `<div class="q2-skg"><i>${'ABCD'[l0 + gi]}</i>${j}</div>` + Q2.sk(it, n0); }).join('');
+/* S&K Sewa Unit (19 Des): daftar bernomor seri (tanpa kelompok). DASAR = butir yang sama untuk semua tipe; tiap tipe menambah butirnya sendiri di belakang. Isi masih draf untuk direvisi pemilik. */
+const DASAR = ['Harga sewa pada tabel adalah harga minimum per unit per bulan untuk masa sewa 12 bulan.',
+ 'Unit diserahkan dalam kondisi siap pakai dan dikembalikan dalam kondisi baik sesuai berita acara serah terima; perawatan berkala ditanggung PT Indo Sukses Logistik.',
+ 'Batas berat muatan (Ton) dan kubikasi (CBM) pada tabel adalah muatan maksimum per unit; kelebihan muatan (overload), termasuk denda dan kerusakan yang timbul, menjadi tanggung jawab penyewa.',
+ 'Area pemakaian dibatasi di wilayah Jabodetabek dan Jawa Barat; pemakaian di luar area wajib mendapat persetujuan tertulis dari PT Indo Sukses Logistik.',
+ 'Deposit minimum 2 (dua) kali harga sewa per unit, dibayar sebelum serah terima unit dan dikembalikan di akhir masa sewa setelah dikurangi kewajiban yang belum diselesaikan.',
+ 'Asuransi kendaraan tidak termasuk (exclude); penyewa dapat mengasuransikan unit atas biaya sendiri.',
+ 'Kerusakan minor pada body atau panel dikenakan biaya Rp 500.000 per panel; kerusakan mayor diperbaiki sesuai estimasi bengkel dan ditanggung penyewa.',
+ 'Kehilangan unit, kelengkapan, atau komponen ditanggung penyewa sebesar nilai penggantian.',
+ 'Tarif belum termasuk PPN dan pajak yang timbul. Perubahan harga dapat terjadi apabila terdapat perubahan tarif vendor, BBM, atau kebijakan pemerintah.',
+ 'Pembayaran 30 hari setelah invoice dan bukti kegiatan diterima, melalui transfer ke Bank Mandiri, Account No. 120-001117384-1, a.n PT Indo Sukses Logistik. Keterlambatan pembayaran dikenakan denda administrasi 2% per bulan dari nilai tagihan.'];
+const TAMBAH = [['Pengemudi disediakan penyewa dan wajib memiliki SIM yang sesuai dengan jenis unit.', 'BBM, tol, dan parkir ditanggung penyewa; denda tilang dan pelanggaran lalu lintas selama masa sewa ditanggung penyewa.'],
+ ['Driver disediakan PT Indo Sukses Logistik (1 orang per unit); uang makan dan penginapan driver di luar kota ditanggung penyewa.', 'BBM, tol, dan parkir ditanggung penyewa.', 'Overtime di atas 10 jam per hari Rp 50.000 per jam.'],
+ ['Driver disediakan PT Indo Sukses Logistik (1 orang per unit) dan unit dioperasikan sesuai rute yang disepakati.', 'BBM, tol, dan parkir ditanggung PT Indo Sukses Logistik sesuai tarif uang jalan per rute (Variable Cost).', 'Rute di luar daftar uang jalan dikonfirmasi terlebih dahulu sebelum kegiatan dilakukan.', 'Tarif uang jalan dapat berubah apabila ada penyesuaian tarif solar atau tol.']];
 
 const fc = (f, ar) => `<div class="su-fc"><div class="su-f" style="--ar:${ar}"><b>${f[0]}</b><span>Foto unit</span></div><div class="su-cp"><b>${f[0]}</b><span>Tahun ${f[1]}</span></div></div>`;
 const lamp = (ly, n) => { const hd = sec('L', 'Lampiran: Foto Unit', 'Penawaran Sewa Unit'); let b;
@@ -65,9 +73,8 @@ Q2.daftar({ id: 'sewa-unit', grup: 'lini', nama: 'Sewa Unit', ket: 'Tarif sewa b
  opsi: [{ k: 'tipe', label: 'Tipe sewa', pil: TIPE.map((x, i) => [String(i), x]) }, { k: 'ly', label: 'Lampiran', pil: [['c', 'Dengan foto'], ['x', 'Tanpa foto']] }, { k: 'n', label: 'Jumlah foto', pil: [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['6', '6']] }],
  buat: op => { const t = +op.tipe, pg = [BUKA + info([['Tipe sewa', TIPE[t]], ['Masa sewa', '12 bulan']]) + sec('A', 'Tarif sewa unit', t == 2 ? 'Tarif tetap per unit' : 'Per unit', t == 2 ? ['f', 'Fix Cost'] : '') + tabel(t) +
    (t == 2 ? sec('B', 'Uang jalan per rute', 'Per rit, dapat berubah bila ada penyesuaian tarif', ['v', 'Variable Cost']) + `<table class="isl-t isl-kartu"><colgroup><col style="width:506px"><col style="width:180px"></colgroup><thead><tr><th>Rute</th><th class="r">Tarif per rit</th></tr></thead><tbody><tr><td><b>Port Patimban – GD VF Subang – Depo Retur Patimban</b><small class="isl-sat">Rute 1</small></td><td class="r">${r(1250000)}</td></tr></tbody></table>` : '') +
-   (t == 0 ? '<div class="isl-h4">Syarat dan Ketentuan</div>' + skG(SKG0.slice(0, 3)) : sk(...KHAS[t], ...UMUM, ...SAKIT) + TUTUP + Q2.ttd())];
-  if (t == 0) pg.push(skG(SKG0.slice(3), 12, 3) + TUTUP + Q2.ttd());
-  if (op.ly != 'x') pg.push(lamp(op.ly, +op.n)); return H(pg, { n: 10, perihal: 'Penawaran Sewa Unit' }); } });
+   sk(...DASAR, ...TAMBAH[t]) + TUTUP + Q2.ttd()];
+  if (op.ly != 'x') pg.push(lamp(op.ly, +op.n)); return H(pg, { n: [10, 11, 9][t], perihal: 'Penawaran Sewa Unit' }); } });
 }
 
 
