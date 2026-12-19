@@ -92,10 +92,13 @@
   const hdc = (st, h, ket) => (st && h === 'Tronton' ? `<span class="q2-hd">Head ${h}</span>` : '') + (ket || '');
   const subk = (st, h, ket) => { const t = hdc(st, h, ket && st && h === 'Tronton' ? ' · ' + ket : ket); return t ? `<small class="isl-sat">${t}</small>` : ''; };
   let zi = 0;
-  const rA = (o, d, s, a, b, e) => { const n = zi++; return `<tr class="${n % 2 ? 'dp-z' : ''}"><td class="dp-nm"><span class="dp-no">${n + 1}</span></td><td class="dp-tj"><div class="dp-rt"><b class="dp-o">${o}</b><span class="dp-pn" aria-hidden="true"></span><b class="dp-d">${d}</b>${e ? em(e) : ''}</div>${s}</td><td class="r dp-a">${r(a)}</td><td class="r dp-b">${r(b)}</td></tr>`; };
-  const tD = (judul, ket, rows) => `<div class="q2-pita q2-pita--oranye dp-pita">${judul} <small>${ket}</small></div><table class="isl-t isl-kartu dp-p dp-n2 dp-oB">${cg(34, 450, 95, 95)}<thead><tr><th class="dp-nh">No</th><th>Rute</th><th class="r">20 FT</th><th class="r">40 FT</th></tr></thead><tbody>${rows}</tbody></table>`;
+  let SS = false; // sasis berat dipilih: semua tabel tarif mendapat kolom Sasis
+  const ssC = e => SS ? `<td class="dp-ss">${e ? em(e) : '<span class="dp-sk">Skeleton</span>'}</td>` : '';
+  const ssH = () => SS ? '<th>Sasis</th>' : '', cgT = () => SS ? cg(34, 346, 100, 97, 97) : cg(34, 450, 95, 95);
+  const rA = (o, d, s, a, b, e) => { const n = zi++; return `<tr class="${n % 2 ? 'dp-z' : ''}"><td class="dp-nm"><span class="dp-no">${n + 1}</span></td><td class="dp-tj"><div class="dp-rt"><b class="dp-o">${o}</b><span class="dp-pn" aria-hidden="true"></span><b class="dp-d">${d}</b>${e && !SS ? em(e) : ''}</div>${s}</td>${ssC(e)}<td class="r dp-a">${r(a)}</td><td class="r dp-b">${r(b)}</td></tr>`; };
+  const tD = (judul, ket, rows) => `<div class="q2-pita q2-pita--oranye dp-pita">${judul} <small>${ket}</small></div><table class="isl-t isl-kartu dp-p dp-n2 dp-oB${SS ? ' dp-ss-on' : ''}">${cgT()}<thead><tr><th class="dp-nh">No</th><th>Rute</th>${ssH()}<th class="r">20 FT</th><th class="r">40 FT</th></tr></thead><tbody>${rows}</tbody></table>`;
   const trailer = (st, ss, blok = 'ABC') => {
-    zi = 0; const x = (n, h, a, b, e) => rA('Tj. Priok', n, subk(st, h), a, b, e);
+    SS = !!(ss.flat || ss.low || ss.dolly); zi = 0; const x = (n, h, a, b, e) => rA('Tj. Priok', n, subk(st, h), a, b, e);
     const A = [x('Cakung, Jakarta Timur', 'Engkel', 1350000, 1700000), x('Cikarang, Bekasi', 'Engkel', 1900000, 2350000), x('Karawang', 'Tronton', 2400000, 2900000)]
       .concat([x('Cibitung, Bekasi', 'Tronton', 1600000, 2000000)], ss.flat ? [x('Cibitung, Bekasi', 'Tronton', 1850000, 2300000, 'Flatbed')] : [], ss.low ? [x('Cibitung, Bekasi', 'Tronton', 2250000, 2700000, 'Lowbed')] : [], ss.dolly ? [x('Cibitung, Bekasi', 'Tronton', 2050000, 2500000, 'Dolly')] : [])
       .concat([x('Cileungsi, Bogor', 'Tronton', 2100000, 2600000)]).join('');
@@ -110,17 +113,17 @@
       [['Jakarta', 'Cirebon', 'Semarang'], 7000000, 8500000, ['include solar dan tol'], [[3600000, 4400000], [3400000, 4100000]]]];
     const fl = t => `<div class="dp-fl"><div class="dp-m">${t[0]}<em>asal</em></div>${t.slice(1).map(x => `<div>${x}</div>`).join('')}</div>`;
     const pr = (v, k) => `<td class="r dp-${k}">${r(v)}</td>`;
-    const cn = c => `<tr class="dp-cs@Z"><td colspan="3">${c.map(k => `<span class="dp-cn"><i>i</i>${k}</span>`).join('')}</td></tr>`;
+    const cn = c => `<tr class="dp-cs@Z"><td colspan="${SS ? 4 : 3}">${c.map(k => `<span class="dp-cn"><i>i</i>${k}</span>`).join('')}</td></tr>`;
     let no = 0;
     const C = RC.map((x, i) => { const [t, h1, h2, c, rs] = x, mj = t.length > 2, z = i % 2 ? ' dp-z' : '', sp = rs && OP === 'B', rowsp = 1 + (c.length && !sp ? 1 : 0) + (sp ? rs.length : 0);
       let rute = mj ? (OP === 'A' ? fl(t) : OP === 'B' ? `<div class="dp-rt"><b class="dp-o">${t.join(' &rarr; ')}</b></div><span class="dp-bj">Multi drop &middot; ${t.length} titik</span>` : `<div class="dc-ch">${t.map(p => `<span class="cp">${p}</span>`).join('<i class="dc-s">&rsaquo;</i>')}</div><span class="dp-bj">Multi drop &middot; ${t.length} titik</span>`)
         : `<div class="dp-rt"><b class="dp-o">${t[0]}</b><span class="dp-pn" aria-hidden="true"></span><b class="dp-d">${t[1]}</b></div>`;
       const ct = c.length && !sp ? ' dp-ct' : '';
       if (sp) rute += `<span class="dp-cn" style="margin-left:8px"><i>i</i>${c.join(', ')}</span>`;
-      let h = `<tr class="${mj && OP === 'A' ? 'dp-md' : ''}${ct}${z}"><td class="dp-nm" rowspan="${rowsp}"><span class="dp-no">${++no}</span></td><td class="dp-tj">${rute}</td>${pr(h1, 'a')}${pr(h2, 'b')}</tr>`;
+      let h = `<tr class="${mj && OP === 'A' ? 'dp-md' : ''}${ct}${z}"><td class="dp-nm" rowspan="${rowsp}"><span class="dp-no">${++no}</span></td><td class="dp-tj">${rute}</td>${ssC('')}${pr(h1, 'a')}${pr(h2, 'b')}</tr>`;
       if (sp) h += rs.map((q, j) => `<tr class="dp-rs${z}"><td class="dp-tj"><span class="dp-ru">Ruas ${j + 1}</span> ${t[j]} &rarr; ${t[j + 1]}</td>${pr(q[0], 'a')}${pr(q[1], 'b')}</tr>`).join('');
       return h + (c.length && !sp ? cn(c).replace('@Z', z) : ''); }).join('');
-    const CT = `<div class="q2-pita q2-pita--oranye dp-pita">Domestik <small>antar kota${OP === 'A' ? ', multi drop berupa alur titik' : OP === 'B' ? ', harga per ruas' : ', rute satu baris'}</small></div><table class="isl-t isl-kartu dp-p dp-n2 dp-oB">${cg(34, 450, 95, 95)}<thead><tr><th class="dp-nh">No</th><th>Rute</th><th class="r">20 FT</th><th class="r">40 FT</th></tr></thead><tbody>${C}</tbody></table>${OP === 'B' ? '<div class="dp-fn">Harga rute multi drop = jumlah harga tiap ruas. Titik drop di luar paket: Rp 150.000 per titik tambahan.</div>' : '<div class="dp-fn">Titik drop di luar paket: Rp 150.000 per titik tambahan.</div>'}`;
+    const CT = `<div class="q2-pita q2-pita--oranye dp-pita">Domestik <small>antar kota${OP === 'A' ? ', multi drop berupa alur titik' : OP === 'B' ? ', harga per ruas' : ', rute satu baris'}</small></div><table class="isl-t isl-kartu dp-p dp-n2 dp-oB${SS ? ' dp-ss-on' : ''}">${cgT()}<thead><tr><th class="dp-nh">No</th><th>Rute</th>${ssH()}<th class="r">20 FT</th><th class="r">40 FT</th></tr></thead><tbody>${C}</tbody></table>${OP === 'B' ? '<div class="dp-fn">Harga rute multi drop = jumlah harga tiap ruas. Titik drop di luar paket: Rp 150.000 per titik tambahan.</div>' : '<div class="dp-fn">Titik drop di luar paket: Rp 150.000 per titik tambahan.</div>'}`;
     const NB = { A: 'Import dan Export', B: 'REPO', C: 'Domestik' }, ls = [...blok].map(k => NB[k]);
     const lay = ls.length > 1 ? ls.slice(0, -1).join(', ') + ', dan ' + ls[ls.length - 1] : ls[0];
     const tA = blok.includes('A') ? tD('A &nbsp;Import dan Export', 'per trip', A) : '', tB = blok.includes('B') ? tD('B &nbsp;REPO', 'antar depo atau pelabuhan', B) : '', tCc = blok.includes('C') ? CT : '';
