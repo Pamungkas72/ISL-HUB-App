@@ -26,16 +26,16 @@ const H = (a, o) => Q2.halaman(a.flatMap(s => { const m = s.match(/\u0004([^\u00
 const BUKA = '<p class="isl-p">Dengan hormat,<br>Terima kasih atas kepercayaan Bapak kepada PT Indo Sukses Logistik. Menindaklanjuti permintaan penawaran Anda, bersama ini kami sampaikan tarif sewa unit kendaraan sebagai berikut:</p>';
 const TUTUP = '<p class="isl-p">Demikian penawaran ini kami sampaikan. Atas perhatian dan kerja samanya, kami ucapkan terima kasih.</p>';
 const SUDRV = 4500000, TIPE = ['Lepas kunci', 'Dengan driver', 'Driver + operasional'];
-const SU = [{ n: 'Pick up', th: '2023', ton: '1,2', ket: 'Bak terbuka', sewa: 6500000 }, { n: 'CDD Long', th: '2022', ton: '4', ket: 'Box tertutup 20 m³', sewa: 11500000 }, { n: 'Wing box', th: '2021', ton: '8', ket: 'Box sayap', sewa: 17500000 }];
+const SU = [{ n: 'Pick up', th: '2023', ton: '1,2', cbm: '', ket: 'Bak terbuka', sewa: 6500000 }, { n: 'CDD Long', th: '2022', ton: '4', cbm: '20', ket: 'Box tertutup', sewa: 11500000 }, { n: 'Wing box', th: '2021', ton: '8', cbm: '', ket: 'Box sayap', sewa: 17500000 }];
 const FOTO = [...SU.map(u => [u.n, u.th]), ['CDE box', '2023'], ['CDD box', '2022'], ['Pick up 2', '2023']];
 
-const tabel = t => { const dr = t > 0, w = dr ? [30, 90, 56, 56, 140, 112, 202] : [32, 120, 60, 60, 170, 244];
- const th = ['No', 'Tipe', 'Tahun', 'Ton', 'Harga sewa minimum', ...(dr ? ['Driver / orang'] : []), 'Keterangan'], kl = dr ? ['', '', '', '', 'r', 'r', ''] : ['', '', '', '', 'r', ''];
- return `<table class="isl-t isl-kartu su-t"><colgroup>${w.map(x => `<col style="width:${x}px">`).join('')}</colgroup><thead><tr>${th.map((x, i) => `<th class="${kl[i]}${kl[i] == 'r' ? ' lg' : ''}">${x}</th>`).join('')}</tr></thead><tbody>${SU.map((u, i) => `<tr>${[i + 1, `<b>${u.n}</b>`, u.th, u.ton, r(u.sewa), ...(dr ? [r(SUDRV)] : []), u.ket + (dr ? ', 1 driver' : '')].map((x, j) => `<td class="${kl[j]}${kl[j] == 'r' ? ' lg' : ''}${j == kl.length - 1 ? ' k' : ''}">${x}</td>`).join('')}</tr>`).join('')}</tbody></table>`; };
+const tabel = t => { const dr = t > 0, w = dr ? [26, 78, 56, 46, 46, 144, 116, 174] : [30, 112, 56, 52, 52, 164, 220];
+ const th = ['No', 'Tipe', 'Tahun', 'Ton', 'CBM', 'Harga sewa minimum', ...(dr ? ['Driver / orang'] : []), 'Keterangan'], kl = dr ? ['', '', '', '', '', 'r', 'r', ''] : ['', '', '', '', '', 'r', ''];
+ return `<table class="isl-t isl-kartu su-t"><colgroup>${w.map(x => `<col style="width:${x}px">`).join('')}</colgroup><thead><tr>${th.map((x, i) => `<th class="${kl[i]}${kl[i] == 'r' ? ' lg' : ''}">${x}</th>`).join('')}</tr></thead><tbody>${SU.map((u, i) => `<tr>${[i + 1, `<b>${u.n}</b>`, u.th, u.ton, u.cbm || '—', r(u.sewa), ...(dr ? [r(SUDRV)] : []), u.ket + (dr ? ', 1 driver' : '')].map((x, j) => `<td class="${kl[j]}${kl[j] == 'r' ? ' lg' : ''}${j == kl.length - 1 ? ' k' : ''}">${x}</td>`).join('')}</tr>`).join('')}</tbody></table>`; };
 
 /* butir S&K: aturan komersial pindah ke sini (bukan kolom tabel) */
 const UMUM = ['Harga sewa pada tabel adalah harga minimum per unit per bulan untuk masa sewa 12 bulan.',
- 'Batas berat muatan (Ton) pada tabel adalah muatan maksimum per unit; kelebihan muatan (overload), termasuk denda dan kerusakan yang timbul, menjadi tanggung jawab penyewa.',
+ 'Batas berat muatan (Ton) dan kubikasi (CBM) pada tabel adalah muatan maksimum per unit; kelebihan muatan (overload), termasuk denda dan kerusakan yang timbul, menjadi tanggung jawab penyewa.',
  'Deposit minimum 2 (dua) kali harga sewa per unit, dibayar sebelum serah terima unit dan dikembalikan di akhir masa sewa setelah dikurangi kewajiban yang belum diselesaikan.',
  'Asuransi kendaraan tidak termasuk (exclude); penyewa dapat mengasuransikan unit atas biaya sendiri.',
  'Area pemakaian dibatasi di wilayah Jabodetabek dan Jawa Barat; pemakaian di luar area wajib mendapat persetujuan tertulis dari PT Indo Sukses Logistik.',
