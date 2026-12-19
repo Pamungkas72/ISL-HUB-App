@@ -290,3 +290,13 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .dp-lay{margin-top:2px}
 .isl-page.tema-b table.isl-t.isl-kartu.dp-p.dp-oB:not(.isl-mx):not(.isl-kisi) tbody tr.dp-ct td.r,.isl-page.tema-b table.isl-t.isl-kartu.dp-p.dp-oB:not(.isl-mx):not(.isl-kisi) tbody tr.dp-ct td.dp-sv{border-bottom:1px solid #B9C7D8 !important;vertical-align:middle;padding-bottom:7px !important}
 .isl-page.tema-b table.isl-t.isl-kartu.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr.dp-cs:not(.dp-z) td{background:#F3F8FD !important}
+
+/* === Gaya nominal harga seragam (dipilih pemilik 19 Des 2026, opsi B): "Rp" kecil biru superskrip, angka ISLPJS 800 tabular rata kanan; ukuran menyesuaikan lebar kolom === */
+.isl-page table.isl-t td.r{font:800 13px ISLPJS,Arial;font-variant-numeric:tabular-nums;text-align:right}
+.isl-page table.isl-t td.r .rp,.isl-page table.isl-t td.r em.rp{font:700 8px ISLPJS,Arial;font-style:normal;color:var(--bl) !important;margin-right:2px;vertical-align:5px;letter-spacing:.3px;opacity:1 !important}
+.isl-page .dp-p td.r{font-weight:800 !important}.isl-page .dp-n5 td.r{font-size:11.5px}.isl-page .dp-n6 td.r{font-size:10.5px}
+.isl-page .isl-kartu tfoot td.r{font-size:13px}
+/* Catatan sub-baris Distribusi (19 Des): tidak menabrak garis, turun ke baris berikut dalam kolom yang sama */
+.dp-p tr.dp-cs td{white-space:normal !important}
+.dp-cn{display:flex;align-items:flex-start;white-space:normal;margin:0 0 2px;max-width:100%;line-height:1.3}
+.dp-cn i{flex:none;margin-top:1px;margin-right:4px}
