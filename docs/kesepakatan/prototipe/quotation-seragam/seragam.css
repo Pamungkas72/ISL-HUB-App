@@ -276,3 +276,6 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .dp-ss .q2-em,.dp-ss .q2-l.q2-em{background:none !important;border:0 !important;box-shadow:none !important;text-shadow:none !important;padding:0 !important;border-radius:0 !important;font:800 9px ISLPJS,Arial !important;letter-spacing:.3px;color:#000 !important;text-transform:uppercase}
 .dp-ss .q2-em svg{display:none}
 .q2-kp .l,.q2-kp .u .l{font-weight:900 !important}
+/* Label kepala surat setara isiannya: font tebal yang sama (ISLPJS 900), sedikit lebih besar; alamat ikut tebal */
+.q2-kp .l,.q2-kp .u .l{font-family:ISLPJS,Arial !important;font-weight:900 !important;font-size:9.6px !important;letter-spacing:1px !important;-webkit-text-stroke:.25px #000}
+.q2-kp .al{font-weight:700 !important}
