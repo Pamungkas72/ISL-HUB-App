@@ -35,3 +35,10 @@
 .isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) tbody tr:nth-child(even) td.lg{background:#E9F1F9 !important}
 .isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) tbody tr td.lg{font-weight:700;color:var(--nv)}
 .su-t th small{white-space:nowrap}
+/* garis tipis senada Trailer/Distribusi: bingkai, garis antarbaris dan di bawah kepala (tanpa kepala biru) */
+.isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi){border:1px solid #DCE5EF;border-radius:10px;border-collapse:separate;border-spacing:0;overflow:hidden}
+.isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) thead th{border:0 !important;border-bottom:1px solid #DCE5EF !important;border-radius:0 !important;padding-top:8px !important;padding-bottom:8px !important}
+.isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) tbody tr td{border:0 !important;border-bottom:1px solid #E6EDF4 !important;border-radius:0 !important;text-align:left}
+.isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) tbody tr td.r{text-align:right}
+.isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) tbody tr:last-child td{border-bottom:0 !important}
+.su-t th.c,.su-t td.c{text-align:left !important}

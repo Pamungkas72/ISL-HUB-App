@@ -29,8 +29,8 @@ const SUDRV = 4500000, TIPE = ['Lepas kunci', 'Dengan driver', 'Driver + operasi
 const SU = [{ n: 'Pick up', th: '2023', ton: '1,2', ket: 'Bak terbuka', sewa: 6500000 }, { n: 'CDD Long', th: '2022', ton: '4', ket: 'Box tertutup 20 m³', sewa: 11500000 }, { n: 'Wing box', th: '2021', ton: '8', ket: 'Box sayap', sewa: 17500000 }];
 const FOTO = [...SU.map(u => [u.n, u.th]), ['CDE box', '2023'], ['CDD box', '2022'], ['Pick up 2', '2023']];
 
-const tabel = t => { const dr = t > 0, w = dr ? [24, 80, 42, 72, 128, 120, 220] : [28, 108, 48, 72, 150, 280];
- const th = ['No', 'Tipe', 'Tahun', 'Ton<small>maks. muatan</small>', 'Harga sewa<br>minimum<small>per bulan</small>', ...(dr ? ['Driver /<br>orang<small>per bulan</small>'] : []), 'Keterangan'], kl = dr ? ['c', '', 'c', 'c', 'r', 'r', ''] : ['c', '', 'c', 'c', 'r', ''];
+const tabel = t => { const dr = t > 0, w = dr ? [30, 90, 56, 56, 140, 112, 202] : [32, 120, 60, 60, 170, 244];
+ const th = ['No', 'Tipe', 'Tahun', 'Ton', 'Harga sewa minimum', ...(dr ? ['Driver / orang'] : []), 'Keterangan'], kl = dr ? ['', '', '', '', 'r', 'r', ''] : ['', '', '', '', 'r', ''];
  return `<table class="isl-t isl-kartu su-t"><colgroup>${w.map(x => `<col style="width:${x}px">`).join('')}</colgroup><thead><tr>${th.map((x, i) => `<th class="${kl[i]}${kl[i] == 'r' ? ' lg' : ''}">${x}</th>`).join('')}</tr></thead><tbody>${SU.map((u, i) => `<tr>${[i + 1, `<b>${u.n}</b>`, u.th, u.ton, r(u.sewa), ...(dr ? [r(SUDRV)] : []), u.ket + (dr ? ', 1 driver' : '')].map((x, j) => `<td class="${kl[j]}${kl[j] == 'r' ? ' lg' : ''}${j == kl.length - 1 ? ' k' : ''}">${x}</td>`).join('')}</tr>`).join('')}</tbody></table>`; };
 
 /* butir S&K: aturan komersial pindah ke sini (bukan kolom tabel) */
