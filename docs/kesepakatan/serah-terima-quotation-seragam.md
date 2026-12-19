@@ -13,6 +13,7 @@ Pemilik merevisi desain PDF tiap lini lewat **komentar Artifact**. Sesi membalas
 
 ## Belum
 - **Sewa Unit (berikut)**, lalu Gudang, PLB, Sewa Container, Open Yard, FF, Quotation Project: komentar pemilik belum masuk.
+- Daftar lengkap UI tertunda: `catatan-ui-tertunda.md` (ingatkan pemilik saat perancangan UI dimulai).
 - Rancangan **UI** (kolom "Biaya & ketentuan", pilihan TKBM/asuransi/TOP) ditunda; dirancang bersama UI lain. Aturan sebelum membangun: gambar HP + desktop, tabel logika, "Sepakat, bangun".
 - Prototipe 2 (alur pembuatan bertahap), tabel logika, "Sepakat, bangun".
 - Versi English dokumen Distribusi di prototipe.
