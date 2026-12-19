@@ -272,3 +272,6 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .isl-page.tema-b table.isl-t.isl-kartu.dp-ss-on:not(.isl-mx):not(.isl-kisi) tbody tr.dp-z td:nth-child(3){background:#F4F7FB !important}
 /* Label kepala surat (Perihal, Kepada Yth., Alamat, NPWP, UP) hitam, senada isi */
 .q2-kp .l,.q2-kp .u .l{color:#000 !important}
+/* Sasis berat: teks datar seperti Skeleton, tanpa emboss/gradasi */
+.dp-ss .q2-em,.dp-ss .q2-l.q2-em{background:none !important;border:0 !important;box-shadow:none !important;text-shadow:none !important;padding:0 !important;border-radius:0 !important;font:800 9px ISLPJS,Arial !important;letter-spacing:.3px;color:#000 !important;text-transform:uppercase}
+.dp-ss .q2-em svg{display:none}
