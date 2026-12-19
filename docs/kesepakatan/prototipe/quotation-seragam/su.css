@@ -35,11 +35,3 @@
 .isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) tbody tr:nth-child(even) td.lg{background:#E9F1F9 !important}
 .isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) thead th.lg{background:#E3EEF8 !important;color:#1F5F96}
 .isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) tbody tr td.lg{font-weight:700;color:var(--nv)}
-/* garis tabel jelas senada Trailer: bingkai penuh, kepala berisi, garis antarbaris */
-.isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi){border:1px solid #C9D6E4;border-radius:10px;border-collapse:separate;border-spacing:0;overflow:hidden}
-.isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) thead th{background:#fff !important;color:var(--nv);border:0 !important;border-bottom:2px solid var(--bl) !important;border-radius:0 !important;padding-top:8px !important;padding-bottom:8px !important}
-.isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) thead th.lg{background:var(--bl) !important;color:#fff !important}
-.isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) thead th.lg small{opacity:.9}
-.isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) tbody tr td{border:0 !important;border-bottom:1px solid #DCE5EF !important;border-radius:0 !important}
-.isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) tbody tr:last-child td{border-bottom:0 !important}
-.isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) tbody tr td.lg{font:800 12.5px ISLPJS,Arial}
