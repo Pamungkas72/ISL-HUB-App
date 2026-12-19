@@ -252,3 +252,36 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .dp-pita{font-size:13px;gap:8px;margin:10px 0 6px;color:#000}.dp-pita:before{width:4px;height:17px}
 .dp-pita small{font-size:10.5px;color:rgba(0,0,0,.55)}
 .dp-info span{font-size:10.5px;padding:4px 12px;color:rgba(0,0,0,.55)}.dp-info b{font-size:11.5px;color:#000;font-weight:800}
+
+/* opsi blok C multi drop */
+.dp-bj{display:inline-block;margin-top:3px;padding:1px 8px;border-radius:999px;border:1px solid #F2994A;font:800 8.5px ISLPJS,Arial;color:#000;background:#FFF4E8}
+.dc-ch{display:flex;flex-wrap:wrap;align-items:center;gap:3px}.dc-ch .cp{padding:2px 8px;border-radius:999px;background:#E1EEF9;font:800 10.5px ISLPJS,Arial;color:#000}.dc-s{font:800 13px ISLPJS,Arial;color:var(--or);font-style:normal}
+.dp-rs td{font:700 10px ISLInt,Arial;color:#000}.dp-rs td.r{font-size:10.5px !important;font-weight:600 !important}.dp-ru{display:inline-block;margin-right:6px;padding:0 6px;border-radius:4px;background:#EEF1F5;font:800 8.5px ISLPJS,Arial;color:rgba(0,0,0,.6)}
+.dp-p .dp-rs td.dp-tj{padding-left:22px !important}
+.isl-page.tema-b table.dp-p tbody tr.dp-rs td{padding-top:3px !important;padding-bottom:3px !important}
+/* Judul kolom tepat di tengah sel (kolom No tidak terpotong) */
+.isl-page.tema-b table.dp-p:not(.isl-mx):not(.isl-kisi) thead th{vertical-align:middle !important;text-align:center !important}
+.isl-page.tema-b table.dp-p:not(.isl-mx):not(.isl-kisi) thead th.dp-nh{padding-left:0 !important;padding-right:0 !important;letter-spacing:.2px !important}
+.isl-page.tema-b table.dp-p:not(.isl-mx):not(.isl-kisi) thead th{letter-spacing:.6px;text-indent:.6px}
+/* Kolom Sasis (tabel tarif Trailer bila sasis berat dipilih) */
+.dp-ss{text-align:center;vertical-align:middle}.dp-ss .q2-em{margin:0}
+.dp-sk{font:800 9px ISLPJS,Arial;letter-spacing:.3px;color:rgba(0,0,0,.55);text-transform:uppercase}
+.isl-page.tema-b table.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr td.dp-ss{background:transparent !important}
+.isl-page.tema-b table.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr.dp-z td.dp-ss{background:#F4F7FB !important}
+.isl-page.tema-b table.isl-t.isl-kartu.dp-ss-on:not(.isl-mx):not(.isl-kisi) tbody tr td:nth-child(3){background:transparent !important}
+.isl-page.tema-b table.isl-t.isl-kartu.dp-ss-on:not(.isl-mx):not(.isl-kisi) tbody tr.dp-z td:nth-child(3){background:#F4F7FB !important}
+/* Label kepala surat (Perihal, Kepada Yth., Alamat, NPWP, UP) hitam, senada isi */
+.q2-kp .l,.q2-kp .u .l{color:#000 !important}
+/* Sasis berat: teks datar seperti Skeleton, tanpa emboss/gradasi */
+.dp-ss .q2-em,.dp-ss .q2-l.q2-em{background:none !important;border:0 !important;box-shadow:none !important;text-shadow:none !important;padding:0 !important;border-radius:0 !important;font:800 9px ISLPJS,Arial !important;letter-spacing:.3px;color:#000 !important;text-transform:uppercase}
+.dp-ss .q2-em svg{display:none}
+.q2-kp .l,.q2-kp .u .l{font-weight:900 !important}
+/* Label kepala surat setara isiannya: font tebal yang sama (ISLPJS 900), sedikit lebih besar; alamat ikut tebal */
+.q2-kp .l,.q2-kp .u .l{font-family:ISLPJS,Arial !important;font-weight:900 !important;font-size:9.6px !important;letter-spacing:1px !important;-webkit-text-stroke:.25px #000}
+.q2-kp .al{font-weight:700 !important}
+/* Domestik: kolom Sasis/20 FT/40 FT menyatu setinggi dua baris (rute + keterangan) agar garis kolom tidak terputus */
+.isl-page.tema-b table.isl-t.isl-kartu.dp-p.dp-oB:not(.isl-mx):not(.isl-kisi) tbody tr.dp-ct td.dp-ss,.isl-page.tema-b table.isl-t.isl-kartu.dp-p.dp-oB:not(.isl-mx):not(.isl-kisi) tbody tr.dp-ct td.dp-a,.isl-page.tema-b table.isl-t.isl-kartu.dp-p.dp-oB:not(.isl-mx):not(.isl-kisi) tbody tr.dp-ct td.dp-b{border-bottom:1px solid #B9C7D8 !important;padding-bottom:6px !important;vertical-align:middle}
+.isl-page.tema-b table.isl-t.isl-kartu.dp-p.dp-oB:not(.isl-mx):not(.isl-kisi) tbody tr.dp-cs td{border-bottom:1px solid #B9C7D8 !important}
+/* Tabel berkotak: sudut sel siku (tidak membulat) dan kolom No tertutup garis bawah di baris terakhir */
+.isl-page.tema-b table.isl-t.isl-kartu.dp-p.dp-oB:not(.isl-mx):not(.isl-kisi) tbody td{border-radius:0 !important}
+.isl-page.tema-b table.isl-t.isl-kartu.dp-p.dp-oB:not(.isl-mx):not(.isl-kisi) tbody tr.dp-ct td.dp-nm{border-bottom:1px solid #B9C7D8 !important}
