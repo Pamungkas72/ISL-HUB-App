@@ -279,3 +279,6 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* Label kepala surat setara isiannya: font tebal yang sama (ISLPJS 900), sedikit lebih besar; alamat ikut tebal */
 .q2-kp .l,.q2-kp .u .l{font-family:ISLPJS,Arial !important;font-weight:900 !important;font-size:9.6px !important;letter-spacing:1px !important;-webkit-text-stroke:.25px #000}
 .q2-kp .al{font-weight:700 !important}
+/* Judul dokumen: teks degradasi biru, hijau, kuning, oranye (sama dengan garis di sampingnya) */
+.isl-page.tema-b .isl-hd::before{background:linear-gradient(#1E8FC0,#2FB36A 38%,#F5C400 68%,#F89000)}
+.isl-page.tema-b .isl-hd h1{background:linear-gradient(100deg,#1E8FC0 0%,#2FB36A 36%,#F5C400 68%,#F89000 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;width:max-content;max-width:100%;filter:drop-shadow(0 1px 0 rgba(255,255,255,.6))}
