@@ -275,3 +275,4 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* Sasis berat: teks datar seperti Skeleton, tanpa emboss/gradasi */
 .dp-ss .q2-em,.dp-ss .q2-l.q2-em{background:none !important;border:0 !important;box-shadow:none !important;text-shadow:none !important;padding:0 !important;border-radius:0 !important;font:800 9px ISLPJS,Arial !important;letter-spacing:.3px;color:#000 !important;text-transform:uppercase}
 .dp-ss .q2-em svg{display:none}
+.q2-kp .l,.q2-kp .u .l{font-weight:900 !important}
