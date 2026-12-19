@@ -36,7 +36,8 @@ const tabel = t => { const dr = t > 0, w = dr ? [26, 78, 56, 46, 46, 144, 116, 1
 /* butir S&K: aturan komersial pindah ke sini (bukan kolom tabel) */
 const UMUM = ['Tarif sewa pada tabel adalah tarif minimum per unit per bulan untuk masa sewa 12 bulan.',
  'Batas berat muatan (Ton) dan kubikasi (CBM) pada tabel adalah muatan maksimum per unit; kelebihan muatan (overload), termasuk denda dan kerusakan yang timbul, menjadi tanggung jawab penyewa.',
- 'Deposit minimum 2 (dua) kali harga sewa per unit, dibayar sebelum serah terima unit dan dikembalikan di akhir masa sewa setelah dikurangi kewajiban yang belum diselesaikan.',
+ 'Deposit minimum 2 (dua) kali harga sewa per unit, dibayar sebelum serah terima unit dan dikembalikan di akhir masa sewa setelah dikurangi kewajiban yang belum diselesaikan. Apabila masa sewa tidak tercapai (pembatalan atau pengakhiran sepihak oleh penyewa), deposit hangus.',
+ 'Booking fee sebesar Rp 500.000 per unit dibayar saat pemesanan dan diperhitungkan sebagai bagian dari pembayaran sewa; apabila penyewa tidak jadi menyewa (batal), booking fee hangus.',
  'Asuransi kendaraan tidak termasuk (exclude); penyewa dapat mengasuransikan unit atas biaya sendiri.',
  'Area pemakaian dibatasi di wilayah Jabodetabek dan Jawa Barat; pemakaian di luar area wajib mendapat persetujuan tertulis dari PT Indo Sukses Logistik.',
  'Kerusakan minor pada body atau panel dikenakan biaya Rp 500.000 per panel; kerusakan mayor diperbaiki sesuai estimasi bengkel dan ditanggung penyewa.',
@@ -53,7 +54,8 @@ const DASAR = ['Tarif sewa pada tabel adalah tarif minimum per unit per bulan un
  'Unit diserahkan dalam kondisi siap pakai dan dikembalikan dalam kondisi baik sesuai berita acara serah terima; perawatan berkala ditanggung PT Indo Sukses Logistik.',
  'Batas berat muatan (Ton) dan kubikasi (CBM) pada tabel adalah muatan maksimum per unit; kelebihan muatan (overload), termasuk denda dan kerusakan yang timbul, menjadi tanggung jawab penyewa.',
  `Area pemakaian dibatasi di wilayah ${AREA}; pemakaian di luar area wajib mendapat persetujuan tertulis dari PT Indo Sukses Logistik.`,
- 'Deposit minimum 2 (dua) kali harga sewa per unit, dibayar sebelum serah terima unit dan dikembalikan di akhir masa sewa setelah dikurangi kewajiban yang belum diselesaikan.',
+ 'Deposit minimum 2 (dua) kali harga sewa per unit, dibayar sebelum serah terima unit dan dikembalikan di akhir masa sewa setelah dikurangi kewajiban yang belum diselesaikan. Apabila masa sewa tidak tercapai (pembatalan atau pengakhiran sepihak oleh penyewa), deposit hangus.',
+ 'Booking fee sebesar Rp 500.000 per unit dibayar saat pemesanan dan diperhitungkan sebagai bagian dari pembayaran sewa; apabila penyewa tidak jadi menyewa (batal), booking fee hangus.',
  'Asuransi kendaraan tidak termasuk (exclude); penyewa dapat mengasuransikan unit atas biaya sendiri.',
  'Kerusakan minor pada body atau panel dikenakan biaya Rp 500.000 per panel; kerusakan mayor diperbaiki sesuai estimasi bengkel dan ditanggung penyewa.',
  'Kehilangan unit, kelengkapan, atau komponen ditanggung penyewa sebesar nilai penggantian.',
@@ -74,7 +76,7 @@ Q2.daftar({ id: 'sewa-unit', grup: 'lini', nama: 'Sewa Unit', ket: 'Tarif sewa b
  opsi: [{ k: 'tipe', label: 'Tipe sewa', pil: TIPE.map((x, i) => [String(i), x]) }, { k: 'ly', label: 'Lampiran', pil: [['c', 'Dengan foto'], ['x', 'Tanpa foto']] }, { k: 'n', label: 'Jumlah foto', pil: [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['6', '6']] }],
  buat: op => { const t = +op.tipe, pg = [BUKA + info([['Tipe sewa', TIPE[t]], ['Masa sewa', '12 bulan'], ['Area pemakaian', AREA]]) + sec('A', 'Tarif sewa unit', t == 2 ? 'Tarif tetap per unit' : 'Per unit', t == 2 ? ['f', 'Fix Cost'] : '') + tabel(t) +
    (t == 2 ? sec('B', 'Uang jalan per rute', 'Per rit, dapat berubah bila ada penyesuaian tarif', ['v', 'Variable Cost']) + `<table class="isl-t isl-kartu"><colgroup><col style="width:506px"><col style="width:180px"></colgroup><thead><tr><th>Rute</th><th class="r">Tarif per rit</th></tr></thead><tbody><tr><td><b>Port Patimban – GD VF Subang – Depo Retur Patimban</b><small class="isl-sat">Rute 1</small></td><td class="r">${r(1250000)}</td></tr></tbody></table>` : '') +
-   sk(...DASAR.slice(0, 8), ...TAMBAH[t], ...DASAR.slice(8)) + TUTUP + Q2.ttd()];
+   sk(...DASAR.slice(0, 9), ...TAMBAH[t], ...DASAR.slice(9)) + TUTUP + Q2.ttd()];
   if (op.ly != 'x') pg.push(lamp(op.ly, +op.n)); return H(pg, { n: [10, 11, 9][t], perihal: 'Penawaran Sewa Unit' }); } });
 }
 
