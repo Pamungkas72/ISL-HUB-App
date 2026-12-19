@@ -30,11 +30,11 @@ const SU = [{ n: 'Pick up', th: '2023', ton: '1,2', cbm: '', ket: 'Bak terbuka',
 const FOTO = [...SU.map(u => [u.n, u.th]), ['CDE box', '2023'], ['CDD box', '2022'], ['Pick up 2', '2023']];
 
 const tabel = t => { const dr = t > 0, w = dr ? [26, 78, 56, 46, 46, 144, 116, 174] : [30, 112, 56, 52, 52, 164, 220];
- const th = ['No', 'Tipe', 'Tahun', 'Ton', 'CBM', 'Harga sewa minimum', ...(dr ? ['Driver / orang'] : []), 'Keterangan'], kl = dr ? ['', '', '', '', '', 'r', 'r', ''] : ['', '', '', '', '', 'r', ''];
+ const th = ['No', 'Tipe', 'Tahun', 'Ton', 'CBM', 'Tarif sewa / bulan', ...(dr ? ['Driver / orang'] : []), 'Keterangan'], kl = dr ? ['', '', '', '', '', 'r', 'r', ''] : ['', '', '', '', '', 'r', ''];
  return `<table class="isl-t isl-kartu su-t"><colgroup>${w.map(x => `<col style="width:${x}px">`).join('')}</colgroup><thead><tr>${th.map((x, i) => `<th class="${kl[i]}${kl[i] == 'r' ? ' lg' : ''}">${x}</th>`).join('')}</tr></thead><tbody>${SU.map((u, i) => `<tr>${[i + 1, `<b>${u.n}</b>`, u.th, u.ton, u.cbm || '—', r(u.sewa), ...(dr ? [r(SUDRV)] : []), u.ket + (dr ? ', 1 driver' : '')].map((x, j) => `<td class="${kl[j]}${kl[j] == 'r' ? ' lg' : ''}${j == kl.length - 1 ? ' k' : ''}">${x}</td>`).join('')}</tr>`).join('')}</tbody></table>`; };
 
 /* butir S&K: aturan komersial pindah ke sini (bukan kolom tabel) */
-const UMUM = ['Harga sewa pada tabel adalah harga minimum per unit per bulan untuk masa sewa 12 bulan.',
+const UMUM = ['Tarif sewa pada tabel adalah tarif minimum per unit per bulan untuk masa sewa 12 bulan.',
  'Batas berat muatan (Ton) dan kubikasi (CBM) pada tabel adalah muatan maksimum per unit; kelebihan muatan (overload), termasuk denda dan kerusakan yang timbul, menjadi tanggung jawab penyewa.',
  'Deposit minimum 2 (dua) kali harga sewa per unit, dibayar sebelum serah terima unit dan dikembalikan di akhir masa sewa setelah dikurangi kewajiban yang belum diselesaikan.',
  'Asuransi kendaraan tidak termasuk (exclude); penyewa dapat mengasuransikan unit atas biaya sendiri.',
@@ -48,7 +48,7 @@ const KHAS = [['BBM, tol, dan parkir ditanggung penyewa.', 'Pengemudi disediakan
 const SAKIT = ['Tarif belum termasuk PPN dan pajak yang timbul.', 'Perubahan harga dapat terjadi apabila terdapat perubahan tarif vendor, BBM, atau kebijakan pemerintah.', 'Pembayaran 30 hari setelah invoice dan bukti kegiatan diterima, melalui transfer ke Bank Mandiri, Account No. 120-001117384-1, a.n PT Indo Sukses Logistik.'];
 
 /* S&K Sewa Unit (19 Des): daftar bernomor seri (tanpa kelompok). DASAR = butir yang sama untuk semua tipe; tiap tipe menambah butirnya sendiri di belakang. Isi masih draf untuk direvisi pemilik. */
-const DASAR = ['Harga sewa pada tabel adalah harga minimum per unit per bulan untuk masa sewa 12 bulan.',
+const DASAR = ['Tarif sewa pada tabel adalah tarif minimum per unit per bulan untuk masa sewa 12 bulan.',
  'Unit diserahkan dalam kondisi siap pakai dan dikembalikan dalam kondisi baik sesuai berita acara serah terima; perawatan berkala ditanggung PT Indo Sukses Logistik.',
  'Batas berat muatan (Ton) dan kubikasi (CBM) pada tabel adalah muatan maksimum per unit; kelebihan muatan (overload), termasuk denda dan kerusakan yang timbul, menjadi tanggung jawab penyewa.',
  'Area pemakaian dibatasi di wilayah Jabodetabek dan Jawa Barat; pemakaian di luar area wajib mendapat persetujuan tertulis dari PT Indo Sukses Logistik.',
