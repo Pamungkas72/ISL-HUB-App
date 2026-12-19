@@ -1,0 +1,28 @@
+/* Opsi tabel unit Sewa Unit (prototipe) */
+.su-c{display:inline-block;font:600 8.6px ISLInt,Arial;color:#56657A;background:#EDF0F4;border-radius:9px;padding:1px 7px;margin:3px 4px 0 0;white-space:nowrap}
+.su-ch{display:flex;flex-wrap:wrap}
+.su-k{display:grid;grid-template-columns:1fr auto;gap:2px 12px;border:1px solid var(--gr);border-radius:10px;padding:9px 12px 0;margin-bottom:7px;break-inside:avoid;overflow:hidden}
+.su-k .jd{font:800 13px ISLPJS,Arial;color:var(--nv)}.su-k .jd small{display:block;font:400 9px ISLInt,Arial;color:#8a97a5}
+.su-k .hg{grid-row:1/3;grid-column:2;text-align:right;align-self:center;font:700 17px ISLPJS,Arial;color:var(--nv);white-space:nowrap}
+.su-k .hg .rp{font:700 9px ISLPJS;color:var(--bl);margin-right:2px;vertical-align:6px}.su-k .hg small{display:block;font:500 8.6px ISLInt,Arial;color:var(--ab)}
+.su-k .bw{grid-column:1/3;display:flex;justify-content:space-between;gap:8px;margin:7px -12px 0;padding:5px 12px;background:var(--k2,#F3F8FD);border-top:1px solid var(--gr);font:500 9.2px ISLInt,Arial;color:var(--ab)}
+.su-k .bw b{font:700 10px ISLPJS,Arial;color:var(--nv);white-space:nowrap}.su-k .bw .rp{font:700 7.5px ISLPJS;color:var(--bl);margin-right:2px;vertical-align:3px}
+.su-d th{background:#2B7BBF !important;color:#fff !important;font-size:9px !important;padding-left:5px !important;padding-right:5px !important}
+.su-d td{padding-left:5px !important;padding-right:5px !important}
+.su-d tbody tr:nth-child(even) td{background:#F6F9FC !important}
+.su-d td.c,.su-d th.c{text-align:center}
+.su-d td.r{font-size:11px}.su-d td.r .isl-sat{text-align:right}
+/* Sewa Unit v2: tabel 5 kolom + lampiran foto */
+.su-t th small{display:block;font-weight:500;font-size:8.2px;opacity:.85}
+.su-t td.c,.su-t th.c{text-align:center !important}
+.su-t td.k{font-size:10px;color:var(--ab)}
+.su-g{display:grid;gap:14px}.su-g.c2{grid-template-columns:1fr 1fr}
+.su-fc{break-inside:avoid;min-width:0}
+.su-f{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;aspect-ratio:var(--ar,4/3);background:#E4E8ED;border:1.5px dashed #9AA6B4;border-radius:10px;color:#56657A}
+.su-f b{font:800 14px ISLPJS,Arial}.su-f span{font:500 9px ISLInt,Arial}
+.su-cp{display:flex;justify-content:space-between;align-items:baseline;margin-top:5px;font:800 11.5px ISLPJS,Arial;color:var(--nv)}.su-cp span{font:500 10px ISLInt,Arial;color:var(--ab)}
+.su-bk{display:grid;grid-template-columns:1fr 226px;gap:14px;margin-bottom:14px;break-inside:avoid}
+.su-ik{display:flex;flex-direction:column;justify-content:center;gap:7px;border:1px solid var(--gr);border-radius:10px;padding:12px 14px;font:700 12px ISLPJS,Arial;color:var(--nv)}
+.su-ik>b{font-size:14px}.su-ik small{display:block;font:500 8.6px ISLInt,Arial;color:var(--ab)}
+.su-ik .rp{font:700 8px ISLPJS;color:var(--bl);margin-right:2px;vertical-align:3px}
+.su-t th{letter-spacing:.03em !important;font-size:8px !important;padding-left:6px !important;padding-right:6px !important}.su-t th.c{padding-left:2px !important;padding-right:2px !important}.su-t td.c{white-space:nowrap}

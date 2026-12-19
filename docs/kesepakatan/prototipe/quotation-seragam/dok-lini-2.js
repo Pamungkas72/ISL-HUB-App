@@ -16,22 +16,51 @@ const UBAH = 'Perubahan harga dapat terjadi apabila terdapat perubahan tarif ven
 const biaya = 'Biaya tambahan akan dikonfirmasi terlebih dahulu sebelum kegiatan dilakukan.';
 const W3 = [379, 149, 158], W3b = [330, 178, 178];
 
-/* 1. Sewa Unit */
-Q2.daftar({ id: 'sewa-unit', grup: 'lini', nama: 'Sewa Unit', ket: 'Tarif bulanan dan harian per unit', status: 'diseragamkan', catatan: 'Dari baris kunci-nilai tanpa tabel dan tabel biru tebal ke chip info dan kartu ringan.', halaman: H([
-BUKA('sewa unit kendaraan') + info([['Tipe sewa', 'Lepas kunci'], ['Masa sewa', '12 bulan']]) +
-sec('A', 'Tarif sewa unit', 'Per unit') +
-kartu([306, 190, 190], ['Unit', 'Per bulan', 'Per hari'], [
- hrg('Pick up', 'Bak terbuka · kapasitas 1,2 ton', 6500000, 350000),
- hrg('CDE box', 'Box tertutup · kapasitas 2,5 ton', 8500000, 450000),
- hrg('CDD box', 'Box tertutup · kapasitas 4 ton', 11500000, 600000),
- hrg('Wing box', 'Box sayap · kapasitas 8 ton', 17500000, 900000)]) +
-sec('B', 'Biaya tambahan', 'Dikenakan bila ada') +
-kartu([306, 190, 190], ['Uraian', 'Satuan', 'Tarif'], [
- [nm('Driver', 'Termasuk BBM driver di luar kota'), 'per bulan', r(4500000)],
- [nm('Overtime', 'Di atas 10 jam per hari'), 'per jam', r(50000)],
- [nm('Helper', 'Opsional'), 'per bulan', r(3200000)]]) +
-sk('Sewa lepas kunci: BBM, tol, dan parkir ditanggung penyewa.', 'Kendaraan dikembalikan dalam kondisi baik sesuai berita acara serah terima.', 'Perawatan berkala ditanggung PT Indo Sukses Logistik.', 'Kerusakan akibat kelalaian penyewa ditanggung penyewa.', PJK, UBAH, BYR) + TUTUP + Q2.ttd()
-], { n: 99, cut: true, perihal: 'Penawaran Sewa Unit' }) });
+/* 1. Sewa Unit (revisi 19 Des: tabel 5 kolom, aturan di S&K, lampiran foto otomatis) */
+/* Sewa Unit v2: tabel 5 kolom, aturan lain di S&K, lembar lampiran foto (3 opsi tata letak). Data contoh = prototipe sebelumnya. */
+{ const r = Q2.rp;
+const sec = (h, b, s = '') => `<div class="q2-sec"><i>${h}</i><b>${b}</b>${s ? `<small>${s}</small>` : ''}</div>`;
+const info = a => `<div class="q2-info">${a.map(([k, v]) => `<span>${k} <b>${v}</b></span>`).join('')}</div>`;
+const sk = (...a) => `\u0004${a.join('\u0003')}\u0004`;
+const H = (a, o) => Q2.halaman(a.flatMap(s => { const m = s.match(/\u0004([^\u0004]*)\u0004/); if (!m) return [s]; const it = m[1].split('\u0003'), n = Math.min(o.n || 99, it.length), A = s.slice(0, m.index), Z = s.slice(m.index + m[0].length), h4 = '<div class="isl-h4">Syarat dan Ketentuan</div>'; return n < it.length ? [A + h4 + Q2.sk(it.slice(0, n)), Q2.sk(it.slice(n), n + 1) + Z] : [A + h4 + Q2.sk(it) + Z]; }), o);
+const BUKA = '<p class="isl-p">Dengan hormat,<br>Terima kasih atas kepercayaan Bapak kepada PT Indo Sukses Logistik. Menindaklanjuti permintaan penawaran Anda, bersama ini kami sampaikan tarif sewa unit kendaraan sebagai berikut:</p>';
+const TUTUP = '<p class="isl-p">Demikian penawaran ini kami sampaikan. Atas perhatian dan kerja samanya, kami ucapkan terima kasih.</p>';
+const SUDRV = 4500000, TIPE = ['Lepas kunci', 'Dengan driver', 'Driver + operasional'];
+const SU = [{ n: 'Pick up', th: '2023', ket: 'Bak terbuka, 1,2 ton', sewa: 6500000 }, { n: 'CDD Long', th: '2022', ket: 'Box tertutup 20 m³, 4 ton', sewa: 11500000 }, { n: 'Wing box', th: '2021', ket: 'Box sayap, 8 ton', sewa: 17500000 }];
+const FOTO = [...SU.map(u => [u.n, u.th]), ['CDE box', '2023'], ['CDD box', '2022'], ['Pick up 2', '2023']];
+
+const tabel = t => { const dr = t > 0, w = dr ? [30, 100, 54, 130, 118, 254] : [34, 126, 58, 160, 308];
+ const th = ['No', 'Tipe', 'Tahun', 'Harga sewa minimum<small>per bulan</small>', ...(dr ? ['Driver / orang<small>per bulan</small>'] : []), 'Keterangan'], kl = dr ? ['c', '', 'c', 'r', 'r', ''] : ['c', '', 'c', 'r', ''];
+ return `<table class="isl-t isl-kartu su-t"><colgroup>${w.map(x => `<col style="width:${x}px">`).join('')}</colgroup><thead><tr>${th.map((x, i) => `<th class="${kl[i]}">${x}</th>`).join('')}</tr></thead><tbody>${SU.map((u, i) => `<tr>${[i + 1, `<b>${u.n}</b>`, u.th, r(u.sewa), ...(dr ? [r(SUDRV)] : []), u.ket + (dr ? ', 1 driver' : '')].map((x, j) => `<td class="${kl[j]}${j == kl.length - 1 ? ' k' : ''}">${x}</td>`).join('')}</tr>`).join('')}</tbody></table>`; };
+
+/* butir S&K: aturan komersial pindah ke sini (bukan kolom tabel) */
+const UMUM = ['Harga sewa pada tabel adalah harga minimum per unit per bulan untuk masa sewa 12 bulan.',
+ 'Deposit minimum 2 (dua) kali harga sewa per unit, dibayar sebelum serah terima unit dan dikembalikan di akhir masa sewa setelah dikurangi kewajiban yang belum diselesaikan.',
+ 'Asuransi kendaraan tidak termasuk (exclude); penyewa dapat mengasuransikan unit atas biaya sendiri.',
+ 'Area pemakaian dibatasi di wilayah Jabodetabek dan Jawa Barat; pemakaian di luar area wajib mendapat persetujuan tertulis dari PT Indo Sukses Logistik.',
+ 'Kerusakan minor pada body atau panel dikenakan biaya Rp 500.000 per panel; kerusakan mayor diperbaiki sesuai estimasi bengkel dan ditanggung penyewa.',
+ 'Kehilangan unit, kelengkapan, atau komponen ditanggung penyewa sebesar nilai penggantian.',
+ 'Unit dikembalikan dalam kondisi baik sesuai berita acara serah terima; perawatan berkala ditanggung PT Indo Sukses Logistik.'];
+const KHAS = [['BBM, tol, dan parkir ditanggung penyewa.', 'Pengemudi disediakan penyewa dan wajib memiliki SIM yang sesuai dengan jenis unit.'],
+ ['Driver disediakan PT Indo Sukses Logistik (1 orang per unit); uang makan dan penginapan driver di luar kota ditanggung penyewa.', 'BBM, tol, dan parkir ditanggung penyewa; overtime di atas 10 jam per hari Rp 50.000 per jam.'],
+ ['Driver disediakan PT Indo Sukses Logistik (1 orang per unit); BBM, tol, dan parkir ditanggung PT Indo Sukses Logistik sesuai uang jalan per rute.', 'Rute di luar daftar uang jalan dikonfirmasi terlebih dahulu sebelum kegiatan dilakukan.']];
+const SAKIT = ['Tarif belum termasuk PPN dan pajak yang timbul.', 'Perubahan harga dapat terjadi apabila terdapat perubahan tarif vendor, BBM, atau kebijakan pemerintah.', 'Pembayaran 30 hari setelah invoice dan bukti kegiatan diterima, melalui transfer ke Bank Mandiri, Account No. 120-001117384-1, a.n PT Indo Sukses Logistik.'];
+
+const fc = (f, ar) => `<div class="su-fc"><div class="su-f" style="--ar:${ar}"><b>${f[0]}</b><span>Foto unit</span></div><div class="su-cp"><b>${f[0]}</b><span>Tahun ${f[1]}</span></div></div>`;
+const lamp = (ly, n) => { const hd = sec('L', 'Lampiran: Foto Unit', 'Penawaran Sewa Unit'); let b;
+ if (ly == 'a') b = `<div class="su-g c2">${FOTO.slice(0, 3).map(f => fc(f, '4/3')).join('')}</div>`;
+ else if (ly == 'b') b = FOTO.slice(0, 3).map((f, i) => `<div class="su-bk"><div class="su-f" style="--ar:16/9"><b>${f[0]}</b><span>Foto unit</span></div><div class="su-ik"><b>${f[0]}</b>${[['Tipe', SU[i].ket.split(',')[0]], ['Tahun', f[1]], ['Harga / bulan', r(SU[i].sewa)]].map(([k, v]) => `<span><small>${k}</small>${v}</span>`).join('')}</div></div>`).join('');
+ else { const F = FOTO.slice(0, n); b = n == 1 ? fc(F[0], '4/3') : n == 2 ? `<div class="su-g">${F.map(f => fc(f, '2/1')).join('')}</div>` : `<div class="su-g c2">${F.map(f => fc(f, n > 4 ? '3/2' : '4/3')).join('')}</div>`; }
+ return hd + b; };
+
+Q2.daftar({ id: 'sewa-unit', grup: 'lini', nama: 'Sewa Unit', ket: 'Tarif sewa bulanan, 3 tipe sewa, lampiran foto', status: 'diseragamkan', catatan: 'Tabel hanya No, Tipe, Tahun, Harga minimum, Keterangan; aturan lain di S&K; foto unit di lembar lampiran.',
+ opsi: [{ k: 'tipe', label: 'Tipe sewa', pil: TIPE.map((x, i) => [String(i), x]) }, { k: 'ly', label: 'Lampiran', pil: [['c', 'Dengan foto'], ['x', 'Tanpa foto']] }, { k: 'n', label: 'Jumlah foto', pil: [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['6', '6']] }],
+ buat: op => { const t = +op.tipe, pg = [BUKA + info([['Tipe sewa', TIPE[t]], ['Masa sewa', '12 bulan']]) + sec('A', 'Tarif sewa unit', 'Per unit') + tabel(t) +
+   (t == 2 ? sec('B', 'Uang jalan per rute', 'Per rit') + '<div class="q2-pita">Fix Cost</div>' + `<table class="isl-t isl-kartu"><colgroup><col style="width:506px"><col style="width:180px"></colgroup><thead><tr><th>Rute</th><th class="r">Tarif per rit</th></tr></thead><tbody><tr><td><b>Port Patimban – GD VF Subang – Depo Retur Patimban</b><small class="isl-sat">Rute 1</small></td><td class="r">${r(1250000)}</td></tr></tbody></table>` : '') +
+   sk(...KHAS[t], ...UMUM, ...SAKIT) + TUTUP + Q2.ttd()];
+  if (op.ly != 'x') pg.push(lamp(op.ly, +op.n)); return H(pg, { n: 10, perihal: 'Penawaran Sewa Unit' }); } });
+}
+
 
 /* 2. Gudang */
 Q2.daftar({ id: 'gudang', grup: 'lini', nama: 'Gudang', ket: 'Storage, handling, value added', status: 'diseragamkan', catatan: 'Dari tabel biru tebal dengan baris kunci-nilai ke chip info dan tiga kartu ringan.', halaman: H([
