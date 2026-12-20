@@ -2200,7 +2200,7 @@ R.tncDasar = q => {
   const miripT = (a, b) => { const u = new Set([...a, ...b]); let i = 0; a.forEach(w => { if (b.has(w)) i++; }); return u.size ? i / u.size : 0; };
   const jenisT = x => { const n = norm(x), j = new Set(); if (/pajak|ppn/.test(n)) j.add('pajak'); if (/pembayaran|invoice|\{toplayanan\}/.test(n)) j.add('bayar'); if (/biaya (tambahan|di luar|inap)|di luar penawaran|waktu tunggu|demurrage|detention/.test(n)) j.add('biaya'); if (/perubahan harga/.test(n)) j.add('harga'); if (/berlaku sampai|masa berlaku|valid until|\{berlaku\}/.test(n)) j.add('berlaku'); return j; };
   const adaJenis = new Set(daftar.flatMap(x => [...jenisT(x.teks)]));
-  (PENG.tnc || []).filter(t => t.kat === 'umum' && t.aktif !== false && t.teks && String(t.teks.id || '').trim()).forEach(t => {
+  (ganti && ganti.some(g => g.tutup) ? [] : PENG.tnc || []).filter(t => t.kat === 'umum' && t.aktif !== false && t.teks && String(t.teks.id || '').trim()).forEach(t => {
     const kk = norm(t.teks.id), ks = kataT(t.teks.id), jt = jenisT(t.teks.id);
     if (lihat.has(kk) || (lini.includes('depo') && t.id === 'u4') || jt.has('berlaku') || t.kategori === 'masa_berlaku' || [...jt].some(j => adaJenis.has(j)) || daftar.some(x => miripT(kataT(x.teks), ks) >= 0.6) || (t.kategori && t.kategori !== 'lainnya' && jenisLini.has(t.kategori))) return;
     lihat.add(kk); jt.forEach(j => adaJenis.add(j)); daftar.push({ id: t.id, teks: t.teks.id, en: R.enAsli(t.teks.id, t.teks.en), aktif: !off.has(t.id) });
@@ -3405,14 +3405,14 @@ async function renderDok(m, aset, o = {}) {
           : `<caption>${esc(bk.cap)}${lanjut ? ' <span class="isl-fl-sub">(lanjutan)</span>' : (bk.sub ? `<span class="isl-fl-sub">${esc(bk.sub)}</span>` : '')}</caption>`;
         return htmlEl(`<table class="isl-t isl-fl${kv ? ' isl-kv' : ''}${bk.kelas ? ' ' + bk.kelas : ''}">${cap}<colgroup>${wd.map(x => `<col style="width:${x}px">`).join('')}</colgroup>${adaHead ? `<thead><tr>${kol.map((k, ki) => `<th class="${k.a === 'l' ? '' : k.a}">${judulK(k)}${k.sub ? `<small class="isl-hsub">${esc(k.sub)}</small>` : ''}${kartuCC && lanjut && ki === 0 ? ' <span class="isl-fl-sub">(lanjutan)</span>' : ''}</th>`).join('')}</tr></thead>` : ''}<tbody></tbody></table>`);
       };
-      const dpLay = o => `<span class="q2-l${o.biru ? ' q2-l--biru' : ''}">${esc(m.bahasa === 'en' && o.vEn ? o.vEn : o.v)}</span>`;
+      const dpLay = o => o.ex ? `<b class="dp-ex">${esc(o.v)}</b>` : `<span class="q2-l${o.biru ? ' q2-l--biru' : ''}">${esc(m.bahasa === 'en' && o.vEn ? o.vEn : o.v)}</span>`;
       /* sel tabel Distribusi: No, rute asal → tujuan (lencana layanan di bawahnya bila ada), layanan, dan catatan sub-baris */
       const dpSel = o => {
         const at = `${o.cs ? ` colspan="${o.cs}"` : ''}${o.rs ? ` rowspan="${o.rs}"` : ''}`;
         if (o.dp === 'no') return `<td class="dp-nm"${at}><span class="dp-no">${esc(o.v)}</span></td>`;
         if (o.dp === 'rt') return `<td class="dp-tj"><div class="dp-rt">${o.asal ? `<b class="dp-o">${esc(o.asal)}</b><span class="dp-pn" aria-hidden="true"></span>` : ''}<b class="dp-d">${esc(o.v)}</b></div>${o.sub ? `<small class="isl-sat"><span class="q2-hd">${esc(o.sub === 'Head Tronton' ? L.rt.hd : o.sub)}</span></small>` : ''}${o.lay ? `<div class="dp-lay">${dpLay(o.lay)}</div>` : ''}</td>`;
         if (o.dp === 'ss') return `<td class="dp-ss"${at}>${o.v ? `<span class="q2-l q2-l--oranye q2-em">${esc(o.v)}</span>` : '<span class="dp-sk">Skeleton</span>'}</td>`;
-        if (o.dp === 'sv') return `<td class="dp-sv">${dpLay(o)}</td>`;
+        if (o.dp === 'sv') return `<td class="dp-sv"${at}>${o.v ? dpLay(o) : ''}</td>`;
         return `<td${at}>${o.nt.map(x => `<span class="dp-cn"><i>i</i>${esc(typeof x === 'string' ? x : m.bahasa === 'en' && x.vEn ? x.vEn : x.v)}</span>`).join('')}</td>`;
       };
       const tr = r => kv ? htmlTr(`<tr><td class="k">${esc(r.k)}</td><td>${/^https?:\/\//i.test(String(r.v)) ? `<span class="lnk">${esc(r.v)}</span>` : esc(r.v)}</td></tr>`)
@@ -6115,6 +6115,17 @@ const DOK_EN = new Map(Object.entries({
   'Pergerakan unit di luar rute yang disepakati (moving) dikenakan Rp 1.000.000 per moving.': 'Unit movement outside the agreed route (moving) is charged IDR 1,000,000 per move.',
   'Perubahan harga solar sebesar Rp 500 per liter atau lebih, atau perubahan tarif tol resmi, menyesuaikan tarif uang jalan dengan pemberitahuan tertulis.': 'A diesel price change of IDR 500 per liter or more, or an official toll rate change, adjusts the trip allowance rates with written notice.',
   'Fix cost: TOP 30 hari setelah invoice diterima. Uang jalan: TOP 14 hari setelah ritase selesai dan dokumen lengkap.': 'Fixed cost: payment terms 30 days after the invoice is received. Trip allowance: payment terms 14 days after the trip is completed and documents are complete.',
+  /* Sewa Unit prototipe 19 Des 2026 */
+  'Tarif sewa / bulan': 'Rental rate / month', 'Driver / orang': 'Driver / person', 'Tarif sewa unit': 'Unit rental rates', 'Uang jalan per rute': 'Trip allowance by route', 'Fix Cost': 'Fixed Cost', 'Area pemakaian': 'Usage area', 'Jabodetabek dan Jawa Barat': 'Jabodetabek and West Java',
+  'Pengemudi disediakan penyewa dan wajib memiliki SIM yang sesuai dengan jenis unit.': 'The driver is provided by the lessee and must hold a driver’s license appropriate to the unit type.',
+  'BBM, tol, dan parkir ditanggung penyewa; denda tilang dan pelanggaran lalu lintas selama masa sewa ditanggung penyewa.': 'Fuel, tolls, and parking are borne by the lessee; traffic fines and violations during the rental period are borne by the lessee.',
+  'Driver disediakan PT Indo Sukses Logistik (1 orang per unit); uang makan dan penginapan driver di luar kota ditanggung penyewa.': 'The driver is provided by PT Indo Sukses Logistik (1 person per unit); driver meals and lodging for out-of-town trips are borne by the lessee.',
+  'PT Indo Sukses Logistik hanya menyediakan unit dan driver; seluruh biaya operasional, antara lain BBM, tol, parkir, retribusi, dan biaya operasional lainnya, ditanggung penyewa.': 'PT Indo Sukses Logistik provides only the unit and driver; all operating costs, including fuel, tolls, parking, levies, and other operating costs, are borne by the lessee.',
+  'Jam kerja driver Senin sampai Sabtu: Senin sampai Jumat sekitar 10 jam per hari, Sabtu setengah hari.': 'Driver working hours are Monday to Saturday: about 10 hours per day Monday to Friday, half a day on Saturday.',
+  'Kerja di luar jam kerja (lembur) dikenakan Rp 35.000 per jam.': 'Work outside working hours (overtime) is charged at IDR 35,000 per hour.',
+  'Driver disediakan PT Indo Sukses Logistik (1 orang per unit) dan unit dioperasikan sesuai rute yang disepakati.': 'The driver is provided by PT Indo Sukses Logistik (1 person per unit) and the unit is operated according to the agreed routes.',
+  'Uang jalan (Variable Cost) mencakup BBM, tol, parkir, dan biaya operasional per rute; nilainya ditetapkan dari perhitungan yang disepakati bersama sebelum dimasukkan ke quotation, dan dapat berubah sewaktu-waktu atas kesepakatan kedua pihak.': 'The trip allowance (Variable Cost) covers fuel, tolls, parking, and operating costs per route; its value is set from a calculation agreed by both parties before it is entered in the quotation, and may change at any time by agreement of both parties.',
+  'Rute di luar daftar uang jalan dihitung dan disepakati terlebih dahulu sebelum kegiatan dilakukan.': 'Routes outside the trip allowance list are calculated and agreed upon before the activity is carried out.',
   'Asuransi unit sudah termasuk dalam tarif sewa.': 'Unit insurance is included in the rental rate.', 'Asuransi unit belum termasuk dalam tarif sewa.': 'Unit insurance is not included in the rental rate.',
   'per hari / per container': 'per day / per container', 'Fee administrasi': 'Administration fee','Belum termasuk biaya gatepass pelabuhan yang berlaku': 'Excludes applicable port gate pass fees', 'per container · Belum termasuk biaya gatepass pelabuhan yang berlaku': 'per container · Excludes applicable port gate pass fees',
   'Sewa / bulan (Rp)': 'Rent / month (IDR)', 'Driver / orang (Rp)': 'Driver / person (IDR)', 'Jumlah (Rp)': 'Amount (IDR)', 'Harga jual (Rp)': 'Selling price (IDR)', 'Impor & ekspor': 'Import & export', 'Impor': 'Import', 'Ekspor': 'Export', 'Suhu ruang': 'Room temperature', '-18 °C atau lebih rendah': '-18 °C or lower', '0 s.d. +5 °C': '0 to +5 °C',
@@ -6158,6 +6169,8 @@ const DOK_EN = new Map(Object.entries({
 }));
 const DOK_EN_POLA = [
   [/^di bawah (\S+) CBM · /, 'under $1 CBM · '], [/^minimum (\S+) ton \/ CBM \(mana lebih tinggi\)$/, 'minimum $1 ton / CBM (whichever is higher)'], [/^(\d+) KG pertama$/, 'first $1 KG'], [/^kurang dari (\d+) item$/, 'under $1 items'], [/^per item di atas (\d+) item$/, 'per item above $1 items'],
+  [/^Area pemakaian dibatasi di wilayah (.+); pemakaian di luar area wajib mendapat persetujuan tertulis dari PT Indo Sukses Logistik\.$/, (m, a) => `Usage is limited to the ${terjemahTeksDok(a, false)} area; use outside the area requires written approval from PT Indo Sukses Logistik.`],
+  [/^Penagihan dibuat terpisah: Fix Cost \(sewa unit\) mengikuti termin pembayaran di bawah, sedangkan Variable Cost \(uang jalan\) dibayar paling lambat (\d+) hari setelah invoice dan bukti kegiatan diterima\.$/, 'Billing is issued separately: Fixed Cost (unit rental) follows the payment terms below, while Variable Cost (trip allowance) is due no later than $1 days after the invoice and activity proof are received.'],
   [/^(.+) \(Rp \/ rit\)$/, '$1 (IDR / trip)'], [/^Tarif per rit$/, 'Rate per trip'], [/^Batas wilayah pemakaian unit: (.+)\.$/, 'Unit usage area limit: $1.'],
   [/^([-+]?\d+) s\.d\. ([-+]?\d+) °C$/, '$1 to $2 °C'], [/^([-+]?\d+) °C atau lebih rendah$/, '$1 °C or lower'],
   [/^Tipe (.+)$/, 'Type $1'], [/^Trailer (.+?): (.+)$/, (m, a, b) => `Trailer ${terjemahTeksDok(a, false)}: ${b}`], [/^Sewa container (.+) \((Harian|Mingguan|Bulanan)\)$/, (m, a, b) => `Container rental ${a} (${DOK_EN.get(b)})`], [/^Sewa unit (.+)$/, 'Unit rental $1'],
