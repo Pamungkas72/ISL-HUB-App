@@ -1892,7 +1892,7 @@ const UNI_AWAL = () => ({ subtotal: false, kolom: [
 /* ===== KALIMAT PEMBUKA DAN PENUTUP BAKU (disepakati 3 Nov 2026): satu kerangka untuk SEMUA quotation dan semua lini.
    Yang berubah hanya info spesifik penawaran: {rincian} (layanan dan keterangan khusus lini), {port} (CC), dan {berlaku} (tanggal). ===== */
 const KAL_PEMBUKA = {
-  id: 'Terima kasih atas kepercayaan {sapaan} kepada PT Indo Sukses Logistik. Menindaklanjuti permintaan penawaran Anda, bersama ini kami sampaikan {rincian} sebagaimana rincian berikut:',
+  id: 'Terima kasih atas kepercayaan {sapaan} kepada PT Indo Sukses Logistik. Menindaklanjuti permintaan penawaran Anda, bersama ini kami sampaikan {rincian} sebagai berikut:',
   en: 'Thank you for your trust in PT Indo Sukses Logistik. Further to your request, we are pleased to submit {rincian} as detailed below:' };
 const KAL_PENUTUP = {
   id: 'Penawaran ini berlaku sampai dengan {berlaku}. Demikian penawaran ini kami sampaikan. Besar harapan kami dapat bekerja sama dengan {sapaan}. Apabila ada hal yang perlu didiskusikan, silakan menghubungi kami. Atas perhatian dan kepercayaannya, kami ucapkan terima kasih.',
@@ -3563,7 +3563,7 @@ async function renderDok(m, aset, o = {}) {
   /* lampiran (mis. denah lahan Open Yard): satu halaman sendiri per gambar, setelah tanda tangan */
   if (m.fl && m.fl.lampiran) m.fl.lampiran.forEach(l => { halamanBaru(); taruh([htmlEl(`<div class="isl-lamp"><div class="isl-gal__cap">${esc(l.cap)}</div><div class="isl-lamp__i"><img src="${esc(l.src)}" alt="" crossorigin="anonymous"></div>${l.ket ? `<div class="isl-lamp__k">${esc(l.ket)}</div>` : ''}</div>`)]); });
   /* lampiran foto gudang: 2-6 foto per lembar sendiri, judul dan keterangan per foto */
-  if (m.fl && m.fl.galLamp) { const g = m.fl.galLamp, ar = g.foto.length > 4 ? '3/2' : '4/3'; halamanBaru(); taruh([htmlEl(`<div class="isl-glamp"><div class="q2-sec"><i>L</i><b>${esc(g.cap)}</b>${g.sub ? `<small>${esc(g.sub)}</small>` : ''}</div><div class="isl-glamp__g">${g.foto.map(x => `<div class="isl-glamp__c"><div class="isl-glamp__f" style="--ar:${ar}"><img src="${esc(x.src)}" alt="" crossorigin="anonymous"></div><div class="isl-glamp__k"><b>${esc(x.judul)}</b><span>${esc(x.ket)}</span></div></div>`).join('')}</div></div>`)]); }
+  if (m.fl && m.fl.galLamp) { const g = m.fl.galLamp, nF = g.foto.length, sat = g.unit && nF < 3, ar = sat ? (nF === 1 ? '4/3' : '2/1') : nF > 4 ? '3/2' : '4/3'; halamanBaru(); taruh([htmlEl(`<div class="isl-glamp"><div class="q2-sec"><i>L</i><b>${esc(g.cap)}</b>${g.sub ? `<small>${esc(g.sub)}</small>` : ''}</div><div class="isl-glamp__g${sat ? ' isl-glamp__g--1' : ''}">${g.foto.map(x => `<div class="isl-glamp__c"><div class="isl-glamp__f" style="--ar:${ar}"><img src="${esc(x.src)}" alt="" crossorigin="anonymous"></div><div class="isl-glamp__k"><b>${esc(x.judul)}</b><span>${esc(x.ket)}</span></div></div>`).join('')}</div></div>`)]); }
   pages.forEach(pg => pg.querySelectorAll('table.isl-t').forEach(perbaikiRowspan));
   const n = pages.length;
   /* kaki: kiri nomor + halaman, kanan chip WA dan email marketing akun penerbit (m.kontak); model lama tanpa kontak memakai telepon/email kantor dari kop */
@@ -6247,7 +6247,7 @@ Object.entries({
   "per laporan": "per report", "Overtime": "Overtime",
   "Di luar jam kerja operasional": "Outside operating hours", "Hari kerja": "Working days",
   "Hari libur": "Holidays", "Tarif hari kerja dan hari libur berbeda": "Different rates for working days and holidays",
-  "per jam": "per hour", "Lampiran: Foto Gudang PLB": "Appendix: PLB Warehouse Photos",
+  "per jam": "per hour", "Lampiran: Foto Gudang PLB": "Appendix: PLB Warehouse Photos", "Lampiran: Foto Unit": "Appendix: Unit Photos", "Penawaran Sewa Unit": "Vehicle Rental Quotation",
   "Layanan": "Services", "Satuan": "Unit",
   "Tarif": "Rate"
 }).forEach(([a, b]) => { if (!DOK_EN.has(a)) DOK_EN.set(a, b); });
@@ -6304,7 +6304,7 @@ R.terjemahFL = (d, b) => {
   const sel = c => c && typeof c === 'object' ? { ...c, ...(typeof c.v === 'string' ? { v: S(c.v) } : {}), ...(typeof c.sat === 'string' ? { sat: S(c.sat) } : {}), ...(typeof c.sat2 === 'string' ? { sat2: S(c.sat2) } : {}), ...(Array.isArray(c.nt) ? { nt: c.nt.map(x => typeof x === 'string' ? S(x) : x) } : {}) } : S(c);
   const kv = x => Array.isArray(x) ? [T(x[0]), S(x[1])] : x && typeof x === 'object' ? { ...x, k: T(x.k), v: S(x.v) } : x;
   return {
-    ...d, info: (d.info || []).map(kv), catatan: (d.catatan || []).map(T), ...(d.lampiran ? { lampiran: d.lampiran.map(l => ({ ...l, cap: T(l.cap) })) } : {}), ...(d.galLamp ? { galLamp: { ...d.galLamp, cap: T(d.galLamp.cap) } } : {}),
+    ...d, info: (d.info || []).map(kv), catatan: (d.catatan || []).map(T), ...(d.lampiran ? { lampiran: d.lampiran.map(l => ({ ...l, cap: T(l.cap) })) } : {}), ...(d.galLamp ? { galLamp: { ...d.galLamp, cap: T(d.galLamp.cap), ...(d.galLamp.subT ? { sub: T(d.galLamp.sub) } : {}) } } : {}),
     blok: (d.blok || []).map(k => ({ ...k, ...(k.cap ? { cap: T(k.cap) } : {}), ...(k.sub ? { sub: T(k.sub) } : {}), ...(k.teks && !k.teksEn ? { teks: T(k.teks) } : {}),
       ...(k.kolom ? { kolom: k.kolom.map(c => ({ ...c, ...(c.h && !c.hEn ? { h: T(c.h) } : {}) })) } : {}), ...(k.baris ? { baris: k.baris.map(r => r && Array.isArray(r.c) ? { ...r, c: r.c.map(sel) } : r && Array.isArray(r.tot) ? { ...r, tot: r.tot.map(S) } : (r && typeof r === 'object' && 'k' in r ? kv(r) : r)) } : {}) , ...(k.jenis === 'mx' ? { baris: k.baris.map(r => ({ ...r, ...(r.n ? { n: S(r.n) } : {}), ...(r.s ? { s: S(r.s) } : {}), ...(r.t ? { t: S(r.t) } : {}) })) } : {}), ...(k.jenis === 'rt' ? { baris: k.baris.map(r => ({ ...r, ...(r.sEn ? { s: r.sEn } : r.s ? { s: S(r.s) } : {}), ...(r.tEn ? { t: r.tEn } : r.t ? { t: S(r.t) } : {}) })) } : {}) }))
   };

@@ -743,7 +743,7 @@ const SU_LEBAR = { tipe: 20, tahun: 9, model: 12, kub: 11, tonase: 11, tarif: 20
 /* nama blok yang ditampilkan: bisa diubah di formulir (st.judulBlok); nama asli dipakai untuk katalog */
 const judulTampil = (st, bi, b) => ((st && st.judulBlok) || {})[bi] || b.judul;
 LINI.sewa_unit = {
-  key: 'sewa_unit', mesin: 'tabel', liniKey: 'sewa_unit', galeri: 'GALERI UNIT', nama: 'Sewa Unit', judul: 'Penawaran Sewa Unit',
+  key: 'sewa_unit', mesin: 'tabel', liniKey: 'sewa_unit', galeri: 'Foto unit', nama: 'Sewa Unit', judul: 'Penawaran Sewa Unit',
   saranJual: true, tarifMinimum: true,
   /* tarif minimum hanya untuk tarif sewa per bulan (bukan driver); cocokkan tipe unit ke tarif vendor Sewa Unit di Master Rate */
   minSpek: (b, r, k) => k.k === 'tarif' && String(r.tipe || '').trim() ? { nama: r.tipe, dim: {} } : null,
@@ -797,7 +797,8 @@ LINI.sewa_unit = {
         kolom: [{ h: 'No', hEn: 'No', w: 36, a: 'l' }, { h: 'Rute', hEn: 'Route', w: 674 - 36 - tw * kz.length, a: 'l' }, ...kz.map((k, i) => ({ h: z[i] ? `${z[i]} (per rit)` : 'Tarif per rit', hEn: z[i] ? `${z[i]} (per trip)` : 'Rate per trip', w: tw, a: 'r lg' }))],
         baris: rute.map((r, i) => ({ c: [String(i + 1), { v: String(r.rute).trim(), b: true }, ...kz.map(k => harga(r[k]))] })) });
     }
-    return { blok, catatan: [], info: [['Tipe sewa', SU_NAMA[t]], ...(o.masa ? [['Masa sewa', o.masa]] : []), ...(t === 'lepas' && String(o.area || '').trim() ? [['Area pemakaian', String(o.area).trim()]] : [])] };
+    const ft = (st.foto || []).filter(f => f && f.src).slice(0, 6);
+    return { blok, catatan: [], ...(ft.length ? { galLamp: { cap: 'Lampiran: Foto Unit', sub: 'Penawaran Sewa Unit', subT: true, unit: true, foto: ft.map(x => ({ src: x.src, judul: x.judul || x.ket || '', ket: x.judul ? (x.ket || '') : '' })) } } : {}), info: [['Tipe sewa', SU_NAMA[t]], ...(o.masa ? [['Masa sewa', o.masa]] : []), ...(t === 'lepas' && String(o.area || '').trim() ? [['Area pemakaian', String(o.area).trim()]] : [])] };
   },
   /* S&K: teks master (Master Rate > Lini Bisnis > Sewa Unit) bila diisi (asuransi dan area dari formulir ditambahkan di belakangnya), kalau tidak bawaan prototipe yang sudah memuat keduanya */
   tnc(st) {
@@ -1488,8 +1489,8 @@ function perkecil(file, maks = 1400, mutu = 0.8) {
     r.readAsDataURL(file);
   });
 }
-const htmlGaleri = (arr, path, label) => `<div class="fl-galeri">${(arr || []).map((f, i) => `<figure><img src="${esc(f.src)}" alt="" loading="lazy"><figcaption>${inpTeks(`${path}.${i}.ket`, f.ket, 'Keterangan foto')}</figcaption>${bisaEdit() ? `<button type="button" class="fl-x" data-fla="foto-hapus" data-flx="${path}.${i}" aria-label="Hapus foto" title="Hapus foto">×</button>` : ''}</figure>`).join('')}</div>
-  ${bisaEdit() ? `<label class="fl-unggah"><input type="file" accept="image/*" multiple data-flfoto="${path}"> + ${esc(label)}</label>` : ''}<div class="fl-mut">${(arr || []).length ? (arr.length + ' foto. Foto diperkecil otomatis sebelum disimpan.') : 'Belum ada foto.'}</div>`;
+const htmlGaleri = (arr, path, label, judul) => `<div class="fl-galeri">${(arr || []).map((f, i) => `<figure><img src="${esc(f.src)}" alt="" loading="lazy"><figcaption>${judul ? inpTeks(`${path}.${i}.judul`, f.judul, 'Judul foto') : ''}${inpTeks(`${path}.${i}.ket`, f.ket, 'Keterangan foto')}</figcaption>${bisaEdit() ? `<button type="button" class="fl-x" data-fla="foto-hapus" data-flx="${path}.${i}" aria-label="Hapus foto" title="Hapus foto">×</button>` : ''}</figure>`).join('')}</div>
+  ${bisaEdit() ? `<label class="fl-unggah"><input type="file" accept="image/*" multiple data-flfoto="${path}"${judul ? ' data-flj="1"' : ''}> + ${esc(label)}</label>` : ''}<div class="fl-mut">${(arr || []).length ? (arr.length + ' foto. Foto diperkecil otomatis sebelum disimpan.') : 'Belum ada foto.'}</div>`;
 /* profil fasilitas dari Master Rate > Lokasi (opsional, untuk mengisi spesifikasi dan galeri) */
 function profilUntuk(jenisList) { const r = (window.__islMR && window.__islMR.ref) || {}; return (r.profil || []).filter(p => jenisList.includes(p.jenis)); }
 const FAS_LABEL = { office: 'Office', toilet: 'Toilet / kamar mandi', listrik: 'Listrik (kapasitas daya)', sumberAir: 'Air bersih', pagar: 'Pagar keliling', cctv: 'CCTV', security: 'Security 24 jam', parkirTruk: 'Parkir truk', ruangDriver: 'Ruang driver', musholla: 'Musholla', penerangan: 'Penerangan lampu area', genset: 'Genset (cadangan listrik)', apar: 'Pemadam kebakaran (sprinkler / APAR)', dockLeveler: 'Loading dock (jumlah dan spesifikasi)', jembatanTimbang: 'Timbangan truk', wifi: 'Wi-Fi' };
@@ -2261,14 +2262,14 @@ function isiForm(e) {
   return `<div class="fl-kepala"><div class="fl-kepala__t"><h3>${esc(cfg.nama)}</h3>${cfg.ket ? `<span class="qt-info"><button type="button" class="qt-info__ikon" aria-label="Tentang ${esc(cfg.nama)}"><span aria-hidden="true">i</span></button><span class="qt-info__pop" role="tooltip"><b>Tentang ${esc(cfg.nama)}</b><p>${esc(cfg.ket)}</p></span></span>` : ''}</div>
     <label class="qt-switch" ${(window.__ISL && window.__ISL.master) ? '' : 'style="display:none"'} title="Tampilkan modal dan margin (internal, tidak ikut PDF)"><input type="checkbox" data-fla="int" ${lihatInt() ? 'checked' : ''}> Tampilkan internal</label></div>
     ${peringatan ? `<ul class="fl-peringatan" data-flo>${peringatan}</ul>` : '<ul class="fl-peringatan" data-flo hidden></ul>'}
-    ${M.html(fl.s, cfg, e)}${(cfg.mesin === 'ff' && (UI.langkah || 1) !== 2) ? '' : htmlBlokBawah(fl.s, cfg, M)}${cfg.galeri ? `<div class="fl-bagian">Galeri foto (tampil di PDF)</div>${htmlGaleri(fl.s.foto, 'foto', 'Tambah foto')}` : ''}`;
+    ${M.html(fl.s, cfg, e)}${(cfg.mesin === 'ff' && (UI.langkah || 1) !== 2) ? '' : htmlBlokBawah(fl.s, cfg, M)}${cfg.galeri ? `<div class="fl-bagian">Lampiran foto unit <span class="fl-opsi">1 sampai 6 foto, judul bisa diubah; tanpa foto = tanpa lampiran</span></div>${htmlGaleri(fl.s.foto, 'foto', 'Tambah foto unit', true)}` : ''}`;
 }
 FL.render = e => `<section class="mr-kartu cu-kartu qt-k fl" id="fl-root">${isiForm(e)}</section>`;
 
 /* ---------- dokumen (PDF) ---------- */
 FL.dok = (q) => {
   const cfg = cfgDari(q && q.formLini); if (!cfg) return null;
-  const d0 = panggil(cfg, 'dok', q.formLini.s) || { blok: [] }, d = cfg.mesin === 'ff' ? d0 : { ...d0, blok: [...(d0.blok || []), ...dokBlokX(q.formLini.s, d0.blok || []), ...((cfg.galeri && (q.formLini.s.foto || []).length) ? [{ jenis: 'galeri', cap: cfg.galeri, foto: q.formLini.s.foto }] : [])] };
+  const d0 = panggil(cfg, 'dok', q.formLini.s) || { blok: [] }, d = cfg.mesin === 'ff' ? d0 : { ...d0, blok: [...(d0.blok || []), ...dokBlokX(q.formLini.s, d0.blok || [])] };
   /* Firestore menolak array di dalam array: baris label-nilai disimpan sebagai objek { k, v } */
   const kv = a => (a || []).map(x => Array.isArray(x) ? { k: String(x[0] ?? ''), v: String(x[1] ?? '') } : x);
   /* aturan tata letak untuk SEMUA lini: blok tabel/kv tanpa baris dibuang, dan pita jalur hanya dipakai bila tepat di atas sebuah tabel yang berisi */
@@ -2483,7 +2484,7 @@ async function jalankanAksi(a, x, el, e) {
   if (ubah) gambarUlang();
 }
 async function tambahFoto(inp, st) {
-  const path = inp.dataset.flfoto, maks = st.ver === 2 && 'cool' in st ? 6 : 12, arr = getPath(st, path) || setPath(st, path, []) || getPath(st, path), files = [...(inp.files || [])].slice(0, maks - arr.length);
+  const path = inp.dataset.flfoto, maks = (st.ver === 2 && 'cool' in st) || inp.dataset.flj ? 6 : 12, arr = getPath(st, path) || setPath(st, path, []) || getPath(st, path), files = [...(inp.files || [])].slice(0, maks - arr.length);
   if (!files.length) { if ((inp.files || []).length) toast(`Maksimal ${maks} foto per galeri.`, 'bahaya'); return; }
   toast('Memproses foto…');
   for (const f of files) { try { arr.push({ src: await perkecil(f), ket: f.name.replace(/\.[a-z0-9]+$/i, ''), ...(maks === 6 ? { judul: f.name.replace(/\.[a-z0-9]+$/i, ''), ket: '' } : {}) }); } catch (er) { toast(`${esc(f.name)}: ${esc(er.message)}`, 'bahaya'); } }

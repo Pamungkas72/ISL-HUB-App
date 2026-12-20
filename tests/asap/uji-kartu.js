@@ -276,6 +276,19 @@ const renderRt = (p, m) => p.evaluate(async m => {
     const ada = re => r.sk.some(x => re.test(x));
     cek(ada(/^Area pemakaian[^]*denda Rp 500\.000 per hari/) === (tipe === 'lepas') && ada(/^Asuransi kendaraan/) === (tipe === 'lepas') && ada(/^Kerusakan minor/) === (tipe === 'lepas') && ada(/^Deposit/) === (tipe !== 'operasional') && ada(/^Tagihan dibuat terpisah[^]*7 hari/) === (tipe === 'operasional') && ada(/^Pembayaran 30 hari[^]*120-001117384-1/), `sewa unit ${tipe}: butir S&K tidak sesuai prototipe: ` + JSON.stringify(r.sk.map(x => x.slice(0, 30))));
   }
+  // Sewa Unit: foto unit jadi lembar lampiran (isl-glamp) seperti prototipe: 1 foto penuh, 2 foto bertumpuk, 3+ dua kolom; tanpa foto = tanpa lampiran
+  for (const n of [0, 1, 2, 3, 6]) {
+    const r = await p.evaluate(async n => {
+      window.__qt.baru('c1'); const e = window.__qt._Q.edit; window.ISLFL.terapkanAwal(e, 'sewa_unit'); const st = e.formLini.s;
+      Object.assign(st.rows[0][0], { tipe: 'CDD Long', tahun: '2022', tarif: 11500000 }); const px = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+      st.foto = Array.from({ length: n }, (_, i) => ({ src: px, judul: 'Unit ' + (i + 1), ket: i ? '' : 'Tahun 2022' }));
+      e.customerNama = 'PT Sinar Makmur Abadi'; e.customerId = 'c1'; window.ISLFL.sinkron(e);
+      const m = window.__qt._R.bangunModel(e, window.__islCU.S.customers[0]), h = await window.__qt._renderDok(m, window.__qt._aset(), { watermark: '', densitas: 0 });
+      const g = h.host.querySelector('.isl-glamp'), o = { ada: !!g, sat: g ? g.querySelector('.isl-glamp__g').classList.contains('isl-glamp__g--1') : false, kartu: g ? g.querySelectorAll('.isl-glamp__c').length : 0, cap: g ? g.querySelector('.q2-sec b').textContent : '', ar: g ? g.querySelector('.isl-glamp__f').style.getPropertyValue('--ar') : '', lama: !!h.host.querySelector('.isl-gal') };
+      h.host.remove(); return o;
+    }, n);
+    cek(r.ada === (n > 0) && !r.lama && r.kartu === n && (n === 0 || r.cap === 'Lampiran: Foto Unit') && r.sat === (n > 0 && n < 3) && (n === 0 || r.ar === ({ 1: '4/3', 2: '2/1', 3: '4/3', 6: '3/2' })[n]), `sewa unit ${n} foto: lampiran tidak sesuai prototipe: ` + JSON.stringify(r));
+  }
   await browser.close();
   console.log(gagal.length ? 'GAGAL tabel kartu:\n- ' + gagal.join('\n- ') : 'Tabel kartu Depo, Trailer, Customs Clearance, dan Distribusi lolos (desain C, judul kolom sekali per halaman, kelompok utuh, dokumen lama tidak berubah).');
   process.exit(gagal.length ? 1 : 0);
