@@ -322,3 +322,5 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .g-ink{color:#1A7A4D;font-weight:700;font-size:10px}
 .g-mt{color:var(--ab);font-size:10px;font-style:italic}
 .isl-kartu td.g-c,.isl-kartu th.g-c{text-align:center}
+
+.isl-t.isl-kartu tbody tr.g-grp td{background:var(--k2);font-family:ISLPJS,Arial;font-weight:800;font-size:8.6px;letter-spacing:.5px;text-transform:uppercase;color:var(--nv);text-align:left;padding:5px 10px!important;font-size:8.6px!important}
