@@ -10,7 +10,7 @@ const PJK = 'Tarif belum termasuk PPN dan pajak yang timbul.';
 /* S&K mengalir: o.n butir pertama di halaman ini, sisanya lanjut (nomor berlanjut) di halaman berikut; o.cut = pindah halaman setelah butir terakhir */
 const H = (a, o) => Q2.halaman(a.flatMap(s => { const m = s.match(/\u0004([^\u0004]*)\u0004/); if (!m) return [s]; const it = m[1].split('\u0003'), n = o.n === 0 ? 0 : Math.min(o.n || 99, it.length), A = s.slice(0, m.index), Z = s.slice(m.index + m[0].length), h4 = '<div class="isl-h4">Syarat dan Ketentuan</div>'; if (n === 0) return [A, h4 + Q2.sk(it) + Z]; if (n < it.length) return [A + h4 + Q2.sk(it.slice(0, n)), Q2.sk(it.slice(n), n + 1) + Z]; return o.cut ? [A + h4 + Q2.sk(it), Z] : [A + h4 + Q2.sk(it) + Z]; }), o);
 const sk = (...a) => `\u0004${a.join('\u0003')}\u0004`;
-const TUTUP = '<p class="isl-p">Demikian penawaran ini kami sampaikan. Atas perhatian dan kerja samanya, kami ucapkan terima kasih.</p>';
+const TUTUP = '<p class="isl-p">Penawaran ini berlaku sampai dengan <b>12 Januari 2027</b>. Demikian penawaran ini kami sampaikan. Besar harapan kami dapat bekerja sama dengan Bapak. Apabila ada hal yang perlu didiskusikan, silakan menghubungi kami. Atas perhatian dan kepercayaannya, kami ucapkan terima kasih.</p>'; // sama dengan penawaran lini lain
 const BYR = 'Pembayaran 30 hari setelah invoice dan bukti kegiatan diterima, melalui transfer ke Bank Mandiri, Account No. 120-001117384-1, a.n PT Indo Sukses Logistik.';
 const UBAH = 'Perubahan harga dapat terjadi apabila terdapat perubahan tarif vendor, BBM, atau kebijakan pemerintah.';
 const biaya = 'Biaya tambahan akan dikonfirmasi terlebih dahulu sebelum kegiatan dilakukan.';
@@ -24,7 +24,7 @@ const info = a => `<div class="q2-info">${a.map(([k, v]) => `<span>${k} <b>${v}<
 const sk = (...a) => `\u0004${a.join('\u0003')}\u0004`;
 const H = (a, o) => Q2.halaman(a.flatMap(s => { const m = s.match(/\u0004([^\u0004]*)\u0004/); if (!m) return [s]; const it = m[1].split('\u0003'), n = Math.min(o.n || 99, it.length), A = s.slice(0, m.index), Z = s.slice(m.index + m[0].length), h4 = '<div class="isl-h4">Syarat dan Ketentuan</div>'; return n < it.length ? [A + h4 + Q2.sk(it.slice(0, n)), Q2.sk(it.slice(n), n + 1) + Z] : [A + h4 + Q2.sk(it) + Z]; }), o);
 const BUKA = '<p class="isl-p">Dengan hormat,<br>Terima kasih atas kepercayaan Bapak kepada PT Indo Sukses Logistik. Menindaklanjuti permintaan penawaran Anda, bersama ini kami sampaikan tarif sewa unit kendaraan sebagai berikut:</p>';
-const TUTUP = '<p class="isl-p">Demikian penawaran ini kami sampaikan. Atas perhatian dan kerja samanya, kami ucapkan terima kasih.</p>';
+const TUTUP = '<p class="isl-p">Penawaran ini berlaku sampai dengan <b>12 Januari 2027</b>. Demikian penawaran ini kami sampaikan. Besar harapan kami dapat bekerja sama dengan Bapak. Apabila ada hal yang perlu didiskusikan, silakan menghubungi kami. Atas perhatian dan kepercayaannya, kami ucapkan terima kasih.</p>'; // sama dengan penawaran lini lain
 const SUDRV = 4500000, TIPE = ['Lepas kunci', 'Dengan driver', 'Driver + operasional'];
 const SU = [{ n: 'Pick up', th: '2023', ton: '1,2', cbm: '', ket: 'Bak terbuka', sewa: 6500000 }, { n: 'CDD Long', th: '2022', ton: '4', cbm: '20', ket: 'Box tertutup', sewa: 11500000 }, { n: 'Wing box', th: '2021', ton: '8', cbm: '', ket: 'Box sayap', sewa: 17500000 }];
 const FOTO = [...SU.map(u => [u.n, u.th]), ['CDE box', '2023'], ['CDD box', '2022'], ['Pick up 2', '2023']];
@@ -83,43 +83,70 @@ Q2.daftar({ id: 'sewa-unit', grup: 'lini', nama: 'Sewa Unit', ket: 'Tarif sewa b
 
 /* 2. Gudang (dry/cold, satu tarif per varian, ditagih dari ukuran aktual tertinggi) */
 {
+const TUTUP = '<p class="isl-p">Penawaran ini berlaku sampai dengan <b>12 Januari 2027</b>. Demikian penawaran ini kami sampaikan. Besar harapan kami dapat bekerja sama dengan Bapak. Apabila ada hal yang perlu didiskusikan, silakan menghubungi kami. Atas perhatian dan kepercayaannya, kami ucapkan terima kasih.</p>'; // sama dengan penawaran lini lain
+const sc678 = w => { const k = 678 / w.reduce((a, b) => a + b, 0), v = w.map(x => Math.floor(x * k)); v[0] += 678 - v.reduce((a, b) => a + b, 0); return v; };
+const KB = (w, ...a) => kartu(sc678(w), ...a).replace('isl-kartu"', 'isl-kartu g-b"');
 const L = (t, c = 'hijau') => `<span class="q2-l q2-l--${c}">${t}</span>`;
-const INC = L('Termasuk handling'); const BUKA2 = '<p class="isl-p">Dengan hormat,<br>Terima kasih atas kepercayaan Bapak kepada PT Indo Sukses Logistik. Menindaklanjuti permintaan penawaran Anda, bersama ini kami sampaikan tarif jasa pergudangan sebagai berikut:</p>';
+const RM = o => o.tipe !== 'dry' && o.room !== 'tidak', BUN = o => !!+o.bundel, RMIN = o => !+o.minon ? '1' : o.rmin || '3', RN0 = o => !+o.minon;
+const INC = L('Include handling'); const BUKA2 = '<p class="isl-p">Dengan hormat,<br>Terima kasih atas kepercayaan Bapak kepada PT Indo Sukses Logistik. Menindaklanjuti permintaan penawaran Anda, bersama ini kami sampaikan tarif jasa pergudangan sebagai berikut:</p>';
 const CHG = '<div class="g-cat"><b>Dasar penagihan storage:</b> tarif dihitung dari satuan yang menghasilkan nilai <b>tertinggi</b> antara jumlah pallet, berat (ton), atau volume (CBM) barang (chargeable).</div>';
 const MN = (t, c = 'biru') => `<span class="q2-l q2-l--${c}">${t}</span>`;
-const INCN = 'Termasuk dalam tarif storage';
+const INCN = 'Include handling';
 const sk = (a) => '<div class="isl-h4">Syarat dan Ketentuan</div>' + Q2.sk(a);
-const SK = ['Operasional gudang Senin – Sabtu 08:00 – 17:00.', 'Suhu ruang dijaga sesuai rentang tertera; gangguan di luar kendali (listrik PLN, force majeure) diinformasikan segera.', 'Storage dihitung dari satuan tertinggi (pallet, ton, atau CBM), sesuai skema harian, bulanan, atau sewa 1 room.', 'Sewa 1 room dikenakan tarif penuh per bulan, berapa pun isinya.', 'Minimum masa pemakaian: tarif bulanan 1 bulan; sewa 1 room dan harga bundling (storage termasuk handling in dan out) 3 bulan. Pemakaian kurang dari minimum tetap ditagih sebesar minimum.', 'Barang berbahaya (DG) tidak diterima tanpa persetujuan tertulis.', 'Tarif belum termasuk PPN dan pajak yang timbul.', 'Pembayaran 30 hari setelah invoice diterima, melalui transfer ke Bank Mandiri, Account No. 120-001117384-1, a.n PT Indo Sukses Logistik.'];
+const ALAMAT = 'Kawasan Pergudangan Marunda Center, Blok B No. 12, Cilincing, Jakarta Utara 14150';
+const SK = [`Lokasi gudang: ${ALAMAT}.`, 'Jam operasional gudang: Senin – Jumat 08:00 – 17:00, Sabtu 08:00 – 12:00 (setengah hari).', 'Kendaraan yang tiba di luar jam operasional, atau mendekati jam akhir operasional sehingga bongkar muat berlangsung melewati pukul 17:00 (Senin – Jumat) atau 12:00 (Sabtu), dikenakan biaya lembur Rp 350.000 per jam.', 'Suhu ruang dijaga sesuai rentang tertera; gangguan di luar kendali (listrik PLN, force majeure) diinformasikan segera.', 'Storage dihitung dari satuan tertinggi (pallet, ton, atau CBM), sesuai skema harian, bulanan, atau sewa 1 room.', 'Sewa 1 room dikenakan tarif penuh per bulan, berapa pun isinya. Spesifikasi ruang: 10 × 8 × 4 m (panjang × lebar × tinggi), luas 80 m², kapasitas ±40 pallet atau ±2 kontainer 20 ft.', 'Minimum masa pemakaian: tarif bulanan 1 bulan; sewa 1 room dan harga bundling (storage termasuk handling in dan out) 3 bulan. Pemakaian kurang dari minimum tetap ditagih sebesar minimum.', 'Barang berbahaya (DG) wajib dikonfirmasi sebelum masuk gudang dengan melampirkan MSDS/SDS dan spesifikasi barang.', 'Tarif belum termasuk PPN dan pajak yang timbul.', 'Pembayaran 30 hari setelah invoice diterima, melalui transfer ke Bank Mandiri, Account No. 120-001117384-1, a.n PT Indo Sukses Logistik.'];
 const o = { n: 'x', perihal: 'Penawaran Jasa Pergudangan' };
-const HV = [379, 149, 158];
-const VA = sec('C', 'Value added', 'Layanan tambahan') + kartu(HV, ['Layanan', 'Satuan', 'Tarif'], [[nm('Labeling', 'Termasuk stiker'), 'per pcs', r(1500)], [nm('Wrapping', 'Stretch film'), 'per pallet', r(15000)]]);
+const HV = [280, 160, 246];
+/* value added: satuan wrapping dipilih (pallet/karton/pcs); gudang paket kecil menambah packaging dan pick &amp; pack */
+const WSAT = { pallet: ['per pallet', 15000], karton: ['per karton', 3500], pcs: ['per pcs', 1200] };
+const VA = o => { const w = WSAT[o.wsat] || WSAT.pallet; return sec('C', 'Value added', 'Layanan tambahan') + KB(HV, ['Layanan', 'Satuan', 'Tarif'], [[nm('Labeling', 'Termasuk stiker'), 'per pcs', r(1500)], [nm('Wrapping', 'Stretch film'), w[0], r(w[1])],
+ ...(+o.kecil ? [[nm('Packaging', 'Dus, bubble wrap, dan lakban'), 'per paket', r(4500)], [nm('Pick &amp; pack', 'Pengambilan dan pengemasan pesanan'), 'per order', r(3000)], [nm('Kitting / bundling', 'Penggabungan beberapa item'), 'per set', r(2500)]] : [])]); };
 const infoCold = (x = []) => info([['Tipe gudang', 'Cold storage'], ['Varian', 'Frozen · Chill room'], ['Masa kontrak', '12 bulan'], ...x]);
 
 /* ---------- Desain baru (turunan B): satu tarif per varian, satuan tagih = ukuran aktual tertinggi ---------- */
 const UT = (b) => `${r(b)}<small class="isl-sat">per pallet / ton / CBM</small>`;
-const infoCold2 = v => info([['Tipe gudang', 'Cold storage'], ['Varian', v.join(' · ')], ['Masa kontrak', '12 bulan']]);
-const N_cold = o => { const cool = +o.cool; return BUKA2 + infoCold2([...(cool ? ['Cool room'] : []), 'Chill room', 'Frozen']) + sec('A', 'Storage', 'Penyimpanan berpendingin') +
- kartu([200, 110, 130, 246], ['Varian ruang', 'Periode', 'Minimum sewa', 'Tarif (ukuran tertinggi)'], [
-  ...(cool ? [[nm('Cool room', '15 – 20 °C'), 'Harian', '<span class="g-mt">—</span>', UT(22000)]] : []),
-  [nm('Chill room', '0 – 4 °C'), 'Harian', '<span class="g-mt">—</span>', UT(30000)],
-  [nm('Frozen', '−18 s.d. −25 °C'), 'Bulanan', MN('Min. 1 bulan'), UT(650000)]]) +
- '<div class="q2-pita">Sewa 1 room <small>tarif per bulan per room</small></div>' +
- kartu([170, 90, 110, 150, 166], ['Varian ruang', 'Periode', 'Minimum sewa', 'Tarif per room', 'Handling in &amp; out'], [
-  [nm('Frozen', '−18 s.d. −25 °C · ±40 pallet'), 'Bulanan', MN('Min. 3 bulan', 'oranye'), r(48000000), INC]]); };
-const N_hand = sec('B', 'Handling', 'Bongkar muat') + kartu(HV, ['Layanan', 'Satuan', 'Tarif'], [
-  [nm('Handling in', 'Skema per ukuran tertinggi'), 'per pallet', r(35000)],
-  [nm('Handling out', 'Skema per ukuran tertinggi'), 'per pallet', r(35000)],
-  [nm('Handling in &amp; out', 'Sewa 1 room Frozen'), 'per room', '<span class="g-ink">Termasuk dalam tarif storage</span>']]);
+const RPT = n => 'Rp ' + Number(n).toLocaleString('id-ID');
+/* deposit: default = tarif room x minimum masa sewa; bisa diganti N bulan atau nominal bebas sesuai kesepakatan kontrak */
+const DEPN = o => o.dm === 'bebas' ? 100000000 : 48000000 * (o.dm === '1' || o.dm === '2' ? +o.dm : +RMIN(o));
+const DEP = o => RM(o) && +o.dep  ? DEPN(o) : 0;
+const infoCold2 = (v, o = {}) => info([['Tipe gudang', 'Cold storage'], ['Varian', v.join(' · ')], ['Masa kontrak', '12 bulan'], ...(DEP(o) ? [['Deposit', RPT(DEP(o))]] : [])]);
+/* tabel storage Cold: baris biasa, atau teks = baris pita (kepala kelompok) dalam tabel yang sama */
+const tbG = (w0, th, rows, w = sc678(w0)) => `<table class="isl-t isl-kartu g-b"><colgroup>${w.map(x => `<col style="width:${x}px">`).join('')}</colgroup><thead><tr>${th.map((t, i) => `<th${i ? ' class="r"' : ''}>${t}</th>`).join('')}</tr></thead><tbody>${rows.map(c => typeof c === 'string' ? `<tr class="g-grp"><td colspan="${th.length}">${c}</td></tr>` : `<tr>${c.map((x, i) => i ? `<td class="r">${x}</td>` : `<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+const N_cold = o => { const cool = +o.cool, MT = '<span class="g-mt">—</span>', RP = r(48000000) + '<small class="isl-sat">per room / bulan</small>';
+ const ruang = [...(cool ? [['Cool room', '15 – 20 °C', 'Harian', MT, 22000]] : []), ['Chill room', '0 – 4 °C', 'Harian', MT, 30000], ['Frozen', '−18 s.d. −25 °C', 'Bulanan', MN('Min. 1 bulan'), 650000]];
+ const SPEK = '<small class="isl-sat">Luas 80 m² · ±40 pallet</small>';
+ const room = [nm('Frozen · sewa 1 room', '−18 s.d. −25 °C') + SPEK, 'Bulanan', MN(RN0(o) ? 'Tanpa minimum' : 'Min. ' + RMIN(o) + ' bulan', 'oranye') + (BUN(o) ? '<br>' + INC : ''), RP];
+ const kolom = ['Varian ruang', 'Periode', 'Minimum sewa', 'Tarif'], W = [180, 100, 160, 246];
+ const std = ruang.map(([n, s2, p, mn, t]) => [nm(n, s2), p, mn, UT(t)]);
+ let tabel;
+ tabel = tbG(W, kolom, [...std, ...(RM(o) ? [room] : [])]);
+ return BUKA2 + infoCold2([...(cool ? ['Cool room'] : []), 'Chill room', 'Frozen'], o) + sec('A', 'Storage', 'Penyimpanan berpendingin') + tabel; };
+/* handling: tarif in dan out dipecah; satuan per pallet atau per revenue ton (tertinggi antara ton dan CBM) */
+const HS = o => o.hand === 'rton' ? ['per revenue ton', 'Revenue ton = nilai tertinggi antara tonase dan CBM'] : ['per pallet', ''];
+const N_hand = (o, bundel = 1) => { const [u, k] = HS(o), p = o.hand === 'rton'; const pc = +o.pecah; return sec('B', 'Handling', pc ? 'Bongkar muat · in dan out ditagih terpisah' : 'Bongkar muat · in dan out satu tarif') + KB(HV, ['Layanan', 'Satuan', 'Tarif'], [
+  ...(pc ? [[nm('Handling in', k || 'Bongkar dan penataan'), u, r(p ? 85000 : 35000)],
+  [nm('Handling out', k || 'Pengambilan dan pemuatan'), u, r(p ? 75000 : 35000)]] : [[nm('Handling in &amp; out', k || 'Bongkar, penataan, pengambilan, dan pemuatan'), u, r(p ? 160000 : 65000)]]),
+  ...(bundel ? [[nm('Handling in &amp; out', 'Sewa 1 room Frozen'), 'per room', '<span class="g-ink">Include handling</span>']] : [])]); };
 const N_dry = o => BUKA2 + info([['Tipe gudang', 'Dry storage'], ['Status', o.rak === 'floor' ? 'Non-racking (on floor)' : 'Racking'], ['Masa kontrak', '12 bulan']]) + sec('A', 'Storage', o.rak === 'floor' ? 'Penyimpanan kering · on floor (tanpa rak, lantai saja)' : 'Penyimpanan kering') +
- kartu([200, 110, 130, 246], ['Varian ruang', 'Periode', 'Minimum sewa', 'Tarif (ukuran tertinggi)'], [[o.rak === 'floor' ? nm('Non-racking', 'On floor, tanpa rak') : nm('Racking', 'Pallet di rak'), 'Harian', '<span class="g-mt">—</span>', UT(o.rak === 'floor' ? 6500 : 8000)]]) +
- sec('B', 'Handling', 'Bongkar muat') + kartu(HV, ['Layanan', 'Satuan', 'Tarif'], [[nm('Handling in', 'Bongkar dan penataan'), 'per pallet', r(25000)], [nm('Handling out', 'Pengambilan dan pemuatan'), 'per pallet', r(25000)]]);
-const SKN = SK.map(x => x.startsWith('Storage dihitung') ? 'Storage ditagih dari nilai aktual tertinggi di lapangan antara jumlah pallet, berat (ton), atau volume (CBM), dikalikan tarif varian ruang, sesuai periode harian, bulanan, atau sewa 1 room.' : x);
-const skn = () => sk(SKN);
-const bgn = o => o.tipe === 'dry' ? [N_dry(o) + VA, skn() + TUTUP + Q2.ttd()] : [N_cold(o) + N_hand, VA + skn() + TUTUP + Q2.ttd()];
+ KB([180, 100, 160, 246], ['Varian ruang', 'Periode', 'Minimum sewa', 'Tarif (ukuran tertinggi)'], [[o.rak === 'floor' ? nm('Non-racking', 'On floor, tanpa rak') : nm('Racking', 'Pallet di rak'), 'Harian', '<span class="g-mt">—</span>', UT(o.rak === 'floor' ? 6500 : 8000)]]) +
+ N_hand(o, 0);
+const skR = o => o.hand === 'rton' ? ['Handling per revenue ton dihitung dari nilai tertinggi antara tonase dan CBM' + (+o.pecah ? '.' : '; tarif handling sudah mencakup in dan out.')] : (+o.pecah ? [] : ['Tarif handling sudah mencakup in dan out.']);
+const skList = o => { const cold = o.tipe !== 'dry', bun = BUN(o), rm = RM(o);
+ return SK.filter(x => (cold || !/^(Suhu ruang|Minimum masa)/.test(x)) && (rm || !x.startsWith('Sewa 1 room dikenakan'))).map(x => x.startsWith('Storage dihitung') ? 'Storage ditagih dari nilai aktual tertinggi di lapangan antara jumlah pallet, berat (ton), atau volume (CBM), dikalikan tarif varian ruang, sesuai periode harian, bulanan' + (rm ? ', atau sewa 1 room.' : '.') : x.startsWith('Minimum masa') ? 'Minimum masa pemakaian: tarif bulanan 1 bulan' + (rm && !RN0(o) ? `; sewa 1 room ${bun ? 'dengan harga bundling (storage termasuk handling in dan out) ' : ''}${RMIN(o)} bulan` : '') + '. Pemakaian kurang dari minimum tetap ditagih sebesar minimum.' : x); };
+const skDep = o => { if (!DEP(o)) return []; const n = o.dm === '1' || o.dm === '2' ? o.dm : RMIN(o), v = `${n} bulan × Rp 48.000.000 = ${RPT(DEP(o))}`; const d = o.dm === 'bebas' ? `sebesar ${RPT(DEP(o))} sesuai kesepakatan kontrak` : o.dm ? (o.dm === 'min' ? `sebesar nilai minimum masa sewa (${v})` : `sebesar ${n} bulan sewa (${v})`) : `sebesar nilai minimum masa sewa (${v})`; return [`Deposit sewa 1 room ${d}, dibayar sebelum penyimpanan dimulai dan dikembalikan di akhir masa sewa setelah dikurangi kewajiban yang belum diselesaikan. Apabila masa sewa minimum tidak tercapai, deposit hangus.`]; };
+const skItems = o => { const L2 = skList(o), i = L2.findIndex(x => x.startsWith('Storage ditagih')); const j = L2.findIndex(x => x.startsWith('Minimum masa')); const L3 = j < 0 ? L2 : [...L2.slice(0, j + 1), ...skDep(o), ...L2.slice(j + 1)]; const i3 = L3.findIndex(x => x.startsWith('Storage ditagih')); return [...L3.slice(0, i3), ...skR(o), ...L3.slice(i3)]; };
+const skn = o => sk(skItems(o));
+/* S&K mengalir: sebagian butir mengisi sisa halaman 1 (tanpa ruang kosong), sisanya lanjut di halaman 2 */
+const skBagi = o => { const it = skItems(o), berat = 2 * (+o.kecil) + (+o.cool) + (+o.pecah) + (DEP(o) ? 1 : 0) + (o.tipe === 'dry' ? -1 : 0); const n = Math.min(it.length, berat >= 2 ? 0 : berat === 1 ? 2 : 3); return n ? ['<div class="isl-h4">Syarat dan Ketentuan</div>' + Q2.sk(it.slice(0, n)), Q2.sk(it.slice(n), n + 1) + TUTUP + Q2.ttd()] : [skn(o) + TUTUP + Q2.ttd()]; };
+const GFOTO = o => [['Tampak depan', 'Gerbang dan area parkir'], ['Dock loading', 'Bongkar muat kontainer'], o.tipe === 'dry' ? ['Area storage', o.rak === 'floor' ? 'On floor' : 'Rak pallet'] : ['Area Frozen', '−18 s.d. −25 °C'], o.tipe === 'dry' ? ['Area handling', 'Staging dan sortir'] : ['Area Chill', '0 – 4 °C'], ['Area penerimaan', 'Pengecekan barang masuk'], ['Fasilitas', 'Panel, genset, dan CCTV']].slice(0, Math.min(6, +o.nfoto || 4));
+/* judul dan keterangan tiap foto diisi di form (maks. 6 foto per lembar lampiran) */
+const lampG = o => { const F = GFOTO(o), ar = F.length > 4 ? '3/2' : '4/3'; return sec('L', 'Lampiran: Foto Gudang', ALAMAT) + `<div class="su-g c2">${F.map(f => `<div class="su-fc"><div class="su-f" style="--ar:${ar}"><b>${f[0]}</b><span>Foto gudang</span></div><div class="su-cp"><b>${f[0]}</b><span>${f[1]}</span></div></div>`).join('')}</div>`; };
+const bgn0 = o => { const [k1, k2] = skBagi(o), p1 = o.tipe === 'dry' ? N_dry(o) + VA(o) : N_cold(o) + N_hand(o, RM(o) && BUN(o) ? 1 : 0) + VA(o); return k2 ? [p1 + k1, k2] : [p1, k1]; };
+const bgn = o => o.foto === 'x' ? bgn0(o) : [...bgn0(o), lampG(o)];
 Q2.daftar({ id: 'gudang', grup: 'lini', nama: 'Gudang', ket: 'Satu template; Dry atau Cold dipilih di form', status: 'diseragamkan',
  catatan: 'Satu template. Di form user memilih tipe: Dry storage (status Racking atau Non-racking/on floor) atau Cold storage (Chill room dan Frozen; Cool room opsional, suhu bisa diubah). Satu tarif per varian, ditagih dari ukuran aktual tertinggi (pallet, ton, atau CBM); periode harian/bulanan, minimum sewa, sewa 1 room dan bundling handling. Pilih di bilah bawah judul untuk melihat hasilnya (khusus prototipe).',
- opsi: [{ k: 'tipe', label: 'Tipe gudang', pil: [['cold', 'Cold storage'], ['dry', 'Dry storage']] }, { k: 'cool', label: 'Cold', tog: 'Cool room (tampil)' }, { k: 'rak', label: 'Dry', pil: [['rack', 'Racking'], ['floor', 'Non-racking (on floor)']] }],
- buat: o => Q2.halaman(bgn(o), { n: 'x', perihal: 'Penawaran Jasa Pergudangan' }), halaman: Q2.halaman(bgn({ tipe: 'cold' }), { n: 'x', perihal: 'Penawaran Jasa Pergudangan' }) });
+ opsi: [{ k: 'tipe', label: 'Tipe gudang', pil: [['cold', 'Cold storage'], ['dry', 'Dry storage']] }, { k: 'cool', label: 'Cold', tog: 'Cool room (tampil)' }, { k: 'hand', label: 'Handling', pil: [['pallet', 'Per pallet'], ['rton', 'Per revenue ton']] }, { k: 'pecah', tog: 'Pisah in dan out' }, { k: 'room', label: 'Sewa 1 room', pil: [['ada', 'Ada tarif sewa 1 room'], ['tidak', 'Tanpa sewa 1 room']] }, { k: 'bundel', tog: 'Saklar: Bundling room (include handling)', def: 1 }, { k: 'dep', tog: 'Saklar: Deposit sewa room' }, { k: 'dm', label: 'Nilai deposit', pil: [['min', 'Sesuai minimum masa (default)'], ['1', '1 bulan'], ['2', '2 bulan'], ['bebas', 'Nominal bebas']] }, { k: 'minon', tog: 'Saklar: Minimum sewa room', def: 1 }, { k: 'rmin', label: 'Lama minimum sewa room', pil: [['3', '3 bulan'], ['6', '6 bulan'], ['12', '12 bulan']] }, { k: 'foto', label: 'Lampiran', pil: [['c', 'Dengan foto gudang'], ['x', 'Tanpa foto']] }, { k: 'nfoto', label: 'Jumlah foto (maks. 6)', pil: [['2', '2'], ['3', '3'], ['4', '4'], ['5', '5'], ['6', '6']] }, { k: 'wsat', label: 'Satuan wrapping', pil: [['pallet', 'Per pallet'], ['karton', 'Per karton'], ['pcs', 'Per pcs']] }, { k: 'kecil', label: 'Value added', tog: 'Layanan paket kecil (packaging, pick & pack)' }, { k: 'rak', label: 'Dry', pil: [['rack', 'Racking'], ['floor', 'Non-racking (on floor)']] }],
+ buat: o => Q2.halaman(bgn(o), { n: 'x', perihal: 'Penawaran Jasa Pergudangan' }), halaman: Q2.halaman(bgn({ tipe: 'cold', hand: 'pallet' }), { n: 'x', perihal: 'Penawaran Jasa Pergudangan' }) });
 }
 
 /* 3. PLB */

@@ -408,6 +408,20 @@ table.isl-fl{margin-top:12px}
 .q2-info span{display:inline-flex;gap:5px;align-items:baseline;padding:3px 10px;border-radius:999px;background:var(--k1);border:1px solid var(--gr);font-size:9.4px;color:var(--ab)}
 .q2-info b{color:var(--nv);font-weight:700;font-size:10px}
 .q2-l--biru{color:#1F5F96;background:#E1EEF9}
+.q2-l--hijau{color:#1A7A4D;background:#E3F3EA}
+/* Gudang (20 Des 2026): baris kartu membulat, blok satuan dan tarif bergradasi putih ke biru (sama dengan prototipe) */
+.g-ink{color:#1A7A4D;font-weight:700;font-size:10px}.g-mt{color:var(--ab);font-size:10px;font-style:italic;font-weight:400}
+.isl-kartu td.r small.isl-sat{display:table;margin-left:auto}
+.isl-page.tema-b table.isl-t.isl-kartu.g-b{border-collapse:separate !important;border-spacing:0 4px !important;border:0 !important;border-radius:0 !important;width:100% !important;table-layout:fixed}
+.isl-page.tema-b table.isl-t.isl-kartu.g-b thead th{background:transparent !important;border:0 !important;padding-top:0 !important;padding-bottom:2px !important;text-align:right}
+.isl-page.tema-b table.isl-t.isl-kartu.g-b thead th:first-child{text-align:left}
+.isl-page.tema-b table.isl-t.isl-kartu.g-b tbody tr td{background:#fff !important;border:0 !important;border-top:1px solid #C5D3E2 !important;border-bottom:1px solid #C5D3E2 !important;border-radius:0 !important;padding-top:5px !important;padding-bottom:5px !important}
+.isl-page.tema-b table.isl-t.isl-kartu.g-b tbody tr td:first-child{border-left:1px solid #C5D3E2 !important;border-radius:12px 0 0 12px !important}
+.isl-page.tema-b table.isl-t.isl-kartu.g-b tbody tr td:last-child{border-right:1px solid #C5D3E2 !important;border-radius:0 12px 12px 0 !important;background:linear-gradient(90deg,#EEF5FB,#C4E0F4) !important}
+.isl-page.tema-b table.isl-t.isl-kartu.g-b tbody tr td:not(:first-child):not(:last-child){background:linear-gradient(90deg,#fff,#EEF5FB) !important}
+.isl-glamp .q2-sec{margin-bottom:10px}.isl-glamp__g{display:grid;grid-template-columns:1fr 1fr;gap:14px}.isl-glamp__c{min-width:0;break-inside:avoid}
+.isl-glamp__f{width:100%;aspect-ratio:var(--ar,4/3);background:#E4E8ED;border-radius:10px;overflow:hidden}.isl-glamp__f img{width:100%;height:100%;object-fit:cover;display:block}
+.isl-glamp__k{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:5px;font:800 11.5px ISLPJS,Arial;color:var(--nv)}.isl-glamp__k span{font:500 10px ISLInt,Arial;color:var(--ab);text-align:right}
 .isl-page.tema-b table.isl-t.isl-kartu.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr td.dp-tj{vertical-align:middle}
 .dp-p td.dp-as{vertical-align:middle}
 .dp-lay{margin-top:3px}.dp-lay .q2-l{display:inline-block}

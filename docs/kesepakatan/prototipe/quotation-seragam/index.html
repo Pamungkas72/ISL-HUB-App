@@ -78,7 +78,7 @@ nav h2{margin:6px 4px 2px;font:700 12px ISLInt,sans-serif;color:var(--ab)}
   const gambar = () => {
     nav.innerHTML = Object.keys(GR).map(g => { const ds = docs.filter(d => d.grup === g); return ds.length ? `<h2>${GR[g]}</h2>` + ds.map(d => `<button class="dk" data-id="${d.id}" aria-current="${d.id === pilih}"><b>${d.nama}<span class="st st--${d.status}">${ST[d.status] || ''}</span></b><small>${d.ket || ''}</small></button>`).join('') : ''; }).join('');
     const d = docs.find(x => x.id === pilih); if (!d) { lihat.innerHTML = '<p>Belum ada dokumen.</p>'; return; }
-    const op = (OPS[d.id] = OPS[d.id] || {}); if (d.opsi) d.opsi.forEach(o => { if (op[o.k] == null) op[o.k] = o.tog ? 0 : o.pil[0][0]; });
+    const op = (OPS[d.id] = OPS[d.id] || {}); if (d.opsi) d.opsi.forEach(o => { if (op[o.k] == null) op[o.k] = o.tog ? (o.def || 0) : o.pil[0][0]; });
     const bar = d.opsi ? '<div class="opsi" data-no-i18n><b>Pilihan di form (simulasi)</b>' + d.opsi.map(o => `<span class="og"><span>${o.label || ''}</span>${(o.tog ? [[1, o.tog]] : o.pil).map(([v, t]) => `<button class="ob" data-k="${o.k}" data-v="${v}" aria-pressed="${op[o.k] == v}" data-t="${o.tog ? 1 : 0}">${t}</button>`).join('')}</span>`).join('') + '</div>' : '';
     const hal = d.opsi ? d.buat(op) : (en && d.halamanEn ? d.halamanEn : d.halaman);
     lihat.innerHTML = `<div class="kep"><h3>${d.nama}</h3><span class="st st--${d.status}">${ST[d.status] || ''}</span><p>${d.catatan || d.ket || ''}${en && !d.halamanEn ? ' · Versi English belum dibuat di prototipe ini.' : ''}</p></div>` + bar + hal.map(h => `<div class="bingkai"><div class="lembar" data-no-i18n>${h}</div></div>`).join('');
