@@ -4715,6 +4715,7 @@
     /* /K-SJ-POLA */
     /* /K-BAST-POLA */
     [/^Isi quotation (.+) belum dimuat; buka ulang quotation lalu simpan lagi\.$/, "Details of quotation $1 are not loaded yet; reopen the quotation and save again."],
+    [/^(Cool room|Sewa 1 room|Bundling \(include handling\)|Minimum sewa|Deposit|Pisah in dan out|Layanan paket kecil.*): (Aktif|Mati)$/, function (m, t, s) { var K = { "Sewa 1 room": "1-room lease", "Minimum sewa": "Minimum lease", "Pisah in dan out": "Separate in and out", "Bundling (include handling)": "Bundling (include handling)" }; if (/^Layanan paket kecil/.test(t)) t = "Small-parcel services (packaging, pick & pack)"; return (K[t] || t) + ": " + (s === "Aktif" ? "On" : "Off"); }],
     [/^(.+): Aktif$/, function (m, t) { return t + ": On"; }], [/^(.+): Mati$/, function (m, t) { return t + ": Off"; }],
     [/^Wrapping per (pallet|karton|pcs)$/, function (m, u) { return "Wrapping per " + (u === "karton" ? "carton" : u); }], [/^Deposit: (Rp .+)$/, "Deposit: $1"],
     [/^(\d+) foto( \(hanya 6 pertama yang dicetak\))?\.$/, function (m, n, x) { return n + " photos" + (x ? " (only the first 6 are printed)" : "") + "."; }],
