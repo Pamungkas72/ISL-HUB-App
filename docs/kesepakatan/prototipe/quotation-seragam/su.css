@@ -1,0 +1,59 @@
+/* Opsi tabel unit Sewa Unit (prototipe) */
+.su-c{display:inline-block;font:600 8.6px ISLInt,Arial;color:#56657A;background:#EDF0F4;border-radius:9px;padding:1px 7px;margin:3px 4px 0 0;white-space:nowrap}
+.su-ch{display:flex;flex-wrap:wrap}
+.su-k{display:grid;grid-template-columns:1fr auto;gap:2px 12px;border:1px solid var(--gr);border-radius:10px;padding:9px 12px 0;margin-bottom:7px;break-inside:avoid;overflow:hidden}
+.su-k .jd{font:800 13px ISLPJS,Arial;color:var(--nv)}.su-k .jd small{display:block;font:400 9px ISLInt,Arial;color:#8a97a5}
+.su-k .hg{grid-row:1/3;grid-column:2;text-align:right;align-self:center;font:700 17px ISLPJS,Arial;color:var(--nv);white-space:nowrap}
+.su-k .hg .rp{font:700 9px ISLPJS;color:var(--bl);margin-right:2px;vertical-align:6px}.su-k .hg small{display:block;font:500 8.6px ISLInt,Arial;color:var(--ab)}
+.su-k .bw{grid-column:1/3;display:flex;justify-content:space-between;gap:8px;margin:7px -12px 0;padding:5px 12px;background:var(--k2,#F3F8FD);border-top:1px solid var(--gr);font:500 9.2px ISLInt,Arial;color:var(--ab)}
+.su-k .bw b{font:700 10px ISLPJS,Arial;color:var(--nv);white-space:nowrap}.su-k .bw .rp{font:700 7.5px ISLPJS;color:var(--bl);margin-right:2px;vertical-align:3px}
+.su-d th{background:#2B7BBF !important;color:#fff !important;font-size:9px !important;padding-left:5px !important;padding-right:5px !important}
+.su-d td{padding-left:5px !important;padding-right:5px !important}
+.su-d tbody tr:nth-child(even) td{background:#F6F9FC !important}
+.su-d td.c,.su-d th.c{text-align:center}
+.su-d td.r{font-size:11px}.su-d td.r .isl-sat{text-align:right}
+/* Sewa Unit v2: tabel 5 kolom + lampiran foto */
+.su-t th small{display:block;font-weight:500;font-size:8.2px;opacity:.85}
+.su-t td.c,.su-t th.c{text-align:center !important}
+.su-t td.k{font-size:10px;color:var(--ab)}
+.su-g{display:grid;gap:14px}.su-g.c2{grid-template-columns:1fr 1fr}
+.su-fc{break-inside:avoid;min-width:0}
+.su-f{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;aspect-ratio:var(--ar,4/3);background:#E4E8ED;border:1.5px dashed #9AA6B4;border-radius:10px;color:#56657A}
+.su-f b{font:800 14px ISLPJS,Arial}.su-f span{font:500 9px ISLInt,Arial}
+.su-cp{display:flex;justify-content:space-between;align-items:baseline;margin-top:5px;font:800 11.5px ISLPJS,Arial;color:var(--nv)}.su-cp span{font:500 10px ISLInt,Arial;color:var(--ab)}
+.su-bk{display:grid;grid-template-columns:1fr 226px;gap:14px;margin-bottom:14px;break-inside:avoid}
+.su-ik{display:flex;flex-direction:column;justify-content:center;gap:7px;border:1px solid var(--gr);border-radius:10px;padding:12px 14px;font:700 12px ISLPJS,Arial;color:var(--nv)}
+.su-ik>b{font-size:14px}.su-ik small{display:block;font:500 8.6px ISLInt,Arial;color:var(--ab)}
+.su-ik .rp{font:700 8px ISLPJS;color:var(--bl);margin-right:2px;vertical-align:3px}
+.su-t td.c{white-space:nowrap}
+/* senada tabel Trailer/Distribusi: baris lega, zebra, kolom harga berlatar tint, kepala rata kanan */
+.isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) thead th{font-size:9px !important;letter-spacing:.9px !important}
+.isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) tbody tr td{padding-top:9px !important;padding-bottom:9px !important;background:#fff !important;font-weight:500}
+.isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) tbody tr td b{font-weight:800;color:var(--nv)}
+.isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) tbody tr:nth-child(even) td{background:#F4F7FB !important}
+.isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) tbody tr td.lg{background:#F3F8FC !important}
+.isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) tbody tr:nth-child(even) td.lg{background:#E9F1F9 !important}
+.isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) tbody tr td.lg{font-weight:700;color:var(--nv)}
+.su-t th small{white-space:nowrap}
+/* garis tipis senada Trailer/Distribusi: bingkai, garis antarbaris dan di bawah kepala (tanpa kepala biru) */
+.isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi){border:1.5px solid #B9C7D8;border-radius:10px;border-collapse:separate;border-spacing:0;overflow:hidden}
+.isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) thead th{border:0 !important;border-bottom:1.5px solid #B9C7D8 !important;border-radius:0 !important;padding-top:8px !important;padding-bottom:8px !important}
+.isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) tbody tr td{border:0 !important;border-bottom:1.5px solid #CBD7E4 !important;border-radius:0 !important;text-align:left}
+.isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) tbody tr td.r{text-align:right}
+.isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) tbody tr:last-child td{border-bottom:0 !important}
+.su-t th.c,.su-t td.c{text-align:left !important}
+/* lencana Fix Cost / Variable Cost sejajar judul blok */
+.q2-sec>em.su-tg{font:800 7.6px ISLPJS,Arial;font-style:normal;letter-spacing:.6px;text-transform:uppercase;padding:0;border-radius:0;background:none !important;white-space:nowrap;font-size:9px}
+.su-tg--f{color:#1F5F96;background:#E1EEF9}.su-tg--v{color:#B9640E;background:#FDEBD7}
+.su-t th:first-child,.su-t td:first-child{padding-left:6px !important;padding-right:4px !important}
+.isl-page .q2-skg~.isl-p,.isl-page .isl-ti+.isl-p{margin-top:12px}
+/* judul tabel hitam tebal; tanpa garis vertikal, hanya horizontal */
+.isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) thead th{color:#000 !important;font-weight:800 !important}
+.isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) :is(th,td){border-left:0 !important;border-right:0 !important}
+/* Tabel tarif sewa: kotak penuh bergaris kolom dan baris, sama dengan tabel Uang jalan per rute (komentar 20 Des) */
+.isl-page.tema-b table.isl-t.isl-kartu.su-t.dp-oB:not(.isl-mx):not(.isl-kisi){border:0 !important;border-top:1px solid #B9C7D8 !important;border-left:1px solid #B9C7D8 !important;border-radius:0 !important;overflow:visible}
+.isl-page.tema-b table.isl-t.isl-kartu.su-t.dp-oB:not(.isl-mx):not(.isl-kisi) thead th,.isl-page.tema-b table.isl-t.isl-kartu.su-t.dp-oB:not(.isl-mx):not(.isl-kisi) tbody tr td,.isl-page.tema-b table.isl-t.isl-kartu.su-t.dp-oB:not(.isl-mx):not(.isl-kisi) tbody tr:last-child td{border:0 !important;border-right:1px solid #B9C7D8 !important;border-bottom:1px solid #B9C7D8 !important}
+/* Judul kolom tabel tarif sewa: rata tengah tepat (padding kecil simetris, tanpa teks keluar sel) */
+.isl-page.tema-b table.isl-t.isl-kartu.su-t.dp-oB:not(.isl-mx):not(.isl-kisi) thead th{padding-left:3px !important;padding-right:3px !important;text-align:center !important;white-space:nowrap}
+/* Nilai kolom No, Tahun, Ton, CBM rata tengah (komentar 20 Des) */
+.isl-page.tema-b table.isl-t.isl-kartu.su-t.dp-oB:not(.isl-mx):not(.isl-kisi) tbody tr td:nth-child(-n+5):not(:nth-child(2)){text-align:center !important;padding-left:3px !important;padding-right:3px !important}
