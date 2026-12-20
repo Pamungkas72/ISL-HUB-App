@@ -336,3 +336,5 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .isl-page.tema-b table.isl-t.isl-kartu.g-b tbody tr:not(.g-grp) td:last-child{border-right:1px solid #C5D3E2 !important;border-radius:0 12px 12px 0 !important;background:linear-gradient(90deg,#EEF5FB,#C4E0F4) !important}
 .isl-page.tema-b table.isl-t.isl-kartu.g-b tbody tr:not(.g-grp) td:not(:first-child):not(:last-child){background:linear-gradient(90deg,#fff,#EEF5FB) !important}
 .isl-page.tema-b table.isl-t.isl-kartu.g-b tbody tr.g-grp td{border-radius:10px !important;border:1px solid #DCE5EF !important}
+.isl-page.tema-b table.isl-t.isl-kartu.g-b{border-spacing:0 4px !important;margin-top:-4px}
+.isl-page.tema-b table.isl-t.isl-kartu.g-b tbody tr:not(.g-grp) td{padding-top:5px !important;padding-bottom:5px !important}
