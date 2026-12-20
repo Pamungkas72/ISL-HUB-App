@@ -328,3 +328,11 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* kop hal. 1: garis biru di bawah alamat sampai mentok kanan kertas (hal. lanjutan tidak) */
 .isl-page:not(.isl-lanjut) .isl-body{overflow:visible}
 .isl-page:not(.isl-lanjut) .isl-kopA-garis{margin-right:-54px;border-radius:2px 0 0 2px}
+/* Gudang: baris kartu membulat (opsi B), blok satuan dan tarif bergradasi putih ke biru, tanpa garis kotak */
+.isl-page.tema-b table.isl-t.isl-kartu.g-b{border-collapse:separate !important;border-spacing:0 5px !important;border:0 !important;border-radius:0 !important;margin-top:-3px}
+.isl-page.tema-b table.isl-t.isl-kartu.g-b thead th{background:transparent !important;border:0 !important;padding-top:0 !important;padding-bottom:2px !important}
+.isl-page.tema-b table.isl-t.isl-kartu.g-b tbody tr:not(.g-grp) td{background:#fff !important;border:0 !important;border-top:1px solid #C5D3E2 !important;border-bottom:1px solid #C5D3E2 !important;border-radius:0 !important}
+.isl-page.tema-b table.isl-t.isl-kartu.g-b tbody tr:not(.g-grp) td:first-child{border-left:1px solid #C5D3E2 !important;border-radius:12px 0 0 12px !important}
+.isl-page.tema-b table.isl-t.isl-kartu.g-b tbody tr:not(.g-grp) td:last-child{border-right:1px solid #C5D3E2 !important;border-radius:0 12px 12px 0 !important;background:linear-gradient(90deg,#EEF5FB,#C4E0F4) !important}
+.isl-page.tema-b table.isl-t.isl-kartu.g-b tbody tr:not(.g-grp) td:not(:first-child):not(:last-child){background:linear-gradient(90deg,#fff,#EEF5FB) !important}
+.isl-page.tema-b table.isl-t.isl-kartu.g-b tbody tr.g-grp td{border-radius:10px !important;border:1px solid #DCE5EF !important}
