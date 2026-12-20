@@ -176,7 +176,7 @@ const pilihan = (path, opsi, v) => `<select data-fl="${esc(path)}">${opsi.map(o 
 const datalist = (id, opsi) => `<datalist id="${esc(id)}">${opsi.map(o => `<option value="${esc(o)}">`).join('')}</datalist>`;
 function getPath(o, p) { return String(p).split('.').reduce((a, k) => (a == null ? undefined : a[k]), o); }
 function setPath(o, p, v) { const ks = String(p).split('.'); let t = o; ks.slice(0, -1).forEach((k, i) => { if (t[k] == null || typeof t[k] !== 'object') t[k] = /^\d+$/.test(ks[i + 1]) ? [] : {}; t = t[k]; }); t[ks[ks.length - 1]] = v; }
-const satuDua = s => String(s || '').split(/\r?\n/).map(x => x.replace(/^\s*(\d+[.)]|[-•*])\s*/, '').trim()).filter(Boolean);
+const satuDua = s => String(s || '').split(/\r?\n/).map(x => x.replace(/^\s*(\d+[.)]|[-•]|\*(?=\s))\s*/, '').trim()).filter(Boolean);
 
 /* ============================ KATALOG LAYANAN TAMBAHAN (Firestore: layanan_tambahan) ============================ */
 /* dokumen: { id, lini, grup, ...isi, dibuat, oleh }. Disimpan lewat lapisan penyimpanan yang sama (tulis -> baca ulang -> cocokkan). */
@@ -1482,7 +1482,7 @@ MESIN.trucking = {
       /* kelas yang dicentang menentukan kolom PDF. Kelas bawaan yang tidak berisi satu harga pun disembunyikan, kecuali pemilik mencentangnya sendiri (tampil kosong "—"). */
       const kelas = b.kelas.filter(k => kelasOn(st, k) && (semuaRows.some(r => num((r.h || {})[k]) > 0) || (st.tipe && st.tipe[k] === true)));
       const rows = semuaRows.filter(r => kelas.some(k => num((r.h || {})[k]) > 0)); if (!rows.length || !kelas.length) return;
-      const ls = kelas.length <= 3, hg = kelas.length <= 2 ? 140 : kelas.length === 3 ? 112 : Math.floor((674 - 34 - 190) / kelas.length), lg = k => / long$/i.test(k) ? ' dp-lg' : '';
+      const ls = kelas.length <= 3 && rows.some(r => r.service === 'Express'), hg = kelas.length <= 2 ? 140 : kelas.length === 3 ? 112 : Math.floor((674 - 34 - 190) / kelas.length), lg = k => / long$/i.test(k) ? ' dp-lg' : '';
       const kolom = [{ h: 'No', w: 34, a: 'c dp-nh' }, { h: 'Rute', hEn: 'Route', w: ls ? 674 - 34 - 76 - hg * kelas.length : 674 - 34 - hg * kelas.length, a: 'l' }, ...(ls ? [{ h: 'Layanan', hEn: 'Service', w: 76, a: 'c' }] : []), ...kelas.map(k => ({ h: k.toUpperCase(), w: hg, a: 'r' + lg(k) }))];
       /* TKBM dan asuransi: harga FOT, tidak termasuk kecuali ditandai. Bila SEMUA baris di blok termasuk, cukup satu chip info; bila hanya sebagian, hanya baris itu yang diberi catatan. */
       const FIT = [['tkbm', 'TKBM', 'TKBM', 'TKBM termasuk', 'TKBM included'], ['asuransi', 'Asuransi', 'Insurance', 'Asuransi termasuk', 'Insurance included']].map(([f, i1, e1, i2, e2]) => ({ f, i1, e1, i2, e2, n: rows.filter(r => r[f] === 'Termasuk').length }));
@@ -1494,9 +1494,9 @@ MESIN.trucking = {
         const asalG = sk === 'tetap' ? (g[0].asal || '') : '', baris = [];
         g.forEach((r, i) => {
           const notes = [...(r.ket ? [r.ket] : []), ...sebagian.filter(x => r[x.f] === 'Termasuk').map(x => ({ v: x.i2, vEn: x.e2 }))];
-          const lay = r.service === 'Express' ? { v: 'Express', biru: 1 } : { v: 'Reguler', vEn: 'Regular' }, z = i % 2 ? ' dp-z' : '';
-          baris.push({ k: ((notes.length ? 'dp-ct' : '') + z).trim(), c: [{ dp: 'no', v: String(++no), ...(notes.length ? { rs: 2 } : {}) }, { dp: 'rt', v: r.tujuan || r.asal || '—', asal: sk && r.tujuan ? r.asal || '' : '', ...(ls ? {} : { lay }) }, ...(ls ? [{ dp: 'sv', ...lay }] : []), ...kelas.map(k => { const v = hargaSel((r.h || {})[k]); return { v, rp: true, a: 'r' + lg(k) + (v === '—' ? ' dp-ko' : '') }; })] });
-          if (notes.length) baris.push({ k: ('dp-cs' + z).trim(), c: [{ dp: 'nt', nt: notes, cs: kolom.length - 1 }] });
+          const lay = r.service === 'Express' ? { v: 'Express', ex: 1 } : null, z = i % 2 ? ' dp-z' : '', rs = notes.length ? { rs: 2 } : {}; /* hanya Express yang tampil; sel harga/layanan setinggi dua baris agar garis tidak terputus */
+          baris.push({ k: ((notes.length ? 'dp-ct' : '') + z).trim(), c: [{ dp: 'no', v: String(++no), ...rs }, { dp: 'rt', v: r.tujuan || r.asal || '—', asal: sk && r.tujuan ? r.asal || '' : '', ...(ls || !lay ? {} : { lay }) }, ...(ls ? [{ dp: 'sv', v: lay ? lay.v : '', ex: lay ? 1 : 0, ...rs }] : []), ...kelas.map(k => { const v = hargaSel((r.h || {})[k]); return { v, rp: true, a: 'r' + lg(k) + (v === '—' ? ' dp-ko' : ''), ...rs }; })] });
+          if (notes.length) baris.push({ k: ('dp-cs' + z).trim(), c: [{ dp: 'nt', nt: notes }] });
         });
         const info = [['Jenis box', 'Box type', judul, judul], ['Satuan', 'Unit', 'per ritase', 'per trip'], ...(gi === 0 && semua.length ? [['Termasuk', 'Included', semua.map(x => x.i1).join(' · '), semua.map(x => x.e1).join(' · ')]] : [])];
         blok.push({ jenis: 'tabel', dp: true, headSendiri: true, alir: true, kelas: `isl-kartu isl-kartu--dp dp-p dp-n${kelas.length} dp-oB`, cap: judul, pit: PIT, pitSub: sk === 'tetap' ? (asalG ? ['Pick up ' + asalG, 'Pick up ' + asalG] : null) : sk === 'pasangan' ? [g.length + ' pasang', g.length + (g.length === 1 ? ' pair' : ' pairs')] : null, info, kolom, baris });
@@ -1802,9 +1802,9 @@ MESIN.ff = {
           <div class="fl-f"><span>Bumper (pembulatan ke atas)</span><div class="fl-chips">${bumperOpt(c).map(v => `<button type="button" class="fl-chipbtn" data-fla="set" data-flx="kurs.${c}.bumper|${v}" aria-pressed="${num(k.bumper) === v}">${fmt(v)}</button>`).join('')}</div></div><div class="fl-kj" data-flo>Kurs jual: <b>${kj ? 'Rp' + fmt(kj) + ' / ' + c : 'Isi kurs dulu'}</b></div></div>`; }).join('') : '<div class="fl-mut">Belum ada item dengan mata uang asing.</div>'}</div>
       <details class="fl-kartu"><summary class="fl-sub-h">Template S&amp;K Freight Forwarding (master)</summary>
         <div class="fl-grid2"><label class="fl-f"><span>Masa berlaku default (hari)</span><input data-ffm="masaBerlakuHari" inputmode="numeric" value="${esc(ff.masaBerlakuHari)}"></label><label class="fl-f"><span>TOP default (hari)</span><input data-ffm="topHari" inputmode="numeric" value="${esc(ff.topHari)}"></label></div>
-        <label class="fl-f"><span>S&amp;K impor (satu butir per baris)</span><textarea data-ffm="impor" rows="6">${esc((ff.impor || []).join('\n'))}</textarea></label>
-        <label class="fl-f"><span>S&amp;K ekspor (satu butir per baris)</span><textarea data-ffm="ekspor" rows="6">${esc((ff.ekspor || []).join('\n'))}</textarea></label>
-        <label class="fl-f"><span>Butir penutup ({masaBerlakuHari} dan {topHari} diganti otomatis)</span><textarea data-ffm="penutup" rows="4">${esc((ff.penutup || []).join('\n'))}</textarea></label>
+        <label class="fl-f"><span>S&amp;K impor (satu butir per baris) <button type="button" class="tebal-btn" data-tebal title="Tebalkan kata terpilih (Ctrl+B). Pilih kata dulu, tekan lagi untuk melepas." aria-label="Tebalkan kata terpilih"><b>B</b></button></span><textarea data-ffm="impor" rows="6">${esc((ff.impor || []).join('\n'))}</textarea></label>
+        <label class="fl-f"><span>S&amp;K ekspor (satu butir per baris) <button type="button" class="tebal-btn" data-tebal title="Tebalkan kata terpilih (Ctrl+B). Pilih kata dulu, tekan lagi untuk melepas." aria-label="Tebalkan kata terpilih"><b>B</b></button></span><textarea data-ffm="ekspor" rows="6">${esc((ff.ekspor || []).join('\n'))}</textarea></label>
+        <label class="fl-f"><span>Butir penutup ({masaBerlakuHari} dan {topHari} diganti otomatis) <button type="button" class="tebal-btn" data-tebal title="Tebalkan kata terpilih (Ctrl+B). Pilih kata dulu, tekan lagi untuk melepas." aria-label="Tebalkan kata terpilih"><b>B</b></button></span><textarea data-ffm="penutup" rows="4">${esc((ff.penutup || []).join('\n'))}</textarea></label>
         ${bisaEdit() ? '<button type="button" class="mr-btn mr-btn--kecil" data-fla="ff-simpan-sk">Simpan template S&amp;K FF</button>' : ''}<div class="fl-mut">Berlaku untuk penawaran berikutnya. Penawaran yang sudah terbit tidak berubah.</div></details>`;
   },
   hItem(st, it, idx, int) {

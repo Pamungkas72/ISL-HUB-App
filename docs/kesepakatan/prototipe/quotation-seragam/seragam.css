@@ -285,3 +285,40 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* Tabel berkotak: sudut sel siku (tidak membulat) dan kolom No tertutup garis bawah di baris terakhir */
 .isl-page.tema-b table.isl-t.isl-kartu.dp-p.dp-oB:not(.isl-mx):not(.isl-kisi) tbody td{border-radius:0 !important}
 .isl-page.tema-b table.isl-t.isl-kartu.dp-p.dp-oB:not(.isl-mx):not(.isl-kisi) tbody tr.dp-ct td.dp-nm{border-bottom:1px solid #B9C7D8 !important}
+/* Distribusi (19 Des): Express teks polos; kolom harga setinggi dua baris agar garis tabel tidak terputus oleh catatan */
+.dp-ex{font:800 10px ISLPJS,Arial;color:#000;letter-spacing:.3px;text-transform:uppercase}
+.dp-lay{margin-top:2px}
+.isl-page.tema-b table.isl-t.isl-kartu.dp-p.dp-oB:not(.isl-mx):not(.isl-kisi) tbody tr.dp-ct td.r,.isl-page.tema-b table.isl-t.isl-kartu.dp-p.dp-oB:not(.isl-mx):not(.isl-kisi) tbody tr.dp-ct td.dp-sv{border-bottom:1px solid #B9C7D8 !important;vertical-align:middle;padding-bottom:7px !important}
+.isl-page.tema-b table.isl-t.isl-kartu.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr.dp-cs:not(.dp-z) td{background:#F3F8FD !important}
+
+/* === Gaya nominal harga seragam (dipilih pemilik 19 Des 2026, opsi B): "Rp" kecil biru superskrip, angka ISLPJS 800 tabular rata kanan; ukuran menyesuaikan lebar kolom === */
+.isl-page table.isl-t td.r{font:800 13px ISLPJS,Arial;font-variant-numeric:tabular-nums;text-align:right}
+.isl-page table.isl-t td.r .rp,.isl-page table.isl-t td.r em.rp{font:700 8px ISLPJS,Arial;font-style:normal;color:var(--bl) !important;margin-right:2px;vertical-align:5px;letter-spacing:.3px;opacity:1 !important}
+.isl-page .dp-p td.r{font-weight:800 !important}.isl-page .dp-n5 td.r{font-size:11.5px}.isl-page .dp-n6 td.r{font-size:10.5px}
+.isl-page .isl-kartu tfoot td.r{font-size:13px}
+/* Catatan sub-baris Distribusi (19 Des): tidak menabrak garis, turun ke baris berikut dalam kolom yang sama */
+.dp-p tr.dp-cs td{white-space:normal !important}
+.dp-cn{display:flex;align-items:flex-start;white-space:normal;margin:0 0 2px;max-width:100%;line-height:1.3}
+.dp-cn i{flex:none;margin-top:1px;margin-right:4px}
+
+/* Kaki halaman (19 Des): nomor surat + halaman dan chip kontak sama-sama gelembung timbul (emboss), tinggi sama, sejajar horizontal */
+.isl-foot.q2fC{align-items:center}
+.q2fC .kl,.q2fC .chip{box-sizing:border-box;height:19px;display:inline-flex;align-items:center;padding:0 11px;border-radius:999px;background:linear-gradient(180deg,#fff,#EEF4FA);border:1px solid #D3DFEB;box-shadow:inset 0 1px 0 #fff,0 1px 2px rgba(16,35,63,.12);font-size:7.6px;color:#4a5866;line-height:1}
+.q2fC .kl{font-weight:600;color:#10233F}
+/* Chip kontak: ikon dan teks telepon/email sejajar tengah satu garis */
+.q2fC .chip{gap:9px}
+.q2fC .chip .it{display:inline-flex;align-items:center;gap:4px;line-height:1;height:100%}
+.q2fC .chip .it svg{display:block;margin:0;flex:none}
+.q2fC .chip .it.x,.q2fC .chip .x{display:inline-flex;align-items:center;line-height:1}
+.q2fC .chip .it svg{transform:translateY(-.5px)}
+/* garis kop satu warna biru, tanpa degradasi (19 Des), berlaku di semua quotation */
+.isl-page .isl-kopA-garis{background:#1E8FC0 !important}.isl-page .isl-kopA .dv{background:#1E8FC0 !important}
+.g-cat{margin:6px 0 2px;padding:6px 10px;border-left:3px solid var(--or);background:var(--k1);border-radius:0 8px 8px 0;font-size:9.4px;color:var(--nv);line-height:1.45}
+.g-cat b{font-weight:800}
+.g-sub{display:flex;align-items:center;gap:8px;margin:10px 0 4px;padding:5px 10px;border-radius:9px;background:var(--k2);border:1px solid var(--gr);font-family:ISLPJS,Arial;font-weight:800;font-size:10.5px;color:var(--nv)}
+.g-sub small{font-family:ISLInt,Arial;font-weight:500;font-size:9px;color:var(--ab)}
+.g-sub .t{margin-left:auto;padding:2px 9px;border-radius:999px;background:#E1EEF9;color:#1F5F96;font-size:9.6px}
+.g-sub .t--f{background:#E3EEFA;color:#17497A}
+.g-ink{color:#1A7A4D;font-weight:700;font-size:10px}
+.g-mt{color:var(--ab);font-size:10px;font-style:italic}
+.isl-kartu td.g-c,.isl-kartu th.g-c{text-align:center}

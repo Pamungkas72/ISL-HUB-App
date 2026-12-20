@@ -2526,11 +2526,11 @@ R.bangunModel0 = (q, c, opsi = {}) => {
     versi: 2, tglRingkas: true, entitas: entDari(q.entitas), bahasa: b, tipe, nomor, judulDok: L.judul, subDok: L.sub, adaKet: tipe !== 'project' && t.bagian.some(g => g.baris.some(r => r.ket)), tanggal, tanggalTeks: 'Jakarta, ' + fmtTglDok(tanggal, b),
     kop: clone(PENG.kop), kontak: R.kontakPenerbit(), q2: true, perihal: q.judul,
     kepada: { nama: q.customerNama || (c ? c.nama : ''), alamat: q.alamat ?? (c ? c.alamat : ''), npwp: q.npwp ?? (c ? c.npwp : ''), up: q.picNama || '', jabatan: q.picJabatan || '' },
-    salam: L.salam, pembuka: esc(R.pembukaEfektif(q).replace(/\{port\}/g, R.portQ(q))).replace(/\{berlaku\}/g, `<b>${esc(berlaku)}</b>`).replace(/\n/g, '<br>'),
+    salam: L.salam, pembuka: tebalHtml(R.pembukaEfektif(q).replace(/\{port\}/g, R.portQ(q))).replace(/\{berlaku\}/g, `<b>${esc(berlaku)}</b>`).replace(/\n/g, '<br>'),
     bagian: R.terjemahBagian(t.bagian, b), subTampil: R.uniAktif(q) ? R.uniSubtotal(q) : q.subtotalBag !== 'tidak', uni: R.uniAktif(q) ? { kolom: R.uniKolom(q, b, t.bagian.some(g => g.baris.some(r => r.ket))), subtotal: R.uniSubtotal(q) } : null, fas: R.fasModel(q), valuta: R.adaAsing(q) ? { kode: q.valuta.kode, kurs: Number(q.valuta.kurs) || 0, teks: R.teksKurs(q, b) } : null, total: tipe === 'project' ? t.total : null, terbilang: tipe === 'project' ? R.terbilang(t.total, b) : null,
     totalLabel: tipe === 'project' ? L.totalProj : null,   /* PPN hanya di S&K (14 Des 2026): tidak ada catatan PPN di label total maupun di bawah tabel */
     catBawah: tipe === 'project' ? L.catTotal : '',
-    penutup: esc(R.penutupEfektif(q)).replace(/\{berlaku\}/g, `<b>${esc(berlaku)}</b>`).replace(/\n/g, '<br>'),
+    penutup: tebalHtml(R.penutupEfektif(q)).replace(/\{berlaku\}/g, `<b>${esc(berlaku)}</b>`).replace(/\n/g, '<br>'),
     tnc: R.tncGrup(q, b, vp, t.termasuk),
     fl: q.formLini && window.ISLFL ? R.terjemahFL(window.ISLFL.dok(q), b) : null,
     penandatangan: { nama: PENG.penandatangan.nama, jabatan: PENG.penandatangan.jabatan[b] || PENG.penandatangan.jabatan.id }, pakaiTtd, pakaiCap,
@@ -3405,14 +3405,14 @@ async function renderDok(m, aset, o = {}) {
           : `<caption>${esc(bk.cap)}${lanjut ? ' <span class="isl-fl-sub">(lanjutan)</span>' : (bk.sub ? `<span class="isl-fl-sub">${esc(bk.sub)}</span>` : '')}</caption>`;
         return htmlEl(`<table class="isl-t isl-fl${kv ? ' isl-kv' : ''}${bk.kelas ? ' ' + bk.kelas : ''}">${cap}<colgroup>${wd.map(x => `<col style="width:${x}px">`).join('')}</colgroup>${adaHead ? `<thead><tr>${kol.map((k, ki) => `<th class="${k.a === 'l' ? '' : k.a}">${judulK(k)}${k.sub ? `<small class="isl-hsub">${esc(k.sub)}</small>` : ''}${kartuCC && lanjut && ki === 0 ? ' <span class="isl-fl-sub">(lanjutan)</span>' : ''}</th>`).join('')}</tr></thead>` : ''}<tbody></tbody></table>`);
       };
-      const dpLay = o => `<span class="q2-l${o.biru ? ' q2-l--biru' : ''}">${esc(m.bahasa === 'en' && o.vEn ? o.vEn : o.v)}</span>`;
+      const dpLay = o => o.ex ? `<b class="dp-ex">${esc(o.v)}</b>` : `<span class="q2-l${o.biru ? ' q2-l--biru' : ''}">${esc(m.bahasa === 'en' && o.vEn ? o.vEn : o.v)}</span>`;
       /* sel tabel Distribusi: No, rute asal → tujuan (lencana layanan di bawahnya bila ada), layanan, dan catatan sub-baris */
       const dpSel = o => {
         const at = `${o.cs ? ` colspan="${o.cs}"` : ''}${o.rs ? ` rowspan="${o.rs}"` : ''}`;
         if (o.dp === 'no') return `<td class="dp-nm"${at}><span class="dp-no">${esc(o.v)}</span></td>`;
         if (o.dp === 'rt') return `<td class="dp-tj"><div class="dp-rt">${o.asal ? `<b class="dp-o">${esc(o.asal)}</b><span class="dp-pn" aria-hidden="true"></span>` : ''}<b class="dp-d">${esc(o.v)}</b></div>${o.sub ? `<small class="isl-sat"><span class="q2-hd">${esc(o.sub === 'Head Tronton' ? L.rt.hd : o.sub)}</span></small>` : ''}${o.lay ? `<div class="dp-lay">${dpLay(o.lay)}</div>` : ''}</td>`;
         if (o.dp === 'ss') return `<td class="dp-ss"${at}>${o.v ? `<span class="q2-l q2-l--oranye q2-em">${esc(o.v)}</span>` : '<span class="dp-sk">Skeleton</span>'}</td>`;
-        if (o.dp === 'sv') return `<td class="dp-sv">${dpLay(o)}</td>`;
+        if (o.dp === 'sv') return `<td class="dp-sv"${at}>${o.v ? dpLay(o) : ''}</td>`;
         return `<td${at}>${o.nt.map(x => `<span class="dp-cn"><i>i</i>${esc(typeof x === 'string' ? x : m.bahasa === 'en' && x.vEn ? x.vEn : x.v)}</span>`).join('')}</td>`;
       };
       const tr = r => kv ? htmlTr(`<tr><td class="k">${esc(r.k)}</td><td>${/^https?:\/\//i.test(String(r.v)) ? `<span class="lnk">${esc(r.v)}</span>` : esc(r.v)}</td></tr>`)
@@ -4602,8 +4602,8 @@ function formKalimat(e) {
     : `<div class="qt-kalprev">${esc(R.kalimatDasar({ ...e, bahasa: 'id' }, 'penutup'))}</div>`;
   return `<div class="qt-grid" style="margin-top:10px">
     ${formLini ? '' : `<label class="mr-f qt-c12"><span>Kalimat sesuai tujuan layanan</span><select id="qt-gaya">${opsi.map(([k, n]) => `<option value="${esc(k)}" ${nilai === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select><small class="cu-hint">${sendiri ? 'Kalimat ditulis sendiri hanya untuk quotation ini.' : 'Pilih tujuan layanan atau preset. Teks English dibuat otomatis saat cetak.'}</small></label>`}
-    <div class="mr-f qt-c12"><span>Kalimat pembuka</span>${pembuka}</div>
-    <div class="mr-f qt-c12"><span>Kalimat penutup</span>${penutup}${sendiri ? '' : '<small class="cu-hint">Tanggal berlaku terisi otomatis.</small>'}</div>
+    <div class="mr-f qt-c12" data-tebal-wrap><span>Kalimat pembuka ${sendiri ? btnTebal() : ''}</span>${pembuka}</div>
+    <div class="mr-f qt-c12" data-tebal-wrap><span>Kalimat penutup ${sendiri ? btnTebal() : ''}</span>${penutup}${sendiri ? '' : '<small class="cu-hint">Tanggal berlaku terisi otomatis.</small>'}</div>
     ${sendiri && !formLini ? `<div class="mr-f qt-c12 qt-presetbar"><input id="qt-preset-nama" placeholder="Nama preset, mis. Penawaran depo standar" maxlength="60"><button type="button" class="mr-btn" data-qt="simpan-preset">Simpan jadi preset</button><button type="button" class="qt-link" data-qt="reset-kalimat">Kembali ke template</button></div>` : ''}</div>`;
 }
 /* syarat kritis vendor otomatis masuk S&K quotation sebagai butir tambahan yang tetap bisa diedit.
