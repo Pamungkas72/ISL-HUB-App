@@ -7,7 +7,7 @@
 .q2-sec>b{font-weight:800;font-size:13.5px}
 .q2-sec>small{font-family:ISLInt,Arial;font-weight:500;font-size:9.6px;color:var(--ab)}
 .q2-sec>span{margin-left:auto;font-family:ISLInt,Arial;font-size:9.4px;color:var(--ab)}
-.q2-sec:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--gr),transparent)}
+.q2-sec:after{content:"";flex:1;height:1px;background:var(--gr)}
 .q2-sec>span~*,.q2-sec:has(>span):after{display:none}
 
 /* Pita sub-kelompok di atas kartu (jalur CC, asal pick up, jenis pengiriman) */
