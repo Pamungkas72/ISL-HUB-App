@@ -50,25 +50,29 @@ const infoCold = (x = []) => info([['Tipe gudang', 'Cold storage'], ['Varian', '
 /* ---------- Desain baru (turunan B): satu tarif per varian, satuan tagih = ukuran aktual tertinggi ---------- */
 const CHN = '<div class="g-cat"><b>Dasar penagihan storage:</b> tagihan = tarif × nilai <b>aktual tertinggi</b> di lapangan di antara jumlah pallet, berat (ton), atau volume (CBM) barang. Pallet, ton, dan CBM adalah ukuran muatan, bukan tarif yang berbeda.</div>';
 const UT = (b) => `${r(b)}<small class="isl-sat">per pallet / ton / CBM</small>`;
-const N_cold = BUKA2 + infoCold() + sec('A', 'Storage', 'Penyimpanan berpendingin') +
+const infoCold2 = v => info([['Tipe gudang', 'Cold storage'], ['Varian', v.join(' · ')], ['Masa kontrak', '12 bulan']]);
+const N_cold = o => { const cool = +o.cool; return BUKA2 + infoCold2([...(cool ? ['Cool room'] : []), 'Chill room', 'Frozen']) + sec('A', 'Storage', 'Penyimpanan berpendingin') +
  kartu([200, 110, 130, 246], ['Varian ruang', 'Periode', 'Minimum sewa', 'Tarif (ukuran tertinggi)'], [
-  [nm('Frozen', '−18 s.d. −25 °C'), 'Bulanan', MN('Min. 1 bulan'), UT(650000)],
-  [nm('Chill room', '0 – 4 °C'), 'Harian', '<span class="g-mt">—</span>', UT(30000)]]) + CHN +
+  ...(cool ? [[nm('Cool room', '15 – 20 °C'), 'Harian', '<span class="g-mt">—</span>', UT(22000)]] : []),
+  [nm('Chill room', '0 – 4 °C'), 'Harian', '<span class="g-mt">—</span>', UT(30000)],
+  [nm('Frozen', '−18 s.d. −25 °C'), 'Bulanan', MN('Min. 1 bulan'), UT(650000)]]) + CHN +
  '<div class="q2-pita">Sewa 1 room <small>tarif per bulan per room</small></div>' +
  kartu([170, 90, 110, 150, 166], ['Varian ruang', 'Periode', 'Minimum sewa', 'Tarif per room', 'Handling in &amp; out'], [
-  [nm('Frozen', '−18 s.d. −25 °C · ±40 pallet'), 'Bulanan', MN('Min. 3 bulan', 'oranye'), r(48000000), INC]]);
+  [nm('Frozen', '−18 s.d. −25 °C · ±40 pallet'), 'Bulanan', MN('Min. 3 bulan', 'oranye'), r(48000000), INC]]); };
 const N_hand = sec('B', 'Handling', 'Bongkar muat') + kartu(HV, ['Layanan', 'Satuan', 'Tarif'], [
   [nm('Handling in', 'Skema per ukuran tertinggi'), 'per pallet', r(35000)],
   [nm('Handling out', 'Skema per ukuran tertinggi'), 'per pallet', r(35000)],
   [nm('Handling in &amp; out', 'Sewa 1 room Frozen'), 'per room', '<span class="g-ink">Termasuk dalam tarif storage</span>']]);
-const N_dry = BUKA2 + info([['Tipe gudang', 'Dry storage'], ['Status', 'Racking'], ['Masa kontrak', '12 bulan']]) + sec('A', 'Storage', 'Penyimpanan kering') +
- kartu([200, 110, 130, 246], ['Varian ruang', 'Periode', 'Minimum sewa', 'Tarif (ukuran tertinggi)'], [[nm('Racking', 'Pallet di rak'), 'Harian', '<span class="g-mt">—</span>', UT(8000)]]) + CHN +
+const N_dry = o => BUKA2 + info([['Tipe gudang', 'Dry storage'], ['Status', o.rak === 'floor' ? 'Non-racking (on floor)' : 'Racking'], ['Masa kontrak', '12 bulan']]) + sec('A', 'Storage', o.rak === 'floor' ? 'Penyimpanan kering · on floor (tanpa rak, lantai saja)' : 'Penyimpanan kering') +
+ kartu([200, 110, 130, 246], ['Varian ruang', 'Periode', 'Minimum sewa', 'Tarif (ukuran tertinggi)'], [[o.rak === 'floor' ? nm('Non-racking', 'On floor, tanpa rak') : nm('Racking', 'Pallet di rak'), 'Harian', '<span class="g-mt">—</span>', UT(o.rak === 'floor' ? 6500 : 8000)]]) + CHN +
  sec('B', 'Handling', 'Bongkar muat') + kartu(HV, ['Layanan', 'Satuan', 'Tarif'], [[nm('Handling in', 'Bongkar dan penataan'), 'per pallet', r(25000)], [nm('Handling out', 'Pengambilan dan pemuatan'), 'per pallet', r(25000)]]);
 const SKN = SK.map(x => x.startsWith('Storage dihitung') ? 'Storage ditagih dari nilai aktual tertinggi di lapangan antara jumlah pallet, berat (ton), atau volume (CBM), dikalikan tarif varian ruang, sesuai periode harian, bulanan, atau sewa 1 room.' : x);
 const skn = () => sk(SKN);
-const gd = (id, nama, ket, hal) => Q2.daftar({ id, grup: 'lini', nama, ket, status: 'diseragamkan', catatan: 'Tipe Dry (racking / non-racking) atau Cold (Cool, Chill, Frozen). Satu tarif per varian, ditagih dari ukuran aktual tertinggi; minimum sewa; sewa 1 room dan bundling handling.', halaman: Q2.halaman(hal, { n: 'x', perihal: 'Penawaran Jasa Pergudangan' }) });
-gd('gudang', 'Gudang · Cold storage', 'Storage berpendingin, handling, value added', [N_cold + N_hand, VA + skn() + TUTUP + Q2.ttd()]);
-gd('gudang-dry', 'Gudang · Dry storage', 'Storage kering racking / non-racking', [N_dry + VA, skn() + TUTUP + Q2.ttd()]);
+const bgn = o => o.tipe === 'dry' ? [N_dry(o) + VA, skn() + TUTUP + Q2.ttd()] : [N_cold(o) + N_hand, VA + skn() + TUTUP + Q2.ttd()];
+Q2.daftar({ id: 'gudang', grup: 'lini', nama: 'Gudang', ket: 'Satu template; Dry atau Cold dipilih di form', status: 'diseragamkan',
+ catatan: 'Satu template. Di form user memilih tipe: Dry storage (status Racking atau Non-racking/on floor) atau Cold storage (Chill room dan Frozen; Cool room opsional, suhu bisa diubah). Satu tarif per varian, ditagih dari ukuran aktual tertinggi (pallet, ton, atau CBM); periode harian/bulanan, minimum sewa, sewa 1 room dan bundling handling. Pilih di bilah bawah judul untuk melihat hasilnya (khusus prototipe).',
+ opsi: [{ k: 'tipe', label: 'Tipe gudang', pil: [['cold', 'Cold storage'], ['dry', 'Dry storage']] }, { k: 'cool', label: 'Cold', tog: 'Cool room (tampil)' }, { k: 'rak', label: 'Dry', pil: [['rack', 'Racking'], ['floor', 'Non-racking (on floor)']] }],
+ buat: o => Q2.halaman(bgn(o), { n: 'x', perihal: 'Penawaran Jasa Pergudangan' }), halaman: Q2.halaman(bgn({ tipe: 'cold' }), { n: 'x', perihal: 'Penawaran Jasa Pergudangan' }) });
 }
 
 /* 3. PLB */
