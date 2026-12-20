@@ -345,3 +345,6 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* tabel kartu membulat selebar area isi (678 px) agar sudut kanan tidak terpotong; kolom menskala proporsional */
 .isl-page.tema-b table.isl-t.isl-kartu.g-b{width:100% !important;table-layout:fixed}
 .isl-page.tema-b table.isl-t.isl-kartu.g-b:not(.isl-mx):not(.isl-kisi){width:678px !important;max-width:678px !important;table-layout:fixed}
+/* Freight Forwarding: baris subtotal / total di tabel kartu */
+.isl-page.tema-b table.isl-t.isl-kartu.g-b td.ff-sub{font-weight:800;color:var(--nv);text-align:right;font-size:10.4px;letter-spacing:.2px;background:linear-gradient(90deg,#fff,#EEF5FB) !important}
+.isl-page.tema-b table.isl-t.isl-kartu.g-b.ff-t tbody tr:not(.g-grp) td:nth-child(3):not(.ff-sub),.isl-page.tema-b table.isl-t.isl-kartu.g-b.ff-t tbody tr:not(.g-grp) td:nth-child(4):not(.ff-sub){font-size:9.2px !important;font-weight:600 !important;color:#3b4b60}

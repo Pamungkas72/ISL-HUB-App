@@ -126,18 +126,21 @@ const HS = o => o.hand === 'rton' ? ['per revenue ton', 'Revenue ton = nilai ter
 const N_hand = (o, bundel = 1) => { const [u, k] = HS(o), p = o.hand === 'rton'; const pc = +o.pecah; return sec('B', 'Handling', pc ? 'Bongkar muat · in dan out ditagih terpisah' : 'Bongkar muat · in dan out satu tarif') + KB(HV, ['Layanan', 'Satuan', 'Tarif'], [
   ...(pc ? [[nm('Handling in', k || 'Bongkar dan penataan'), u, r(p ? 85000 : 35000)],
   [nm('Handling out', k || 'Pengambilan dan pemuatan'), u, r(p ? 75000 : 35000)]] : [[nm('Handling in &amp; out', k || 'Bongkar, penataan, pengambilan, dan pemuatan'), u, r(p ? 160000 : 65000)]]),
+  ...(+o.kont ? [[nm('Handling container 20 ft', 'Satu kegiatan: in atau out, tarif sama'), 'per container 20 ft', r(650000)], [nm('Handling container 40 ft', 'Satu kegiatan: in atau out, tarif sama'), 'per container 40 ft', r(950000)]] : []),
   ...(bundel ? [[nm('Handling in &amp; out', 'Sewa 1 room Frozen'), 'per room', '<span class="g-ink">Include handling</span>']] : [])]); };
 const N_dry = o => BUKA2 + info([['Tipe gudang', 'Dry storage'], ['Status', o.rak === 'floor' ? 'Non-racking (on floor)' : 'Racking'], ['Masa kontrak', '12 bulan']]) + sec('A', 'Storage', o.rak === 'floor' ? 'Penyimpanan kering · on floor (tanpa rak, lantai saja)' : 'Penyimpanan kering') +
  KB([180, 100, 160, 246], ['Varian ruang', 'Periode', 'Minimum sewa', 'Tarif (ukuran tertinggi)'], [[o.rak === 'floor' ? nm('Non-racking', 'On floor, tanpa rak') : nm('Racking', 'Pallet di rak'), 'Harian', '<span class="g-mt">—</span>', UT(o.rak === 'floor' ? 6500 : 8000)]]) +
  N_hand(o, 0);
-const skR = o => o.hand === 'rton' ? ['Handling per revenue ton dihitung dari nilai tertinggi antara tonase dan CBM' + (+o.pecah ? '.' : '; tarif handling sudah mencakup in dan out.')] : (+o.pecah ? [] : ['Tarif handling sudah mencakup in dan out.']);
+const skK = o => +o.kont ? ['Tarif handling container 20/40 ft berlaku per satu kegiatan (in atau out).'] : [];
+const skR0 = o => o.hand === 'rton' ? ['Handling per revenue ton dihitung dari nilai tertinggi antara tonase dan CBM' + (+o.pecah ? '.' : '; tarif handling sudah mencakup in dan out.')] : (+o.pecah ? [] : ['Tarif handling sudah mencakup in dan out.']);
+const skR = o => [...skR0(o), ...skK(o)];
 const skList = o => { const cold = o.tipe !== 'dry', bun = BUN(o), rm = RM(o);
  return SK.filter(x => (cold || !/^(Suhu ruang|Minimum masa)/.test(x)) && (rm || !x.startsWith('Sewa 1 room dikenakan'))).map(x => x.startsWith('Storage dihitung') ? 'Storage ditagih dari nilai aktual tertinggi di lapangan antara jumlah pallet, berat (ton), atau volume (CBM), dikalikan tarif varian ruang, sesuai periode harian, bulanan' + (rm ? ', atau sewa 1 room.' : '.') : x.startsWith('Minimum masa') ? 'Minimum masa pemakaian: tarif bulanan 1 bulan' + (rm && !RN0(o) ? `; sewa 1 room ${bun ? 'dengan harga bundling (storage termasuk handling in dan out) ' : ''}${RMIN(o)} bulan` : '') + '. Pemakaian kurang dari minimum tetap ditagih sebesar minimum.' : x); };
 const skDep = o => { if (!DEP(o)) return []; const n = o.dm === '1' || o.dm === '2' ? o.dm : RMIN(o), v = `${n} bulan × Rp 48.000.000 = ${RPT(DEP(o))}`; const d = o.dm === 'bebas' ? `sebesar ${RPT(DEP(o))} sesuai kesepakatan kontrak` : o.dm ? (o.dm === 'min' ? `sebesar nilai minimum masa sewa (${v})` : `sebesar ${n} bulan sewa (${v})`) : `sebesar nilai minimum masa sewa (${v})`; return [`Deposit sewa 1 room ${d}, dibayar sebelum penyimpanan dimulai dan dikembalikan di akhir masa sewa setelah dikurangi kewajiban yang belum diselesaikan. Apabila masa sewa minimum tidak tercapai, deposit hangus.`]; };
 const skItems = o => { const L2 = skList(o), i = L2.findIndex(x => x.startsWith('Storage ditagih')); const j = L2.findIndex(x => x.startsWith('Minimum masa')); const L3 = j < 0 ? L2 : [...L2.slice(0, j + 1), ...skDep(o), ...L2.slice(j + 1)]; const i3 = L3.findIndex(x => x.startsWith('Storage ditagih')); return [...L3.slice(0, i3), ...skR(o), ...L3.slice(i3)]; };
 const skn = o => sk(skItems(o));
 /* S&K mengalir: sebagian butir mengisi sisa halaman 1 (tanpa ruang kosong), sisanya lanjut di halaman 2 */
-const skBagi = o => { const it = skItems(o), berat = 2 * (+o.kecil) + (+o.cool) + (+o.pecah) + (DEP(o) ? 1 : 0) + (o.tipe === 'dry' ? -1 : 0); const n = Math.min(it.length, berat >= 2 ? 0 : berat === 1 ? 2 : 3); return n ? ['<div class="isl-h4">Syarat dan Ketentuan</div>' + Q2.sk(it.slice(0, n)), Q2.sk(it.slice(n), n + 1) + TUTUP + Q2.ttd()] : [skn(o) + TUTUP + Q2.ttd()]; };
+const skBagi = o => { const it = skItems(o), berat = 2 * (+o.kecil) + 2 * (+o.kont) + (+o.cool) + (+o.pecah) + (DEP(o) ? 1 : 0) + (o.tipe === 'dry' ? -1 : 0); const n = Math.min(it.length, berat >= 2 ? 0 : berat === 1 ? 2 : 3); return n ? ['<div class="isl-h4">Syarat dan Ketentuan</div>' + Q2.sk(it.slice(0, n)), Q2.sk(it.slice(n), n + 1) + TUTUP + Q2.ttd()] : [skn(o) + TUTUP + Q2.ttd()]; };
 const GFOTO = o => [['Tampak depan', 'Gerbang dan area parkir'], ['Dock loading', 'Bongkar muat kontainer'], o.tipe === 'dry' ? ['Area storage', o.rak === 'floor' ? 'On floor' : 'Rak pallet'] : ['Area Frozen', '−18 s.d. −25 °C'], o.tipe === 'dry' ? ['Area handling', 'Staging dan sortir'] : ['Area Chill', '0 – 4 °C'], ['Area penerimaan', 'Pengecekan barang masuk'], ['Fasilitas', 'Panel, genset, dan CCTV']].slice(0, Math.min(6, +o.nfoto || 4));
 /* judul dan keterangan tiap foto diisi di form (maks. 6 foto per lembar lampiran) */
 const lampG = o => { const F = GFOTO(o), ar = F.length > 4 ? '3/2' : '4/3'; return sec('L', 'Lampiran: Foto Gudang', ALAMAT) + `<div class="su-g c2">${F.map(f => `<div class="su-fc"><div class="su-f" style="--ar:${ar}"><b>${f[0]}</b><span>Foto gudang</span></div><div class="su-cp"><b>${f[0]}</b><span>${f[1]}</span></div></div>`).join('')}</div>`; };
@@ -145,33 +148,84 @@ const bgn0 = o => { const [k1, k2] = skBagi(o), p1 = o.tipe === 'dry' ? N_dry(o)
 const bgn = o => o.foto === 'x' ? bgn0(o) : [...bgn0(o), lampG(o)];
 Q2.daftar({ id: 'gudang', grup: 'lini', nama: 'Gudang', ket: 'Satu template; Dry atau Cold dipilih di form', status: 'diseragamkan',
  catatan: 'Satu template. Di form user memilih tipe: Dry storage (status Racking atau Non-racking/on floor) atau Cold storage (Chill room dan Frozen; Cool room opsional, suhu bisa diubah). Satu tarif per varian, ditagih dari ukuran aktual tertinggi (pallet, ton, atau CBM); periode harian/bulanan, minimum sewa, sewa 1 room dan bundling handling. Pilih di bilah bawah judul untuk melihat hasilnya (khusus prototipe).',
- opsi: [{ k: 'tipe', label: 'Tipe gudang', pil: [['cold', 'Cold storage'], ['dry', 'Dry storage']] }, { k: 'cool', label: 'Cold', tog: 'Cool room (tampil)' }, { k: 'hand', label: 'Handling', pil: [['pallet', 'Per pallet'], ['rton', 'Per revenue ton']] }, { k: 'pecah', tog: 'Pisah in dan out' }, { k: 'room', label: 'Sewa 1 room', pil: [['ada', 'Ada tarif sewa 1 room'], ['tidak', 'Tanpa sewa 1 room']] }, { k: 'bundel', tog: 'Saklar: Bundling room (include handling)', def: 1 }, { k: 'dep', tog: 'Saklar: Deposit sewa room' }, { k: 'dm', label: 'Nilai deposit', pil: [['min', 'Sesuai minimum masa (default)'], ['1', '1 bulan'], ['2', '2 bulan'], ['bebas', 'Nominal bebas']] }, { k: 'minon', tog: 'Saklar: Minimum sewa room', def: 1 }, { k: 'rmin', label: 'Lama minimum sewa room', pil: [['3', '3 bulan'], ['6', '6 bulan'], ['12', '12 bulan']] }, { k: 'foto', label: 'Lampiran', pil: [['c', 'Dengan foto gudang'], ['x', 'Tanpa foto']] }, { k: 'nfoto', label: 'Jumlah foto (maks. 6)', pil: [['2', '2'], ['3', '3'], ['4', '4'], ['5', '5'], ['6', '6']] }, { k: 'wsat', label: 'Satuan wrapping', pil: [['pallet', 'Per pallet'], ['karton', 'Per karton'], ['pcs', 'Per pcs']] }, { k: 'kecil', label: 'Value added', tog: 'Layanan paket kecil (packaging, pick & pack)' }, { k: 'rak', label: 'Dry', pil: [['rack', 'Racking'], ['floor', 'Non-racking (on floor)']] }],
- buat: o => Q2.halaman(bgn(o), { n: 'x', perihal: 'Penawaran Jasa Pergudangan' }), halaman: Q2.halaman(bgn({ tipe: 'cold', hand: 'pallet' }), { n: 'x', perihal: 'Penawaran Jasa Pergudangan' }) });
+ opsi: [{ k: 'tipe', label: 'Tipe gudang', pil: [['cold', 'Cold storage'], ['dry', 'Dry storage']] }, { k: 'cool', label: 'Cold', tog: 'Cool room (tampil)' }, { k: 'hand', label: 'Handling', pil: [['pallet', 'Per pallet'], ['rton', 'Per revenue ton']] }, { k: 'pecah', tog: 'Pisah in dan out' }, { k: 'kont', tog: 'Handling container 20/40 ft (satu kegiatan)', def: 1 }, { k: 'room', label: 'Sewa 1 room', pil: [['ada', 'Ada tarif sewa 1 room'], ['tidak', 'Tanpa sewa 1 room']] }, { k: 'bundel', tog: 'Saklar: Bundling room (include handling)', def: 1 }, { k: 'dep', tog: 'Saklar: Deposit sewa room' }, { k: 'dm', label: 'Nilai deposit', pil: [['min', 'Sesuai minimum masa (default)'], ['1', '1 bulan'], ['2', '2 bulan'], ['bebas', 'Nominal bebas']] }, { k: 'minon', tog: 'Saklar: Minimum sewa room', def: 1 }, { k: 'rmin', label: 'Lama minimum sewa room', pil: [['3', '3 bulan'], ['6', '6 bulan'], ['12', '12 bulan']] }, { k: 'foto', label: 'Lampiran', pil: [['c', 'Dengan foto gudang'], ['x', 'Tanpa foto']] }, { k: 'nfoto', label: 'Jumlah foto (maks. 6)', pil: [['2', '2'], ['3', '3'], ['4', '4'], ['5', '5'], ['6', '6']] }, { k: 'wsat', label: 'Satuan wrapping', pil: [['pallet', 'Per pallet'], ['karton', 'Per karton'], ['pcs', 'Per pcs']] }, { k: 'kecil', label: 'Value added', tog: 'Layanan paket kecil (packaging, pick & pack)' }, { k: 'rak', label: 'Dry', pil: [['rack', 'Racking'], ['floor', 'Non-racking (on floor)']] }],
+ buat: o => Q2.halaman(bgn(o), { n: 'x', perihal: 'Penawaran Jasa Pergudangan' }), halaman: Q2.halaman(bgn({ tipe: 'cold', hand: 'pallet', kont: 1 }), { n: 'x', perihal: 'Penawaran Jasa Pergudangan' }) });
 }
 
-/* 3. PLB */
-const W4 = [330, 190, 166];
-Q2.daftar({ id: 'plb', grup: 'lini', nama: 'Gudang PLB', ket: 'Customs, handling, storage PLB', status: 'diseragamkan', catatan: 'Dari tabel biru tebal bertingkat ke empat kartu ringan berlencana huruf.', halaman: H([
-BUKA('jasa Gudang PLB (Pusat Logistik Berikat)') +
-sec('A', 'Customs clearance PLB', 'Dokumen kepabeanan') +
-kartu(W4, ['Layanan', 'Basis', 'Tarif'], [
- [nm('Pemasukan barang (BC 1.6)', 'Per dokumen'), 'per dokumen', r(1250000)],
- [nm('Pengeluaran barang (BC 2.8)', 'Per dokumen'), 'per dokumen', r(1250000)],
- [nm('Penyelesaian PIB', 'Termasuk jalur merah'), 'per dokumen', r(1500000)]]) +
-sec('B', 'Handling', 'Bongkar muat') +
-kartu(W4, ['Layanan', 'Basis', 'Tarif'], [
- [nm('Handling in', 'Bongkar dan penataan'), 'per pallet', r(35000)],
- [nm('Handling out', 'Pengambilan dan pemuatan'), 'per pallet', r(35000)]]) +
-sec('C', 'Storage', 'Penyimpanan berikat') +
-kartu(W4, ['Layanan', 'Basis', 'Tarif'], [
- [nm('Storage pallet', 'Minimum 5 hari'), 'per pallet / hari', r(12000)],
- [nm('Storage curah', 'Per CBM'), 'per CBM / bulan', r(120000)]]) +
-sec('D', 'Lainnya', 'Layanan pendukung') +
-kartu(W4, ['Layanan', 'Basis', 'Tarif'], [
- [nm('Pemeriksaan fisik barang', 'Didampingi petugas Bea Cukai'), 'per kegiatan', r(750000)],
- [nm('Laporan mutasi barang', 'Bulanan'), 'per laporan', r(500000)]]) +
-sk('Operasional PLB Senin – Jumat 08:00 – 17:00.', 'Barang mengikuti ketentuan kepabeanan yang berlaku.', 'Biaya pihak ketiga (otoritas, pelabuhan) ditagih sesuai bukti.', PJK, UBAH, biaya, BYR) + TUTUP + Q2.ttd()
-], { n: 0, cut: true, perihal: 'Penawaran Jasa Gudang PLB' }) });
+/* 3. PLB: blok mengalir otomatis (diukur di DOM) sehingga tidak ada ruang kosong; tiap layanan opsional */
+const tp = (h, ket, rows) => sec(h, ...ket) + kartu([280, 160, 238], ['Layanan', 'Satuan', 'Tarif'], rows.map(([n, b, v]) => [n, b, r(v)])).replace('isl-kartu"', 'isl-kartu g-b"');
+const g2 = s => s.replace('isl-kartu"', 'isl-kartu g-b g-2"');
+const RT = 'Revenue ton = nilai aktual tertinggi antara tonase dan CBM', pk = (a, b) => r(a) + `<small class="isl-sat">${b}</small>`;
+const PLB = {
+ a: L => tp(L, ['PLB administrasi service', 'Dokumen kepabeanan dan segel'], [
+  [nm('Pemasukan barang (BC 1.6 / 2.7 / 4.0 / 4.1)', 'Per dokumen'), 'per dokumen', 1250000],
+  [nm('Pengeluaran barang (BC 2.8 / 3.3 / P3BET)', 'Per dokumen'), 'per dokumen', 1250000],
+  [nm('E-Seal', 'Segel elektronik'), 'per container', 150000]]),
+ b: L => sec(L, 'Customs clearance handling', 'Penanganan kepabeanan per kontainer atau LCL') + g2(kartu([280, 199, 199], ['Layanan', 'Pertama', 'Selanjutnya'], [
+  [nm('Handling 20 ft', 'Per container'), pk(450000, 'container pertama'), pk(300000, 'container berikutnya')],
+  [nm('Handling 40 ft', 'Per container'), pk(700000, 'container pertama'), pk(450000, 'container berikutnya')],
+  [nm('Handling LCL', 'Tonase atau CBM, mana yang lebih tinggi'), pk(600000, '2 ton / 2 CBM pertama'), pk(250000, 'per ton / CBM tambahan')]])),
+ c: L => tp(L, ['Handling', 'Bongkar muat · per container atau per revenue ton'], [
+  [nm('Handling container 20 ft', 'Satu kegiatan: in atau out, tarif sama'), 'per container 20 ft', 650000],
+  [nm('Handling container 40 ft', 'Satu kegiatan: in atau out, tarif sama'), 'per container 40 ft', 950000],
+  [nm('Handling in', RT), 'per revenue ton', 85000],
+  [nm('Handling out', RT), 'per revenue ton', 75000]]),
+ d: L => tp(L, ['Lift on / lift off dan moving', 'Pemindahan container dan kargo · per revenue ton'], [
+  [nm('Lift on / lift off 20 ft', 'Naik atau turun container 20 ft'), 'per revenue ton', 90000],
+  [nm('Lift on / lift off 40 ft', 'Naik atau turun container 40 ft'), 'per revenue ton', 120000],
+  [nm('Moving / shifting', 'Pemindahan pallet atau kargo dengan forklift'), 'per revenue ton', 60000]]),
+ e: L => sec(L, 'Storage', 'Penyimpanan berikat · indoor atau outdoor, harian atau bulanan') + g2(kartu([280, 199, 199], ['Layanan', 'Harian', 'Bulanan'], [
+  [nm('Storage indoor', RT), pk(12000, 'per revenue ton / hari'), pk(300000, 'per revenue ton / bulan')],
+  [nm('Storage outdoor', RT), pk(8000, 'per revenue ton / hari'), pk(200000, 'per revenue ton / bulan')],
+  [nm('Storage curah indoor', RT), pk(10000, 'per revenue ton / hari'), pk(250000, 'per revenue ton / bulan')],
+  [nm('Storage curah outdoor', RT), pk(6000, 'per revenue ton / hari'), pk(160000, 'per revenue ton / bulan')]])),
+ f: L => sec(L, 'Trucking', 'Tarik kontainer dari pelabuhan ke gudang PLB atau sebaliknya') + g2(kartu([280, 199, 199], ['Rute', '20 ft', '40 ft'], [
+  [nm('Tanjung Priok → Gudang PLB', 'per trip'), r(750000), r(950000)],
+  [nm('Gudang PLB → Tanjung Priok', 'per trip'), r(750000), r(950000)],
+  [nm('Pelabuhan lain → Gudang PLB', 'per trip, sesuai rute'), r(900000), r(1150000)]])),
+ g: L => tp(L, ['Lainnya', 'Layanan pendukung'], [
+  [nm('Lartas', 'Pengurusan larangan dan pembatasan'), 'per dokumen', 1500000],
+  [nm('Surveyor', 'Pemeriksaan oleh surveyor'), 'per kegiatan', 1200000],
+  [nm('Inspection', 'Inspeksi barang'), 'per kegiatan', 750000],
+  [nm('Inventory management (inbound dan outbound)', 'Pengelolaan stok, penerimaan, dan pengeluaran barang'), 'per bulan', 2500000],
+  [nm('Pemeriksaan fisik barang', 'Didampingi petugas Bea Cukai'), 'per kegiatan', 750000],
+  [nm('Laporan mutasi barang', 'Bulanan'), 'per laporan', 500000]]),
+ h: L => sec(L, 'Overtime', 'Di luar jam kerja operasional') + g2(kartu([280, 199, 199], ['Layanan', 'Hari kerja', 'Hari libur'], [
+  [nm('Overtime', 'Tarif hari kerja dan hari libur berbeda'), pk(350000, 'per jam'), pk(400000, 'per jam')]]))
+};
+const PLB_NAMA = { b: 'Customs clearance handling', d: 'Lift on / lift off dan moving', e: 'Storage', f: 'Trucking', g: 'Lainnya', h: 'Overtime' };
+const ALAMAT_PLB = 'Kawasan Berikat Marunda Center, Blok B No. 12, Cilincing, Jakarta Utara 14150';
+const plbSK = o => { const e = +o.e, wk = +o.sab ? '17:00 (Senin – Jumat) atau 12:00 (Sabtu)' : '17:00', mn = (o.masa || '3, 6, 12').includes(',') ? '3, 6, hingga 12' : o.masa; return [
+ `<b>Lokasi gudang PLB:</b> ${ALAMAT_PLB}. <b>Jam operasional</b> Senin – Jumat 08:00 – 17:00${+o.sab ? ', Sabtu 08:00 – 12:00 (setengah hari)' : ''}.` + (+o.h && +o.ot ? ` Kendaraan yang tiba di luar jam operasional, atau bongkar muat yang berlangsung melewati pukul ${wk}, dikenakan <b>overtime</b> sesuai tarif Overtime (hari kerja atau hari libur).` : ''),
+ '<b>Handling</b> dihitung per <b>revenue ton</b> (nilai aktual <b>tertinggi</b> antara tonase dan CBM) atau per <b>container 20/40 ft</b> (berlaku per satu kegiatan, in atau out)' + (e ? '; storage (indoor atau outdoor) ditagih harian atau bulanan sesuai skema yang dipilih.' : '.'),
+ ...(e && (+o.mb || +o.md) ? [[+o.mb ? '<b>Minimum pemakaian storage 1 bulan.</b>' : '', +o.md ? `<b>Tarif bulanan</b> hanya untuk sewa <b>dedicated</b> (min. ${o.luas || '2.000'} m², min. ${mn} bulan) dan <b>ditagih penuh satu bulan</b>; di luar itu tarif harian.` : ''].filter(Boolean).join(' ')] : []),
+ ...(e && +o.dp ? [`<b>Deposit</b> sewa dedicated sebesar <b>${o.dep || 'nilai minimum masa sewa'}</b>, dibayar sebelum penyimpanan dimulai dan dikembalikan di akhir masa sewa setelah dikurangi kewajiban yang belum diselesaikan; <b>deposit hangus</b> bila masa sewa minimum tidak tercapai.`] : []),
+ 'Barang mengikuti ketentuan <b>kepabeanan</b> yang berlaku.' + (+o.dg ? ' Barang berbahaya (<b>DG</b>) wajib dikonfirmasi sebelum masuk gudang dengan melampirkan MSDS/SDS dan spesifikasi barang.' : ''),
+ ...(+o.f ? ['<b>Tarif trucking</b> per trip, belum termasuk biaya pelabuhan, lift on / lift off, dan penumpukan.'] : []),
+ `<b>Biaya pihak ketiga</b> (otoritas, pelabuhan) dan <b>reimbursement</b> ditagih sesuai bukti, dengan termin pembayaran <b>${o.tr || 7} hari</b> setelah invoice dan bukti diterima.`,
+ `<b>${PJK}</b> ${UBAH} ${biaya}`,
+ BYR.replace('30 hari', '<b>' + (o.tj || 30) + ' hari</b>').replace('Pembayaran ', '<b>Pembayaran jasa</b> ')]; };
+const PLB_FOTO = [['Tampak depan', 'Gerbang dan area parkir'], ['Area bongkar muat', 'Dock dan lapangan container'], ['Area storage indoor', 'Gudang berikat'], ['Area storage outdoor', 'Lapangan penumpukan'], ['Area pemeriksaan', 'Pemeriksaan barang bersama Bea Cukai'], ['Fasilitas', 'CCTV, e-seal, dan pagar pengaman']];
+const lampP = o => { const F = PLB_FOTO.slice(0, +o.nfoto || 4), ar = F.length > 4 ? '3/2' : '4/3'; return sec('L', 'Lampiran: Foto Gudang PLB', ALAMAT_PLB) + `<div class="su-g c2">${F.map(f => `<div class="su-fc"><div class="su-f" style="--ar:${ar}"><b>${f[0]}</b><span>Foto gudang</span></div><div class="su-cp"><b>${f[0]}</b><span>${f[1]}</span></div></div>`).join('')}</div>`; };
+/* muat bila isi satu halaman (hal. 1 atau lanjutan) tidak melewati batas isi */
+const PLB_O = { perihal: 'Penawaran Jasa Gudang PLB', n: 0 };
+const muat = (isi, lanjut) => { const w = document.createElement('div'); w.style.cssText = 'position:fixed;left:-9999px;top:0;visibility:hidden'; w.innerHTML = Q2.halaman(lanjut ? ['', isi] : [isi], PLB_O).pop(); document.body.appendChild(w); const b = w.querySelector('.isl-body'), ok = b.scrollHeight <= b.clientHeight + 1; w.remove(); return ok; };
+/* blok tabel yang tidak muat dipecah per baris (min. 2 baris di halaman ini); kepala tabel diulang di lanjutannya */
+const potong = (u, cur, lanjut) => { const i = u.indexOf('<tbody>'), j = u.indexOf('</tbody>'); if (i < 0) return null; const rows = u.slice(i + 7, j).match(/<tr>[\s\S]*?<\/tr>/g) || []; if (rows.length < 3) return null; const kepala = u.slice(0, i + 7), ekor = u.slice(j); let k = 0; while (k < rows.length - 1 && muat(cur + kepala + rows.slice(0, k + 1).join('') + ekor, lanjut)) k++; if (k < 2) return null; return [kepala + rows.slice(0, k).join('') + ekor, u.match(/<table[\s\S]*?<\/thead>/)[0] + '<tbody>' + rows.slice(k).join('') + ekor]; };
+const pakPLB = o => {
+ const ks = Object.keys(PLB).filter(k => k === 'a' || k === 'c' || +o[k]), U = ks.map((k, i) => PLB[k]('ABCDEFGH'[i])), S = plbSK(o);
+ U[0] = BUKA('<b>jasa Gudang PLB (Pusat Logistik Berikat)</b>') + U[0];
+ S.forEach((t, i) => { const x = Q2.sk([t], i + 1); U.push(i === 0 ? '<div class="isl-h4">Syarat dan Ketentuan</div>' + x : x); });
+ U.push(TUTUP.replace('Atas perhatian dan kepercayaannya, kami ucapkan terima kasih.', '<b>Atas perhatian dan kepercayaannya, kami ucapkan terima kasih.</b>') + Q2.ttd());
+ const P = []; let cur = '';
+ if (typeof document === 'undefined' || !document.body) P.push(U.join(''));
+ else { U.forEach(u0 => { let u = u0; while (u) { if (!cur || muat(cur + u, P.length)) { cur += u; u = ''; } else { const s = potong(u, cur, P.length); if (s) { P.push(cur + s[0]); cur = ''; u = s[1]; } else { P.push(cur); cur = ''; } } } }); P.push(cur); }
+ return Q2.halaman(+o.ft ? [...P, lampP(o)] : P, PLB_O);
+};
+const PLB_DEF = { ot: 1, mb: 1, md: 1, dp: 1, dg: 1, b: 1, d: 1, e: 1, f: 1, g: 1, h: 1, ft: 1 };
+Q2.daftar({ id: 'plb', grup: 'lini', nama: 'Gudang PLB', ket: 'Customs, handling, storage PLB', status: 'diseragamkan', catatan: 'Empat tabel gaya Gudang; blok mengalir otomatis tanpa ruang kosong. Nyalakan atau matikan layanan di bilah bawah judul (khusus prototipe) untuk melihat hasilnya; huruf blok menyesuaikan.',
+ opsi: [...Object.entries(PLB_NAMA).map(([k, t]) => ({ k, tog: t, def: 1 })), { k: 'ft', tog: 'Lampiran foto gudang', def: 1 }, { k: 'tr', label: 'TOP reimburse/pihak ketiga (isian)', pil: [['7', '7 hari'], ['14', '14 hari']] }, { k: 'tj', label: 'TOP jasa (isian)', pil: [['30', '30 hari'], ['14', '14 hari'], ['45', '45 hari'], ['60', '60 hari']] }, { k: 'ot', tog: 'Butir overtime di S&K', def: 1 }, { k: 'mb', tog: 'Butir minimum 1 bulan storage', def: 1 }, { k: 'md', tog: 'Min. luas & masa sewa (dedicated)', def: 1 }, { k: 'dp', tog: 'Deposit sewa', def: 1 }, { k: 'nfoto', label: 'Jumlah foto (judul & keterangan diisi di form)', pil: [['4', '4 foto'], ['6', '6 foto'], ['2', '2 foto']] }, { k: 'sab', tog: 'Jam Sabtu (08:00 – 12:00)' }, { k: 'dg', tog: 'Butir barang berbahaya (DG)', def: 1 }, { k: 'luas', label: 'Min. luas sewa (isian)', pil: [['2.000', '2.000 m²'], ['1.000', '1.000 m²'], ['3.000', '3.000 m²'], ['5.000', '5.000 m²']] }, { k: 'dep', label: 'Besaran deposit (isian)', pil: [['nilai minimum masa sewa', 'Sesuai min. masa sewa'], ['Rp 50.000.000', 'Rp 50.000.000'], ['Rp 100.000.000', 'Rp 100.000.000'], ['2 bulan tarif sewa', '2 bulan sewa']] }, { k: 'masa', label: 'Min. masa sewa (isian)', pil: [['3, 6, 12', '3 / 6 / 12 bulan'], ['3', '3 bulan'], ['6', '6 bulan'], ['12', '12 bulan']] }],
+ buat: pakPLB, get halaman() { return pakPLB(PLB_DEF); } });
 
 /* 4. Sewa container */
 Q2.daftar({ id: 'sewa-container', grup: 'lini', nama: 'Sewa Container Empty', ket: 'Tarif harian, mingguan, bulanan', status: 'diseragamkan', catatan: 'Dari tabel biru tebal ke kartu ringan tiga kolom tarif.', halaman: H([
@@ -208,17 +262,70 @@ kartu([190, 153, 190, 153], ['Spesifikasi', 'Keterangan', 'Spesifikasi', 'Ketera
 sk('Masa sewa minimum 12 bulan, dibayar di muka per 3 bulan.', 'Deposit 2 bulan sewa dikembalikan di akhir masa sewa.', 'Minimum luas sewa 1.000 m².', 'Penyewa wajib menjaga kebersihan dan keselamatan area.', PJK, UBAH, BYR) + TUTUP + Q2.ttd()
 ], { n: 5, cut: true, perihal: 'Penawaran Sewa Open Yard' }) });
 
-/* 6. Freight Forwarding */
-const ff = [['Ocean/Air freight', 'USD 3,50 / kg', 'Chargeable weight', 800, 3.5 * 16000], ['Origin handling', 'USD 120 / shipment', 'Per shipment', 1, 120 * 16000], ['Customs clearance', 'IDR', 'Per dokumen', 1, 1500000], ['Delivery CGK ke gudang', 'IDR', 'Per shipment', 1, 2250000]];
-const ffj = ff.map(x => x[3] * x[4]);
-Q2.daftar({ id: 'ff', grup: 'lini', nama: 'Freight Forwarding', ket: 'Air freight import EXW', status: 'diseragamkan', catatan: 'Dari tabel biru tebal dengan bilah total navy ke chip rute, kartu ringan, dan tfoot total.', halaman: H([
-BUKA('jasa freight forwarding') +
-info([['Jenis', 'Air freight import · EXW'], ['Rute', 'Shanghai (PVG) → Jakarta (CGK)'], ['Basis', 'Chargeable weight']]) +
-sec('A', 'Rincian biaya', 'Estimasi per pengiriman') +
-kartu([200, 130, 130, 56, 170], ['Komponen biaya', 'Tarif (asal)', 'Basis', 'Qty', 'Jumlah (Rp)'], ff.map((x, i) => [nm(x[0]), x[1], x[2], nf(x[3]), r(ffj[i])]),
- `<tr><td colspan="4">Total biaya pengiriman</td><td class="r">${r(ffj.reduce((a, b) => a + b, 0))}</td></tr>`) +
-'<p class="q2-catat">Jumlah dan total bersifat perkiraan berdasarkan kurs dan berat terukur; penagihan sesuai realisasi.</p>' +
-sk('Tarif berlaku untuk shipment dengan chargeable weight sesuai estimasi.', 'Kurs mengikuti kurs pajak (KMK) pada tanggal pengajuan dokumen.', 'Biaya pihak ketiga (bea masuk, pajak impor) ditagih sesuai bukti.', PJK, UBAH, biaya, BYR) + TUTUP + Q2.ttd()
-], { n: 99, cut: true, perihal: 'Penawaran Freight Forwarding' }) });
+/* 6. Freight Forwarding: blok mengikuti arah (Import/Export/Domestik), moda, dan Incoterm / jenis layanan; atau satu tarif lumpsum */
+const KURS = 16000, FMOD = { air: 'Air freight', fcl: 'Sea freight FCL', lcl: 'Sea freight LCL' };
+const usd = n => 'USD ' + n.toLocaleString('id-ID', { minimumFractionDigits: n % 1 ? 2 : 0 }), idr = n => 'IDR ' + nf(n);
+const RUTE = { imp: { air: 'Shanghai (PVG) → Jakarta (CGK)', fcl: 'Shanghai (CNSHA) → Tanjung Priok', lcl: 'Shanghai (CNSHA) → Tanjung Priok' }, exp: { air: 'Jakarta (CGK) → Singapore (SIN)', fcl: 'Tanjung Priok → Rotterdam (NLRTM)', lcl: 'Tanjung Priok → Rotterdam (NLRTM)' }, dom: { air: 'Jakarta (CGK) → Makassar (UPG)', fcl: 'Tanjung Priok → Tanjung Perak, Surabaya', lcl: 'Tanjung Priok → Tanjung Perak, Surabaya' } };
+const BASIS = { air: 'Chargeable weight (kg)', fcl: 'Per container 40 ft', lcl: 'Revenue ton (W/M)' }, QTY = { air: 800, fcl: 1, lcl: 6 }, SAT = { air: 'per kg', fcl: 'per container', lcl: 'per W/M' };
+const TERM = { exw: 'EXW', fob: 'FOB', cif: 'CIF' }, DOMN = { d2d: 'Door to door', d2p: 'Door to port', p2d: 'Port to door', p2p: 'Port to port' };
+/* blok per Incoterm: O origin, F freight, D destination, K customs + delivery (hanya import) */
+const FBLOK = { imp: { exw: 'OFDK', fob: 'FDK', cif: 'DK' }, exp: { exw: 'O', fob: 'O', cif: 'OF' } }, DBLOK = { d2d: 'OFD', d2p: 'OF', p2d: 'FD', p2p: 'F' };
+const FJUD = { imp: { O: ['Origin charges', 'Di negara asal · hingga barang dimuat'], F: ['Freight', 'Pengangkutan internasional'], D: ['Destination charges', 'Di Indonesia · terminal dan dokumen'], K: ['Customs clearance & delivery', 'Pengurusan impor dan pengiriman ke gudang'] }, exp: { O: ['Origin charges', 'Di Indonesia · hingga barang dimuat'], F: ['Freight', 'Pengangkutan internasional'], D: ['Destination charges', 'Di negara tujuan'] } };
+/* baris: [nama, ket, mata uang, tarif, satuan, qty]; mata uang USD dikonversi ke Rp dengan kurs contoh */
+const FROW = (o, k) => { const m = o.moda, a = o.arah, im = a === 'imp', Q = QTY[m]; const B = {
+ O: { air: [['Pick up gudang → bandara', 'Trucking inland', 'USD', 90, 'per shipment', 1], ['Export customs clearance', 'Pengurusan PEB / dokumen asal', 'USD', 60, 'per dokumen', 1], ['Origin terminal handling', 'Penanganan kargo di bandara asal', 'USD', 0.08, 'per kg', Q], ['Document fee (AWB)', '', 'USD', 35, 'per AWB', 1]],
+  fcl: [['Pick up gudang → pelabuhan', 'Trucking inland container 40 ft', 'USD', 180, 'per container', 1], ['Export customs clearance', 'Pengurusan PEB / dokumen asal', 'USD', 70, 'per dokumen', 1], ['Terminal handling charge (THC) origin', '', 'USD', 120, 'per container', 1], ['Document fee (B/L)', '', 'USD', 45, 'per B/L', 1]],
+  lcl: [['Pick up gudang → CFS', 'Trucking inland LCL', 'USD', 95, 'per shipment', 1], ['Export customs clearance', 'Pengurusan PEB / dokumen asal', 'USD', 70, 'per dokumen', 1], ['CFS handling origin', 'Konsolidasi dan stuffing', 'USD', 12, 'per W/M', Q], ['Document fee (B/L)', '', 'USD', 45, 'per B/L', 1]] },
+ F: { air: [['Air freight', 'Minimum charge USD 120 per shipment', 'USD', 3.5, 'per kg', Q], ['Fuel & security surcharge', 'Dapat berubah mengikuti maskapai', 'USD', 0.45, 'per kg', Q]],
+  fcl: [['Ocean freight 40 ft', 'Pelayaran sesuai jadwal', 'USD', 1850, 'per container', 1], ['BAF & surcharge pelayaran', 'Dapat berubah mengikuti pelayaran', 'USD', 150, 'per container', 1]],
+  lcl: [['Ocean freight LCL', 'Tertinggi antara ton dan CBM · min. 1 W/M', 'USD', 45, 'per W/M', Q], ['Surcharge LCL', 'Dapat berubah mengikuti pelayaran', 'USD', 6, 'per W/M', Q]] },
+ D: im ? { air: [['Airport terminal & handling', 'Bongkar, simpan sementara, release', 'IDR', 1200, 'per kg', Q], ['Delivery order / HAWB release', '', 'IDR', 350000, 'per AWB', 1], ['Document fee', '', 'IDR', 250000, 'per shipment', 1]],
+  fcl: [['Terminal handling charge (THC) destination', '', 'IDR', 2350000, 'per container', 1], ['Delivery order (DO) fee', '', 'IDR', 600000, 'per B/L', 1], ['Lift on / lift off & document', '', 'IDR', 450000, 'per container', 1]],
+  lcl: [['CFS handling & devanning', 'Bongkar dan penataan di CFS', 'IDR', 185000, 'per W/M', Q], ['Delivery order (DO) fee', '', 'IDR', 600000, 'per B/L', 1], ['Document fee', '', 'IDR', 250000, 'per shipment', 1]] }[m]
+  : { air: [['Airport terminal & handling', '', 'USD', 0.1, 'per kg', Q], ['Delivery order / HAWB release', '', 'USD', 25, 'per AWB', 1], ['Document fee', '', 'USD', 20, 'per shipment', 1]],
+  fcl: [['Terminal handling charge (THC) destination', '', 'USD', 150, 'per container', 1], ['Delivery order (DO) fee', '', 'USD', 40, 'per B/L', 1], ['Document fee', '', 'USD', 30, 'per shipment', 1]],
+  lcl: [['CFS handling & devanning', '', 'USD', 14, 'per W/M', Q], ['Delivery order (DO) fee', '', 'USD', 40, 'per B/L', 1], ['Document fee', '', 'USD', 30, 'per shipment', 1]] }[m],
+ K: { air: [['Customs clearance (PIB)', 'Pengurusan dokumen impor', 'IDR', 1500000, 'per dokumen', 1], ['Trucking bandara → gudang', 'Jabodetabek', 'IDR', 2250000, 'per shipment', 1]],
+  fcl: [['Customs clearance (PIB)', 'Pengurusan dokumen impor', 'IDR', 1500000, 'per dokumen', 1], ['Trucking Tanjung Priok → gudang', 'Container 40 ft, Jabodetabek', 'IDR', 3200000, 'per container', 1]],
+  lcl: [['Customs clearance (PIB)', 'Pengurusan dokumen impor', 'IDR', 1500000, 'per dokumen', 1], ['Trucking CFS → gudang', 'Jabodetabek', 'IDR', 2250000, 'per shipment', 1]] } }; return k === "D" ? B.D : B[k][m]; };
+const fJml = x => x[5] * x[3] * (x[2] === 'USD' ? KURS : 1), fAsal = x => (x[2] === 'USD' ? usd(x[3]) : idr(x[3]));
+const FW = [226, 118, 118, 48, 168];
+const fTab = (rows, jml, lbl) => `<table class="isl-t isl-kartu g-b ff-t"><colgroup>${FW.map(x => `<col style="width:${x}px">`).join('')}</colgroup><thead><tr>${['Komponen biaya', 'Tarif (asal)', 'Satuan', 'Qty', 'Jumlah (Rp)'].map((t, i) => `<th${i ? ' class="r"' : ''}>${t}</th>`).join('')}</tr></thead><tbody>${rows.map(x => `<tr><td>${nm(x[0], x[1])}</td><td class="r">${fAsal(x)}</td><td class="r">${x[4]}</td><td class="r">${nf(x[5])}</td><td class="r">${r(fJml(x))}</td></tr>`).join('')}<tr><td colspan="4" class="ff-sub">${lbl}</td><td class="r">${r(jml)}</td></tr></tbody></table>`;
+const dTab = (w, th, rows) => kartu(w, th, rows).replace('isl-kartu"', 'isl-kartu g-b"');
+const DROW = (o, k) => { const m = o.moda; return { O: { air: [['Pick up door → bandara', 'Trucking dari lokasi shipper', 'per kg · min. Rp 250.000', 1800], ['Handling & terminal asal', '', 'per kg', 900]], fcl: [['Pick up door → pelabuhan', 'Container 20 ft', 'per container 20 ft', 1650000], ['Pick up door → pelabuhan', 'Container 40 ft', 'per container 40 ft', 2150000], ['Terminal handling charge (THC) asal', '', 'per container', 1100000]], lcl: [['Pick up door → CFS', 'Trucking dari lokasi shipper', 'per CBM · min. 1 CBM', 185000], ['CFS handling asal', 'Konsolidasi dan stuffing', 'per CBM', 95000]] }[m],
+ F: { air: [['Air freight domestik', 'Min. charge Rp 285.000 per shipment', 'per kg', 9500], ['Fuel & security surcharge', '', 'per kg', 1200]], fcl: [['Ocean freight 20 ft', 'Pelayaran sesuai jadwal', 'per container 20 ft', 4200000], ['Ocean freight 40 ft', 'Pelayaran sesuai jadwal', 'per container 40 ft', 6800000], ['Surcharge pelayaran', '', 'per container', 350000]], lcl: [['Ocean freight LCL', 'Tertinggi antara ton dan CBM', 'per W/M', 520000], ['Surcharge LCL', '', 'per W/M', 45000]] }[m],
+ D: { air: [['Delivery bandara → door', 'Trucking ke alamat penerima', 'per kg · min. Rp 250.000', 1800], ['Handling & terminal tujuan', '', 'per kg', 900]], fcl: [['Delivery pelabuhan → door', 'Container 20 ft', 'per container 20 ft', 1850000], ['Delivery pelabuhan → door', 'Container 40 ft', 'per container 40 ft', 2450000], ['Terminal handling charge (THC) tujuan', '', 'per container', 1100000]], lcl: [['Delivery CFS → door', 'Trucking ke alamat penerima', 'per CBM · min. 1 CBM', 205000], ['CFS handling tujuan', 'Devanning dan penataan', 'per CBM', 95000]] }[m] }[k]; };
+const DJUD = { O: ['Pickup & handling asal', 'Door ke pelabuhan atau bandara asal'], F: ['Freight', 'Pengangkutan laut atau udara domestik'], D: ['Delivery & handling tujuan', 'Pelabuhan atau bandara tujuan ke door'] };
+/* lumpsum: satu tarif untuk seluruh kegiatan, tanpa rincian blok */
+const LUMP = { imp: { air: 5200000, fcl: 62000000, lcl: 14800000 }, exp: { air: 9800000, fcl: 54000000, lcl: 12500000 }, dom: { air: 8100000, fcl: 12500000, lcl: 4200000 } };
+const FINC = { imp: { O: 'Origin charges', F: 'Freight', D: 'Destination charges', K: 'Customs clearance & delivery' }, exp: { O: 'Origin charges', F: 'Freight', D: 'Destination charges' }, dom: { O: 'Pickup & handling asal', F: 'Freight', D: 'Delivery & handling tujuan' } };
+const ffUnit = o => { const a = o.arah, m = o.moda, dom = a === 'dom', blok = dom ? DBLOK[o.dom] : FBLOK[a][o.term], mod = dom ? m : m, U = [];
+ const infoA = dom ? [['Layanan', DOMN[o.dom]], ['Moda', FMOD[m].replace('freight', '').trim() + (m === 'air' ? '' : '')], ['Rute', RUTE.dom[m]], ['Basis', BASIS[m]]] : [['Jenis', FMOD[m] + (a === 'imp' ? ' · Import' : ' · Export')], ['Incoterm', TERM[o.term]], ['Rute', RUTE[a][m]], ['Basis', BASIS[m]]];
+ U.push(BUKA('<b>jasa freight forwarding</b>') + info(infoA));
+ if (o.rinci === 'lump') { const v = LUMP[a][m], nmL = dom ? DOMN[o.dom] : `${FMOD[m]} ${a === 'imp' ? 'import' : 'export'} · ${TERM[o.term]}`, inc = [...blok].map(k => FINC[a][k]), tak = dom ? ['Asuransi cargo', 'Barang berbahaya (DG)'] : ['Bea masuk, PPN, dan pajak impor', 'Asuransi cargo', 'Demurrage, detention, dan storage pelabuhan'].filter(x => a === 'imp' || !/Bea masuk/.test(x));
+  const tb = dom ? dTab([280, 160, 238], ['Layanan', 'Satuan', 'Tarif'], [[nm(nmL, RUTE.dom[m]), SAT[m] + (m === 'fcl' ? ' 40 ft' : ''), r(v)]]) : fTab([[nmL, RUTE[a][m], 'IDR', v, SAT[m] + (m === 'fcl' ? ' 40 ft' : ''), 1]].map(x => (x[2] = 'USD', x[3] = Math.round(v / KURS), x)), v, 'Total tarif lumpsum');
+  U.push(sec('A', 'Tarif lumpsum', 'Satu tarif untuk seluruh kegiatan, tidak dirinci') + tb + info(inc.map(x => ['✓', x])) + info(tak.map(x => ['–', 'Belum termasuk: ' + x])));
+ } else { const sub = {}; [...blok].forEach((k, i) => { const L = 'ABCD'[i], rows = dom ? DROW(o, k) : FROW(o, k), jud = dom ? DJUD[k] : FJUD[a][k];
+   if (dom) U.push(sec(L, ...jud) + dTab([280, 160, 238], ['Komponen biaya', 'Satuan', 'Tarif'], rows.map(x => [nm(x[0], x[1]), x[2], r(x[3])]))); else { sub[k] = rows.reduce((s, x) => s + fJml(x), 0); U.push(sec(L, ...jud) + fTab(rows, sub[k], 'Subtotal ' + jud[0])); } });
+  if (!dom) { const ks = [...blok], T = ks.reduce((s, k) => s + sub[k], 0); if (ks.length > 1) U.push(sec('R', 'Ringkasan estimasi', `Kurs contoh Rp ${nf(KURS)} per USD`) + `<table class="isl-t isl-kartu g-b"><colgroup><col style="width:510px"><col style="width:168px"></colgroup><thead><tr><th>Blok biaya</th><th class="r">Jumlah (Rp)</th></tr></thead><tbody>${ks.map((k, i) => `<tr><td>${nm(FJUD[a][k][0])}</td><td class="r">${r(sub[k])}</td></tr>`).join('')}<tr><td class="ff-sub">Total estimasi</td><td class="r">${r(T)}</td></tr></tbody></table>`); U.push('<p class="q2-catat">Jumlah dan total bersifat perkiraan berdasarkan kurs dan berat atau volume terukur; penagihan sesuai realisasi.</p>'); } }
+ const ska = [];
+ ska.push(dom ? `Tarif berlaku untuk layanan <b>${DOMN[o.dom]}</b>; kegiatan di luar blok yang tertulis pada tabel tidak termasuk dalam tarif.` : `Tarif mengikuti Incoterm <b>${TERM[o.term]}</b>; kegiatan di luar blok yang tertulis pada tabel tidak termasuk dalam tarif.`);
+ ska.push(m === 'air' ? 'Perhitungan memakai <b>chargeable weight</b>, yaitu nilai tertinggi antara berat aktual dan berat volumetrik (1 CBM = 167 kg).' : m === 'fcl' ? 'Tarif berlaku per container; ukuran dan jumlah container sesuai konfirmasi booking.' : 'Perhitungan memakai <b>revenue ton (W/M)</b>, yaitu nilai tertinggi antara ton dan CBM, dengan minimum 1 W/M.');
+ if (!dom) ska.push('Tarif dalam USD dikonversi ke Rupiah dengan <b>kurs pajak (KMK)</b> pada tanggal pengajuan dokumen; estimasi pada tabel memakai kurs contoh.');
+ ska.push('Surcharge pelayaran atau maskapai (BAF, fuel, security, peak season) dapat berubah sewaktu-waktu mengikuti ketetapan pelayaran atau maskapai.');
+ if (!dom && a === 'imp') ska.push('Bea masuk, PPN impor, PPh pasal 22, demurrage, detention, dan storage pelabuhan tidak termasuk, ditagih sesuai bukti.');
+ ska.push('Jadwal dan transit time bersifat estimasi dan tidak mengikat. Barang berbahaya (DG) atau barang khusus (reefer, over dimension) wajib dikonfirmasi lebih dulu dan dikenakan tarif tersendiri.', 'Asuransi cargo tidak termasuk dan dapat dipasang atas permintaan customer.', PJK, UBAH, biaya, BYR);
+ ska.forEach((t, i) => U.push((i === 0 ? '<div class="isl-h4">Syarat dan Ketentuan</div>' : '') + Q2.sk([t], i + 1)));
+ U.push(TUTUP + Q2.ttd()); return U; };
+const FF_O = { perihal: 'Penawaran Freight Forwarding', n: 0 };
+const muatF = (isi, lanjut) => { const w = document.createElement('div'); w.style.cssText = 'position:fixed;left:-9999px;top:0;visibility:hidden'; w.innerHTML = Q2.halaman(lanjut ? ['', isi] : [isi], FF_O).pop(); document.body.appendChild(w); const b = w.querySelector('.isl-body'), ok = b.scrollHeight <= b.clientHeight + 1; w.remove(); return ok; };
+const potongF = (u, cur, lanjut) => { const i = u.indexOf('<tbody>'), j = u.indexOf('</tbody>'); if (i < 0) return null; const rows = u.slice(i + 7, j).match(/<tr>[\s\S]*?<\/tr>/g) || []; if (rows.length < 4) return null; const kepala = u.slice(0, i + 7), ekor = u.slice(j); let k = 0; while (k < rows.length - 2 && muatF(cur + kepala + rows.slice(0, k + 1).join('') + ekor, lanjut)) k++; if (k < 2) return null; return [kepala + rows.slice(0, k).join('') + ekor, u.match(/<table[\s\S]*?<\/thead>/)[0] + '<tbody>' + rows.slice(k).join('') + ekor]; };
+const pakFF = o => { const U = ffUnit(o), P = []; let cur = '';
+ if (typeof document === 'undefined' || !document.body) return Q2.halaman([U.join('')], FF_O);
+ U.forEach(u0 => { let u = u0; while (u) { if (!cur || muatF(cur + u, P.length)) { cur += u; u = ''; } else { const s = potongF(u, cur, P.length); if (s) { P.push(cur + s[0]); cur = ''; u = s[1]; } else { P.push(cur); cur = ''; } } } }); P.push(cur); return Q2.halaman(P, FF_O); };
+const FF_DEF = { arah: 'imp', moda: 'air', term: 'exw', dom: 'd2d', rinci: 'rinci' };
+Q2.daftar({ id: 'ff', grup: 'lini', nama: 'Freight Forwarding', ket: 'Import, export, domestik; air, FCL, LCL', status: 'diseragamkan', catatan: 'Satu template. Blok biaya mengikuti Incoterm (Import/Export: Origin, Freight, Destination, Customs & delivery) atau jenis layanan (Domestik: Door to door, Door to port, Port to door, Port to port; hanya IDR). Atau satu tarif lumpsum tanpa rincian. Pilih di bilah bawah judul untuk melihat hasilnya (khusus prototipe).',
+ opsi: [{ k: 'arah', label: 'Arah', pil: [['imp', 'Import'], ['exp', 'Export'], ['dom', 'Domestik']] }, { k: 'moda', label: 'Moda', pil: [['air', 'Air freight'], ['fcl', 'Sea FCL'], ['lcl', 'Sea LCL']] }, { k: 'term', label: 'Incoterm (Import/Export)', pil: [['exw', 'EXW'], ['fob', 'FOB'], ['cif', 'CIF']] }, { k: 'dom', label: 'Layanan (Domestik)', pil: [['d2d', 'Door to door'], ['d2p', 'Door to port'], ['p2d', 'Port to door'], ['p2p', 'Port to port']] }, { k: 'rinci', label: 'Penyajian tarif', pil: [['rinci', 'Dirinci per blok'], ['lump', 'Lumpsum satu tarif']] }],
+ buat: pakFF, get halaman() { return pakFF(FF_DEF); } });
 
 }
