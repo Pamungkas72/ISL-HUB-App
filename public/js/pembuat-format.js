@@ -104,7 +104,7 @@
         <label class="fl-f"><span>Layanan awal (satu per baris)</span><textarea data-pf-b="${i}.teks" rows="5">${esc(b.teks)}</textarea></label></div>`).join('')}
       <button type="button" class="fl-tambah fl-tambah--kecil" data-pf-a="bagian-tambah">+ Tambah bagian</button></div>`;
     }
-    if (L === 4) isi = `<div class="fl-kartu"><div class="fl-sub-h">Syarat dan ketentuan khusus lini ini</div><div class="fl-mut">Satu butir per baris. Tersimpan di Pengaturan dokumen sebagai S&amp;K khusus lini ini, bisa diubah lagi di sana. Butir umum tetap ikut otomatis.</div>
+    if (L === 4) isi = `<div class="fl-kartu" data-tebal-wrap><div class="fl-sub-h">Syarat dan ketentuan khusus lini ini <button type="button" class="tebal-btn" data-tebal title="Tebalkan kata terpilih (Ctrl+B). Pilih kata dulu, tekan lagi untuk melepas." aria-label="Tebalkan kata terpilih"><b>B</b></button></div><div class="fl-mut">Satu butir per baris. Tersimpan di Pengaturan dokumen sebagai S&amp;K khusus lini ini, bisa diubah lagi di sana. Butir umum tetap ikut otomatis.</div>
       <textarea data-pf="tnc" rows="9" style="width:100%" placeholder="Pembayaran 30 hari setelah invoice diterima.&#10;Tarif belum termasuk PPN.">${esc(BD.tnc)}</textarea></div>`;
     if (L === 5) {
       const d = definisi(), g = galat();
@@ -127,7 +127,7 @@
     const teksBaru = kolom.filter(k => !k.num);
     const bagian = BD.bagian.map(b => ({ judul: String(b.judul || '').trim() || 'Layanan', sub: String(b.sub || '').trim(), baris: String(b.teks || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean).map(l => { const p = l.split('|').map(x => x.trim()), o = {}; teksBaru.forEach((k, i) => { o[k.k] = p[i] || ''; }); return o; }) }));
     return { kode: BD.kode, nama: String(BD.nama || '').trim(), ket: String(BD.ket || '').trim(), judul: String(BD.judul || '').trim() || (BD.nama ? 'Penawaran ' + BD.nama.trim() : ''), pembuka: String(BD.pembuka || '').trim(), kolom, bagian,
-      tnc: String(BD.tnc || '').split(/\r?\n/).map(x => x.replace(/^\s*(\d+[.)]|[-•*])\s*/, '').trim()).filter(Boolean), teksJumlah: teks.length };
+      tnc: String(BD.tnc || '').split(/\r?\n/).map(x => x.replace(/^\s*(\d+[.)]|[-•]|\*(?=\s))\s*/, '').trim()).filter(Boolean), teksJumlah: teks.length };
   }
   function galat(langkah) {
     const g = [], d = definisi(), L = langkah || 5;
