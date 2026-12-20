@@ -30,7 +30,7 @@ kartu([306, 190, 190], ['Uraian', 'Satuan', 'Tarif'], [
  [nm('Driver', 'Termasuk BBM driver di luar kota'), 'per bulan', r(4500000)],
  [nm('Overtime', 'Di atas 10 jam per hari'), 'per jam', r(50000)],
  [nm('Helper', 'Opsional'), 'per bulan', r(3200000)]]) +
-sk('Sewa lepas kunci: BBM, tol, dan parkir ditanggung penyewa.', 'Kendaraan dikembalikan dalam kondisi baik sesuai berita acara serah terima.', 'Perawatan berkala ditanggung PT Indo Sukses Logistik.', 'Kerusakan akibat kelalaian penyewa ditanggung penyewa.', PJK, UBAH, BYR) + TUTUP + Q2.ttd()
+sk('Sewa lepas kunci: BBM, tol, dan parkir ditanggung penyewa.', 'Kendaraan dikembalikan dalam kondisi baik sesuai berita acara serah terima.', 'Perawatan berkala ditanggung PT Indo Sukses Logistik.', 'Area pemakaian dibatasi di wilayah Jabodetabek dan Jawa Barat; pemakaian di luar area wajib mendapat persetujuan tertulis dari PT Indo Sukses Logistik. Pemakaian di luar area tanpa persetujuan dikenakan denda Rp500.000 per hari.', 'Kerusakan akibat kelalaian penyewa ditanggung penyewa.', PJK, UBAH, BYR) + TUTUP + Q2.ttd()
 ], { n: 99, cut: true, perihal: 'Penawaran Sewa Unit' }) });
 
 /* 2. Gudang */
