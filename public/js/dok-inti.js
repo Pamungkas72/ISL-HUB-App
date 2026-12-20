@@ -422,6 +422,9 @@ table.isl-fl{margin-top:12px}
 /* dua kolom nominal (PLB B/E/F/H, Depo 20/40 ft): kedua kolom ada di zona gradasi */
 .isl-page.tema-b table.isl-t.isl-kartu.g-b.g-2 tbody tr td:nth-child(2){background:linear-gradient(90deg,#EEF5FB,#DCEBF8) !important;border-radius:0 !important;border-right:0 !important}
 .isl-page.tema-b table.isl-t.isl-kartu.g-b.g-2 tbody tr td:nth-child(3):last-child{background:linear-gradient(90deg,#DCEBF8,#C4E0F4) !important}
+.isl-page.tema-b table.isl-t.isl-kartu.g-b.g-2 tbody tr td[colspan]{background:linear-gradient(90deg,#EEF5FB,#C4E0F4) !important;border-radius:0 12px 12px 0 !important;border-right:1px solid #C5D3E2 !important}
+.isl-page:not(.isl-lanjut) .isl-body{overflow:visible}
+.isl-page:not(.isl-lanjut) .isl-kopA-garis{margin-right:-54px;border-radius:2px 0 0 2px}
 .isl-glamp .q2-sec{margin-bottom:10px}.isl-glamp__g{display:grid;grid-template-columns:1fr 1fr;gap:14px}.isl-glamp__c{min-width:0;break-inside:avoid}
 .isl-glamp__f{width:100%;aspect-ratio:var(--ar,4/3);background:#E4E8ED;border-radius:10px;overflow:hidden}.isl-glamp__f img{width:100%;height:100%;object-fit:cover;display:block}
 .isl-glamp__k{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:5px;font:800 11.5px ISLPJS,Arial;color:var(--nv)}.isl-glamp__k span{font:500 10px ISLInt,Arial;color:var(--ab);text-align:right}

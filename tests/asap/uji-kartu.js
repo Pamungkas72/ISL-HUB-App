@@ -68,7 +68,7 @@ const renderRt = (p, m) => p.evaluate(async m => {
   for (const d of [0, 1, 2]) {
     const hal = await render(p, depo, d), semua = hal.flat();
     cek(semua.length === 4 && semua.every(t => !t.lanjutan), `depo d${d}: setiap kelompok harus utuh (empat kartu, tanpa "lanjutan"): ${JSON.stringify(semua.map(t => [t.cap, t.baris, t.lanjutan]))}`);
-    cek(hal.every(pg => pg.reduce((a, t) => a + t.thead, 0) <= 1), `depo d${d}: judul kolom harus sekali per halaman`);
+    cek(semua.every(t => t.thead === 1), `depo d${d}: tiap kartu memuat judul kolom sendiri (gaya Gudang)`);
     cek(hal.every(pg => !pg.length || pg[0].thead === 1), `depo d${d}: kartu pertama di tiap halaman harus memuat judul kolom`);
     cek(semua.every(t => t.kolom === 3), `depo d${d}: tabel harus 3 kolom (tanpa kolom Note)`);
     const t0 = semua[0]; cek(t0.th.join('|') === 'Layanan|20 ft|40 ft' && t0.lencana === 'A', `depo d${d}: judul kolom/lencana salah: ${JSON.stringify(t0.th)} ${t0.lencana}`);

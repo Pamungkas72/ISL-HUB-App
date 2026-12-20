@@ -468,10 +468,10 @@ LINI.depo = {
   ket: 'Centang layanan yang ditawarkan, lalu isi harga 20 ft dan 40 ft. Tarif minimum (modal + markup) tampil di bawah kotak harga.',
   saranJual: true, kartuHp: true, tarifMinimum: true, centang: true,
   bagian: [
-    { judul: 'A. Storage', sub: 'Per hari per container', kolom: kolUkuran(), baris: [brs('Storage Container Dry', 'per hari'), brs('Storage Container DG', 'per hari'), brs('Storage Container Reefer', 'per hari'), brs('Storage Empty', 'per hari')] },
-    { judul: 'B. Handling', sub: 'Layanan per container', tunggal: true, kolom: kolUkuran(), baris: [brs('LOLO FULL', 'per container'), brs('LOLO EMPTY', 'per container'), brs('DEPO SHIFTING', 'per container'), brs('Plugging & Monitoring', 'per hari / per container'), brs('Fee administrasi', 'per invoice')] },
-    { judul: 'C. Stripping / Stuffing', sub: '', kolom: kolUkuran(), baris: [brs('Container to Truck', 'per container'), brs('Container to Container', 'per container'), brs('Reworks Container / Behandle', 'per container'), brs('Pengambilan Sampel', 'per container', 'Buka pintu')] },
-    { judul: 'D. Trucking REPO', sub: '', kolom: kolUkuran(), baris: [brs('Terminal Peti Kemas / Depo', 'per container', 'Belum termasuk biaya gatepass pelabuhan yang berlaku'), brs('Extra Moving (Fumigasi Area)', 'per container')] }
+    { judul: 'A. Storage', sub: 'Penyimpanan kontainer', kolom: kolUkuran(), baris: [brs('Storage Container Dry', 'per hari'), brs('Storage Container DG', 'per hari'), brs('Storage Container Reefer', 'per hari'), brs('Storage Empty', 'per hari')] },
+    { judul: 'B. Handling', sub: 'Lift on dan lift off', tunggal: true, kolom: kolUkuran(), baris: [brs('LOLO FULL', 'per container'), brs('LOLO EMPTY', 'per container'), brs('DEPO SHIFTING', 'per container'), brs('Plugging & Monitoring', 'per hari / per container'), brs('Fee administrasi', 'per invoice')] },
+    { judul: 'C. Stripping / Stuffing', sub: 'Bongkar dan muat kontainer', kolom: kolUkuran(), baris: [brs('Container to Truck', 'per container'), brs('Container to Container', 'per container'), brs('Reworks Container / Behandle', 'per container'), brs('Pengambilan Sampel', 'per container', 'Buka pintu')] },
+    { judul: 'D. Trucking REPO', sub: 'Pemindahan kontainer dari dan ke depo', kolom: kolUkuran(), baris: [brs('Terminal Peti Kemas / Depo', 'per container', 'Belum termasuk biaya gatepass pelabuhan yang berlaku'), brs('Extra Moving (Fumigasi Area)', 'per container')] }
   ],
   modalSel: (r, k) => modalMR('depo', r.uraian, { ukuran: k.k === 'h40' ? '40ft' : k.k === 'h20' && r.h40 !== undefined ? '20ft' : undefined }),
   namaSel: (r, k) => `${r.uraian} ${k.k === 'h40' ? '40 ft' : '20 ft'}`,
@@ -491,7 +491,7 @@ LINI.depo = {
       if (st.off && st.off[bi]) return;
       const rows = (st.rows[bi] || []).map(r => barisEf(this, b, r)).filter(r => barisTerisi(r, b.kolom)); if (!rows.length) return;
       const sub = r => [r.satuan, r.ket].filter(Boolean).join(' · ');
-      blok.push({ jenis: 'tabel', q2: true, kelas: 'isl-kartu isl-kartu--dep', huruf: huruf(n++), cap: tanpaHuruf(judulTampil(st, bi, b)), sub: b.sub, kolom: [{ h: 'Layanan', w: 56, a: 'l' }, { h: '20 ft (Rp)', w: 22, a: 'r' }, { h: '40 ft (Rp)', w: 22, a: 'r' }],
+      blok.push({ jenis: 'tabel', q2: true, kelas: 'isl-kartu isl-kartu--dep g-b g-2', headSendiri: true, huruf: huruf(n++), cap: tanpaHuruf(judulTampil(st, bi, b)), sub: b.sub, kolom: [{ h: 'Layanan', w: 280, a: 'l' }, { h: '20 ft', w: 203, a: 'r' }, { h: '40 ft', w: 203, a: 'r' }],
         baris: rows.map(r => ({ c: satuTunggal(b, r) ? [{ v: r.uraian, b: true, sat: sub(r) }, { v: hargaSel(r.h20), rp: true, rpSama: true, cs: 2, a: 'r' }, null] : [{ v: r.uraian, b: true, sat: sub(r) }, { v: hargaSel(r.h20), rp: true }, { v: hargaSel(r.h40), rp: true }] })) });
     });
     return { blok, catatan: [] };   /* catatan "Kolom kosong (—) ..." dihapus di semua lini (4 Nov 2026) */
