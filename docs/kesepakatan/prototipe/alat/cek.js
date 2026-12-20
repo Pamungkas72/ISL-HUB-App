@@ -1,0 +1,4 @@
+const { chromium } = require('playwright');
+(async()=>{const b=await chromium.launch();for(const [w,h] of [[390,844],[1280,800]])for(const t of ['','-terang'])for(const k of ['A','B','C','D','E','F','G','A-kosong','E-kosong','C-uid','C-orang']){const p=await b.newPage({viewport:{width:w,height:h}});await p.goto('file://'+process.argv[2]+'#'+k+(k.includes('-')?'':t));await p.waitForTimeout(150);
+const r=await p.evaluate(()=>{const o=[];document.querySelectorAll('.nm,.ds,.k span,.k b,.st,.ch,.btn,.tabs button').forEach(e=>{if(e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).textOverflow!=='ellipsis'&&e.offsetParent)o.push(e.className+':'+e.textContent.slice(0,25))});return{sw:document.documentElement.scrollWidth>innerWidth,o}});
+if(r.sw||r.o.length)console.log(w,k+t,JSON.stringify(r));await p.close()}console.log('selesai');await b.close()})()

@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prototipe: absen Tim DEPO di ISL HUB</title>
+<style>
+:root{--bg:#F3F7FB;--surface:#fff;--text:#13283D;--muted:#5D7085;--border:#DCE5EF;--navy:#0A3D66;--navy-soft:#E8F4FD;--accent:#F7941D;--ok:#1b7a3d;--ok-bg:#E4F5EE;--warn:#8a5a00;--warn-bg:#FFF1D6;--bad:#B42318;--bad-bg:#FCEAEA;--idle:#5D7085;--idle-bg:#EEF2F7;--side:#0A3D66;--on-navy:#fff;--depo:#5b3fb5;--depo-bg:#EFEAFB}
+html[data-theme=dark]{--bg:#0e1622;--surface:#16212f;--text:#e6edf5;--muted:#9fb0c3;--border:#27384d;--navy:#4b82c4;--navy-soft:#1c2c43;--accent:#f2a65a;--ok:#6fdca4;--ok-bg:#16352a;--warn:#f2c46a;--warn-bg:#3a2e12;--bad:#ff9c8f;--bad-bg:#40201d;--idle:#9fb0c3;--idle-bg:#1f2c3c;--side:#0a111b;--on-navy:#e6edf5;--depo:#c1adff;--depo-bg:#2a2347}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.35 Inter,system-ui,sans-serif}
+button,select,input,textarea{font:inherit;color:inherit}
+.app{display:flex;min-height:100vh}
+.side{width:60px;background:var(--side);display:flex;flex-direction:column;align-items:center;padding:12px 0;gap:8px;position:sticky;top:0;height:100vh;flex:none}
+.side .logo{color:#fff;font-weight:800;font-size:11px;text-align:center;margin-bottom:8px;line-height:1.1}.side .logo b{color:var(--accent);display:block}
+.side a{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;color:#9cc4f0;text-decoration:none;font-size:11px;font-weight:700;cursor:pointer}
+.side a.on{background:rgba(255,255,255,.12);color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+.main{flex:1;min-width:0}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 20px;background:var(--surface);border-bottom:1px solid var(--border)}
+.top h2{margin:0;font-size:18px;color:var(--navy)}
+.top .r{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:13px}
+.ib{border:1px solid var(--border);background:var(--surface);border-radius:10px;padding:6px 10px;cursor:pointer;min-height:34px}
+.wrap{max-width:1000px;margin:0 auto;padding:20px}
+h1{margin:0;font-size:28px}.sub{color:var(--muted);margin:4px 0 12px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.tabs button,.fil button{border:1px solid var(--border);background:var(--surface);border-radius:10px;padding:6px 12px;font-weight:600;cursor:pointer;white-space:nowrap}
+.tabs button.on,.fil button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+html[data-theme=dark] .tabs button.on,html[data-theme=dark] .fil button.on{color:#0e1622}
+.fil{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.fil button{font-size:13px;padding:5px 10px}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px}
+.k{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:12px 14px;height:78px;min-width:0}
+.k b{display:block;font-size:26px;line-height:1.1;white-space:nowrap}.k span{display:block;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px 16px;margin-bottom:12px}
+.card h3{margin:0 0 6px;font-size:17px;padding-bottom:4px;border-bottom:1px solid var(--border)}
+.row{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;height:78px;border-bottom:1px solid var(--border);min-width:0}
+.row:last-child{border-bottom:0}
+.row>div{min-width:0}
+.nm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ds{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chips{display:flex;gap:6px;height:22px;overflow:hidden;margin-top:3px;white-space:nowrap}
+.ch{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--idle-bg);color:var(--idle);white-space:nowrap}
+.ch.depo{background:var(--depo-bg);color:var(--depo)}.ch.ok{background:var(--ok-bg);color:var(--ok)}.ch.warn{background:var(--warn-bg);color:var(--warn)}.ch.bad{background:var(--bad-bg);color:var(--bad)}
+.st{align-self:center;font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.st.ok{background:var(--ok-bg);color:var(--ok)}.st.warn{background:var(--warn-bg);color:var(--warn)}.st.bad{background:var(--bad-bg);color:var(--bad)}.st.idle{background:var(--idle-bg);color:var(--idle)}
+.btn{border:1px solid var(--border);background:var(--surface);border-radius:10px;padding:7px 12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.btn.p{background:var(--navy);color:#fff;border-color:var(--navy)}html[data-theme=dark] .btn.p{color:#0e1622}
+.btn.d{color:var(--bad)}
+.acts{display:flex;gap:6px}
+.banner{border-radius:12px;padding:10px 14px;margin-bottom:12px;font-weight:600}
+.banner.info{background:var(--navy-soft);color:var(--text)}.banner.bad{background:var(--bad-bg);color:var(--bad)}.banner.warn{background:var(--warn-bg);color:var(--warn)}
+.kosong{text-align:center;color:var(--muted);padding:36px 12px}.kosong b{display:block;color:var(--text);font-size:16px;margin-bottom:4px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.cal .h{background:var(--idle-bg);border-radius:10px;padding:6px;height:150px;overflow:hidden;min-width:0}
+.cal .h small{color:var(--muted);display:block;font-weight:700;margin-bottom:4px;white-space:nowrap}
+.cal .s{font-size:12px;display:flex;justify-content:space-between;gap:2px;margin-bottom:3px;white-space:nowrap}
+.cal .s i{font-style:normal;font-weight:700}
+.s1{color:var(--ok)}.s2{color:var(--depo)}
+.tpl{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tpl .card{margin:0;height:196px}
+.tpl dl{margin:6px 0 0;display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:14px}.tpl dt{color:var(--muted)}.tpl dd{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:12px;z-index:9}
+.mask.on{display:flex}
+.dlg{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:18px;width:100%;max-width:460px;max-height:96vh;overflow:auto}
+.dlg h3{margin:0 0 10px}
+.dlg label{display:block;font-weight:600;font-size:13px;margin:10px 0 4px}
+.dlg select,.dlg input,.dlg textarea{width:100%;border:1px solid var(--border);background:var(--bg);border-radius:10px;padding:8px 10px}
+.dlg .err{background:var(--bad-bg);color:var(--bad);border-radius:10px;padding:8px 10px;margin-top:10px;font-weight:600;font-size:13px}
+.dlg .ft{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.bn{display:none}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:80px;background:var(--navy);color:#fff;border-radius:10px;padding:8px 14px;display:none;z-index:10}
+html[data-theme=dark] .toast{color:#0e1622}
+@media(max-width:760px){
+ .side{display:none}.wrap{padding:14px}h1{font-size:26px}
+ .top{padding:8px 14px}.top .nama{display:none}
+ .kpi{grid-template-columns:1fr 1fr}
+ .cal{grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}.cal .h{padding:4px 2px;height:132px}.cal .s{font-size:10px;flex-direction:column;gap:0;align-items:center}.cal .s span{display:none}.cal .h small{font-size:10px;text-align:center}
+ .tpl{grid-template-columns:1fr}.tpl .card{height:auto}
+ .bn{display:flex;position:fixed;left:10px;right:10px;bottom:10px;background:linear-gradient(90deg,#14908f,#2a79d4);border-radius:26px;padding:6px;gap:4px;z-index:5}
+ .bn a{flex:1;text-align:center;color:#e8f4ff;font-weight:700;font-size:12px;padding:10px 4px;border-radius:20px;cursor:pointer}
+ .bn a.on{background:#fff;color:#0A3D66}
+ .wrap{padding-bottom:90px}
+ .acts .btn{padding:6px 9px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+ <nav class="side" id="side"><div class="logo">ISL<b>HUB</b></div><a data-go="A" title="Absensi">Abs</a><a data-go="F" title="Daily Job">DJ</a><a data-go="G" title="Keadaan galat/kosong">!</a></nav>
+ <div class="main">
+  <header class="top"><h2 id="jdl">Absensi</h2><div class="r"><span class="nama">Rani HRD · HRD</span><button class="ib" id="tema" aria-label="Ganti tema">Tema</button></div></header>
+  <div class="wrap" id="isi"></div>
+ </div>
+</div>
+<nav class="bn" id="bn"><a data-go="A">Absensi</a><a data-go="F">Daily Job</a><a data-go="G">Keadaan</a></nav>
+<div class="mask" id="mask"><div class="dlg" id="dlg"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const TAB={A:'Hari ini',B:'Persetujuan',C:'Tautan DEPO',D:'Template',E:'Jadwal DEPO'};
+// Data tiruan fiktif
+const TIM=[
+ {n:'Budi',p:'Krani',sh:1,st:'ok',lb:'Tepat waktu',m:'09:03',pl:'',zona:'Depo HLC'},
+ {n:'Sari',p:'Admin Depo',sh:1,st:'bad',lb:'Terlambat 7 mnt',m:'09:22',pl:'',zona:'Depo HLC'},
+ {n:'Joko',p:'Krani',sh:2,st:'idle',lb:'Belum absen',m:'',pl:'',zona:'Depo HLC'},
+ {n:'Dewi',p:'Kepala Depo',sh:1,st:'warn',lb:'Dinas luar',m:'09:10',pl:'',zona:'Cikarang (dinas)'}];
+const LAIN={mk:[{n:'Rina Lestari',p:'Marketing',st:'warn',lb:'Dinas luar',m:'09:05',zona:'Cikarang'},{n:'Ega Mulya',p:'BD',st:'ok',lb:'Tepat waktu',m:'08:57',zona:'Kantor Pusat'}],
+ tr:[{n:'Andi Santoso',p:'Trucking',st:'bad',lb:'Terlambat 4 mnt',m:'09:04',zona:'Gudang Marunda'},{n:'Tono Wijaya',p:'Tracking',st:'ok',lb:'Tepat waktu',m:'08:55',zona:'Kantor Pusat'}]};
+const TAUT=[
+ {n:'Budi',p:'Krani',u:'dp_3c7…a1',s:'Tertaut'},{n:'Sari',p:'Admin Depo',u:'dp_8f2…c4',s:'Tertaut'},
+ {n:'Joko',p:'Krani',u:'dp_a90…07',s:'Tertaut'},{n:'Dewi',p:'Kepala Depo',u:'dp_5be…d2',s:'Tertaut'},
+ {n:'Rudi',p:'Krani',u:'dp_71d…3e',s:'Belum tertaut'},{n:'Maya',p:'Krani',u:'dp_c12…88',s:'Nonaktif'}];
+const DIN=[{n:'Dewi',p:'Kepala Depo',t:'Senin, 21 Des 2026',tj:'Customer · PT Maju Jaya, Cikarang',al:'Serah terima kontainer di lokasi customer'},
+ {n:'Joko',p:'Krani',t:'Selasa, 22 Des 2026',tj:'Vendor · Bengkel Sentosa, Bekasi',al:'Ambil suku cadang forklift'}];
+let S={filter:'depo',tab:'A',tema:'dark',aktif:true,kosong:false,sel:[],tolak:null};
+
+function st(c,l){return `<span class="st ${c}">${esc(l)}</span>`}
+function kpi(rows){const h=rows.filter(r=>r.st==='ok'||r.st==='bad').length,t=rows.filter(r=>r.st==='bad').length,d=rows.filter(r=>r.lb==='Dinas luar').length,b=rows.filter(r=>r.st==='idle').length;
+ return `<div class="kpi">${[[h,'Hadir'],[t,'Terlambat'],[d,'Dinas luar'],[b,'Belum absen']].map(([a,l])=>`<div class="k" title="${l}"><b>${a}</b><span>${l}</span></div>`).join('')}</div>`}
+function tabs(){return `<div class="tabs">${Object.entries(TAB).map(([k,v])=>`<button data-go="${k}" class="${S.tab===k?'on':''}">${v}${k==='B'?' (2)':''}</button>`).join('')}</div>`}
+function head(){return `<h1>Absensi</h1><div class="sub">Senin, 21 Des 2026 · 28 karyawan</div>${tabs()}`}
+function banner(){return S.aktif?'':'<div class="banner bad" role="alert">Absensi nonaktif. Pegawai tidak bisa absen sampai saklar dinyalakan di Pengaturan.</div>'}
+
+function vA(){
+ const f=S.filter;let rows;
+ if(f==='semua')rows=[...LAIN.mk.map(r=>({...r,src:''})),...LAIN.tr.map(r=>({...r,src:''})),...TIM.map(r=>({...r,src:'DEPO'}))];
+ else if(f==='mk')rows=LAIN.mk.map(r=>({...r,src:''}));
+ else if(f==='tr')rows=LAIN.tr.map(r=>({...r,src:''}));
+ else rows=TIM.map(r=>({...r,src:'DEPO'}));
+ const fl=[['semua','Semua'],['mk','Marketing/BD'],['tr','Tracking'],['depo','Tim DEPO']];
+ let lst;
+ if(f==='depo'&&S.kosong)lst='<div class="kosong"><b>Belum ada anggota Tim DEPO yang ditautkan</b>Tautkan akun DEPO di Pengaturan absensi › Tautan pegawai DEPO.<br><br><button class="btn p" data-go="C">Buka tautan pegawai</button></div>';
+ else lst=rows.map(r=>`<div class="row"><div><div class="nm">${esc(r.n)} · ${esc(r.p)}</div><div class="ds">${r.m?'Masuk '+r.m:'Belum absen masuk'}${r.zona?' · '+esc(r.zona):''}</div><div class="chips">${r.src?'<span class="ch depo">Sumber: DEPO</span>':''}${r.sh?`<span class="ch">Shift ${r.sh}</span>`:''}</div></div>${st(r.st,r.lb)}</div>`).join('');
+ return head()+banner()+`<div class="fil">${fl.map(([k,v])=>`<button data-f="${k}" class="${f===k?'on':''}">${v}</button>`).join('')}</div>`+kpi(f==='depo'&&S.kosong?[]:rows)+`<div class="card"><h3>Hari ini · ${fl.find(x=>x[0]===f)[1]}</h3>${lst}</div>`;
+}
+function vB(){
+ const l=DIN.map((d,i)=>`<div class="row" style="height:auto;padding:10px 0;grid-template-columns:1fr"><div><div class="nm">${esc(d.n)} · ${esc(d.p)} <span class="ch depo">DEPO</span></div><div class="ds">${esc(d.t)} · ${esc(d.tj)}</div><div class="ds">${esc(d.al)}</div>
+ <div class="acts" style="margin-top:8px"><button class="btn d" data-tolak="${i}">Tolak</button><button class="btn p" data-setuju="${i}">Setujui</button></div></div></div>`).join('');
+ return head()+banner()+`<div class="card"><h3>Menunggu persetujuan</h3>${DIN.length?l:'<div class="kosong"><b>Tidak ada pengajuan</b></div>'}</div>`;
+}
+function vC(){
+ const cls={Tertaut:'ok','Belum tertaut':'idle',Nonaktif:'bad'};
+ return head()+`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px"><h3 style="border:0;margin:0">Tautan pegawai DEPO</h3><button class="btn p" data-dlg="baru">Tautkan</button></div><div class="ds" style="margin-bottom:6px">Satu orang = satu catatan pegawai. Hanya HRD yang menautkan.</div>`+
+ TAUT.map(t=>`<div class="row"><div><div class="nm">${esc(t.n)}</div><div class="ds">${esc(t.p)}</div><div class="chips"><span class="ch">uid DEPO ${esc(t.u)}</span></div></div><div class="acts">${st(cls[t.s],t.s)}<button class="btn" data-dlg="ubah">${t.s==='Belum tertaut'?'Tautkan':'Ubah'}</button></div></div>`).join('')+`</div>`;
+}
+function vD(){
+ const k=(n,j,t)=>`<div class="card"><h3>${n}</h3><dl><dt>Jam</dt><dd>${j}</dd><dt>Zona</dt><dd>Depo HLC (Lapangan HLC)</dd><dt>Toleransi</dt><dd>${t} menit</dd><dt>Berlaku</dt><dd>Tim DEPO</dd></dl><div style="margin-top:10px"><button class="btn">Ubah</button></div></div>`;
+ return head()+`<div class="banner info">Jadwal dikirim DEPO; jam dan zona diatur di sini.</div><div class="tpl">${k('Shift 1 DEPO','09:00–21:00',10)}${k('Shift 2 DEPO','21:00–09:00',10)}</div>`;
+}
+function vE(){
+ if(S.kosong)return head()+`<div class="card"><div class="kosong"><b>Belum ada jadwal dari DEPO</b>Jadwal muncul setelah DEPO mengirim.</div></div>`;
+ const hr=['Sen 21','Sel 22','Rab 23','Kam 24','Jum 25','Sab 26','Min 27'];
+ const pat={Budi:[1,1,1,1,1,0,0],Sari:[1,1,1,1,1,0,0],Joko:[2,2,2,2,2,0,0],Dewi:[1,1,0,1,1,1,0]};
+ const cal=hr.map((h,i)=>`<div class="h"><small>${h}</small>${Object.entries(pat).map(([n,a])=>`<div class="s"><span>${n}</span><i class="${a[i]==1?'s1':a[i]==2?'s2':''}">${a[i]?a[i]:'L'}</i></div>`).join('')}</div>`).join('');
+ return head()+`<div class="card"><h3>Jadwal diterima dari DEPO · hanya baca</h3><div class="ds" style="margin-bottom:8px">Versi 14 · diterima 20 Des 2026 16:42 WIB · Lapangan HLC · 1 = Shift 1, 2 = Shift 2, L = libur</div><div class="cal">${cal}</div></div>`;
+}
+function vF(){
+ const rows=TIM;
+ return `<h1>Daily Job</h1><div class="sub">Kelompok · Tim DEPO</div><div class="fil"><button>Marketing/BD</button><button>Tracking</button><button class="on">Tim DEPO</button></div><div class="banner info">Hanya lihat. Absensi Tim DEPO diatur HRD.</div>`+kpi(rows)+`<div class="card"><h3>Absensi tim hari ini</h3>${rows.map(r=>`<div class="row"><div><div class="nm">${esc(r.n)} · ${esc(r.p)}</div><div class="ds">${r.m?'Masuk '+r.m:'Belum absen masuk'} · ${esc(r.zona)}</div><div class="chips"><span class="ch depo">Sumber: DEPO</span><span class="ch">Shift ${r.sh}</span></div></div>${st(r.st,r.lb)}</div>`).join('')}</div>`;
+}
+function vG(){
+ return `<h1>Keadaan galat dan kosong</h1><div class="sub">Dua keadaan yang perlu dirancang</div><div class="banner bad" role="alert">Absensi nonaktif. Pegawai tidak bisa absen sampai saklar dinyalakan di Pengaturan.</div>
+ <div class="card"><h3>Belum ada anggota Tim DEPO yang ditautkan</h3><div class="kosong"><b>Belum ada anggota Tim DEPO yang ditautkan</b>Tautkan akun DEPO di Pengaturan absensi › Tautan pegawai DEPO.<br><br><button class="btn p" data-go="C">Buka tautan pegawai</button></div></div>
+ <div class="card"><h3>Belum ada jadwal dari DEPO</h3><div class="kosong"><b>Belum ada jadwal dari DEPO</b>Jadwal muncul setelah DEPO mengirim.</div></div>`;
+}
+const V={A:vA,B:vB,C:vC,D:vD,E:vE,F:vF,G:vG};
+function render(){
+ const k=S.tab;document.documentElement.dataset.theme=S.tema;
+ $('#isi').innerHTML=V[k]();
+ $('#jdl').textContent=k==='F'?'Daily Job':k==='G'?'Keadaan':'Absensi';
+ const grp='ABCDE'.includes(k)?'A':k;
+ document.querySelectorAll('#side a,#bn a').forEach(a=>a.classList.toggle('on',a.dataset.go===grp||(a.dataset.go==='A'&&grp==='A')));
+}
+function dialog(mode,galat){
+ const ubah=mode==='ubah';
+ const org=['Sari Wulandari (akun ISL HUB)','Dimas Pratama (akun ISL HUB)','Pegawai baru tanpa akun ISL HUB'];
+ $('#dlg').innerHTML=`<h3>${ubah?'Ubah tautan':'Tautkan pegawai DEPO'}</h3>
+ <label>Orang</label><select id="d-org">${org.map((o,i)=>`<option ${galat==='orang'&&i==0?'selected':''}>${o}</option>`).join('')}</select>
+ <label>uid DEPO</label><input id="d-uid" value="${galat==='uid'?'dp_8f2…c4':galat==='orang'?'dp_e44…19':''}" placeholder="mis. dp_8f2…">
+ <label>Peran</label><select><option>Krani</option><option>Admin Depo</option><option>Kepala Depo</option></select>
+ <label>Status</label><select><option>Tertaut (aktif)</option><option>Nonaktif</option></select>
+ <div id="d-err">${galat==='uid'?'<div class="err" role="alert">uid DEPO ini sudah ditautkan ke Sari.</div>':galat==='orang'?'<div class="err" role="alert">Pegawai ini sudah punya tautan lain. Satu orang hanya boleh punya satu catatan.</div>':''}</div>
+ <div class="ft"><button class="btn" data-tutup>Batal</button><button class="btn p" id="d-simpan">Simpan</button></div>`;
+ $('#mask').classList.add('on');
+}
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2500)}
+document.addEventListener('click',e=>{
+ const t=e.target.closest('[data-go],[data-f],[data-dlg],[data-tutup],[data-setuju],[data-tolak],#d-simpan,#tema,[data-kirim]');if(!t)return;
+ if(t.dataset.go){S.tab=t.dataset.go;render();scrollTo(0,0)}
+ else if(t.dataset.f){S.filter=t.dataset.f;render()}
+ else if(t.dataset.dlg)dialog(t.dataset.dlg);
+ else if('tutup' in t.dataset){$('#mask').classList.remove('on')}
+ else if(t.id==='d-simpan'){
+  const u=$('#d-uid').value.trim(),o=$('#d-org').value;let m='';
+  if(!u)m='Isi uid DEPO.';else if(u==='dp_8f2…c4')m='uid DEPO ini sudah ditautkan ke Sari.';else if(o.startsWith('Sari'))m='Pegawai ini sudah punya tautan lain. Satu orang hanya boleh punya satu catatan.';
+  if(m)$('#d-err').innerHTML=`<div class="err" role="alert">${m}</div>`;else{$('#mask').classList.remove('on');toast('Tautan disimpan')}}
+ else if(t.dataset.setuju!==undefined){DIN.splice(+t.dataset.setuju,1);render();toast('Dinas luar disetujui')}
+ else if(t.dataset.tolak!==undefined){const i=+t.dataset.tolak;
+  $('#dlg').innerHTML=`<h3>Tolak dinas luar</h3><label>Catatan penolakan (wajib)</label><textarea id="c" rows="3"></textarea><div id="d-err"></div><div class="ft"><button class="btn" data-tutup>Batal</button><button class="btn p" data-kirim="${i}">Tolak</button></div>`;$('#mask').classList.add('on')}
+ else if(t.dataset.kirim!==undefined){if(!$('#c').value.trim()){$('#d-err').innerHTML='<div class="err" role="alert">Catatan wajib diisi.</div>';return}DIN.splice(+t.dataset.kirim,1);$('#mask').classList.remove('on');render();toast('Dinas luar ditolak')}
+ else if(t.id==='tema'){S.tema=S.tema==='dark'?'light':'dark';render()}
+});
+// Hash: A, A-terang, C-dialog, C-uid, C-orang, B-tolak, G
+function dariHash(){const h=location.hash.slice(1);if(!h)return;const [k,x]=h.split('-');S.tab=V[k]?k:'A';if(x==='terang')S.tema='light';
+ if(h==='A-kosong'){S.filter='depo';S.kosong=true;S.tab='A'}if(h==='E-kosong'){S.kosong=true;S.tab='E'}
+ render();if(x==='dialog')dialog('baru');if(x==='uid')dialog('baru','uid');if(x==='orang')dialog('baru','orang')}
+render();dariHash();addEventListener('hashchange',()=>{S.kosong=false;dariHash()});
+</script>
+</body>
+</html>
