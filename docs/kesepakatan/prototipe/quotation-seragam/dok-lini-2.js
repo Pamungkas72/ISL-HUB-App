@@ -86,10 +86,10 @@ Q2.daftar({ id: 'sewa-unit', grup: 'lini', nama: 'Sewa Unit', ket: 'Tarif sewa b
 const KB = kartu;
 const L = (t, c = 'hijau') => `<span class="q2-l q2-l--${c}">${t}</span>`;
 const RM = o => o.tipe !== 'dry' && o.room !== 'tidak', BUN = o => o.bundel !== 'tidak', RMIN = o => o.rmin || '3';
-const INC = L('Termasuk handling'); const BUKA2 = '<p class="isl-p">Dengan hormat,<br>Terima kasih atas kepercayaan Bapak kepada PT Indo Sukses Logistik. Menindaklanjuti permintaan penawaran Anda, bersama ini kami sampaikan tarif jasa pergudangan sebagai berikut:</p>';
+const INC = L('Include handling'); const BUKA2 = '<p class="isl-p">Dengan hormat,<br>Terima kasih atas kepercayaan Bapak kepada PT Indo Sukses Logistik. Menindaklanjuti permintaan penawaran Anda, bersama ini kami sampaikan tarif jasa pergudangan sebagai berikut:</p>';
 const CHG = '<div class="g-cat"><b>Dasar penagihan storage:</b> tarif dihitung dari satuan yang menghasilkan nilai <b>tertinggi</b> antara jumlah pallet, berat (ton), atau volume (CBM) barang (chargeable).</div>';
 const MN = (t, c = 'biru') => `<span class="q2-l q2-l--${c}">${t}</span>`;
-const INCN = 'Termasuk dalam tarif storage';
+const INCN = 'Include handling';
 const sk = (a) => '<div class="isl-h4">Syarat dan Ketentuan</div>' + Q2.sk(a);
 const ALAMAT = 'Kawasan Pergudangan Marunda Center, Blok B No. 12, Cilincing, Jakarta Utara 14150';
 const SK = [`Lokasi gudang: ${ALAMAT}.`, 'Jam operasional gudang: Senin – Jumat 08:00 – 17:00, Sabtu 08:00 – 12:00 (setengah hari).', 'Kendaraan yang tiba di luar jam operasional, atau mendekati jam akhir operasional sehingga bongkar muat berlangsung melewati pukul 17:00 (Senin – Jumat) atau 12:00 (Sabtu), dikenakan biaya lembur Rp 350.000 per jam.', 'Suhu ruang dijaga sesuai rentang tertera; gangguan di luar kendali (listrik PLN, force majeure) diinformasikan segera.', 'Storage dihitung dari satuan tertinggi (pallet, ton, atau CBM), sesuai skema harian, bulanan, atau sewa 1 room.', 'Sewa 1 room dikenakan tarif penuh per bulan, berapa pun isinya. Spesifikasi ruang: 10 × 8 × 4 m (panjang × lebar × tinggi), luas 80 m², kapasitas ±40 pallet atau ±2 kontainer 20 ft.', 'Minimum masa pemakaian: tarif bulanan 1 bulan; sewa 1 room dan harga bundling (storage termasuk handling in dan out) 3 bulan. Pemakaian kurang dari minimum tetap ditagih sebesar minimum.', 'Barang berbahaya (DG) wajib dikonfirmasi sebelum masuk gudang dengan melampirkan MSDS/SDS dan spesifikasi barang.', 'Tarif belum termasuk PPN dan pajak yang timbul.', 'Pembayaran 30 hari setelah invoice diterima, melalui transfer ke Bank Mandiri, Account No. 120-001117384-1, a.n PT Indo Sukses Logistik.'];
@@ -120,7 +120,7 @@ const HS = o => o.hand === 'rton' ? ['per revenue ton', 'Revenue ton = nilai ter
 const N_hand = (o, bundel = 1) => { const [u, k] = HS(o), p = o.hand === 'rton'; const pc = +o.pecah; return sec('B', 'Handling', pc ? 'Bongkar muat · in dan out ditagih terpisah' : 'Bongkar muat · in dan out satu tarif') + KB(HV, ['Layanan', 'Satuan', 'Tarif'], [
   ...(pc ? [[nm('Handling in', k || 'Bongkar dan penataan'), u, r(p ? 85000 : 35000)],
   [nm('Handling out', k || 'Pengambilan dan pemuatan'), u, r(p ? 75000 : 35000)]] : [[nm('Handling in &amp; out', k || 'Bongkar, penataan, pengambilan, dan pemuatan'), u, r(p ? 160000 : 65000)]]),
-  ...(bundel ? [[nm('Handling in &amp; out', 'Sewa 1 room Frozen'), 'per room', '<span class="g-ink">Termasuk dalam tarif storage</span>']] : [])]); };
+  ...(bundel ? [[nm('Handling in &amp; out', 'Sewa 1 room Frozen'), 'per room', '<span class="g-ink">Include handling</span>']] : [])]); };
 const N_dry = o => BUKA2 + info([['Tipe gudang', 'Dry storage'], ['Status', o.rak === 'floor' ? 'Non-racking (on floor)' : 'Racking'], ['Masa kontrak', '12 bulan']]) + sec('A', 'Storage', o.rak === 'floor' ? 'Penyimpanan kering · on floor (tanpa rak, lantai saja)' : 'Penyimpanan kering') +
  KB([180, 100, 160, 246], ['Varian ruang', 'Periode', 'Minimum sewa', 'Tarif (ukuran tertinggi)'], [[o.rak === 'floor' ? nm('Non-racking', 'On floor, tanpa rak') : nm('Racking', 'Pallet di rak'), 'Harian', '<span class="g-mt">—</span>', UT(o.rak === 'floor' ? 6500 : 8000)]]) +
  N_hand(o, 0);
