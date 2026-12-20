@@ -102,3 +102,9 @@ Alur/formulir pembuatan, Word/docx, data Firebase, perubahan kode aplikasi.
 ## Status naik ke aplikasi (20 Des 2026)
 - Sudah di aplikasi: Depo (#232), Distribusi (#233), Trailer (#235), dan sesi ini: gaya global (garis kop biru, nominal opsi B + fit-nominal, kaki gelembung), Distribusi (Express teks polos, garis tidak terputus), Sewa Unit penuh (tabel Ton/CBM, chip Area, Fix/Variable Cost, S&K seri + termin Variable Cost 7/14/30), tombol tebal di editor S&K.
 - Belum: lampiran "Foto Unit" setelah TTD (butuh foto per unit + rancangan Storage), multi drop dan rute berpasangan Distribusi (lihat `catatan-ui-tertunda.md`), migrasi data quotation Sewa Unit lama (kolom deposit/tipe box tidak tampil lagi).
+
+## Keputusan 20 Des 2026 (sesi PLB dan keseragaman aplikasi)
+- **Multi drop (Trailer Domestik dan Distribusi)**: harga rute mencakup titik pertama (tujuan); biaya multi drop dihitung **mulai titik ke-2**, tarif per titik tambahan = isian per quotation.
+- **S&K Sewa Unit tetap per tipe** (Area, Asuransi, Kerusakan minor hanya Lepas kunci, keputusan #236); prototipe menyusul disesuaikan.
+- **Jenis box ganda Distribusi** ("Box, Bak, Triway") ditunda ke sesi terpisah: rancang model data dengan gambar dulu.
+- PLB dibangun ke aplikasi (lihat `quotation-plb.md`); Depo, Sewa Unit (lampiran foto), pembuka "sebagai berikut", dan multi drop sudah disamakan. Belum: Sewa Container, Open Yard, Freight Forwarding.
