@@ -1,4 +1,4 @@
-# Kontrak fungsi absen ISL HUB untuk akun DEPO (USULAN, menunggu persetujuan pemilik)
+# Kontrak fungsi absen ISL HUB untuk akun DEPO (DISETUJUI pemilik 20 Des 2026; jawaban pertanyaan terbuka di bagian "Keputusan pemilik")
 
 Menjabarkan `kontrak-absen-lintas-proyek.md` (prinsip) menjadi bentuk fungsi final. **Salinan identik di repo `ISL-HUB-App` dan `DEPO-ISL-App`**; ubah dokumen ini dulu di kedua repo pada hari yang sama, baru kode. Tanpa data nyata.
 
@@ -72,7 +72,7 @@ Milik pemanggil saja. Permintaan `{ bulan?: "YYYY-MM" }` (bawaan bulan berjalan)
 ### 3. `absenDinasLuarAjukan`
 `{ idKlien, tanggal, jenisTujuan: "customer"\|"vendor"\|"lainnya", namaTujuan, kontakNama, kontakHp, alamat, lat, lng, kebutuhan, alasan, lampiran?: [{ nama, base64 }] ≤ 3 × 1 MB (JPEG/PNG/WebP/PDF) }` → `{ id, status: "menunggu"\|"disetujui", otomatis: bool }`. Tanggal hari ini s.d. H+7; satu dinas aktif per tanggal (`DINAS_SUDAH_ADA`); hari H setelah 14.00 WIB langsung disetujui. Keputusan HRD hanya di halaman ISL HUB.
 
-### 4. `absenTimDepo` (DEPO: Kepala Depo, Admin Depo; hanya baca)
+### 4. `absenTimDepo` (DEPO: hanya Kepala Depo; hanya baca)
 `{ tanggal?: "YYYY-MM-DD", bulan?: "YYYY-MM" }` → `{ depoId, tanggal, anggota: [{ pegawaiId, nama, peran, shift, status: "tepat"\|"terlambat"\|"dinas"\|"belum"\|"tidak_hadir", telatMenit, masuk: {jamWib, zona, foto}|null, pulang: {jamWib, status, foto}|null }], ringkasan }`. Hanya anggota depo pemanggil (`depoId` dari tautannya). `foto` = `{ t: "<token>" , kedaluwarsaDetik: 300 }` dan hanya ada pada permintaan `tanggal` tunggal; dibuka lewat `GET absenFoto?t=<token>` (token acak 128 bit, satu berkas, dipakai ≤ 3 kali, 5 menit, terikat pemanggil). Mode `bulan` = riwayat tanpa foto.
 
 ### 5. `jadwalDepoTerima` (hanya dari fungsi DEPO)
@@ -81,6 +81,9 @@ Identitas: token OIDC Google dari akun layanan fungsi DEPO (audience = alamat fu
 - Mengganti jadwal rentang `dari`–`sampai` untuk depo itu; `versi` harus naik. Isi sama + versi sama = idempoten (`duplikat:true`); versi ≤ tersimpan dan isi beda = `VERSI_LAMA`.
 - `shift:null` = libur. Maks 120 entri/permintaan, rentang ≤ 62 hari, uid yang belum tertaut tetap disimpan (berlaku saat ditautkan).
 - Hanya jadwal; jam shift dan zona milik HRD ISL HUB.
+
+### 6. `absenTokenDaftar` (push pengingat ke akun depo; keputusan pemilik 20 Des)
+`{ token, agen?, hapus?: true }` → `{ ok: true }`. Token FCM hanya sah untuk proyek pengirimnya, jadi **layar DEPO mendaftarkan token lewat konfigurasi pesan (messaging) proyek ISL HUB** (aplikasi Firebase kedua khusus pesan + service worker di origin DEPO), lalu mengirimnya ke fungsi ini. Disimpan di `absensi_token` atas `pegawaiId`. ISL HUB mengirim: pengingat absen pulang, keputusan dinas luar. `hapus:true` saat keluar.
 
 ### Pembantu
 - `absenFoto` (`GET ?t=`): menyalurkan satu berkas Storage bila token sah; `Cache-Control: no-store`, `noindex`.
@@ -91,3 +94,13 @@ Identitas: token OIDC Google dari akun layanan fungsi DEPO (audience = alamat fu
 - `absensi_jadwal_depo/{depoId}_{tanggal}`: `{ depoId, tanggal, shifts: { <uidDepo>: 1\|2 }, versi }`.
 - `absensi/{pegawaiId}_{tanggal}` dan `absensi_dinas` memakai bentuk yang sudah ada (+ `sumber: "hub"\|"depo"`, `depoId`).
 - `absensi_laju/{pegawaiId}`, `absensi_foto_token/{hash}`: dibaca/ditulis hanya server.
+
+## Keputusan pemilik (20 Des 2026, pop-up)
+| Hal | Keputusan |
+|---|---|
+| IP depo + PIN | **Opsional**; absen cukup selfie + GPS di zona. ISL HUB tidak memeriksa IP/PIN |
+| Hak peran | Krani, Admin Depo, Kepala Depo absen; **hanya Kepala Depo** melihat tim (`absenTimDepo`); Owner dan Admin Pusat tidak absen |
+| Antrean offline | Tidak ada di tahap 1 |
+| Push pengingat | **Ya, ISL HUB mengirim** (fungsi `absenTokenDaftar`) |
+| Lampiran dinas luar | Opsional, maks 3 × 1 MB |
+| Daily Job Tim DEPO | Absensi tim (hanya baca) **ditambah ringkasan kerja dari DEPO**; ringkasan kerja = fitur terpisah, kontraknya belum ada (lihat `ringkasan-kerja-depo.md`), tidak dibangun di tahap ini |

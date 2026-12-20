@@ -1,4 +1,4 @@
-# Kesepakatan: absen akun DEPO di ISL HUB (USULAN, menunggu persetujuan pemilik)
+# Kesepakatan: absen akun DEPO di ISL HUB (DISETUJUI pemilik 20 Des 2026; jawaban di `kontrak-fungsi-absen-depo.md` › Keputusan pemilik)
 
 Sisi ISL HUB dari `kontrak-absen-lintas-proyek.md`. Kontrak fungsi: `kontrak-fungsi-absen-depo.md`. Acuan DEPO: `login-sidik-jari-absen-depo.md`, `login-satu-portal.md`. Prototipe: `prototipe/absen-depo.html`. Tanpa data nyata.
 
@@ -10,7 +10,9 @@ Sisi ISL HUB dari `kontrak-absen-lintas-proyek.md`. Kontrak fungsi: `kontrak-fun
 5. Daily Job kelompok **Tim DEPO**: hanya baca (tampilan absensi tim).
 6. Jadwal shift tetap milik DEPO; dikirim satu arah lewat `jadwalDepoTerima`. ISL HUB tidak punya penyusun jadwal depo. Jam shift (09–21, 21–09) dan zona diatur HRD sebagai template `depo-shift-1/2`.
 7. Kepala Depo melihat timnya (hanya baca) lewat `absenTimDepo`; foto lewat tautan bertoken 5 menit.
-8. **Tidak termasuk**: baca Firestore/Storage DEPO, data absen di DEPO, antrean offline, push ke akun depo, penyusun jadwal depo, gaji/cuti, ubah desain `#btn-bio` dan `#btn-absen`.
+8. **Tidak termasuk**: baca Firestore/Storage DEPO, data absen di DEPO, antrean offline, penyusun jadwal depo, gaji/cuti, ubah desain `#btn-bio` dan `#btn-absen`.
+
+8b. Push pengingat ke akun depo: **termasuk** (`absenTokenDaftar`). Ringkasan kerja DEPO ke Daily Job: fitur terpisah, belum dibangun.
 
 ## Gambar dan prototipe
 `gambar/absen-depo-*.png` (HP + desktop) dan prototipe klik `prototipe/absen-depo.html`.
@@ -34,7 +36,7 @@ Sisi ISL HUB dari `kontrak-absen-lintas-proyek.md`. Kontrak fungsi: `kontrak-fun
 | HRD tautkan uid DEPO ke orang yang sudah punya akun ISL HUB | pakai `uid` ISL HUB; tidak ada catatan ganda |
 | uid DEPO kedua ditautkan ke pegawai yang sama | ditolak di halaman HRD |
 | Kepala Depo memanggil `absenTimDepo` | hanya anggota depo-nya, hanya baca |
-| Admin Depo memanggil `absenTimDepo` | sama seperti Kepala Depo (usulan, lihat pertanyaan terbuka) |
+| Admin Depo memanggil `absenTimDepo` | `PERAN_DITOLAK` (hanya Kepala Depo) |
 | Krani memanggil `absenTimDepo` | `PERAN_DITOLAK` |
 | `jadwalDepoTerima` versi ≤ tersimpan, isi beda | `VERSI_LAMA`; isi sama = idempoten |
 | Saklar Absensi nonaktif | semua fungsi pegawai `ABSENSI_NONAKTIF` |
