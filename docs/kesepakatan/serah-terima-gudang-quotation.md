@@ -58,3 +58,9 @@ Baca ini lebih dulu; jangan baca ulang riwayat chat. Konteks umum: `serah-terima
 ```
 Baca docs/kesepakatan/serah-terima-gudang-quotation.md lalu lanjutkan revisi prototipe quotation seragam: lini PLB. Tangani komentar Artifact 4b667b1d-b0a7-4fe1-85f7-a07bfb77d90c yang masuk, ikuti cara kerja di berkas itu.
 ```
+
+## Pembaruan (20 Des 2026, akhir sesi)
+- **Gudang sudah di aplikasi**: PR #238 merged (squash). Berkas: `formulir-lini.js` (`MESIN.gudang`), `app-core.js`, `dok-inti.js` (`.g-b`), `i18n-en.js`, `tests/asap/uji-gudang.js`. Draf Gudang lama direset ke struktur baru.
+- **Depo di aplikasi belum** memakai gaya baris kartu membulat (prototipe sudah). Berikutnya bersama lini lain bila pemilik setuju.
+- Asumsi belum dikonfirmasi pemilik: kontainer 20 ft di S&K, jam tutup Sabtu 12:00, lembur Rp 350.000/jam (isian form).
+- Skenario terberat menyisakan ±170 px kosong di halaman 1 (blok C pindah utuh); opsi `alir:true` bila pemilik mau.
