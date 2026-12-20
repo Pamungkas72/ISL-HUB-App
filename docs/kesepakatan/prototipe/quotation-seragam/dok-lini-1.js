@@ -137,7 +137,7 @@
     buat: o => Q2.halaman(trailer(+o.head, { flat: +o.flat, low: +o.low, dolly: +o.dolly }), { perihal: 'Penawaran Tarif Trucking Trailer' }), halaman: Q2.halaman(trailer(0, {}), { perihal: 'Penawaran Tarif Trucking Trailer' }) });
 
   /* 4. TRUCKING DISTRIBUSI */
-  const tutup2 = '<p class="isl-p">Penawaran ini berlaku sampai dengan <b>12 Januari 2027</b>. Demikian penawaran ini kami sampaikan; atas perhatian dan kepercayaannya, kami ucapkan terima kasih.</p>';
+const tutup2 = '<p class="isl-p">Penawaran ini berlaku sampai dengan <b>12 Januari 2027</b>. Demikian penawaran ini kami sampaikan. Besar harapan kami dapat bekerja sama dengan Bapak. Apabila ada hal yang perlu didiskusikan, silakan menghubungi kami. Atas perhatian dan kepercayaannya, kami ucapkan terima kasih.</p>'; // sama dengan penawaran lini lain
   const sv = x => `<span class="q2-l${x === 'Express' ? ' q2-l--biru' : ''}">${x}</span>`;
   const NU = { cde: 'CDE', cdeL: 'CDE Long', cdd: 'CDD', cddL: 'CDD Long', fuso: 'FUSO', tr: 'TRONTON' };
   const flow = (a, t) => `<div class="dp-fl"><div class="dp-m">${a}<em>asal</em></div>${t.map(x => `<div>${x}</div>`).join('')}</div>`;
