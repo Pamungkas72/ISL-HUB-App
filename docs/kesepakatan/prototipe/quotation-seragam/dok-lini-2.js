@@ -110,7 +110,7 @@ const N_cold = o => { const cool = +o.cool, MT = '<span class="g-mt">—</span>'
  const ruang = [...(cool ? [['Cool room', '15 – 20 °C', 'Harian', MT, 22000]] : []), ['Chill room', '0 – 4 °C', 'Harian', MT, 30000], ['Frozen', '−18 s.d. −25 °C', 'Bulanan', MN('Min. 1 bulan'), 650000]];
  const SPEK = '<small class="isl-sat">Luas 80 m² · ±40 pallet</small>';
  const room = [nm('Frozen · sewa 1 room', '−18 s.d. −25 °C') + SPEK, 'Bulanan', MN('Min. ' + RMIN(o) + ' bulan', 'oranye') + (BUN(o) ? '<br>' + INC : ''), RP];
- const kolom = ['Varian ruang', 'Periode', 'Minimum sewa', 'Tarif'], W = [200, 110, 130, 246];
+ const kolom = ['Varian ruang', 'Periode', 'Minimum sewa', 'Tarif'], W = [180, 100, 160, 246];
  const std = ruang.map(([n, s2, p, mn, t]) => [nm(n, s2), p, mn, UT(t)]);
  let tabel;
  tabel = tbG(W, kolom, [...std, ...(RM(o) ? [room] : [])]);
@@ -122,7 +122,7 @@ const N_hand = (o, bundel = 1) => { const [u, k] = HS(o), p = o.hand === 'rton';
   [nm('Handling out', k || 'Pengambilan dan pemuatan'), u, r(p ? 75000 : 35000)]] : [[nm('Handling in &amp; out', k || 'Bongkar, penataan, pengambilan, dan pemuatan'), u, r(p ? 160000 : 65000)]]),
   ...(bundel ? [[nm('Handling in &amp; out', 'Sewa 1 room Frozen'), 'per room', '<span class="g-ink">Termasuk dalam tarif storage</span>']] : [])]); };
 const N_dry = o => BUKA2 + info([['Tipe gudang', 'Dry storage'], ['Status', o.rak === 'floor' ? 'Non-racking (on floor)' : 'Racking'], ['Masa kontrak', '12 bulan']]) + sec('A', 'Storage', o.rak === 'floor' ? 'Penyimpanan kering · on floor (tanpa rak, lantai saja)' : 'Penyimpanan kering') +
- KB([200, 110, 130, 246], ['Varian ruang', 'Periode', 'Minimum sewa', 'Tarif (ukuran tertinggi)'], [[o.rak === 'floor' ? nm('Non-racking', 'On floor, tanpa rak') : nm('Racking', 'Pallet di rak'), 'Harian', '<span class="g-mt">—</span>', UT(o.rak === 'floor' ? 6500 : 8000)]]) +
+ KB([180, 100, 160, 246], ['Varian ruang', 'Periode', 'Minimum sewa', 'Tarif (ukuran tertinggi)'], [[o.rak === 'floor' ? nm('Non-racking', 'On floor, tanpa rak') : nm('Racking', 'Pallet di rak'), 'Harian', '<span class="g-mt">—</span>', UT(o.rak === 'floor' ? 6500 : 8000)]]) +
  N_hand(o, 0);
 const skR = o => o.hand === 'rton' ? ['Handling per revenue ton dihitung dari nilai tertinggi antara tonase dan CBM' + (+o.pecah ? '.' : '; tarif handling sudah mencakup in dan out.')] : (+o.pecah ? [] : ['Tarif handling sudah mencakup in dan out.']);
 const skList = o => { const cold = o.tipe !== 'dry', bun = BUN(o), rm = RM(o);
