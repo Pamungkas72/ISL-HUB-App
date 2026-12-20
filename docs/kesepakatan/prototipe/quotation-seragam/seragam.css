@@ -7,7 +7,7 @@
 .q2-sec>b{font-weight:800;font-size:13.5px}
 .q2-sec>small{font-family:ISLInt,Arial;font-weight:500;font-size:9.6px;color:var(--ab)}
 .q2-sec>span{margin-left:auto;font-family:ISLInt,Arial;font-size:9.4px;color:var(--ab)}
-.q2-sec:after{content:"";flex:1;height:1px;background:var(--gr)}
+.q2-sec:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--gr),transparent)}
 .q2-sec>span~*,.q2-sec:has(>span):after{display:none}
 
 /* Pita sub-kelompok di atas kartu (jalur CC, asal pick up, jenis pengiriman) */
@@ -325,3 +325,6 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 
 .isl-t.isl-kartu tbody tr.g-grp td{background:var(--k2);font-family:ISLPJS,Arial;font-weight:800;font-size:8.6px;letter-spacing:.5px;text-transform:uppercase;color:var(--nv);text-align:left;padding:5px 10px!important;font-size:8.6px!important}
 .isl-kartu td.r small.isl-sat{display:table;margin-left:auto}
+/* kop hal. 1: garis biru di bawah alamat sampai mentok kanan kertas (hal. lanjutan tidak) */
+.isl-page:not(.isl-lanjut) .isl-body{overflow:visible}
+.isl-page:not(.isl-lanjut) .isl-kopA-garis{margin-right:-54px;border-radius:2px 0 0 2px}
