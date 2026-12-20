@@ -419,7 +419,13 @@ table.isl-fl{margin-top:12px}
 .isl-page.tema-b table.isl-t.isl-kartu.g-b tbody tr td:first-child{border-left:1px solid #C5D3E2 !important;border-radius:12px 0 0 12px !important}
 .isl-page.tema-b table.isl-t.isl-kartu.g-b tbody tr td:last-child{border-right:1px solid #C5D3E2 !important;border-radius:0 12px 12px 0 !important;background:linear-gradient(90deg,#EEF5FB,#C4E0F4) !important}
 .isl-page.tema-b table.isl-t.isl-kartu.g-b tbody tr td:not(:first-child):not(:last-child){background:linear-gradient(90deg,#fff,#EEF5FB) !important}
-.isl-glamp .q2-sec{margin-bottom:10px}.isl-glamp__g{display:grid;grid-template-columns:1fr 1fr;gap:14px}.isl-glamp__c{min-width:0;break-inside:avoid}
+/* dua kolom nominal (PLB B/E/F/H, Depo 20/40 ft): kedua kolom ada di zona gradasi */
+.isl-page.tema-b table.isl-t.isl-kartu.g-b.g-2 tbody tr td:nth-child(2){background:linear-gradient(90deg,#EEF5FB,#DCEBF8) !important;border-radius:0 !important;border-right:0 !important}
+.isl-page.tema-b table.isl-t.isl-kartu.g-b.g-2 tbody tr td:nth-child(3):last-child{background:linear-gradient(90deg,#DCEBF8,#C4E0F4) !important}
+.isl-page.tema-b table.isl-t.isl-kartu.g-b.g-2 tbody tr td[colspan]{background:linear-gradient(90deg,#EEF5FB,#C4E0F4) !important;border-radius:0 12px 12px 0 !important;border-right:1px solid #C5D3E2 !important}
+.isl-page:not(.isl-lanjut) .isl-body{overflow:visible}
+.isl-page:not(.isl-lanjut) .isl-kopA-garis{margin-right:-54px;border-radius:2px 0 0 2px}
+.isl-glamp .q2-sec{margin-bottom:10px}.isl-glamp__g{display:grid;grid-template-columns:1fr 1fr;gap:14px}.isl-glamp__g--1{grid-template-columns:1fr}.isl-glamp__c{min-width:0;break-inside:avoid}
 .isl-glamp__f{width:100%;aspect-ratio:var(--ar,4/3);background:#E4E8ED;border-radius:10px;overflow:hidden}.isl-glamp__f img{width:100%;height:100%;object-fit:cover;display:block}
 .isl-glamp__k{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:5px;font:800 11.5px ISLPJS,Arial;color:var(--nv)}.isl-glamp__k span{font:500 10px ISLInt,Arial;color:var(--ab);text-align:right}
 .isl-page.tema-b table.isl-t.isl-kartu.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr td.dp-tj{vertical-align:middle}
@@ -466,6 +472,19 @@ table.isl-fl{margin-top:12px}
 .dp-p td.r .rp{font-weight:700 !important;opacity:.7}
 .dp-p .dp-no,.dp-p .dp-rt b,.dp-p td.r,.dp-p td.r .rp,.dp-p .q2-l{color:#000 !important;font-weight:800 !important}
 .dp-p .dp-cs,.dp-p .dp-cn,.dp-p .dp-cn i{color:rgba(0,0,0,.55) !important;font-weight:500 !important}
+/* multi drop (prototipe quotation-seragam): alur vertikal Distribusi, chip titik + lencana Trailer Domestik, catatan kaki titik di luar paket */
+.isl-page.tema-b table.isl-t.isl-kartu.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr.dp-md td{background:#fff !important}
+.dp-fl{position:relative;padding-left:16px;margin:2px 0}.dp-fl:before{content:"";position:absolute;left:4px;top:7px;bottom:7px;width:2px;background:var(--or)}
+.dp-fl div{position:relative;font:700 10.5px ISLInt,Arial;color:var(--nv);padding:2px 0;white-space:nowrap}
+.dp-fl div:before{content:"";position:absolute;left:-16px;top:6px;width:6px;height:6px;border-radius:50%;background:#fff;border:2px solid var(--or)}
+.dp-fl div.dp-m{color:var(--ab);font-weight:600}.dp-fl div.dp-m:before{border-color:#9fb1c6}
+.dp-fl div:last-child:before{background:var(--or)}
+.dp-fl em{font:700 8px ISLInt,Arial;font-style:normal;color:var(--ab);margin-left:4px}
+.dp-fn{font:600 9px ISLInt,Arial;color:var(--ab);margin:2px 0 6px}
+.dp-p .dp-fl,.dp-p .dp-fl div,.dp-p .dp-fl .dp-m{color:#000 !important;font-weight:800 !important}
+.dp-p .dp-fl em,.dp-fn{color:rgba(0,0,0,.55) !important;font-weight:500 !important}
+.dp-bj{display:inline-block;margin-top:3px;padding:1px 8px;border-radius:999px;border:1px solid #F2994A;font:800 8.5px ISLPJS,Arial;color:#000;background:#FFF4E8}
+.dc-ch{display:flex;flex-wrap:wrap;align-items:center;gap:3px}.dc-ch .cp{padding:2px 8px;border-radius:999px;background:#E1EEF9;font:800 10.5px ISLPJS,Arial;color:#000}.dc-s{font:800 13px ISLPJS,Arial;color:var(--or);font-style:normal}
 .dp-n7 th,.dp-n7 td.r{padding-left:3px !important;padding-right:4px !important}.dp-n7 td.r{font-size:10px}.dp-n7 td.r .rp{font-size:7.5px}
 .dp-p td.r .rp{font-weight:700 !important}
 .isl-page.tema-b table.dp-oB:not(.isl-mx):not(.isl-kisi) tbody tr.dp-ct td.dp-nm{border-bottom:1px solid #B9C7D8 !important}

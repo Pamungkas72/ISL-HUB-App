@@ -149,29 +149,80 @@ Q2.daftar({ id: 'gudang', grup: 'lini', nama: 'Gudang', ket: 'Satu template; Dry
  buat: o => Q2.halaman(bgn(o), { n: 'x', perihal: 'Penawaran Jasa Pergudangan' }), halaman: Q2.halaman(bgn({ tipe: 'cold', hand: 'pallet' }), { n: 'x', perihal: 'Penawaran Jasa Pergudangan' }) });
 }
 
-/* 3. PLB */
-const W4 = [330, 190, 166];
-Q2.daftar({ id: 'plb', grup: 'lini', nama: 'Gudang PLB', ket: 'Customs, handling, storage PLB', status: 'diseragamkan', catatan: 'Dari tabel biru tebal bertingkat ke empat kartu ringan berlencana huruf.', halaman: H([
-BUKA('jasa Gudang PLB (Pusat Logistik Berikat)') +
-sec('A', 'Customs clearance PLB', 'Dokumen kepabeanan') +
-kartu(W4, ['Layanan', 'Basis', 'Tarif'], [
- [nm('Pemasukan barang (BC 1.6)', 'Per dokumen'), 'per dokumen', r(1250000)],
- [nm('Pengeluaran barang (BC 2.8)', 'Per dokumen'), 'per dokumen', r(1250000)],
- [nm('Penyelesaian PIB', 'Termasuk jalur merah'), 'per dokumen', r(1500000)]]) +
-sec('B', 'Handling', 'Bongkar muat') +
-kartu(W4, ['Layanan', 'Basis', 'Tarif'], [
- [nm('Handling in', 'Bongkar dan penataan'), 'per pallet', r(35000)],
- [nm('Handling out', 'Pengambilan dan pemuatan'), 'per pallet', r(35000)]]) +
-sec('C', 'Storage', 'Penyimpanan berikat') +
-kartu(W4, ['Layanan', 'Basis', 'Tarif'], [
- [nm('Storage pallet', 'Minimum 5 hari'), 'per pallet / hari', r(12000)],
- [nm('Storage curah', 'Per CBM'), 'per CBM / bulan', r(120000)]]) +
-sec('D', 'Lainnya', 'Layanan pendukung') +
-kartu(W4, ['Layanan', 'Basis', 'Tarif'], [
- [nm('Pemeriksaan fisik barang', 'Didampingi petugas Bea Cukai'), 'per kegiatan', r(750000)],
- [nm('Laporan mutasi barang', 'Bulanan'), 'per laporan', r(500000)]]) +
-sk('Operasional PLB Senin – Jumat 08:00 – 17:00.', 'Barang mengikuti ketentuan kepabeanan yang berlaku.', 'Biaya pihak ketiga (otoritas, pelabuhan) ditagih sesuai bukti.', PJK, UBAH, biaya, BYR) + TUTUP + Q2.ttd()
-], { n: 0, cut: true, perihal: 'Penawaran Jasa Gudang PLB' }) });
+/* 3. PLB: blok mengalir otomatis (diukur di DOM) sehingga tidak ada ruang kosong; tiap layanan opsional */
+const tp = (h, ket, rows) => sec(h, ...ket) + kartu([280, 160, 238], ['Layanan', 'Satuan', 'Tarif'], rows.map(([n, b, v]) => [n, b, r(v)])).replace('isl-kartu"', 'isl-kartu g-b"');
+const g2 = s => s.replace('isl-kartu"', 'isl-kartu g-b g-2"');
+const RT = 'Revenue ton = nilai aktual tertinggi antara tonase dan CBM', pk = (a, b) => r(a) + `<small class="isl-sat">${b}</small>`;
+const PLB = {
+ a: L => tp(L, ['PLB administrasi service', 'Dokumen kepabeanan dan segel'], [
+  [nm('Pemasukan barang (BC 1.6 / 2.7 / 4.0 / 4.1)', 'Per dokumen'), 'per dokumen', 1250000],
+  [nm('Pengeluaran barang (BC 2.8 / 3.3 / P3BET)', 'Per dokumen'), 'per dokumen', 1250000],
+  [nm('E-Seal', 'Segel elektronik'), 'per container', 150000]]),
+ b: L => sec(L, 'Customs clearance handling', 'Penanganan kepabeanan per kontainer atau LCL') + g2(kartu([280, 199, 199], ['Layanan', 'Pertama', 'Selanjutnya'], [
+  [nm('Handling 20 ft', 'Per container'), pk(450000, 'container pertama'), pk(300000, 'container berikutnya')],
+  [nm('Handling 40 ft', 'Per container'), pk(700000, 'container pertama'), pk(450000, 'container berikutnya')],
+  [nm('Handling LCL', 'Tonase atau CBM, mana yang lebih tinggi'), pk(600000, '2 ton / 2 CBM pertama'), pk(250000, 'per ton / CBM tambahan')]])),
+ c: L => tp(L, ['Handling', 'Bongkar muat · per container atau per revenue ton'], [
+  [nm('Handling container 20 ft', 'Satu kegiatan: in atau out, tarif sama'), 'per container 20 ft', 650000],
+  [nm('Handling container 40 ft', 'Satu kegiatan: in atau out, tarif sama'), 'per container 40 ft', 950000],
+  [nm('Handling in', RT), 'per revenue ton', 85000],
+  [nm('Handling out', RT), 'per revenue ton', 75000]]),
+ d: L => tp(L, ['Lift on / lift off dan moving', 'Pemindahan container dan kargo · per revenue ton'], [
+  [nm('Lift on / lift off 20 ft', 'Naik atau turun container 20 ft'), 'per revenue ton', 90000],
+  [nm('Lift on / lift off 40 ft', 'Naik atau turun container 40 ft'), 'per revenue ton', 120000],
+  [nm('Moving / shifting', 'Pemindahan pallet atau kargo dengan forklift'), 'per revenue ton', 60000]]),
+ e: L => sec(L, 'Storage', 'Penyimpanan berikat · indoor atau outdoor, harian atau bulanan') + g2(kartu([280, 199, 199], ['Layanan', 'Harian', 'Bulanan'], [
+  [nm('Storage indoor', RT), pk(12000, 'per revenue ton / hari'), pk(300000, 'per revenue ton / bulan')],
+  [nm('Storage outdoor', RT), pk(8000, 'per revenue ton / hari'), pk(200000, 'per revenue ton / bulan')],
+  [nm('Storage curah indoor', RT), pk(10000, 'per revenue ton / hari'), pk(250000, 'per revenue ton / bulan')],
+  [nm('Storage curah outdoor', RT), pk(6000, 'per revenue ton / hari'), pk(160000, 'per revenue ton / bulan')]])),
+ f: L => sec(L, 'Trucking', 'Tarik kontainer dari pelabuhan ke gudang PLB atau sebaliknya') + g2(kartu([280, 199, 199], ['Rute', '20 ft', '40 ft'], [
+  [nm('Tanjung Priok → Gudang PLB', 'per trip'), r(750000), r(950000)],
+  [nm('Gudang PLB → Tanjung Priok', 'per trip'), r(750000), r(950000)],
+  [nm('Pelabuhan lain → Gudang PLB', 'per trip, sesuai rute'), r(900000), r(1150000)]])),
+ g: L => tp(L, ['Lainnya', 'Layanan pendukung'], [
+  [nm('Lartas', 'Pengurusan larangan dan pembatasan'), 'per dokumen', 1500000],
+  [nm('Surveyor', 'Pemeriksaan oleh surveyor'), 'per kegiatan', 1200000],
+  [nm('Inspection', 'Inspeksi barang'), 'per kegiatan', 750000],
+  [nm('Inventory management (inbound dan outbound)', 'Pengelolaan stok, penerimaan, dan pengeluaran barang'), 'per bulan', 2500000],
+  [nm('Pemeriksaan fisik barang', 'Didampingi petugas Bea Cukai'), 'per kegiatan', 750000],
+  [nm('Laporan mutasi barang', 'Bulanan'), 'per laporan', 500000]]),
+ h: L => sec(L, 'Overtime', 'Di luar jam kerja operasional') + g2(kartu([280, 199, 199], ['Layanan', 'Hari kerja', 'Hari libur'], [
+  [nm('Overtime', 'Tarif hari kerja dan hari libur berbeda'), pk(350000, 'per jam'), pk(400000, 'per jam')]]))
+};
+const PLB_NAMA = { b: 'Customs clearance handling', d: 'Lift on / lift off dan moving', e: 'Storage', f: 'Trucking', g: 'Lainnya', h: 'Overtime' };
+const ALAMAT_PLB = 'Kawasan Berikat Marunda Center, Blok B No. 12, Cilincing, Jakarta Utara 14150';
+const plbSK = o => { const e = +o.e, wk = +o.sab ? '17:00 (Senin – Jumat) atau 12:00 (Sabtu)' : '17:00', mn = (o.masa || '3, 6, 12').includes(',') ? '3, 6, hingga 12' : o.masa; return [
+ `<b>Lokasi gudang PLB:</b> ${ALAMAT_PLB}. <b>Jam operasional</b> Senin – Jumat 08:00 – 17:00${+o.sab ? ', Sabtu 08:00 – 12:00 (setengah hari)' : ''}.` + (+o.h && +o.ot ? ` Kendaraan yang tiba di luar jam operasional, atau bongkar muat yang berlangsung melewati pukul ${wk}, dikenakan <b>overtime</b> sesuai tarif Overtime (hari kerja atau hari libur).` : ''),
+ '<b>Handling</b> dihitung per <b>revenue ton</b> (nilai aktual <b>tertinggi</b> antara tonase dan CBM) atau per <b>container 20/40 ft</b> (berlaku per satu kegiatan, in atau out)' + (e ? '; storage (indoor atau outdoor) ditagih harian atau bulanan sesuai skema yang dipilih.' : '.'),
+ ...(e && (+o.mb || +o.md) ? [[+o.mb ? '<b>Minimum pemakaian storage 1 bulan.</b>' : '', +o.md ? `<b>Tarif bulanan</b> hanya untuk sewa <b>dedicated</b> (min. ${o.luas || '2.000'} m², min. ${mn} bulan) dan <b>ditagih penuh satu bulan</b>; di luar itu tarif harian.` : ''].filter(Boolean).join(' ')] : []),
+ ...(e && +o.dp ? [`<b>Deposit</b> sewa dedicated sebesar <b>${o.dep || 'nilai minimum masa sewa'}</b>, dibayar sebelum penyimpanan dimulai dan dikembalikan di akhir masa sewa setelah dikurangi kewajiban yang belum diselesaikan; <b>deposit hangus</b> bila masa sewa minimum tidak tercapai.`] : []),
+ 'Barang mengikuti ketentuan <b>kepabeanan</b> yang berlaku.' + (+o.dg ? ' Barang berbahaya (<b>DG</b>) wajib dikonfirmasi sebelum masuk gudang dengan melampirkan MSDS/SDS dan spesifikasi barang.' : ''),
+ ...(+o.f ? ['<b>Tarif trucking</b> per trip, belum termasuk biaya pelabuhan, lift on / lift off, dan penumpukan.'] : []),
+ `<b>Biaya pihak ketiga</b> (otoritas, pelabuhan) dan <b>reimbursement</b> ditagih sesuai bukti, dengan termin pembayaran <b>${o.tr || 7} hari</b> setelah invoice dan bukti diterima.`,
+ `<b>${PJK}</b> ${UBAH} ${biaya}`,
+ BYR.replace('30 hari', '<b>' + (o.tj || 30) + ' hari</b>').replace('Pembayaran ', '<b>Pembayaran jasa</b> ')]; };
+const PLB_FOTO = [['Tampak depan', 'Gerbang dan area parkir'], ['Area bongkar muat', 'Dock dan lapangan container'], ['Area storage indoor', 'Gudang berikat'], ['Area storage outdoor', 'Lapangan penumpukan'], ['Area pemeriksaan', 'Pemeriksaan barang bersama Bea Cukai'], ['Fasilitas', 'CCTV, e-seal, dan pagar pengaman']];
+const lampP = o => { const F = PLB_FOTO.slice(0, +o.nfoto || 4), ar = F.length > 4 ? '3/2' : '4/3'; return sec('L', 'Lampiran: Foto Gudang PLB', ALAMAT_PLB) + `<div class="su-g c2">${F.map(f => `<div class="su-fc"><div class="su-f" style="--ar:${ar}"><b>${f[0]}</b><span>Foto gudang</span></div><div class="su-cp"><b>${f[0]}</b><span>${f[1]}</span></div></div>`).join('')}</div>`; };
+/* muat bila isi satu halaman (hal. 1 atau lanjutan) tidak melewati batas isi */
+const PLB_O = { perihal: 'Penawaran Jasa Gudang PLB', n: 0 };
+const muat = (isi, lanjut) => { const w = document.createElement('div'); w.style.cssText = 'position:fixed;left:-9999px;top:0;visibility:hidden'; w.innerHTML = Q2.halaman(lanjut ? ['', isi] : [isi], PLB_O).pop(); document.body.appendChild(w); const b = w.querySelector('.isl-body'), ok = b.scrollHeight <= b.clientHeight + 1; w.remove(); return ok; };
+/* blok tabel yang tidak muat dipecah per baris (min. 2 baris di halaman ini); kepala tabel diulang di lanjutannya */
+const potong = (u, cur, lanjut) => { const i = u.indexOf('<tbody>'), j = u.indexOf('</tbody>'); if (i < 0) return null; const rows = u.slice(i + 7, j).match(/<tr>[\s\S]*?<\/tr>/g) || []; if (rows.length < 3) return null; const kepala = u.slice(0, i + 7), ekor = u.slice(j); let k = 0; while (k < rows.length - 1 && muat(cur + kepala + rows.slice(0, k + 1).join('') + ekor, lanjut)) k++; if (k < 2) return null; return [kepala + rows.slice(0, k).join('') + ekor, u.match(/<table[\s\S]*?<\/thead>/)[0] + '<tbody>' + rows.slice(k).join('') + ekor]; };
+const pakPLB = o => {
+ const ks = Object.keys(PLB).filter(k => k === 'a' || k === 'c' || +o[k]), U = ks.map((k, i) => PLB[k]('ABCDEFGH'[i])), S = plbSK(o);
+ U[0] = BUKA('<b>jasa Gudang PLB (Pusat Logistik Berikat)</b>') + U[0];
+ S.forEach((t, i) => { const x = Q2.sk([t], i + 1); U.push(i === 0 ? '<div class="isl-h4">Syarat dan Ketentuan</div>' + x : x); });
+ U.push(TUTUP.replace('Atas perhatian dan kepercayaannya, kami ucapkan terima kasih.', '<b>Atas perhatian dan kepercayaannya, kami ucapkan terima kasih.</b>') + Q2.ttd());
+ const P = []; let cur = '';
+ if (typeof document === 'undefined' || !document.body) P.push(U.join(''));
+ else { U.forEach(u0 => { let u = u0; while (u) { if (!cur || muat(cur + u, P.length)) { cur += u; u = ''; } else { const s = potong(u, cur, P.length); if (s) { P.push(cur + s[0]); cur = ''; u = s[1]; } else { P.push(cur); cur = ''; } } } }); P.push(cur); }
+ return Q2.halaman(+o.ft ? [...P, lampP(o)] : P, PLB_O);
+};
+const PLB_DEF = { ot: 1, mb: 1, md: 1, dp: 1, dg: 1, b: 1, d: 1, e: 1, f: 1, g: 1, h: 1, ft: 1 };
+Q2.daftar({ id: 'plb', grup: 'lini', nama: 'Gudang PLB', ket: 'Customs, handling, storage PLB', status: 'diseragamkan', catatan: 'Empat tabel gaya Gudang; blok mengalir otomatis tanpa ruang kosong. Nyalakan atau matikan layanan di bilah bawah judul (khusus prototipe) untuk melihat hasilnya; huruf blok menyesuaikan.',
+ opsi: [...Object.entries(PLB_NAMA).map(([k, t]) => ({ k, tog: t, def: 1 })), { k: 'ft', tog: 'Lampiran foto gudang', def: 1 }, { k: 'tr', label: 'TOP reimburse/pihak ketiga (isian)', pil: [['7', '7 hari'], ['14', '14 hari']] }, { k: 'tj', label: 'TOP jasa (isian)', pil: [['30', '30 hari'], ['14', '14 hari'], ['45', '45 hari'], ['60', '60 hari']] }, { k: 'ot', tog: 'Butir overtime di S&K', def: 1 }, { k: 'mb', tog: 'Butir minimum 1 bulan storage', def: 1 }, { k: 'md', tog: 'Min. luas & masa sewa (dedicated)', def: 1 }, { k: 'dp', tog: 'Deposit sewa', def: 1 }, { k: 'nfoto', label: 'Jumlah foto (judul & keterangan diisi di form)', pil: [['4', '4 foto'], ['6', '6 foto'], ['2', '2 foto']] }, { k: 'sab', tog: 'Jam Sabtu (08:00 – 12:00)' }, { k: 'dg', tog: 'Butir barang berbahaya (DG)', def: 1 }, { k: 'luas', label: 'Min. luas sewa (isian)', pil: [['2.000', '2.000 m²'], ['1.000', '1.000 m²'], ['3.000', '3.000 m²'], ['5.000', '5.000 m²']] }, { k: 'dep', label: 'Besaran deposit (isian)', pil: [['nilai minimum masa sewa', 'Sesuai min. masa sewa'], ['Rp 50.000.000', 'Rp 50.000.000'], ['Rp 100.000.000', 'Rp 100.000.000'], ['2 bulan tarif sewa', '2 bulan sewa']] }, { k: 'masa', label: 'Min. masa sewa (isian)', pil: [['3, 6, 12', '3 / 6 / 12 bulan'], ['3', '3 bulan'], ['6', '6 bulan'], ['12', '12 bulan']] }],
+ buat: pakPLB, get halaman() { return pakPLB(PLB_DEF); } });
 
 /* 4. Sewa container */
 Q2.daftar({ id: 'sewa-container', grup: 'lini', nama: 'Sewa Container Empty', ket: 'Tarif harian, mingguan, bulanan', status: 'diseragamkan', catatan: 'Dari tabel biru tebal ke kartu ringan tiga kolom tarif.', halaman: H([
