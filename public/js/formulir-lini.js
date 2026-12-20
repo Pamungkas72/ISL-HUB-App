@@ -501,8 +501,8 @@ LINI.depo = {
 /* multi drop (opsional): r.drop = titik drop sesudah tujuan; tarif titik di luar paket = isian per quotation (dropTarif), tanpa angka bawaan */
 const dropTitik = r => (Array.isArray(r && r.drop) ? r.drop : []).map(x => String(x || '').trim()).filter(Boolean);
 const rpDrop = (v, bhs) => 'Rp ' + Math.round(v).toLocaleString(bhs === 'en' ? 'en-US' : 'id-ID');
-const skMultiDrop = tarif => { const t = num(tarif) > 0 ? tarif : 0; return { teks: `Harga multi drop adalah harga paket untuk seluruh titik drop yang tertera pada rute. Titik drop di luar paket ${t ? `dikenakan biaya ${rpDrop(t)} per titik tambahan` : 'dikenakan biaya tambahan sesuai kesepakatan'}.`, en: `Multi drop prices are package prices covering all drop points listed on the route. Drop points outside the package ${t ? `are charged ${rpDrop(t, 'en')} per additional point` : 'are charged an additional fee as agreed'}.` }; };
-const fnMultiDrop = tarif => num(tarif) > 0 ? { jenis: 'fn', teks: `Titik drop di luar paket: ${rpDrop(tarif)} per titik tambahan.`, teksEn: `Drop points outside the package: ${rpDrop(tarif, 'en')} per additional point.` } : null;
+const skMultiDrop = tarif => { const t = num(tarif) > 0 ? tarif : 0; return { teks: `Harga rute sudah mencakup titik pertama (tujuan). Multi drop dihitung mulai titik ke-2: ${t ? `${rpDrop(t)} per titik tambahan` : 'biaya tambahan sesuai kesepakatan'}.`, en: `The route price covers the first point (destination). Multi drop is charged from the 2nd point: ${t ? `${rpDrop(t, 'en')} per additional point` : 'an additional fee as agreed'}.` }; };
+const fnMultiDrop = tarif => num(tarif) > 0 ? { jenis: 'fn', teks: `Multi drop dihitung mulai titik ke-2: ${rpDrop(tarif)} per titik tambahan.`, teksEn: `Multi drop is charged from the 2nd point: ${rpDrop(tarif, 'en')} per additional point.` } : null;
 const hargaSel = v => (ada(num(v)) && num(v) > 0) ? angkaDok(num(v)) : '—';
 
 /* ---------- TRAILER ---------- */
@@ -618,7 +618,7 @@ LINI.trucking_trailer = {
     return `<div class="fl-kartu"><div class="fl-sub-h">Jenis pengiriman dan sasis</div>
       <div class="fl-mut">Import dan Export memakai port; Domestik memakai rute bebas tanpa port. Sasis Skeleton adalah standar dan tidak ditulis di PDF; hanya Flatbed, Lowbed, atau Dolly yang tampil.</div>
       ${adaEI ? `<label class="fl-f"><span>Port berlaku (menentukan tarif impor dan ekspor)</span>${inpTeks('opsi.port', st.opsi.port, 'Tanjung Priok, Jakarta', 'list="fl-dl-port-trl"')}${datalist('fl-dl-port-trl', ['Tanjung Priok, Jakarta', 'Patimban, Subang', 'Tanjung Perak, Surabaya'])}</label>` : ''}
-      ${adaDropTrl(st) ? `<label class="fl-f"><span>Tarif titik drop di luar paket (Rp per titik tambahan, tampil di S&amp;K)</span>${inpAngka('opsi.dropTarif', st.opsi.dropTarif, '0')}</label>` : ''}</div>`;
+      ${adaDropTrl(st) ? `<label class="fl-f"><span>Tarif titik drop mulai titik ke-2 (Rp per titik tambahan, tampil di S&amp;K)</span>${inpAngka('opsi.dropTarif', st.opsi.dropTarif, '0')}</label>` : ''}</div>`;
   },
   /* Kartu per lokasi/rute: nama lokasi sekali, di bawahnya satu baris harga per buntut (Rangka standar di baris pertama). */
   htmlKartuLokasi(st, b, bi) {
@@ -1390,7 +1390,7 @@ MESIN.trucking = {
       <label class="fl-f"><span>Keterangan</span>${inpTeks(`${P}.ket`, r.ket, 'Keterangan (opsional)')}</label>
       ${(Array.isArray(r.drop) ? r.drop : []).map((t, n) => `<div class="fl-lok__k"><label class="fl-lok__nm"><span>Titik drop ${n + 2}</span>${inpTeks(`${P}.drop.${n}`, t, 'Kota titik drop')}</label>${edit ? `<button type="button" class="fl-x" data-fla="dropHapus" data-flx="${esc(K)}.${sel}.${n}" aria-label="Hapus titik drop" title="Hapus titik drop">×</button>` : ''}</div>`).join('')}
       ${edit ? `<button type="button" class="fl-chipbtn" data-fla="dropTambah" data-flx="${esc(K)}.${sel}" title="Multi drop: tambah titik sesudah tujuan, harga tetap satu paket per rute">+ Titik drop</button>` : ''}
-      ${dropTitik(r).length ? `<label class="fl-f"><span>Tarif titik drop di luar paket (Rp per titik, semua rute)</span>${inpAngka('dropTarif', st.dropTarif, '0')}</label>` : ''}
+      ${dropTitik(r).length ? `<label class="fl-f"><span>Tarif titik drop mulai titik ke-2 (Rp per titik, semua rute)</span>${inpAngka('dropTarif', st.dropTarif, '0')}</label>` : ''}
       ${mins ? `<div class="fl-dsb__mins"><div class="fl-dsb__mt">Tarif minimum Master Rate</div>${mins}</div>` : ''}
       ${edit ? `<button type="button" class="mr-btn mr-btn--kecil fl-dsb__del" data-fla="tujuan-hapus" data-flx="${esc(K)}.${sel}">Hapus baris ini</button>` : ''}</aside>`;
   },
