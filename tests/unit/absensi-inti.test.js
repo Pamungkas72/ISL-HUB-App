@@ -18,7 +18,7 @@ assert.strictEqual(I.tanggalWib(utc), "2026-12-12"); assert.strictEqual(I.menitW
 assert.strictEqual(I.hariIso("2026-12-11"), 5); assert.strictEqual(I.hariIso("2026-12-13"), 7);
 assert.strictEqual(I.tambahHari("2026-12-31", 1), "2027-01-01");
 assert.strictEqual(I.hhmmKeMenit("09:30"), 570); assert.strictEqual(I.hhmmKeMenit("24:00"), null); assert.strictEqual(I.hhmmKeMenit("9:00"), null);
-assert.ok(I.tanggalSah("2026-02-28") && !I.tanggalSah("2026-02-30") && !I.tanggalSah("2026-2-3"));
+assert.ok(I.tanggalSah("2026-02-28") && !I.tanggalSah("2026-02-30") && !I.tanggalSah("2026-2-3") && !I.tanggalSah("2026-13-01") && !I.tanggalSah(undefined));
 // status telat: toleransi 15 menit, telatMenit dari jam mulai
 assert.deepStrictEqual(I.statusMasuk(9 * 60 + 15, "09:00", 15, false), { status: "tepat", telatMenit: 0 });
 assert.deepStrictEqual(I.statusMasuk(9 * 60 + 16, "09:00", 15, false), { status: "terlambat", telatMenit: 16 });

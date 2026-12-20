@@ -8,13 +8,14 @@ import { ikon } from "./ikon.js";
 import { db } from "./firebase-config.js";
 import { absensiAktif } from "./fitur.js";
 import { collection, getDocs, query, where, limit } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
-import { K, muatDasar, urlBerkas, panggil, zonaDari, zonaKantor, catatPeta, lepasPeta } from "./absensi-admin-data.js";
+import { K, muatDasar, urlBerkas, panggil, zonaDari, zonaKantor, catatPeta, lepasPeta, muatJadwalDepo, adaDepo } from "./absensi-admin-data.js";
 import { hariIniWib, tglHari, tglPenuh, hariKe, NAMA_HARI, ringkasHariIni, jamWib, labelStatus, nadaStatus, fmtJarak, jarakM } from "./absensi-admin-hitung.js";
 import { gambarZona, aksiZona, ubahZona, sesudahZona } from "./absensi-admin-zona.js";
 import { gambarLaporan, aksiLaporan, ubahLaporan } from "./absensi-admin-laporan.js";
+import { htmlFilterKel, saringKel, chipSumber, tagDepo, kosongDepo, htmlTautan, htmlTemplateDepo, htmlJadwal, muatTabTautan, muatTabJadwal, aksiDepo, ubahDepo } from "./absensi-admin-depo.js";
 import { muatLeaflet, warnaTema } from "./peta-pin.js";
 
-const TAB = [["hari", "Hari ini"], ["setuju", "Persetujuan"], ["zona", "Zona dan jadwal"], ["laporan", "Laporan"]];
+const TAB = [["hari", "Hari ini"], ["setuju", "Persetujuan"], ["zona", "Zona dan jadwal"], ["laporan", "Laporan"], ["tautan", "Tautan DEPO"], ["tmpl", "Template DEPO"], ["jadwal", "Jadwal DEPO"]];
 const H = { absen: {}, dinas: {}, muat: false }; // tab Hari ini
 const P = { daftar: [], saring: "menunggu", pilih: "", muat: false, jumlahMenunggu: 0, sibuk: false, peta: null }; // tab Persetujuan
 const ar = (s) => s.docs.map((d) => ({ id: d.id, ...d.data() }));
@@ -35,7 +36,7 @@ export async function mulaiAbsensi(user, profil) {
   gambar();
   muatTabAktif();
 }
-const muatTabAktif = () => { if (K.tab === "hari") muatHari(); if (K.tab === "setuju") muatDinas(); else if (!P.muat && !P.daftar.length) muatDinas(true); };
+const muatTabAktif = () => { if (K.tab === "tautan") muatTabTautan(); if (K.tab === "jadwal") muatTabJadwal(); if (K.tab === "hari") muatHari(); if (K.tab === "setuju") muatDinas(); else if (!P.muat && !P.daftar.length) muatDinas(true); };
 
 /* ---------------- kerangka ---------------- */
 export function gambar() {
@@ -45,7 +46,7 @@ export function gambar() {
   let isi = "";
   if (K.galat) isi = `<div class="mr-galat" role="alert">${e(K.galat)}</div><p><button type="button" class="mr-btn mr-btn--utama" data-aa="ulang">Coba lagi</button></p>`;
   else if (!K.siap) isi = `<p class="mr-sub" role="status">Memuat…</p>`;
-  else isi = K.tab === "hari" ? htmlHari() : K.tab === "setuju" ? htmlSetuju() : K.tab === "zona" ? gambarZona() : gambarLaporan();
+  else isi = K.tab === "hari" ? htmlHari() : K.tab === "setuju" ? htmlSetuju() : K.tab === "zona" ? gambarZona() : K.tab === "tautan" ? htmlTautan() : K.tab === "tmpl" ? htmlTemplateDepo() : K.tab === "jadwal" ? htmlJadwal() : gambarLaporan();
   const aktifId = document.activeElement && document.activeElement.id;
   lepasPeta(r);
   r.innerHTML = `<div class="aa">${K.fitur === false ? `<div class="mr-banner" role="status"><span>Absensi nonaktif. Karyawan tidak melihat tombol absen dan tidak menerima pengingat. Aktifkan di Pengaturan › Fitur aplikasi.</span></div>` : ""}<p class="aa-tgl">${e(tglPenuhHari(hariIniWib()))}</p><div class="aa-tabs" role="tablist" aria-label="Bagian Absensi">${tabs}</div>${isi}</div>`;
@@ -60,6 +61,7 @@ async function muatHari() {
   try {
     const [a, d] = await Promise.all([getDocs(query(collection(db, "absensi"), where("tanggal", "==", t))), getDocs(query(collection(db, "absensi_dinas"), where("tanggal", "==", t)))]);
     H.absen = Object.fromEntries(ar(a).map((x) => [x.uid, x])); H.dinas = Object.fromEntries(ar(d).map((x) => [x.id, x])); H.galat = "";
+    if (adaDepo()) await muatJadwalDepo(t, t).catch((er) => { console.warn(er); H.galat = "Jadwal DEPO hari ini belum bisa dibaca, sehingga anggota Tim DEPO yang belum absen mungkin belum tampil."; });
   } catch (er) { console.error(er); H.galat = "Data absensi hari ini belum bisa dibaca. Periksa koneksi, lalu coba lagi."; }
   H.muat = false; if (K.tab === "hari") gambar();
 }
@@ -71,22 +73,22 @@ function lokasiTeks(a) {
   return "Semua lokasi";
 }
 function htmlHari() {
-  const t = hariIniWib(), rk = ringkasHariIni({ karyawan: K.karyawan, absen: H.absen, penugasan: K.penugasan, templates: K.template, tanggal: t });
+  const t = hariIniWib(), rk = ringkasHariIni({ karyawan: saringKel(K.karyawan), absen: H.absen, penugasan: K.penugasan, templates: K.template, tanggal: t, jadwalDepo: K.jadwalDepo });
   const kpi = [["Hadir", rk.hadir, "", "Sudah absen masuk, termasuk terlambat dan dinas luar"], ["Terlambat", rk.terlambat, "wn", "Masuk lewat dari jam mulai ditambah toleransi"], ["Dinas luar", rk.dinas, "in", "Absen di luar zona dengan pengajuan dinas"], ["Belum absen", rk.belum, "bd", "Terjadwal hari ini, belum absen masuk"]]
     .map(([l, n, c, tip]) => `<div class="aa-kpi${c ? " aa-kpi--" + c : ""}" title="${e(tip)}"><b data-animasi-angka>${n}</b><span>${e(l)}</span></div>`).join("");
   const akhirPekan = hariKe(t) > 5;
   const baris = rk.baris.slice().sort((x, y) => x.k.nama.localeCompare(y.k.nama, "id"));
   const sel = (r) => {
     const a = r.a, foto = a && a.masuk && a.masuk.foto;
-    return { nama: r.k.nama, jab: r.k.jabatan, masuk: a && a.masuk ? jamWib(a.masuk.jam) : "–", pulang: a && a.pulang ? jamWib(a.pulang.jam) : "–", lok: lokasiTeks(a), st: labelStatus(a && a.masuk ? a : a && a.status === "tidak_hadir" ? a : null), nada: nadaStatus(a && a.masuk ? a : null), foto, uid: r.k.uid };
+    return { nama: r.k.nama, jab: r.k.jabatan, masuk: a && a.masuk ? jamWib(a.masuk.jam) : "–", pulang: a && a.pulang ? jamWib(a.pulang.jam) : "–", lok: lokasiTeks(a), st: labelStatus(a && a.masuk ? a : a && a.status === "tidak_hadir" ? a : null), nada: nadaStatus(a && a.masuk ? a : null), foto, uid: r.k.uid, k: r.k, shift: (a && a.shift) || K.jadwalDepo[r.k.uid + "_" + t] || "" };
   };
   const fotoBtn = (c) => `<button type="button" class="aa-foto${c.foto ? "" : " aa-foto--kosong"}" ${c.foto ? `data-aa="foto" data-uid="${e(c.uid)}" aria-label="Lihat foto ${e(c.nama)}"` : "disabled aria-hidden=\"true\" tabindex=\"-1\""}>${c.foto ? `<img alt="" data-path="${e(c.foto)}">` : ""}<i>${e(huruf(c.nama))}</i></button>`;
-  const cs = baris.map(sel);
-  const tabel = `<div class="aa-tabelwrap"><table class="aa-tabel"><thead><tr><th>Karyawan</th><th>Jam masuk</th><th>Jam pulang</th><th>Lokasi</th><th>Status</th><th>Foto</th></tr></thead><tbody>${cs.map((c) => `<tr><td><b class="aa-nm">${e(c.nama)}</b><small class="aa-jb">${e(c.jab)}</small></td><td>${e(c.masuk)}</td><td>${e(c.pulang)}</td><td class="aa-lok" title="${e(c.lok)}">${e(c.lok)}</td><td><span class="aa-chip aa-chip--${c.nada}">${e(c.st)}</span></td><td>${fotoBtn(c)}</td></tr>`).join("")}</tbody></table></div>`;
-  const kartu = `<div class="aa-kartulist">${cs.map((c) => `<div class="aa-kartu">${fotoBtn(c)}<div class="aa-kartu__isi"><b class="aa-nm">${e(c.nama)}</b><small class="aa-jb">${e(c.lok)}</small><small class="aa-jb">Masuk ${e(c.masuk)} · Pulang ${e(c.pulang)}</small></div><span class="aa-chip aa-chip--${c.nada}">${e(c.st)}</span></div>`).join("")}</div>`;
+  const cs = baris.map(sel), tag = cs.some((c) => c.k.sumber === "depo"); // baris chip hanya bila ada anggota DEPO; semua kartu ikut sama tinggi
+  const tabel = `<div class="aa-tabelwrap"><table class="aa-tabel${tag ? " aa-tabel--tag" : ""}"><thead><tr><th>Karyawan</th><th>Jam masuk</th><th>Jam pulang</th><th>Lokasi</th><th>Status</th><th>Foto</th></tr></thead><tbody>${cs.map((c) => `<tr><td><b class="aa-nm">${e(c.nama)}</b><small class="aa-jb">${e(c.jab)}</small>${tag ? chipSumber(c.k, c.shift) : ""}</td><td>${e(c.masuk)}</td><td>${e(c.pulang)}</td><td class="aa-lok" title="${e(c.lok)}">${e(c.lok)}</td><td><span class="aa-chip aa-chip--${c.nada}">${e(c.st)}</span></td><td>${fotoBtn(c)}</td></tr>`).join("")}</tbody></table></div>`;
+  const kartu = `<div class="aa-kartulist${tag ? " aa-kartulist--tag" : ""}">${cs.map((c) => `<div class="aa-kartu">${fotoBtn(c)}<div class="aa-kartu__isi"><b class="aa-nm">${e(c.nama)}</b><small class="aa-jb">${e(c.lok)}</small><small class="aa-jb">Masuk ${e(c.masuk)} · Pulang ${e(c.pulang)}</small>${tag ? chipSumber(c.k, c.shift) : ""}</div><span class="aa-chip aa-chip--${c.nada}">${e(c.st)}</span></div>`).join("")}</div>`;
   return `${H.galat ? `<div class="mr-galat" role="alert">${e(H.galat)}</div>` : ""}${akhirPekan ? `<div class="mr-banner"><span>Akhir pekan: tidak ada jadwal absen. Yang tampil hanya karyawan yang tetap absen hari ini.</span></div>` : ""}
-    <div class="aa-kpis">${kpi}</div>
-    ${cs.length ? `<div class="aa-hdw">${tabel}</div><div class="aa-hhp">${kartu}</div>` : `<div class="aa-kosong"><p>${H.muat ? "Memuat…" : "Belum ada karyawan yang terjadwal hari ini."}</p></div>`}
+    ${htmlFilterKel()}<div class="aa-kpis">${kpi}</div>
+    ${cs.length ? `<div class="aa-hdw">${tabel}</div><div class="aa-hhp">${kartu}</div>` : K.fkel === "depo" && !K.karyawan.some((k) => k.sumber === "depo") ? kosongDepo() : `<div class="aa-kosong"><p>${H.muat ? "Memuat…" : "Belum ada karyawan yang terjadwal hari ini."}</p></div>`}
     <p class="aa-cat"><button type="button" class="mr-btn aa-btn" data-aa="segar-hari">${ikon("riwayat", 14)} Segarkan</button></p>`;
 }
 /** Foto kecil dimuat setelah tabel tampil (URL Storage per berkas). */
@@ -124,7 +126,7 @@ const ket = (d) => (d.status === "disetujui" && d.otomatis ? "Disetujui otomatis
 function htmlSetuju() {
   const chips = [["menunggu", "Menunggu"], ["disetujui", "Disetujui"], ["ditolak", "Ditolak"], ["semua", "Semua"]].map(([v, l]) => `<button type="button" class="aa-pil${P.saring === v ? " is-aktif" : ""}" data-aa="saring" data-v="${v}" aria-pressed="${P.saring === v}">${e(l)}</button>`).join("");
   const dl = tampil(), d = dl.find((x) => x.id === P.pilih) || null;
-  const kartu = dl.map((x) => `<button type="button" class="aa-aju${x.id === P.pilih ? " is-aktif" : ""}" data-aa="aju" data-id="${e(x.id)}" aria-pressed="${x.id === P.pilih}"><span class="aa-aju__a"><b class="aa-nm">${e(nama(x.uid, x.nama))}</b><small>${e(tglHari(x.tanggal))}</small></span><span class="aa-aju__b">${e(x.namaTujuan || "–")}</span><span class="aa-aju__c"><b class="aa-st aa-st--${(STATUS[x.status] || ["", "gr"])[1]}">${e(x.status === "menunggu" ? "Menunggu · otomatis 14.00 hari H" : ket(x))}</b><small>${(x.lampiran || []).length} lampiran</small></span></button>`).join("");
+  const kartu = dl.map((x) => `<button type="button" class="aa-aju${x.id === P.pilih ? " is-aktif" : ""}" data-aa="aju" data-id="${e(x.id)}" aria-pressed="${x.id === P.pilih}"><span class="aa-aju__a"><b class="aa-nm">${e(nama(x.uid, x.nama))}${tagDepo(karyawanDari(x.uid))}</b><small>${e(tglHari(x.tanggal))}</small></span><span class="aa-aju__b">${e(x.namaTujuan || "–")}</span><span class="aa-aju__c"><b class="aa-st aa-st--${(STATUS[x.status] || ["", "gr"])[1]}">${e(x.status === "menunggu" ? "Menunggu · otomatis 14.00 hari H" : ket(x))}</b><small>${(x.lampiran || []).length} lampiran</small></span></button>`).join("");
   const daftar = P.galat ? `<div class="mr-galat" role="alert">${e(P.galat)}</div>` : dl.length ? kartu : `<div class="aa-kosong"><p>${P.muat ? "Memuat…" : P.saring === "menunggu" ? "Tidak ada pengajuan yang menunggu keputusan." : "Belum ada pengajuan di sini."}</p></div>`;
   return `<p class="aa-cat">Pengajuan bisa dibuat sampai 7 hari ke depan. Bila belum ditanggapi sampai pukul 14.00 di hari H, otomatis disetujui.</p>
     <div class="aa-pils" role="group" aria-label="Saring pengajuan">${chips}</div>
@@ -141,7 +143,7 @@ function htmlDetail(d) {
        ${sendiri ? `<p class="aa-cat">Ini pengajuan Anda sendiri. Keputusannya diambil master atau HRD lain.</p>` : ""}
        <div class="aa-dua-btn"><button type="button" class="mr-btn aa-btn aa-btn--tolak" data-aa="tolak" data-id="${e(d.id)}" ${sendiri || P.sibuk ? "disabled" : ""}>Tolak</button><button type="button" class="mr-btn mr-btn--utama aa-btn" data-aa="setuju" data-id="${e(d.id)}" ${sendiri || P.sibuk ? "disabled" : ""}>Setujui</button></div></div>`;
   return `<section class="aa-detail" aria-label="Detail pengajuan dinas luar">
-    <div class="aa-detail__h"><b>${e(nama(d.uid, d.nama))}${k && k.jabatan ? ` · ${e(k.jabatan)}` : ""}</b><span class="aa-st aa-st--${w}">${e(ket(d))}</span></div>
+    <div class="aa-detail__h"><b>${e(nama(d.uid, d.nama))}${tagDepo(k)}${k && k.jabatan ? ` · ${e(k.jabatan)}` : ""}</b><span class="aa-st aa-st--${w}">${e(ket(d))}</span></div>
     <div class="aa-grid">${f("Tanggal", d.tanggal ? `${NAMA_HARI[hariKe(d.tanggal)]}, ${tglPenuh(d.tanggal)}` : "")}${f("Jenis tujuan", JENIS[d.jenisTujuan] || d.jenisTujuan)}${f("Nama customer/vendor", d.namaTujuan)}${f("Kontak", [d.kontakNama, d.kontakHp].filter(Boolean).join(" · "))}${f("Alamat", d.alamat, 1)}${f("Tujuan/kebutuhan", d.kebutuhan)}${f("Alasan", d.alasan)}</div>
     <div class="aa-peta" id="aa-peta" data-id="${e(d.id)}" role="img" aria-label="Peta titik tujuan"></div>
     <p class="aa-cat aa-peta-ket">${d.lat != null ? `Titik tujuan${jarak ? ` · ${e(jarak)} dari kantor` : ""}` : "Titik tujuan belum diisi"}</p>
@@ -200,8 +202,9 @@ function pasangAksi(el) {
     if (a === "aju") { if (hp()) return bukaDetailHp(b.dataset.id); P.pilih = b.dataset.id; return gambar(); }
     if (a === "setuju" || a === "tolak") return putuskan(b.dataset.id, a === "setuju");
     if (a.startsWith("z-")) return aksiZona(a, b, ev);
+    if (a.startsWith("d-")) return aksiDepo(a, b);
     if (a.startsWith("l-")) return aksiLaporan(a, b, ev);
   });
-  el.addEventListener("change", (ev) => { const b = ev.target.closest("[data-aa]"); if (!b) return; if (b.dataset.aa.startsWith("z-")) ubahZona(b.dataset.aa, b); if (b.dataset.aa.startsWith("l-")) ubahLaporan(b.dataset.aa, b); });
+  el.addEventListener("change", (ev) => { const b = ev.target.closest("[data-aa]"); if (!b) return; if (b.dataset.aa.startsWith("z-")) ubahZona(b.dataset.aa, b); if (b.dataset.aa.startsWith("l-")) ubahLaporan(b.dataset.aa, b); if (b.dataset.aa.startsWith("d-")) ubahDepo(b.dataset.aa, b); });
   el.addEventListener("input", (ev) => { const b = ev.target.closest("[data-aa]"); if (b && b.dataset.aa === "cat") { const er = el.querySelector("#aa-err"); if (er) er.hidden = true; } });
 }

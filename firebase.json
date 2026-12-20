@@ -52,6 +52,15 @@
         ]
       },
       {
+        "source": "/api/absen/**",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-store"
+          }
+        ]
+      },
+      {
         "source": "/@(d|p|j|b)/**",
         "headers": [
           {
@@ -80,6 +89,48 @@
       }
     ],
     "rewrites": [
+      {
+        "source": "/api/absen/absenCatat",
+        "function": {
+          "functionId": "absenCatat",
+          "region": "asia-southeast2"
+        }
+      },
+      {
+        "source": "/api/absen/absenRiwayatSaya",
+        "function": {
+          "functionId": "absenRiwayatSaya",
+          "region": "asia-southeast2"
+        }
+      },
+      {
+        "source": "/api/absen/absenDinasLuarAjukan",
+        "function": {
+          "functionId": "absenDinasLuarAjukan",
+          "region": "asia-southeast2"
+        }
+      },
+      {
+        "source": "/api/absen/absenTimDepo",
+        "function": {
+          "functionId": "absenTimDepo",
+          "region": "asia-southeast2"
+        }
+      },
+      {
+        "source": "/api/absen/absenFoto",
+        "function": {
+          "functionId": "absenFoto",
+          "region": "asia-southeast2"
+        }
+      },
+      {
+        "source": "/api/absen/absenTokenDaftar",
+        "function": {
+          "functionId": "absenTokenDaftar",
+          "region": "asia-southeast2"
+        }
+      },
       {
         "source": "/j/**",
         "destination": "/job.html"

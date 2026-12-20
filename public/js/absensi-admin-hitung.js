@@ -75,14 +75,15 @@ export const nadaStatus = (a) => (!a ? "bd" : a.dibatalkan || a.status === "tida
 
 export const templateDari = (id, templates) => (templates || []).find((t) => t.id === (id || "kantor")) || (id && id !== "kantor" ? null : KANTOR_AWAL) || KANTOR_AWAL;
 export const templateKaryawan = (uid, penugasan, templates) => templateDari((penugasan || {})[uid] || "kantor", templates) || templateDari("kantor", templates);
+/** Hari terjadwal: pegawai DEPO mengikuti jadwal kiriman DEPO (jd["uid_tanggal"] = shift), lainnya hari kerja template. */
+export const terjadwal = (k, h, t, jd) => (k && k.sumber === "depo" ? !!(jd && jd[k.uid + "_" + h]) : !!t && (t.hari || [1, 2, 3, 4, 5]).includes(hariKe(h)));
 export const bisaNama = (p) => String((p && (p.nama || p.displayName)) || "").trim() || "Tanpa nama"; // tidak pernah email
 
 /** Ringkasan hari ini: baris per karyawan dan angka KPI. absen = peta uid → dokumen absensi hari itu. */
-export function ringkasHariIni({ karyawan, absen, penugasan, templates, tanggal }) {
-  const hk = hariKe(tanggal);
+export function ringkasHariIni({ karyawan, absen, penugasan, templates, tanggal, jadwalDepo }) {
   const baris = karyawan.map((k) => {
     const a = absen[k.uid] || null, t = templateKaryawan(k.uid, penugasan, templates);
-    return { k, a, t, jadwal: !!t && (t.hari || [1, 2, 3, 4, 5]).includes(hk) };
+    return { k, a, t, jadwal: terjadwal(k, tanggal, t, jadwalDepo) };
   }).filter((r) => r.a || r.jadwal);
   const sudah = baris.filter((r) => r.a && r.a.masuk && !r.a.dibatalkan);
   return {
@@ -95,7 +96,7 @@ export function ringkasHariIni({ karyawan, absen, penugasan, templates, tanggal 
 }
 
 /** Rekap per karyawan dalam periode. rows = dokumen absensi; hariKerja(uid) → daftar tanggal terjadwal sampai hari ini. */
-export function rekap({ karyawan, rows, penugasan, templates, dari, sampai, hariIni }) {
+export function rekap({ karyawan, rows, penugasan, templates, dari, sampai, hariIni, jadwalDepo }) {
   const per = new Map(karyawan.map((k) => [k.uid, { k, hadir: 0, tepat: 0, terlambat: 0, dinas: 0, tanpaPulang: 0, tidakHadir: 0, menit: [], jadwal: 0, hariAda: new Set() }]));
   rows.forEach((a) => {
     const r = per.get(a.uid); if (!r) return;
@@ -113,13 +114,13 @@ export function rekap({ karyawan, rows, penugasan, templates, dari, sampai, hari
   per.forEach((r) => { // hari terjadwal yang sudah lewat tanpa dokumen dihitung tidak hadir (server menulisnya tiap pagi; ini menutup selisih sebelum fungsi berjalan)
     const t = templateKaryawan(r.k.uid, penugasan, templates);
     const awal = awalHitung(r.k);
-    hari.forEach((h) => { if (h >= awal && t && (t.hari || [1, 2, 3, 4, 5]).includes(hariKe(h))) { r.jadwal++; if (!r.hariAda.has(h)) r.tidakHadir++; } });
+    hari.forEach((h) => { if (h >= awal && terjadwal(r.k, h, t, jadwalDepo)) { r.jadwal++; if (!r.hariAda.has(h)) r.tidakHadir++; } });
   });
   return [...per.values()].map((r) => ({ ...r, rataMasuk: r.menit.length ? fmtMenit(r.menit.reduce((x, y) => x + y, 0) / r.menit.length) : "–" }));
 }
 
 /** Matriks karyawan × tanggal. Kolom = hari Senin–Jumat dan hari lain yang punya data. */
-export function matriks({ karyawan, rows, penugasan, templates, dari, sampai, hariIni }) {
+export function matriks({ karyawan, rows, penugasan, templates, dari, sampai, hariIni, jadwalDepo }) {
   const ada = new Set(rows.map((a) => a.tanggal));
   const tgl = rentang(dari, sampai).filter((h) => hariKe(h) <= 5 || ada.has(h));
   const peta = new Map(rows.map((a) => [a.uid + "_" + a.tanggal, a]));
@@ -127,7 +128,7 @@ export function matriks({ karyawan, rows, penugasan, templates, dari, sampai, ha
     const t = templateKaryawan(k.uid, penugasan, templates), awal = awalHitung(k);
     const sel = tgl.map((h) => {
       const a = peta.get(k.uid + "_" + h); let c = kodeStatus(a);
-      if (h >= awal && h < hariIni && (a ? a.dibatalkan : t && (t.hari || [1, 2, 3, 4, 5]).includes(hariKe(h)))) c = "A"; // dibatalkan tanpa absen ulang = tidak hadir
+      if (h >= awal && h < hariIni && (a ? a.dibatalkan : terjadwal(k, h, t, jadwalDepo))) c = "A"; // dibatalkan tanpa absen ulang = tidak hadir
       return c;
     });
     return { k, sel, H: sel.filter((c) => "HTDP".includes(c) && c).length, T: sel.filter((c) => c === "T").length };

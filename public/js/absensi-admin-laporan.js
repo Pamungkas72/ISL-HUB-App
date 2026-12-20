@@ -3,7 +3,7 @@
 import { e, toast } from "./ui.js";
 import { db } from "./firebase-config.js";
 import { collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
-import { K, urlBerkas, zonaDari } from "./absensi-admin-data.js";
+import { K, urlBerkas, zonaDari, muatJadwalDepo, adaDepo } from "./absensi-admin-data.js";
 import * as H from "./absensi-admin-hitung.js";
 import { gambar } from "./absensi-admin.js";
 
@@ -21,7 +21,7 @@ export function gambarLaporan() {
   return `<section class="aa-blok aa-lap"><h3>Tarik data absensi</h3>
     <div class="aa-pils" role="group" aria-label="Periode cepat">${chips}</div>
     <div class="aa-dua-f"><label class="mr-f"><span>Dari</span><input id="aa-ld" type="date" data-aa="l-dari" value="${e(L.dari)}"></label><label class="mr-f"><span>Sampai</span><input id="aa-ls" type="date" data-aa="l-sampai" value="${e(L.sampai)}"></label></div>
-    <label class="mr-f"><span>Karyawan</span><select id="aa-lk" data-aa="l-karyawan"><option value="">Semua karyawan</option>${K.karyawan.map((k) => `<option value="${e(k.uid)}"${L.uid === k.uid ? " selected" : ""}>${e(k.nama)}</option>`).join("")}</select></label>
+    <label class="mr-f"><span>Karyawan</span><select id="aa-lk" data-aa="l-karyawan"><option value="">Semua karyawan</option>${adaDepo() ? `<option value="@hub"${L.uid === "@hub" ? " selected" : ""}>Semua karyawan ISL HUB</option><option value="@depo"${L.uid === "@depo" ? " selected" : ""}>Semua Tim DEPO</option>` : ""}${K.karyawan.map((k) => `<option value="${e(k.uid)}"${L.uid === k.uid ? " selected" : ""}>${e(k.nama)}</option>`).join("")}</select></label>
     <div class="mr-f"><span>Bentuk laporan (PDF)</span><div class="aa-bentuks" role="group" aria-label="Bentuk laporan PDF">${bentuk}</div></div>
     ${L.bentuk === "detail" ? `<label class="aa-cek"><input type="checkbox" data-aa="l-foto"${L.foto ? " checked" : ""}><span>Sertakan foto kecil (PDF) dan tautan foto (Excel); lebih lama disiapkan</span></label>` : ""}
     <p class="aa-cat">Excel selalu berisi 3 sheet: Rekap, Detail, Matriks.</p>
@@ -44,12 +44,15 @@ export async function ambilData({ dari, sampai, uid }) {
   if (!dari || !sampai || dari > sampai) throw new Error("Isi tanggal dari dan sampai dengan benar.");
   if (H.selisihHari(dari, sampai) + 1 > MAKS_HARI) throw new Error(`Periode terlalu panjang. Pilih maksimal ${MAKS_HARI} hari.`);
   const [a, d] = await Promise.all([getDocs(query(collection(db, "absensi"), where("tanggal", ">=", dari), where("tanggal", "<=", sampai))), getDocs(query(collection(db, "absensi_dinas"), where("tanggal", ">=", dari), where("tanggal", "<=", sampai)))]);
-  const rows = a.docs.map((x) => ({ id: x.id, ...x.data() })).filter((x) => x.tanggal >= dari && x.tanggal <= sampai && (!uid || x.uid === uid));
+  const depoUid = (u, s) => s === "depo" || (K.karyawan.find((k) => k.uid === u) || {}).sumber === "depo", grup = String(uid || "")[0] === "@";
+  const cocok = (u, depo) => !uid || (grup ? (uid === "@depo") === depo : u === uid); // uid kosong = semua; "@depo"/"@hub" = satu kelompok
+  const rows = a.docs.map((x) => ({ id: x.id, ...x.data() })).filter((x) => x.tanggal >= dari && x.tanggal <= sampai && cocok(x.uid, depoUid(x.uid, x.sumber)));
   const dinas = Object.fromEntries(d.docs.map((x) => [x.id, x.data()]));
-  let karyawan = (uid ? K.karyawan.filter((k) => k.uid === uid) : K.karyawan.slice());
-  rows.forEach((r) => { if (!karyawan.some((k) => k.uid === r.uid) && !uid) karyawan.push({ uid: r.uid, nama: r.nama || "Tanpa nama", jabatan: "" }); }); // akun yang sudah nonaktif tapi punya catatan
+  let karyawan = K.karyawan.filter((k) => cocok(k.uid, k.sumber === "depo"));
+  rows.forEach((r) => { if (!karyawan.some((k) => k.uid === r.uid) && (!uid || grup)) karyawan.push({ uid: r.uid, nama: r.nama || "Tanpa nama", jabatan: "", sumber: r.sumber === "depo" ? "depo" : "hub" }); }); // akun yang sudah nonaktif tapi punya catatan
   karyawan.sort((x, y) => x.nama.localeCompare(y.nama, "id"));
-  return { dari, sampai, rows, dinas, karyawan, hariIni: H.hariIniWib(), penugasan: K.penugasan, templates: K.template };
+  if (adaDepo()) await muatJadwalDepo(dari, sampai).catch((er) => console.warn(er)); // tanpa jadwal, hari DEPO tanpa catatan tidak dihitung tidak hadir
+  return { dari, sampai, rows, dinas, karyawan, hariIni: H.hariIniWib(), penugasan: K.penugasan, templates: K.template, jadwalDepo: K.jadwalDepo };
 }
 const lokasi = (a, dinas) => {
   if (!a || !a.masuk) return "—";
@@ -64,7 +67,7 @@ export function barisDetail(k, data) {
     const a = peta.get(h);
     if (a && a.dibatalkan && h < data.hariIni) return { tgl: h, a: { status: "tidak_hadir" } }; // dinas ditolak tanpa absen ulang
     if (a) return { tgl: h, a };
-    return t && h >= H.awalHitung(k) && h < data.hariIni && (t.hari || [1, 2, 3, 4, 5]).includes(H.hariKe(h)) ? { tgl: h, a: { status: "tidak_hadir" } } : null;
+    return h >= H.awalHitung(k) && h < data.hariIni && H.terjadwal(k, h, t, data.jadwalDepo) ? { tgl: h, a: { status: "tidak_hadir" } } : null;
   }).filter(Boolean);
 }
 const barisCsv = (k, data) => barisDetail(k, data).map(({ tgl, a }) => {
@@ -77,6 +80,7 @@ const C = { ink: [19, 40, 61], mu: [93, 112, 133], bd: [220, 229, 239], nv: [10,
 const TINT = { H: [225, 244, 234], T: [253, 226, 226], D: [254, 243, 205], P: [226, 236, 255], A: [237, 240, 245] };
 const TXT = { H: C.ok, T: C.dg, D: C.wn, P: C.in, A: C.mu };
 const ML = 12, W = 186, ATAS = 31, BAWAH = 279, KR = 190;
+const jb = (k) => k.jabatan + (k.sumber === "depo" ? " (DEPO)" : "");
 const pot = (t, n) => { t = String(t || ""); return t.length > n ? t.slice(0, n - 1) + "…" : t; };
 
 /** Muat foto kecil (data URL JPEG ±64 px) untuk jalur Storage; yang gagal dilewati. */
@@ -126,7 +130,7 @@ export function buatPdf({ jsPDF, data, bentuk, pembuat = "", thumbs = new Map(),
     kartu.forEach(([n, l], i) => { const x = ML + i * (kw + 3); kotak(x, y, kw, 17); teks(n, x + 3, y + 8.5, { size: 14, bold: true, warna: C.nv }); teks(l, x + 3, y + 13.5, { size: 7.5, warna: C.mu }); });
     y += 22;
     tabel([{ j: "Karyawan", w: 34 }, { j: "Jabatan", w: 30 }, { j: "Hadir", w: 15, r: 1 }, { j: "Tepat", w: 15, r: 1 }, { j: "Terlambat", w: 18, r: 1 }, { j: "Dinas luar", w: 18, r: 1 }, { j: "Tanpa pulang", w: 20, r: 1 }, { j: "Tidak hadir", w: 18, r: 1 }, { j: "Rata masuk", w: 18, r: 1 }],
-      rk.map((r) => [pot(r.k.nama, 22), pot(r.k.jabatan, 20), r.hadir, r.tepat, r.terlambat, r.dinas, r.tanpaPulang, r.tidakHadir, r.rataMasuk]),
+      rk.map((r) => [pot(r.k.nama, 22), pot(jb(r.k), 20), r.hadir, r.tepat, r.terlambat, r.dinas, r.tanpaPulang, r.tidakHadir, r.rataMasuk]),
       { warna: (h) => { if (h.column.index === 0) h.cell.styles.fontStyle = "bold"; if (h.section === "body" && h.row.index % 2) h.cell.styles.fillColor = C.bg; } });
     if (!rk.length) teks("Belum ada karyawan di periode ini.", ML, y + 4, { size: 8.5, warna: C.mu });
   } else if (bentuk === "detail") {
@@ -159,7 +163,7 @@ export function buatPdf({ jsPDF, data, bentuk, pembuat = "", thumbs = new Map(),
 /** Tiga sheet (aoa): Rekap, Detail, Matriks. linkFoto: peta jalur → URL untuk kolom Foto (boleh kosong). */
 export function lembarExcel(data, { linkFoto = new Map(), judulPeriode = "" } = {}) {
   const per = judulPeriode || H.labelPeriode(data.dari, data.sampai), rk = H.rekap(data), mt = H.matriks(data);
-  const rekap = [[`Rekap absensi ${per}`], ["Karyawan", "Jabatan", "Hadir", "Tepat waktu", "Terlambat", "Dinas luar", "Tanpa pulang", "Tidak hadir", "Rata masuk"], ...rk.map((r) => [r.k.nama, r.k.jabatan, r.hadir, r.tepat, r.terlambat, r.dinas, r.tanpaPulang, r.tidakHadir, r.rataMasuk])];
+  const rekap = [[`Rekap absensi ${per}`], ["Karyawan", "Jabatan", "Hadir", "Tepat waktu", "Terlambat", "Dinas luar", "Tanpa pulang", "Tidak hadir", "Rata masuk"], ...rk.map((r) => [r.k.nama, jb(r.k), r.hadir, r.tepat, r.terlambat, r.dinas, r.tanpaPulang, r.tidakHadir, r.rataMasuk])];
   const detail = [[`Detail absensi ${per}`], ["Tanggal", "Karyawan", "Masuk", "Lokasi masuk", "Lat, Long", "Pulang", "Durasi", "Status", "Foto"]];
   data.karyawan.forEach((k) => barisCsv(k, data).forEach((b) => detail.push([b.cells[0], k.nama, b.cells[1], b.cells[2], b.cells[3], b.cells[4], b.cells[5], b.cells[6], (b.a.masuk && linkFoto.get(b.a.masuk.foto)) || ""])));
   const matriks = [[`Matriks kehadiran ${per}`], ["Karyawan", ...mt.tgl.map((t) => Number(t.slice(8))), "H", "T"], ...mt.baris.map((r) => [r.k.nama, ...r.sel, r.H, r.T])];
@@ -181,7 +185,7 @@ async function unduh(jenis) {
       await tunggu(() => window.jspdf && window.jspdf.jsPDF && window.jspdf.jsPDF.API && window.jspdf.jsPDF.API.autoTable, "Pustaka PDF belum siap. Coba lagi sebentar lagi.");
       if (window.PdfAksen) await window.PdfAksen.siapLogo();
       const thumbs = L.bentuk === "detail" && L.foto ? await muatThumbs(data.rows.map((r) => r.masuk && r.masuk.foto).filter(Boolean)) : new Map();
-      buatPdf({ jsPDF: window.jspdf.jsPDF, data, bentuk: L.bentuk, pembuat, thumbs, judulKaryawan: L.uid ? (K.karyawan.find((k) => k.uid === L.uid) || {}).nama || "1 karyawan" : "Semua karyawan" }).save(nmBerkas("pdf"));
+      buatPdf({ jsPDF: window.jspdf.jsPDF, data, bentuk: L.bentuk, pembuat, thumbs, judulKaryawan: L.uid === "@depo" ? "Tim DEPO" : L.uid === "@hub" ? "Karyawan ISL HUB" : L.uid ? (K.karyawan.find((k) => k.uid === L.uid) || {}).nama || "1 karyawan" : "Semua karyawan" }).save(nmBerkas("pdf"));
     } else {
       await tunggu(() => window.XLSX, "Pustaka Excel belum siap. Coba lagi sebentar lagi.");
       const link = new Map(); if (L.foto) for (const r of data.rows) if (r.masuk && r.masuk.foto && !link.has(r.masuk.foto)) { try { link.set(r.masuk.foto, await urlBerkas(r.masuk.foto)); } catch (er) { /* tanpa tautan */ } }

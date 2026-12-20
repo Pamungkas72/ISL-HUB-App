@@ -2,7 +2,7 @@
 const WIB_MS = 7 * 3600e3, HARI_MS = 864e5, MAKS_AKURASI = 100, MAKS_STR = 500;
 
 /** Pesan galat input; absensi.js mengubahnya menjadi HttpsError invalid-argument. */
-class GalatInput extends Error {}
+class GalatInput extends Error { constructor(m, bidang) { super(m); this.bidang = bidang || null; } }
 
 /** Jarak haversine dalam meter. */
 function jarakM(lat1, lng1, lat2, lng2) {
@@ -25,7 +25,7 @@ const wib = (ms) => new Date(ms + WIB_MS); // getUTC* pada hasil = jam dinding W
 const tanggalWib = (ms) => wib(ms).toISOString().slice(0, 10);
 const menitWib = (ms) => { const d = wib(ms); return d.getUTCHours() * 60 + d.getUTCMinutes(); };
 const hhmmKeMenit = (s) => { const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(String(s || "")); return m ? +m[1] * 60 + +m[2] : null; };
-const tanggalSah = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s)) && new Date(s + "T00:00:00Z").toISOString().slice(0, 10) === s;
+const tanggalSah = (s) => { const t = /^\d{4}-\d{2}-\d{2}$/.test(String(s)) ? Date.parse(s + "T00:00:00Z") : NaN; return !isNaN(t) && new Date(t).toISOString().slice(0, 10) === s; }; // bulan 13 membuat Date tak sah: jangan melempar
 const tambahHari = (tgl, n) => new Date(Date.parse(tgl + "T00:00:00Z") + n * HARI_MS).toISOString().slice(0, 10);
 /** Hari ISO 1=Senin..7=Minggu. */
 const hariIso = (tgl) => new Date(tgl + "T00:00:00Z").getUTCDay() || 7;
@@ -65,23 +65,23 @@ const menitMasukDok = (nowMs, tglDok) => menitWib(nowMs) + (tanggalWib(nowMs) > 
 /** Dinas hari H yang diajukan setelah 14.00 WIB (atau untuk hari yang sudah lewat) langsung disetujui otomatis. */
 const langsungSetuju = (tglDinas, nowMs) => { const h = tanggalWib(nowMs); return tglDinas < h || (tglDinas === h && menitWib(nowMs) >= 14 * 60); };
 function koordinat(lat, lng) {
-  if (typeof lat !== "number" || typeof lng !== "number" || !isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) throw new GalatInput("Koordinat tidak valid.");
+  if (typeof lat !== "number" || typeof lng !== "number" || !isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) throw new GalatInput("Koordinat tidak valid.", "lat");
 }
 const str = (v, nama, wajib = true) => {
   const s = typeof v === "string" ? v.trim() : "";
-  if (wajib && !s) throw new GalatInput(`${nama} wajib diisi.`);
-  if (s.length > MAKS_STR) throw new GalatInput(`${nama} terlalu panjang (maks. ${MAKS_STR} karakter).`);
+  if (wajib && !s) throw new GalatInput(`${nama} wajib diisi.`, nama);
+  if (s.length > MAKS_STR) throw new GalatInput(`${nama} terlalu panjang (maks. ${MAKS_STR} karakter).`, nama);
   return s;
 };
 /** Validasi pengajuan dinas; kembalikan objek bersih. hariIni = tanggal WIB server; tanggal boleh hari ini s.d. H+7. */
 function validasiDinas(d, uid, hariIni) {
-  if (!d || typeof d !== "object") throw new GalatInput("Data dinas luar tidak lengkap.");
+  if (!d || typeof d !== "object") throw new GalatInput("Data dinas luar tidak lengkap.", "dinas");
   const tanggal = d.tanggal === undefined ? hariIni : String(d.tanggal);
-  if (!tanggalSah(tanggal) || tanggal < hariIni || tanggal > tambahHari(hariIni, 7)) throw new GalatInput("Tanggal dinas luar hanya hari ini sampai 7 hari ke depan.");
-  if (!["customer", "vendor", "lainnya"].includes(d.jenisTujuan)) throw new GalatInput("Jenis tujuan tidak valid.");
+  if (!tanggalSah(tanggal) || tanggal < hariIni || tanggal > tambahHari(hariIni, 7)) throw new GalatInput("Tanggal dinas luar hanya hari ini sampai 7 hari ke depan.", "tanggal");
+  if (!["customer", "vendor", "lainnya"].includes(d.jenisTujuan)) throw new GalatInput("Jenis tujuan tidak valid.", "jenisTujuan");
   koordinat(d.lat, d.lng);
   const hp = str(d.kontakHp, "No. HP kontak");
-  if (!/^[0-9+\-\s()]{6,20}$/.test(hp)) throw new GalatInput("No. HP kontak tidak valid.");
+  if (!/^[0-9+\-\s()]{6,20}$/.test(hp)) throw new GalatInput("No. HP kontak tidak valid.", "kontakHp");
   if (d.id !== undefined && !/^[A-Za-z0-9_-]{8,40}$/.test(String(d.id))) throw new GalatInput("ID pengajuan tidak valid.");
   const lamp = d.lampiran === undefined ? [] : d.lampiran;
   if (!Array.isArray(lamp) || lamp.length > 5) throw new GalatInput("Lampiran maksimal 5 berkas.");

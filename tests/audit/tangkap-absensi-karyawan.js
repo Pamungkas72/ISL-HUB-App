@@ -40,27 +40,31 @@ const DATA = () => {
 const MOCK = ({ HARI, UID, ZONA }) => {
   const S = () => (window.__FS = window.__FS || JSON.parse(JSON.stringify(window.__FS_AWAL || {})));
   const jarak = (a, b) => { const R = 6371000, r = x => x * Math.PI / 180, h = Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lng - a.lng) / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
-  const gal = (kode, pesan) => { throw Object.assign(new Error(pesan), { code: 'functions/' + kode }); };
+  const gal = (kode, rinci) => { throw { ok: false, kode, pesan: kode, rinci }; };
   window.__panggilan = [];
+  const _f = window.fetch; window.fetch = async (u, o) => { // /api/absen/* dijawab tiruan
+    const m = String(u).match(/\/api\/absen\/(\w+)$/); if (!m) return _f(u, o); const b = JSON.parse(o.body), n = m[1] === 'absenCatat' ? (b.jenis === 'pulang' ? 'absenPulang' : 'absenMasuk') : m[1];
+    try { return new Response(JSON.stringify({ ok: true, data: await window.__FN[n](b) })); } catch (x) { return new Response(JSON.stringify(x && x.kode ? x : { ok: false, kode: 'GALAT_SERVER' }), { status: 422 }); }
+  };
   window.__FN = {
     geocodeAlamat: async d => ({ alamatFormat: d.lat > -6.2 ? 'Jl. Medan Merdeka Timur 8, Jakarta Pusat' : 'Jl. Industri Selatan 5, Cikarang' }),
     absenMasuk: async d => {
       window.__panggilan.push(['absenMasuk', d]); const s = S(); s.absensi = s.absensi || {};
-      if (d.akurasi > 100) gal('failed-precondition', 'akurasi');
-      if (!new RegExp('^absensi/' + UID + '/' + HARI + '/masuk-\\d{10,14}\\.jpg$').test(d.foto)) gal('invalid-argument', 'Foto tidak valid.'); // nama unik per foto
+      if (d.akurasi > 100) gal('AKURASI_BURUK', { akurasi: d.akurasi });
+      if (!/^[A-Za-z0-9+\/]+=*$/.test(d.foto || '')) gal('FOTO_TIDAK_VALID'); // foto base64 di badan
       const luar = jarak(d, ZONA) > 100, dinas = (Object.values(s.absensi_dinas || {}).find(x => x.uid === UID && x.tanggal === HARI && x.status !== 'ditolak'));
-      if (luar && !dinas && !d.dinas) gal('failed-precondition', 'perlu-dinas');
+      if (luar && !dinas && !d.dinas) gal('DI_LUAR_ZONA', { jarak: Math.round(jarak(d, ZONA)), zona: 'Kantor Pusat' });
       if (luar && !dinas && d.dinas) { s.absensi_dinas = s.absensi_dinas || {}; s.absensi_dinas['dn1'] = { uid: UID, nama: 'Ega', tanggal: HARI, namaTujuan: d.dinas.namaTujuan, status: 'menunggu' }; }
       s.absensi[`${UID}_${HARI}`] = { uid: UID, nama: 'Ega', tanggal: HARI, templateId: 'kantor', status: luar ? 'dinas' : 'tepat', telatMenit: 0, pulangStatus: null, dibatalkan: false, bebasTelat: false, dinasId: luar ? 'dn1' : null, masuk: { jam: HARI + 'T08:57:00+07:00', lat: d.lat, lng: d.lng, akurasi: d.akurasi, zonaId: luar ? null : 'zk', jarak: 30, foto: d.foto }, pulang: null };
-      return { ok: true };
+      return {};
     },
     absenPulang: async d => {
       window.__panggilan.push(['absenPulang', d]); const s = S(), k = `${UID}_${HARI}`;
-      if (!new RegExp('^absensi/' + UID + '/' + HARI + '/pulang-\\d{10,14}\\.jpg$').test(d.foto)) gal('invalid-argument', 'Foto tidak valid.');
-      if (!d.awal) gal('failed-precondition', 'pulang-awal');
-      s.absensi[k] = { ...s.absensi[k], pulangStatus: 'awal', pulang: { jam: HARI + 'T12:30:00+07:00', lat: d.lat, lng: d.lng, akurasi: d.akurasi, foto: d.foto } }; return { ok: true };
+      if (!/^[A-Za-z0-9+\/]+=*$/.test(d.foto || '')) gal('FOTO_TIDAK_VALID');
+      if (!d.awal) gal('PULANG_AWAL', { selesai: '17:00' });
+      s.absensi[k] = { ...s.absensi[k], pulangStatus: 'awal', pulang: { jam: HARI + 'T12:30:00+07:00', lat: d.lat, lng: d.lng, akurasi: d.akurasi, foto: d.foto } }; return {};
     },
-    ajukanDinas: async d => { window.__panggilan.push(['ajukanDinas', d]); const s = S(); s.absensi_dinas = s.absensi_dinas || {}; s.absensi_dinas['dn' + Date.now()] = { uid: UID, nama: 'Ega', status: 'menunggu', ...d }; return { id: 'x' }; },
+    absenDinasLuarAjukan: async d => { window.__panggilan.push(['absenDinasLuarAjukan', d]); const s = S(); s.absensi_dinas = s.absensi_dinas || {}; s.absensi_dinas['dn' + Date.now()] = { uid: UID, nama: 'Ega', status: 'menunggu', ...d }; return { id: 'x' }; },
   };
 };
 

@@ -40,6 +40,7 @@ import { bukaBa } from "./daily-job-ba.js";
 import { htmlAtur } from "./daily-job-atur.js";
 import { htmlAkunTim } from "./daily-job-akun-tim.js";
 import * as CT from "./daily-job-catat.js";
+import { htmlTimDepo, sesudahTimDepo, ulangTimDepo } from "./dailyjob-tim-depo.js"; // kelompok profil "depo": hanya baca
 import { htmlKategoriBiaya, pasangKategoriBiaya } from "./daily-job-biaya-ui.js";
 import { UBAH_TR, pasangTr, ANTRE, alasanTr, cocokAntre, chipJenis, armadaTr, chipSt, tandaTr, rute, htmlTabelTracking, htmlPerformaTracking, bagStatusTr, bacaDok, ubahDok, langkahTracking, polaTitik, pasangRute, sinkronRute, rinciDariForm, catatRuteBaru, aturChipTracking, ubahTitik, ubahJumlah, ubahRute, pilihRute, ruteBaru } from "./daily-job-tr-ui.js";
 const nmx = (x) => namaDari({ uid: x.uid, nama: x.oleh }); // nama terbaru akun penulis catatan (uid dari aktivitas)
@@ -550,11 +551,13 @@ function render() {
   if (S.muat) isi = `<p class="mr-sub">Memuat…</p>`;
   else if (S.galat) isi = `<div class="dj-alert dj-alert--bahaya" data-galat>${e(S.galat)}</div>`;
   else if (!perlu) isi = `<section class="mr-kartu dj-kartu"><h3>Akun ini belum masuk kelompok</h3><p class="mr-sub">Minta master atau admin menetapkan kelompok Daily Job untuk akun Anda.</p></section>`;
+  else if (profilAktif() === "depo") isi = htmlTimDepo();
   else if (S.detail && S.tab === "job") isi = htmlDetail(now);
   else isi = S.tab === "performa" ? kepalaP + (profilAktif() === "tracking" ? htmlPerformaTracking(now) : htmlPengingat(now) + htmlPerforma(now)) : S.tab === "giat" ? htmlAktivitas() : S.tab === "armada" ? htmlArmada(armadaKel(), S.subArm, now, !S.lihatSaja) : S.tab === "dana" ? htmlDana(ctxDana()) : S.tab === "atur" && profilAktif() === "tracking" ? htmlAtur(ctxAtur()) : S.tab === "tugas" && profilAktif() === "tracking" ? KU.htmlTabTugas() : S.tab === "job" ? kepalaD + (profilAktif() === "tracking" ? KU.htmlDaftarKirim() : htmlDaftar(now)) : htmlKelompok();
   judulKelompok();
-  el.innerHTML = `${tabs.length > 1 ? `<div class="dj-tabs" role="tablist">${tabs.map(([k, t]) => `<button type="button" role="tab" class="${S.tab === k ? "is-aktif" : ""}" data-dj="tab" data-v="${k}">${t}</button>`).join("")}</div>`: ""}${isi}
-    ${perlu && !S.muat && !S.detail && !S.lihatSaja && S.tab !== "armada" && S.tab !== "dana" && S.tab !== "atur" && (profilAktif() !== "tracking" || S.tab === "giat" || (S.tab !== "tugas" && CT.bolehCatat(S, S.kelAktif))) ? (() => { const g = S.tab === "giat", t = profilAktif() === "tracking" ? "pengiriman" : "job"; return `<button type="button" class="mr-fab fab-d fab--job" data-dj="${g ? "g-baru" : "baru"}" aria-label="Catat ${g ? "aktivitas" : t} baru">${ikon("papan-plus", 24)}<span class="fab-teks">Catat ${g ? "aktivitas" : t}</span></button>`; })() : ""}`;
+  el.innerHTML = `${tabs.length > 1 && profilAktif() !== "depo" ? `<div class="dj-tabs" role="tablist">${tabs.map(([k, t]) => `<button type="button" role="tab" class="${S.tab === k ? "is-aktif" : ""}" data-dj="tab" data-v="${k}">${t}</button>`).join("")}</div>`: ""}${isi}
+    ${perlu && profilAktif() !== "depo" && !S.muat && !S.detail && !S.lihatSaja && S.tab !== "armada" && S.tab !== "dana" && S.tab !== "atur" && (profilAktif() !== "tracking" || S.tab === "giat" || (S.tab !== "tugas" && CT.bolehCatat(S, S.kelAktif))) ? (() => { const g = S.tab === "giat", t = profilAktif() === "tracking" ? "pengiriman" : "job"; return `<button type="button" class="mr-fab fab-d fab--job" data-dj="${g ? "g-baru" : "baru"}" aria-label="Catat ${g ? "aktivitas" : t} baru">${ikon("papan-plus", 24)}<span class="fab-teks">Catat ${g ? "aktivitas" : t}</span></button>`; })() : ""}`;
+  if (profilAktif() === "depo" && !S.muat && perlu) sesudahTimDepo(render);
   if (S.detail && S.tab === "job" && !S.muat) muatPratinjau();
   if (layarHp() && S.tab === "job" && !S.muat && !S.detail && !pilihAktif()) intipGeser();
   const kid = S.kelAktif; if (S.tab === "job" && !S.muat && kid && !S.lihatSaja && tingkatIngat(kid) >= 2 && !(S.timCoba = S.timCoba || new Set()).has(kid) && S.timCoba.add(kid)) anggotaDari(kid); // telepon PIC siap sebelum WA diketuk
@@ -1056,6 +1059,7 @@ document.addEventListener("click", async (ev) => {
   if (a === "menu") { S.menu = S.menu === id ? "" : id; return render(); }
   if (a === "periode") { S.periode = v; if (v === "rentang" && !S.dari) [S.dari, S.sampai] = H.rentang("bulan"); render(); return panelFilter(); }
   if (a === "k-selesai") { S.status = "selesai"; S.masalah = ""; S.hal = 0; S.tab = "job"; return render(); }
+  if (a === "depo-ulang") return ulangTimDepo(render);
   if (a === "k-telat") { S.status = "aktif"; S.masalah = "telat"; S.hal = 0; S.tab = "job"; return render(); }
   if (a === "kat") { S.fKat = S.fKat === v ? "" : v; return render(); }
   if (a === "pic") { S.fPic = S.fPic === v ? "" : v; return render(); }

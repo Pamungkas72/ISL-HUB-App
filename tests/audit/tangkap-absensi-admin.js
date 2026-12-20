@@ -23,6 +23,11 @@ awal.absensi_penugasan = { 'u-dewi': { templateId: 't2' }, 'u-rina': { templateI
 awal.pengaturan = { absensi: { toleransi: 15 }, fitur: { absensi: true } };
 const ts = (tgl, hm) => { const [h, m] = hm.split(':').map(Number); return new Date(Date.parse(tgl + 'T00:00:00Z') + ((h - 7) * 60 + m) * 6e4).toISOString(); };
 const lampiran = (u, id) => [`absensi_dinas/${u}/${id}/undangan.jpg`, `absensi_dinas/${u}/${id}/surat.pdf`];
+// Tim DEPO (data tiruan fiktif): pegawaiId depo_<uid>, jadwal dari DEPO, tautan HRD
+const DEPO = [['dp3c7a1', 'Budi Depo', 'Krani', 1], ['dp8f2c4', 'Sari Depo', 'Admin Depo', 1], ['dpa9007', 'Joko Depo', 'Krani', 2], ['dp5bed2', 'Dewi Depo', 'Kepala Depo', 1]];
+const TAUTAN = DEPO.map(([u, nama, peran]) => ({ uidDepo: u, pegawaiId: 'depo_' + u, nama, peran, depoId: 'hlc', status: 'aktif' })).concat([{ uidDepo: 'dpc1288', pegawaiId: 'depo_dpc1288', nama: 'Maya Depo', peran: 'Krani', depoId: 'hlc', status: 'nonaktif' }]);
+const DEPO_KAR = DEPO.map(([u, nama, peran]) => ({ uid: 'depo_' + u, nama, jabatan: '', status: 'aktif', peran, sumber: 'depo', depoId: 'hlc', dibuat: null }));
+awal.absensi_jadwal_depo = {}; for (let i = 0; i < 7; i++) { const t = `2026-12-${14 + i}`; awal.absensi_jadwal_depo['hlc_' + t] = { depoId: 'hlc', tanggal: t, versi: 14, shifts: { dp3c7a1: i < 5 ? 1 : null, dp8f2c4: i < 5 ? 1 : null, dpa9007: i < 5 ? 2 : null, dp5bed2: i === 2 ? null : 1 } }; }
 awal.absensi_dinas = {
   a1: { uid: 'u-fajar', nama: 'Fajar Nugroho', tanggal: '2026-12-14', jenisTujuan: 'customer', namaTujuan: 'PT Maju Jaya', kontakNama: 'Pak Hendra', kontakHp: '0812 3456 7890', alamat: 'Jl. Industri Selatan 5, Cikarang', lat: -6.3070, lng: 107.1720, kebutuhan: 'Survei muatan dan negosiasi rate', alasan: 'Customer minta survei langsung ke gudang sebelum kontrak Januari.', lampiran: lampiran('u-fajar', 'a1'), status: 'menunggu', dibuat: ts('2026-12-10', '10:00') },
   a2: { uid: 'u-maya', nama: 'Maya Sari', tanggal: '2026-12-16', jenisTujuan: 'vendor', namaTujuan: 'CV Armada Prima', kontakNama: 'Bu Lina', kontakHp: '0813 2222 1111', alamat: 'Jl. Raya Bekasi KM 21, Bekasi', lat: -6.2400, lng: 107.0000, kebutuhan: 'Cek unit truk vendor baru', alasan: 'Verifikasi 5 unit CDD sebelum kerja sama.', lampiran: [lampiran('u-maya', 'a2')[0]], status: 'menunggu', dibuat: ts('2026-12-11', '09:00') },
@@ -42,6 +47,9 @@ orang.forEach(([uid, nama], i) => kerja.forEach((t, j) => {
   tulis(uid, nama, t, 'tepat', '08:5' + (j % 9), '17:0' + (i % 9));
 }));
 tulis('u-andi', 'Andi Pratama', HARI, 'tepat', '08:52', '17:03'); tulis('u-siti', 'Siti Rahma', HARI, 'terlambat', '09:21', null, { telat: 21 });
+tulis('depo_dp3c7a1', 'Budi Depo', HARI, 'tepat', '09:03', null); tulis('depo_dp8f2c4', 'Sari Depo', HARI, 'terlambat', '09:22', null, { telat: 7 }); tulis('depo_dp5bed2', 'Dewi Depo', HARI, 'dinas', '09:10', null, { zona: null, jarak: 12400, dinas: 'a4' });
+['depo_dp3c7a1', 'depo_dp8f2c4', 'depo_dp5bed2'].forEach(u => Object.assign(awal.absensi[u + '_' + HARI], { sumber: 'depo', shift: 1, depoId: 'hlc', templateId: 'depo-shift-1' }));
+awal.dj_kelompok = { ...(awal.dj_kelompok || {}), kdepo: { nama: 'Tim DEPO', profil: 'depo', awalan: 'DEP', kepala: [], dibuat: HARI } };
 tulis('u-rina', 'Rina Wulandari', HARI, 'dinas', '08:40', null, { zona: null, jarak: 12400, dinas: 'a4' }); tulis('u-codcodan1', 'Ega Mulya', HARI, 'tepat', '08:30', null);
 
 /* ---------- alat ---------- */
@@ -61,10 +69,10 @@ async function jalankan(layar, tema) {
   await ctx.clock.setFixedTime(new Date(SEKARANG));
   const p = await ctx.newPage(), galat = [], panggilan = [];
   p.on('pageerror', e => galat.push('PAGE ' + e.message.slice(0, 160)));
-  p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|tile\.openstreetmap|net::ERR/.test(m.text())) galat.push('KONSOL ' + m.text().slice(0, 160)); });
+  p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|tile\.openstreetmap|net::ERR|sudah-ditautkan/.test(m.text())) galat.push('KONSOL ' + m.text().slice(0, 160)); });
   await pasang(p, PUBLIK, { awal, bahasa: EN ? 'en' : 'id' });
   await p.route('https://tile.openstreetmap.org/**', r => r.abort());
-  await p.addInitScript(t => { try { localStorage.setItem('isl-tema', t); } catch (e) {} window.__FN = { absensiKaryawan: async () => (window.__FS_AWAL.pengguna ? Object.entries(window.__FS_AWAL.pengguna) : []).filter(([, x]) => x.status === 'aktif' && x.peran).map(([uid, x]) => ({ uid, nama: x.nama, jabatan: x.jabatan, status: x.status, peran: x.peran, dibuat: null })), putuskanDinas: async d => { (window.__PANGGILAN = window.__PANGGILAN || []).push(d); return { ok: true }; } }; }, tema);
+  await p.addInitScript(({ t, depo, tautan }) => { try { localStorage.setItem('isl-tema', t); localStorage.setItem('dj-kel', 'kdepo'); } catch (e) {} window.__FN = { absensiKaryawan: async () => (window.__FS_AWAL.pengguna ? Object.entries(window.__FS_AWAL.pengguna) : []).filter(([, x]) => x.status === 'aktif' && x.peran).map(([uid, x]) => ({ uid, nama: x.nama, jabatan: x.jabatan, status: x.status, peran: x.peran, dibuat: null })).concat(depo), absenPegawaiDepoDaftar: async () => ({ tautan: tautan.concat(window.__TAUTAN_BARU || []) }), absenPegawaiDepoSimpan: async d => { (window.__PANGGILAN_DEPO = window.__PANGGILAN_DEPO || []).push(d); if (d.uidDepo === 'dp8f2c4' && d.pegawaiUid === undefined && !d.ubah) throw Object.assign(new Error('uid-sudah-ditautkan:Sari Depo'), { code: 'functions/already-exists' }); if (d.pegawaiUid === 'u-andi' && d.uidDepo === 'dpx0001') throw Object.assign(new Error('pegawai-sudah-ditautkan:Andi Depo'), { code: 'functions/already-exists' }); (window.__TAUTAN_BARU = window.__TAUTAN_BARU || []).push({ uidDepo: d.uidDepo, pegawaiId: d.pegawaiUid || 'depo_' + d.uidDepo, nama: d.nama, peran: d.peran, depoId: d.depoId, status: d.status }); return { ok: true }; }, absenTimDepoHub: async () => ({ tanggal: '2026-12-14', anggota: [{ pegawaiId: 'depo_dp3c7a1', nama: 'Budi Depo', peran: 'Krani', shift: 1, status: 'tepat', masuk: { jamWib: '09.03', zona: 'Depo HLC' } }, { pegawaiId: 'depo_dp8f2c4', nama: 'Sari Depo', peran: 'Admin Depo', shift: 1, status: 'terlambat', telatMenit: 7, masuk: { jamWib: '09.22', zona: 'Depo HLC' } }, { pegawaiId: 'depo_dpa9007', nama: 'Joko Depo', peran: 'Krani', shift: 2, status: 'belum', masuk: null }, { pegawaiId: 'depo_dp5bed2', nama: 'Dewi Depo', peran: 'Kepala Depo', shift: 1, status: 'dinas', masuk: { jamWib: '09.10', zona: 'Cikarang' } }] }), putuskanDinas: async d => { (window.__PANGGILAN = window.__PANGGILAN || []).push(d); return { ok: true }; } }; }, { t: tema, depo: DEPO_KAR, tautan: TAUTAN });
   await p.goto('http://isl.test/app.html#absensi/hari'); await tunggu(p, 2500);
   const S = (n) => !SARING || n.includes(SARING);
   const periksaTema = async n => { const t = await p.evaluate(pindai, { tema, ketat: false }); const dalam = t.filter(x => /aa-|absensi|mr-panel|mr-konfirm|aa/.test(x.el || '') || /\.aa/.test(x.el || '')); cek(`[${layar}/${tema}] pindai tema ${n}`, dalam.length === 0, JSON.stringify(dalam.slice(0, 3))); };
@@ -76,7 +84,7 @@ async function jalankan(layar, tema) {
   if (S('hari')) {
     await buka(p, 'hari'); await tunggu(p, 800);
     const k = await p.evaluate(() => [...document.querySelectorAll('.aa-kpi')].map(x => x.innerText.replace(/\s+/g, ' ')));
-    cek(`[${layar}/${tema}] KPI Hari ini (Hadir 4, Terlambat 1, Dinas 1, Belum 4)`, /^4 Hadir/.test(k[0]) && /^1 Terlambat/.test(k[1]) && /^1 Dinas luar/.test(k[2]) && /^4 Belum absen/.test(k[3]), JSON.stringify(k));
+    cek(`[${layar}/${tema}] KPI Hari ini semua (Hadir 7, Terlambat 2, Dinas 2, Belum 5)`, /^7 Hadir/.test(k[0]) && /^2 Terlambat/.test(k[1]) && /^2 Dinas luar/.test(k[2]) && /^5 Belum absen/.test(k[3]), JSON.stringify(k));
     await foto(p, '1-hari', ctxInfo); await dasarCek('hari'); await periksaTema('hari');
     if (!hp) { await klik(p, '.aa-foto[data-aa="foto"]'); await tunggu(p, 500); cek('pembesar foto terbuka', await p.evaluate(() => !!document.querySelector('.aa-lb img')), ''); await foto(p, '1b-foto', ctxInfo); await p.keyboard.press('Escape'); }
   }
@@ -143,6 +151,59 @@ async function jalankan(layar, tema) {
         if (unduh) { const f = OUT + 'unduhan.' + ext; await unduh.saveAs(f); cek(`berkas ${ext} tidak kosong`, fs.statSync(f).size > 1500, fs.statSync(f).size); }
       }
     }
+  }
+  if (S('depo')) {
+    await buka(p, 'hari'); await tunggu(p, 700);
+    await klik(p, '[data-aa="d-kel"][data-v="depo"]'); await tunggu(p, 400);
+    const kd = await p.evaluate(() => [...document.querySelectorAll('.aa-kpi')].map(x => x.innerText.replace(/\s+/g, ' ')));
+    cek(`[${layar}/${tema}] KPI Tim DEPO (Hadir 3, Terlambat 1, Dinas 1, Belum 1)`, /^3 Hadir/.test(kd[0]) && /^1 Terlambat/.test(kd[1]) && /^1 Dinas luar/.test(kd[2]) && /^1 Belum absen/.test(kd[3]), JSON.stringify(kd));
+    cek(`[${layar}/${tema}] chip Sumber: DEPO dan Shift tampil`, await p.evaluate(() => { const t = document.body.innerText; return /Sumber: DEPO/.test(t) && /Shift 2/.test(t); }));
+    await foto(p, '6-hari-depo', ctxInfo); await dasarCek('hari depo'); await periksaTema('hari depo');
+    await buka(p, 'tautan'); await tunggu(p, 600);
+    cek(`[${layar}/${tema}] tab Tautan DEPO menampilkan 5 tautan`, (await p.evaluate(() => document.querySelectorAll('.aa-tl').length)) === 5);
+    await foto(p, '7-tautan', ctxInfo); await dasarCek('tautan'); await periksaTema('tautan');
+    await klik(p, '[data-aa="d-tautan-baru"]'); await tunggu(p, 500); await foto(p, '7b-tautan-dialog', ctxInfo); await dasarCek('dialog tautan'); await periksaTema('dialog tautan');
+    if (tema === 'terang' && !hp) {
+      await klik(p, '[data-aa="d-tautan-simpan"]'); await tunggu(p, 200);
+      cek('tautan tanpa pilihan orang ditolak klien', await p.evaluate(() => !document.querySelector('#aa-terr').hidden && !(window.__PANGGILAN_DEPO || []).length));
+      await p.selectOption('#aa-do', 'baru'); await p.fill('#aa-dn', 'Rudi Depo'); await p.fill('#aa-du', 'dp8f2c4'); await klik(p, '[data-aa="d-tautan-simpan"]'); await tunggu(p, 400);
+      cek('galat uid sudah ditautkan tampil ramah', await p.evaluate(() => /sudah ditautkan ke Sari Depo/.test(document.querySelector('#aa-terr').innerText)), await p.evaluate(() => document.querySelector('#aa-terr').innerText));
+      await foto(p, '7c-tautan-galat', ctxInfo);
+      await p.selectOption('#aa-do', 'u-andi'); await p.fill('#aa-du', 'dpx0001'); await klik(p, '[data-aa="d-tautan-simpan"]'); await tunggu(p, 400);
+      cek('galat pegawai sudah punya tautan tampil ramah', await p.evaluate(() => /sudah punya tautan lain \(Andi Depo\)/.test(document.querySelector('#aa-terr').innerText)));
+      await p.selectOption('#aa-do', 'baru'); await p.fill('#aa-du', 'dpx0002'); await klik(p, '[data-aa="d-tautan-simpan"]'); await tunggu(p, 800);
+      const pg = await p.evaluate(() => window.__PANGGILAN_DEPO || []), last = pg[pg.length - 1];
+      cek('tautan baru memanggil absenPegawaiDepoSimpan({uidDepo,nama,peran,depoId,status})', last && last.uidDepo === 'dpx0002' && last.nama === 'Rudi Depo' && last.depoId === 'hlc' && last.status === 'aktif' && last.pegawaiUid === undefined, JSON.stringify(last));
+      cek('daftar tautan bertambah menjadi 6', (await p.evaluate(() => document.querySelectorAll('.aa-tl').length)) === 6);
+    } else await p.evaluate(() => document.querySelector('#mr-layer [data-aksi="tutup-layer"]').click());
+    await buka(p, 'tmpl'); await tunggu(p, 500);
+    cek(`[${layar}/${tema}] tab Template DEPO: 2 kartu shift`, (await p.evaluate(() => document.querySelectorAll('.aa-tpl').length)) === 2);
+    await foto(p, '8-template-depo', ctxInfo); await dasarCek('template depo'); await periksaTema('template depo');
+    if (tema === 'terang' && !hp) {
+      await klik(p, '[data-aa="z-tmpl-ubah"][data-id="depo-shift-1"]'); await tunggu(p, 500);
+      cek('template DEPO tidak punya tombol hapus', await p.evaluate(() => !document.querySelector('[data-aa="z-tmpl-hapus"]')));
+      await p.check('#aa-tb'); await klik(p, '[data-aa="z-tmpl-simpan"]'); await tunggu(p, 900);
+      const tm = await p.evaluate(() => window.__FS.absensi_template['depo-shift-1']);
+      cek('template depo-shift-1 tersimpan (09:00-21:00)', !!tm && tm.mulai === '09:00' && tm.selesai === '21:00' && tm.bebasLokasi === true, JSON.stringify(tm));
+    }
+    await buka(p, 'jadwal'); await tunggu(p, 700);
+    cek(`[${layar}/${tema}] Jadwal DEPO: 7 kolom hari`, (await p.evaluate(() => document.querySelectorAll('.aa-cal__h').length)) === 7);
+    await foto(p, '9-jadwal-depo', ctxInfo); await dasarCek('jadwal depo'); await periksaTema('jadwal depo');
+    if (tema === 'terang') {
+      await p.evaluate(() => { window.__FS.absensi_jadwal_depo = {}; }); await klik(p, '[data-aa="tab"][data-tab="hari"]'); await tunggu(p, 200); await buka(p, 'jadwal'); await klik(p, '[data-aa="tab"][data-tab="jadwal"]'); await tunggu(p, 700);
+      cek('Jadwal DEPO kosong: Belum ada jadwal dari DEPO', await p.evaluate(() => /Belum ada jadwal dari DEPO/.test(document.querySelector('.aa').innerText)));
+      await foto(p, '9b-jadwal-kosong', ctxInfo);
+    }
+    // Laporan Tim DEPO: kelompok "@depo" hanya anggota depo
+    const lp = await p.evaluate(async () => { const M = await import('/js/absensi-admin-laporan.js'); const d = await M.ambilData({ dari: '2026-12-01', sampai: '2026-12-14', uid: '@depo' }); return { n: d.karyawan.length, semuaDepo: d.karyawan.every(k => k.sumber === 'depo'), baris: d.rows.length, xls: M.lembarExcel(d).map(x => x[0]) }; });
+    cek('Laporan kelompok Tim DEPO: hanya anggota depo + Excel 3 sheet', lp.n >= 4 && lp.semuaDepo && lp.baris === 3 && lp.xls.length === 3, JSON.stringify(lp));
+  }
+  if (S('dailyjob')) {
+    await p.evaluate(() => { location.hash = '#dailyjob'; }); await tunggu(p, 2200);
+    const ok = await p.evaluate(() => /Hanya lihat/.test(document.querySelector('#dj-root')?.innerText || ''));
+    cek(`[${layar}/${tema}] Daily Job Tim DEPO: banner Hanya lihat`, ok, await p.evaluate(() => (document.querySelector('#dj-root')?.innerText || '').slice(0, 120)));
+    cek(`[${layar}/${tema}] Daily Job Tim DEPO: 4 baris tim, tanpa tombol catat`, (await p.evaluate(() => document.querySelectorAll('#dj-root .aa-tl').length)) === 4 && (await p.evaluate(() => !document.querySelector('.fab--job'))));
+    await foto(p, '10-dailyjob-depo', ctxInfo); await periksaTema('dailyjob depo');
   }
   if (!SARING || SARING === 'pdf') if (tema === 'terang' && !hp) await pdf(p);
   cek(`[${layar}/${tema}] tanpa galat halaman/konsol`, !galat.length, galat.slice(0, 3).join(' | '));

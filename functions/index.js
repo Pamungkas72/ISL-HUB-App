@@ -75,7 +75,8 @@ exports.loginTerakhir = onCallJelas({ region: "asia-southeast2" }, async (req) =
 });
 Object.assign(exports, require("./nama-akun"));
 Object.assign(exports, require("./passkey")); // login passkey (WebAuthn)
-Object.assign(exports, require("./absensi")); // absensi karyawan + dinas luar
+Object.assign(exports, require("./absensi")); // absensi karyawan: putus dinas, daftar, terjadwal
+Object.assign(exports, require("./absen-depo")); // absen masuk/pulang/dinas untuk layar ISL HUB dan DEPO + tim depo
 Object.assign(exports, require("./biaya")); // biaya sistem: saldo Google Cloud (Budget, pemakaian, notifikasi)
 exports.notifDailyJob = require("./dailyjob").notifDailyJob;
 exports.ingatkanPicDJ = require("./dailyjob-ingatkan").ingatkanPicDJ;

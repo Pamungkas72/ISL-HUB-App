@@ -1289,6 +1289,34 @@ describe("Absensi (11 Des 2026)", () => {
     await assertFails(setDoc(doc(kar(), "absensi_token/uid-kar2_xyz"), t("uid-kar2")));
     await assertFails(getDoc(doc(kar2(), "absensi_token/uid-kar_abc")));
   });
+  it("absensi akun DEPO: tautan/jadwal dibaca pengurus saja; laju, foto_token, idklien tertutup; pegawai depo tidak terbaca akun lain", async () => {
+    await isi0("pengguna/uid-nonaktif", { email: "n@isl.test", nama: "N", peran: "hrd", status: "nonaktif" });
+    await isi0("absensi_tautan_depo/uDepo1", { pegawaiId: "depo_uDepo1", nama: "Krani A", peran: "krani", depoId: "d1", status: "aktif" });
+    await isi0("absensi_jadwal_depo/d1_2026-12-20", { depoId: "d1", tanggal: "2026-12-20", shifts: { uDepo1: 1 }, versi: 1 });
+    await isi0("absensi_laju/depo_uDepo1", { n: 1 });
+    await isi0("absensi_foto_token/h1", { path: "x" });
+    await isi0("absensi_idklien/depo_uDepo1_k1", { a: 1 });
+    await isi0("absensi/depo_uDepo1_2026-12-20", { uid: "depo_uDepo1", nama: "Krani A", tanggal: "2026-12-20", status: "tepat", sumber: "depo" });
+    const tanpa = env.unauthenticatedContext().firestore(), non = ctx("uid-nonaktif", "n@isl.test");
+    for (const p of ["absensi_tautan_depo/uDepo1", "absensi_jadwal_depo/d1_2026-12-20"]) {
+      for (const d of [hrd(), admin(), master()]) await assertSucceeds(getDoc(doc(d, p)));
+      for (const d of [kar(), kar2(), tanpa, non]) await assertFails(getDoc(doc(d, p)));
+      for (const d of [hrd(), admin(), master(), kar()]) await assertFails(setDoc(doc(d, p), { x: 1 }));
+    }
+    for (const p of ["absensi_laju/depo_uDepo1", "absensi_foto_token/h1", "absensi_idklien/depo_uDepo1_k1"]) {
+      for (const d of [hrd(), admin(), master(), kar(), tanpa]) { await assertFails(getDoc(doc(d, p))); await assertFails(setDoc(doc(d, p), { x: 1 })); }
+    }
+    for (const d of [kar(), kar2(), tanpa, non]) await assertFails(getDoc(doc(d, "absensi/depo_uDepo1_2026-12-20")));
+    await assertSucceeds(getDoc(doc(hrd(), "absensi/depo_uDepo1_2026-12-20")));
+    for (const d of [hrd(), master(), kar()]) await assertFails(setDoc(doc(d, "absensi/depo_uDepo1_2026-12-21"), { uid: "depo_uDepo1", status: "tepat" }));
+    await assertFails(getDocs(collection(kar(), "absensi_tautan_depo")));
+  });
+  it("dj_kelompok: profil 'depo' sah untuk master; profil asing tetap ditolak; anggota biasa tidak menulis", async () => {
+    const k = { nama: "Tim DEPO", kepala: [], bawaan: false, profil: "depo" };
+    await assertSucceeds(setDoc(doc(master(), "dj_kelompok/kdepo"), k));
+    await assertFails(setDoc(doc(master(), "dj_kelompok/kx"), { ...k, profil: "lain" }));
+    await assertFails(setDoc(doc(kar2(), "dj_kelompok/ky"), k));
+  });
   it("HRD: master membuat profil hrd; admin tidak; HRD tidak membaca modul lain", async () => {
     await assertSucceeds(setDoc(doc(master(), "pengguna/uid-hrd2"), { email: "h2@isl.test", nama: "H2", peran: "hrd", status: "aktif", dibuat: "x" }));
     await assertFails(setDoc(doc(admin(), "pengguna/uid-hrd3"), { email: "h3@isl.test", nama: "H3", peran: "hrd", status: "aktif", dibuat: "x" }));

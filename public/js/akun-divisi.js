@@ -55,7 +55,7 @@ const awalanKel = (k) => k.awalan || H.awalanKelompok(k.nama);
 const kelAktif = () => A.kel.filter((k) => !k.arsip);
 const anggotaKel = (id) => urut(A.akun.filter((a) => a.kelompokDJ === id));
 const namaKepala = (k) => { const a = A.akun.find((x) => x.id === (k.kepala || [])[0]); return a ? a.nama : "—"; };
-const profilNama = (k) => (k.profil === "tracking" ? "Tracking" : "Marketing");
+const profilNama = (k) => (k.profil === "tracking" ? "Tracking" : k.profil === "depo" ? "Tim DEPO" : "Marketing");
 function detailKel(k, hp) {
   const l = anggotaKel(k.id), kosong = !l.length && !(A.jobN[k.id] > 0);
   const baris2 = (a, i) => `<div class="kd-ang" data-id="${e(a.id)}">${avatar(a.nama, i + 1)}<span class="ad-t"><b>${e(a.nama || "-")}</b><small>${a.kodeUnit ? `<span class="ak-kode">${e(a.kodeUnit)}</span> · ` : ""}${e(a.username ? "@" + a.username : a.email || "")}${a.status === "nonaktif" ? " · Nonaktif" : ""}<br>${e(ringkasAkses(a))}</small></span>${lencanaSales(a)}${jabatanKepala(a) ? `<span class="ad-bd ad-bd--k">Kepala</span>` : ""}
@@ -199,7 +199,7 @@ export function bukaFormKelompok(k, { sesudah } = {}) {
   formKel = { k, sesudah: sesudah || null, manual: !!(k && k.awalan) };
   bukaLayer(`${kepalaPanel(k ? "Ubah kelompok" : "Kelompok baru", "Dipakai bersama di Pengaturan dan Daily Job.")}<div class="mr-panel__isi"><div class="mr-form" style="grid-template-columns:1fr" id="kf">
     ${fld("Nama kelompok", `<input id="kf-nama" maxlength="40" value="${e(k ? k.nama : "")}" autocomplete="off">`)}
-    ${fld("Profil isian <small>menentukan formulir catat dan dashboard</small>", `<select id="kf-profil"><option value="marketing"${!k || k.profil !== "tracking" ? " selected" : ""}>Marketing</option><option value="tracking"${k && k.profil === "tracking" ? " selected" : ""}>Tracking</option></select>`)}
+    ${fld("Profil isian <small>menentukan formulir catat dan dashboard</small>", `<select id="kf-profil"><option value="marketing"${!k || (k.profil !== "tracking" && k.profil !== "depo") ? " selected" : ""}>Marketing</option><option value="tracking"${k && k.profil === "tracking" ? " selected" : ""}>Tracking</option><option value="depo"${k && k.profil === "depo" ? " selected" : ""}>Tim DEPO (hanya baca)</option></select>`)}
     ${fld("Awalan kode unit <small>2 sampai 4 huruf</small>", `<input id="kf-awalan" maxlength="4" value="${e(k ? awalanKel(k) : "")}" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase">`)}
     <p class="mr-sub" id="kf-info">Kode anggota: ${e(k ? awalanKel(k) : "XXX")}-01, ${e(k ? awalanKel(k) : "XXX")}-02, … nomor tidak dipakai ulang.</p></div></div>
     <footer class="mr-panel__kaki dj-kaki"><span class="mr-ruang"></span><button class="mr-btn" data-aksi="tutup-layer">Batal</button><button class="mr-btn mr-btn--utama" data-ad="kel-simpan">${k ? "Simpan" : "Buat kelompok"}</button></footer>`);

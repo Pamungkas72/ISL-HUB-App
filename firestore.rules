@@ -680,6 +680,12 @@ service cloud.firestore {
       allow read: if aktifDJ() && (pengurusAbsen() || (resource != null && resource.data.uid == request.auth.uid));
       allow write: if false;
     }
+    // Akun DEPO (kontrak-fungsi-absen-depo.md): tautan dan jadwal dibaca pengurus; laju, token foto, id klien hanya server (Admin SDK). Akun DEPO tidak punya akses Firestore ISL HUB.
+    match /absensi_tautan_depo/{uid} { allow read: if aktifDJ() && pengurusAbsen(); allow write: if false; }
+    match /absensi_jadwal_depo/{id} { allow read: if aktifDJ() && pengurusAbsen(); allow write: if false; }
+    match /absensi_laju/{id} { allow read, write: if false; }
+    match /absensi_foto_token/{id} { allow read, write: if false; }
+    match /absensi_idklien/{id} { allow read, write: if false; }
     match /absensi_zona/{id} {
       allow read: if aktifDJ();
       allow create, update: if pengurusAbsen() && request.resource.data.keys().hasOnly(['nama', 'lat', 'lng', 'radius'])
@@ -807,7 +813,7 @@ service cloud.firestore {
           && d.get('kategori', []) is list && d.get('kategori', []).size() <= 60 && d.get('kategoriDana', []) is list && d.get('kategoriDana', []).size() <= 60 && kategoriBiayaOk(d.get('kategoriBiaya', {}))
           && d.get('adminKel', []) is list && d.get('adminKel', []).size() <= 20
           && d.get('kepala', []) is list && d.get('kepala', []).size() <= 1 && d.get('bawaan', false) is bool && d.get('targetKategori', {}) is map
-          && d.get('profil', 'marketing') in ['marketing', 'tracking'];
+          && d.get('profil', 'marketing') in ['marketing', 'tracking', 'depo'];
       }
       allow read: if baca('dj') && (aktifDJ());
       // adminKel (Admin Tracking, keputusan 53) hanya ditulis master.

@@ -1,16 +1,15 @@
 // Absensi sisi karyawan (semua akun aktif): layar absen masuk/pulang (kamera depan + GPS + peta zona), formulir dinas luar, Kehadiran saya.
-// Rute: #absen, #absen/saya, #absen/ajukan. Absen dan dinas ditulis hanya lewat Cloud Function (absenMasuk, absenPulang, ajukanDinas); kontrak: docs/kesepakatan/absensi-teknis.md.
-import { app, db } from "./firebase-config.js";
+// Rute: #absen, #absen/saya, #absen/ajukan. Absen dan dinas ditulis hanya lewat fungsi bersama (absenCatat, absenDinasLuarAjukan; klien absen-api.js); kontrak: docs/kesepakatan/kontrak-fungsi-absen-depo.md.
+import { db } from "./firebase-config.js";
 import { collection, doc, getDoc, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
-import { getStorage, ref as sRef, uploadBytes } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-storage.js";
 import { e, toast, konfirmasi } from "./ui.js";
-import { muatLeaflet, petaPin, alamatIkutPin, panggil, warnaTema } from "./peta-pin.js";
-import { pasangKamera } from "./absensi-kamera.js";
-import { perkecilGambar } from "./gambar.js";
+import { muatLeaflet, petaPin, alamatIkutPin, warnaTema } from "./peta-pin.js";
+import { panggilAbsen, pesanGalat, blobKeBase64 } from "./absen-api.js";
+import { pasangKamera, kompresFoto } from "./absensi-kamera.js";
 import * as Push from "./absensi-push.js";
 import { MULAI_FITUR } from "./absensi-admin-hitung.js";
 
-const TZ = "Asia/Jakarta", MAKS_AKURASI = 100, MAKS_LAMPIRAN = 5, BATAS_LAMPIRAN = 5 * 1024 * 1024;
+const TZ = "Asia/Jakarta", MAKS_AKURASI = 100, MAKS_LAMPIRAN = 3, BATAS_LAMPIRAN = 1024 * 1024;
 const TPL_BAWAAN = { id: "kantor", nama: "Kantor", mulai: "09:00", selesai: "17:00", hari: [1, 2, 3, 4, 5], zonaIds: [], bebasLokasi: false };
 const STATUS = { tepat: ["Tepat waktu", "ok"], terlambat: ["Terlambat", "warn"], dinas: ["Dinas luar", "info"], tidak_hadir: ["Tidak hadir", "bahaya"] };
 const DINAS_ST = { menunggu: ["Menunggu", "warn"], disetujui: ["Disetujui", "ok"], ditolak: ["Ditolak", "bahaya"] };
@@ -237,7 +236,7 @@ function formDinasHtml({ ajukan }) {
   <div class="abs-f"><label id="abf-peta-l">Titik lokasi</label><div id="abf-peta" class="abs-peta abs-peta--form" role="application" aria-labelledby="abf-peta-l" data-no-i18n></div><small>Ketuk peta atau geser pin untuk mengatur titik.</small></div>
   ${f("abf-butuh", "Tujuan/kebutuhan", inp("abf-butuh", "text", 'maxlength="200"'))}
   ${f("abf-alasan", "Alasan", `<textarea class="abs-in abs-in--area" id="abf-alasan" rows="3" maxlength="500"></textarea>`)}
-  <div class="abs-f"><label id="abf-lamp-l">Lampiran (foto, undangan, PO, dll.)</label><div class="abs-lamp" id="abf-lamp" aria-labelledby="abf-lamp-l"><label class="abs-lamp__tambah" tabindex="0" aria-label="Tambah lampiran">${LAMPIRAN_IKON}<input id="abf-berkas" type="file" accept="image/*,application/pdf" multiple hidden></label></div><small>Maksimal 5 berkas, masing-masing 5 MB.</small></div></div>`;
+  <div class="abs-f"><label id="abf-lamp-l">Lampiran (foto, undangan, PO, dll.)</label><div class="abs-lamp" id="abf-lamp" aria-labelledby="abf-lamp-l"><label class="abs-lamp__tambah" tabindex="0" aria-label="Tambah lampiran">${LAMPIRAN_IKON}<input id="abf-berkas" type="file" accept="image/*,application/pdf" multiple hidden></label></div><small>Maksimal 3 berkas, masing-masing 1 MB.</small></div></div>`;
 }
 /** wadah sudah berisi formDinasHtml. titikAwal: {lat,lng} (posisi GPS) atau null. */
 function pasangFormDinas(wadah, { ajukan, titikAwal }) {
@@ -258,10 +257,10 @@ function pasangFormDinas(wadah, { ajukan, titikAwal }) {
   q("#abf-lamp").addEventListener("keydown", (ev) => { if ((ev.key === "Enter" || ev.key === " ") && ev.target.matches(".abs-lamp__tambah")) { ev.preventDefault(); q("#abf-berkas").click(); } });
   q("#abf-berkas").addEventListener("change", async (ev) => {
     for (const f0 of [...ev.target.files]) {
-      if (berkas.length >= MAKS_LAMPIRAN) { toast("Maksimal 5 lampiran.", "bahaya"); break; }
-      const f = String(f0.type).startsWith("image/") ? await perkecilGambar(f0) : f0;
+      if (berkas.length >= MAKS_LAMPIRAN) { toast("Maksimal 3 lampiran.", "bahaya"); break; }
+      const f = String(f0.type).startsWith("image/") ? await kompresFoto(f0) : f0;
       if (!/^(image\/|application\/pdf$)/.test(f.type)) { toast("Lampiran harus foto atau PDF.", "bahaya"); continue; }
-      if (f.size > BATAS_LAMPIRAN) { toast(`<b data-no-i18n>${e(f0.name)}</b> lebih dari 5 MB.`, "bahaya"); continue; }
+      if (f.size > BATAS_LAMPIRAN) { toast(`<b data-no-i18n>${e(f0.name)}</b> lebih dari 1 MB.`, "bahaya"); continue; }
       berkas.push(f);
     }
     ev.target.value = ""; gambarLamp();
@@ -291,40 +290,31 @@ function aturForm() {
 }
 
 /* ---------- kirim ---------- */
-const unggah = async (path, blob) => { await uploadBytes(sRef(getStorage(app), path), blob, { contentType: blob.type || "image/jpeg" }); return path; };
-const aman = (n) => String(n).replace(/[^\w.-]+/g, "_").slice(-60);
-async function unggahLampiran(uid, berkas) {
-  if (!berkas.length) return [];
-  const id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2)).replace(/-/g, "").slice(0, 16);
-  return Promise.all(berkas.map((f, i) => unggah(`absensi_dinas/${uid}/${id}/${i}-${aman(f.name)}`, f)));
-}
+const lampiranB64 = (berkas) => Promise.all(berkas.map(async (f) => ({ nama: f.name || "lampiran", base64: await blobKeBase64(f) })));
 async function kirim(awal = false) {
-  if (S.kirim) return; const mode = S.mode, uid = S.u.uid, tgl = S.B.tgl;
+  if (S.kirim) return; const mode = S.mode;
   if (!S.kam || !S.kam.ada() || !S.lok || S.lok.akurasi > MAKS_AKURASI) return;
   let dinas = null; if (perluFormDinas()) { dinas = S.form.nilai(); if (!dinas) return; }
   S.kirim = true; gambarKirim();
   try {
-    const blob = S.kam.blob(), ter = S.terunggah[mode];
-    const tglFoto = mode === "pulang" ? ((S.B.dokPulang || S.B.hari || {}).tanggal || tgl) : S.B.tglDok; // tanggal dokumen absen (shift malam bisa kemarin)
-    const foto = ter && ter.blob === blob ? ter.path : await unggah(`absensi/${uid}/${tglFoto}/${mode}-${Date.now()}.jpg`, blob); S.terunggah[mode] = { blob, path: foto }; // nama unik per foto, tidak menimpa
-    const dasar = { lat: S.lok.lat, lng: S.lok.lng, akurasi: S.lok.akurasi, foto };
-    if (mode === "pulang") await panggil("absenPulang", { ...dasar, awal });
-    else await panggil("absenMasuk", dinas ? { ...dasar, dinas: { ...dinas, tanggal: S.B.tglDok, lampiran: await unggahLampiran(uid, S.form.berkas()) } } : dasar);
-    toast(mode === "pulang" ? "<b>Absen pulang tercatat.</b>" : "<b>Absen masuk tercatat.</b>"); S.terunggah = {};
+    const dasar = { jenis: mode, lat: S.lok.lat, lng: S.lok.lng, akurasi: S.lok.akurasi, foto: await blobKeBase64(S.kam.blob()) };
+    if (mode === "pulang") dasar.awal = awal;
+    else if (dinas) { const { tanggal, ...d } = dinas; dasar.dinas = { ...d, lampiran: await lampiranB64(S.form.berkas()) }; }
+    const r = await panggilAbsen("absenCatat", dasar);
+    if (!r.ok) throw r;
+    toast(mode === "pulang" ? "<b>Absen pulang tercatat.</b>" : "<b>Absen masuk tercatat.</b>");
     S.kirim = false; S.mode = "masuk"; gambar();
   } catch (er) { S.kirim = false; gambarKirim(); await galat(er); }
 }
 async function galat(er) {
-  const pesan = String((er && er.message) || ""), kode = String((er && er.code) || "");
-  if (/perlu-dinas/.test(pesan)) { S.paksaDinas = true; aturForm(); gambarKirim(); return toast("<b>Di luar zona.</b><br>Lengkapi formulir dinas luar, lalu kirim lagi.", "bahaya"); }
-  if (/akurasi/.test(pesan)) { toast("<b>Akurasi lokasi kurang.</b><br>Pindah ke area terbuka, lokasi diperbarui otomatis.", "bahaya"); return cariLokasi(); }
-  if (/libur/.test(pesan)) { toast("<b>Hari ini libur.</b><br>Absen tidak diperlukan.", "bahaya"); return gambar(); }
-  if (/pulang-awal/.test(pesan)) { if (await konfirmasi("Pulang lebih awal?", `Jam kerja baru selesai ${e(titik(S.B.tplPulang.selesai))}. Absen pulang akan dicatat sebagai pulang awal.`, "Ya, pulang awal", "Batal")) return kirim(true); return; }
-  if (/dinas-ditolak/.test(pesan)) { toast("Dinas luar hari ini ditolak HRD. Absen di kantor.", "bahaya"); return gambar(); }
-  if (/already-exists/.test(kode)) { toast(S.mode === "pulang" ? "<b>Absen pulang sudah tercatat.</b>" : "<b>Absen masuk sudah tercatat.</b><br>Yang berlaku absen pertama.", "bahaya"); return gambar(); }
-  if (/^Foto/.test(pesan)) delete S.terunggah[S.mode]; // foto ditolak server (tidak sah/kedaluwarsa): percobaan berikut unggah nama baru
-  if (/^storage\//.test(kode)) return toast("<b>Foto belum terunggah.</b><br>Periksa koneksi lalu kirim lagi.", "bahaya");
-  toast(`<b>Absen belum terkirim.</b><br>${e(pesan || "Coba lagi sebentar lagi.")}`, "bahaya");
+  const kode = (er && er.kode) || "GALAT_SERVER";
+  if (kode === "DI_LUAR_ZONA") { S.paksaDinas = true; aturForm(); gambarKirim(); const j = er.rinci && er.rinci.jarak; return toast(`<b>Di luar zona${j ? ` (${e(fmtJarak(j))})` : ""}.</b><br>Lengkapi formulir dinas luar, lalu kirim lagi.`, "bahaya"); }
+  if (kode === "AKURASI_BURUK") { toast(`<b>Akurasi lokasi kurang.</b><br>${e(pesanGalat("AKURASI_BURUK"))}`, "bahaya"); return cariLokasi(); }
+  if (kode === "TIDAK_TERJADWAL") { toast("<b>Hari ini libur.</b><br>Absen tidak diperlukan.", "bahaya"); return gambar(); }
+  if (kode === "PULANG_AWAL") { if (await konfirmasi("Pulang lebih awal?", `Jam kerja baru selesai ${e(titik(S.B.tplPulang.selesai))}. Absen pulang akan dicatat sebagai pulang awal.`, "Ya, pulang awal", "Batal")) return kirim(true); return; }
+  if (kode === "DINAS_DITOLAK") { toast(pesanGalat(kode), "bahaya"); return gambar(); }
+  if (kode === "SUDAH_MASUK" || kode === "SUDAH_PULANG") { toast(`<b>${e(pesanGalat(kode))}</b>`, "bahaya"); return gambar(); }
+  toast(`<b>Absen belum terkirim.</b><br>${e(pesanGalat(kode))}`, "bahaya");
 }
 
 /* ---------- Kehadiran saya ---------- */
@@ -378,12 +368,12 @@ async function kirimAjuan() {
   const b = $('[data-abs="kirim-ajuan"]'), d = S.form && S.form.nilai(); if (!d || b.disabled) return;
   b.disabled = true; b.textContent = "Mengirim…";
   try {
-    const lampiran = await unggahLampiran(S.u.uid, S.form.berkas());
-    await panggil("ajukanDinas", { ...d, lampiran });
+    const r = await panggilAbsen("absenDinasLuarAjukan", { ...d, lampiran: await lampiranB64(S.form.berkas()) });
+    if (!r.ok) throw r;
     bersih(); S.root.innerHTML = `<div class="abs">${kepala("Dinas luar", { jam: false })}<div class="abs-alert abs-alert--warn" role="status"><b>Pengajuan terkirim</b><span>HRD mendapat notifikasi. Bila belum ditanggapi sampai pukul 14.00 di hari H, otomatis disetujui.</span></div><button type="button" class="abs-btn abs-btn--utama abs-btn--blok" data-abs="saya">Kehadiran saya</button><a class="abs-btn abs-btn--garis abs-btn--blok" href="app.html#beranda">Ke Beranda</a></div>`;
   } catch (er) {
     b.disabled = false; b.textContent = "Kirim pengajuan";
-    const pesan = String((er && er.message) || ""); toast(`<b>Pengajuan belum terkirim.</b><br>${e(/already-exists/.test(String(er && er.code)) ? "Sudah ada pengajuan dinas luar aktif pada tanggal itu." : pesan || "Coba lagi sebentar lagi.")}`, "bahaya");
+    toast(`<b>Pengajuan belum terkirim.</b><br>${e(pesanGalat((er && er.kode) || "GALAT_SERVER"))}`, "bahaya");
   }
 }
 
