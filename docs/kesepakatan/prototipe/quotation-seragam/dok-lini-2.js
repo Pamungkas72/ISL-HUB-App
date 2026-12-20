@@ -83,6 +83,7 @@ Q2.daftar({ id: 'sewa-unit', grup: 'lini', nama: 'Sewa Unit', ket: 'Tarif sewa b
 
 /* 2. Gudang (dry/cold, satu tarif per varian, ditagih dari ukuran aktual tertinggi) */
 {
+const TUTUP = '<p class="isl-p">Penawaran ini berlaku sampai dengan <b>12 Januari 2027</b>. Demikian penawaran ini kami sampaikan. Besar harapan kami dapat bekerja sama dengan Bapak. Apabila ada hal yang perlu didiskusikan, silakan menghubungi kami. Atas perhatian dan kepercayaannya, kami ucapkan terima kasih.</p>'; // sama dengan penawaran lini lain
 const KB = kartu;
 const L = (t, c = 'hijau') => `<span class="q2-l q2-l--${c}">${t}</span>`;
 const RM = o => o.tipe !== 'dry' && o.room !== 'tidak', BUN = o => o.bundel !== 'tidak', RMIN = o => o.rmin || '3';
