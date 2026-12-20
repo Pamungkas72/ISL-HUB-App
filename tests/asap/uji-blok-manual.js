@@ -40,7 +40,8 @@ async function siapkan(browser) {
     h.host.remove(); return caps;
   }, { k, en });
   const t = async (k, huruf) => { const c = await jalan(k, false), j = JSON.stringify(c); cek(c.length === 2, `${k}: dua blok manual harus tampil: ${j}`); if (c.length === 2) { cek(c[0].bd === huruf[0] && c[1].bd === huruf[1], `${k}: lencana huruf ${huruf.join(',')}: ${j}`); cek(c[0].kartu && c[0].th.join() === 'Layanan,Qty,Tarif', `${k}: gaya kartu dan kolom ringkas: ${j}`); cek(/Toeslag Jawa Tengah/.test(c[0].td) && /per ritase/.test(c[0].td) && /Di luar tarif dasar/.test(c[0].td) && /150\.000/.test(c[0].td), `${k}: isi data blok tidak boleh berubah: ${j}`); } };
-  await t('distribusi_kecil', ['B', 'C']); await t('depo', ['E', 'F']); await t('trucking_trailer', ['B', 'C']);
+  await t('distribusi_kecil', ['', '']); // Distribusi memakai pita skema, tanpa lencana huruf
+  await t('depo', ['E', 'F']); await t('trucking_trailer', ['B', 'C']);
   const oy = await jalan('open_yard', false); cek(oy.length === 2 && oy[0].kartu && oy[0].bd === '', 'open_yard: kartu tanpa huruf (template tanpa huruf): ' + JSON.stringify(oy));
   const en = await jalan('distribusi_kecil', true); cek(en.length === 2 && en[0].th.join() === 'Service,Qty,Rate', 'English: judul kolom blok manual: ' + JSON.stringify(en));
   cek(err.length === 0, 'galat halaman: ' + err.join(' | '));

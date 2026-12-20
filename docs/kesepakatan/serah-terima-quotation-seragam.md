@@ -1,0 +1,36 @@
+# Serah terima: revisi prototipe quotation seragam (18 Des 2026)
+
+Baca ini lebih dulu; jangan baca ulang riwayat chat. Rincian lama: `quotation-seragam-progres.md`, `quotation-seragam.md`, `serah-terima-tim.md`.
+
+## Tujuan
+Pemilik merevisi desain PDF tiap lini lewat **komentar Artifact**. Sesi membalas tiap thread, mengubah prototipe, menguji, menerbitkan ulang, lalu (setelah desain lini final) membangun ke aplikasi.
+
+## Selesai
+- **Depo**: final, sudah di aplikasi (PR #232 merged): S&K 10 butir, sapaan Bapak/Ibu per PIC, kepala dan TTD q2.
+- **CC, Trailer**: final, sudah di aplikasi sebelumnya.
+- **Distribusi**: komentar pemilik selesai (18 Des). Di prototipe: dua blok (satu asal banyak tujuan, rute berpasangan + multi drop vertikal), kolom Long, catatan sub-baris, kolom Rute dengan panah, tabel berkotak + kolom No, kolom Layanan di kanan rute bila jenis unit <=3, judul kolom tebal rata tengah, teks hitam (keterangan hitam lembut), judul blok dan chip besar, S&K 11 butir (`distribusi-sk.md`), 2 lembar A4.
+- **Distribusi ke aplikasi**: selesai, PR #233 merged (18 Des): S&K 11 butir (migrasi aman), tabel berkotak + No + Layanan, judul/teks/ukuran sesuai prototipe, English. **Belum didukung data aplikasi**: multi drop (alur vertikal + butir S&K multi drop), blok "rute berpasangan" terpisah, jenis box ganda. Perlu rancangan data/form dulu.
+
+## Belum
+- **Sewa Unit (berikut)**, lalu Gudang, PLB, Sewa Container, Open Yard, FF, Quotation Project: komentar pemilik belum masuk.
+- Daftar lengkap UI tertunda: `catatan-ui-tertunda.md` (ingatkan pemilik saat perancangan UI dimulai).
+- Rancangan **UI** (kolom "Biaya & ketentuan", pilihan TKBM/asuransi/TOP) ditunda; dirancang bersama UI lain. Aturan sebelum membangun: gambar HP + desktop, tabel logika, "Sepakat, bangun".
+- Prototipe 2 (alur pembuatan bertahap), tabel logika, "Sepakat, bangun".
+- Versi English dokumen Distribusi di prototipe.
+- Terbuka: biaya multi drop per titik (contoh Rp150.000); daftar lokasi depo (master atau per quotation); harga beda per jenis box; kode sapaan "MR/MIS".
+
+## Artifact dan branch
+- Artifact `4b667b1d-b0a7-4fe1-85f7-a07bfb77d90c`, https://claude.ai/artifact/AK2NYD2QG4s5j29RqpuVTh. Versi terakhir `1797610335-530c` (cek ulang `get_artifact`). Terbit dengan `publish_files` (mode patch, hanya berkas berubah).
+- Branch sesi: `claude/epic-wright-pl8p5v`. Aturan CLAUDE.md: PR otomatis, merge setelah CI hijau.
+
+## Cara kerja (hemat token)
+- Edit langsung `docs/kesepakatan/prototipe/quotation-seragam/` (`dok-lini-1.js`, `dok-lini-2.js`, `seragam.css` tambah di akhir, `kerangka.js`). Jangan baca `font.css`/`logo.js` (base64).
+- Uji (`NODE_PATH=/opt/node22/lib/node_modules`): `alat/cek-luapan.js <index.html>` harus 0 `"lolos": false`; `alat/cek-revisi.js <index.html abs>` harus 0 GAGAL; `alat/tangkap.js <html> <png> <w> <h> [id]` (`FULL=1`), lihat paling banyak satu potongan gambar.
+- Opsi desain besar = 3 opsi gambar HP + desktop (sub-agent Sonnet di scratchpad), kirim gambar lalu pop-up.
+- Balas thread dengan `reply_comment` (`continues_reply_id` bila lanjutan); di sesi cukup satu baris. Resolve hanya bila diminta.
+- Komponen bersama: kepala q2 (`.q2-kp`), TTD (`.isl-ttd`), tabel Distribusi `dpTab` (kelas `.dp-*`).
+
+## Perintah pembuka sesi baru (tempel)
+```
+Baca docs/kesepakatan/serah-terima-quotation-seragam.md lalu lanjutkan revisi prototipe quotation seragam. Mulai dari lini Sewa Unit: tangani komentar Artifact 4b667b1d-b0a7-4fe1-85f7-a07bfb77d90c yang masuk, ikuti cara kerja di berkas itu. Balas dalam Bahasa Indonesia.
+```
