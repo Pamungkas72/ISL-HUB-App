@@ -285,3 +285,12 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* Tabel berkotak: sudut sel siku (tidak membulat) dan kolom No tertutup garis bawah di baris terakhir */
 .isl-page.tema-b table.isl-t.isl-kartu.dp-p.dp-oB:not(.isl-mx):not(.isl-kisi) tbody td{border-radius:0 !important}
 .isl-page.tema-b table.isl-t.isl-kartu.dp-p.dp-oB:not(.isl-mx):not(.isl-kisi) tbody tr.dp-ct td.dp-nm{border-bottom:1px solid #B9C7D8 !important}
+.g-cat{margin:6px 0 2px;padding:6px 10px;border-left:3px solid var(--or);background:var(--k1);border-radius:0 8px 8px 0;font-size:9.4px;color:var(--nv);line-height:1.45}
+.g-cat b{font-weight:800}
+.g-sub{display:flex;align-items:center;gap:8px;margin:10px 0 4px;padding:5px 10px;border-radius:9px;background:var(--k2);border:1px solid var(--gr);font-family:ISLPJS,Arial;font-weight:800;font-size:10.5px;color:var(--nv)}
+.g-sub small{font-family:ISLInt,Arial;font-weight:500;font-size:9px;color:var(--ab)}
+.g-sub .t{margin-left:auto;padding:2px 9px;border-radius:999px;background:#E1EEF9;color:#1F5F96;font-size:9.6px}
+.g-sub .t--f{background:#E3EEFA;color:#17497A}
+.g-ink{color:#1A7A4D;font-weight:700;font-size:10px}
+.g-mt{color:var(--ab);font-size:10px;font-style:italic}
+.isl-kartu td.g-c,.isl-kartu th.g-c{text-align:center}
