@@ -132,6 +132,23 @@ async function siapkan(browser) {
   await klik('.fl-dsb__r .fl-dsb__x'); await p.waitForSelector('.mr-konfirm', { timeout: 3000 }); await p.evaluate(() => document.querySelector('.mr-konfirm [data-x="ok"]').click()); await tunggu(); await tunggu();
   cek((await st()).bodies.boxdry.rows.length === sebelum.length - 1 && (await st()).bodies.boxdry.rows.every(r => r.tujuan !== sebelum[0]), 'hapus: setelah konfirmasi baris pertama terhapus: ' + JSON.stringify((await st()).bodies.boxdry.rows.map(r => r.tujuan)));
 
+  // 10c. multi drop: titik drop per baris, tarif di luar paket = isian, alur vertikal di PDF (ID dan EN), butir S&K hanya bila ada
+  const dokTeks = bhs => p.evaluate(async b => { const e = window.__qt._Q.edit; e.bahasa = b; window.ISLFL.sinkron(e); const h = await window.__qt._renderDok(window.__qt._R.bangunModel(e, window.__islCU.S.customers[0]), window.__qt._aset(), { watermark: '', densitas: 0 }); const hs = h.host; const flat = [...hs.querySelectorAll('.dp-fl')].map(x => x.textContent), md = hs.querySelectorAll('tr.dp-md').length, fn = [...hs.querySelectorAll('.dp-fn')].map(x => x.textContent), tx = hs.textContent, luap = [...hs.querySelectorAll('.isl-page')].some(pg => pg.scrollWidth > pg.clientWidth + 1); e.bahasa = 'id'; return { flat, md, fn, sk: /multi drop/i.test(tx) && /(di luar paket|outside the package)/.test(tx), luap }; }, bhs);
+  const tanpaMD = await dokTeks('id');
+  cek(tanpaMD.flat.length === 0 && tanpaMD.md === 0 && tanpaMD.fn.length === 0 && !tanpaMD.sk, 'multi drop: data lama tanpa titik drop tidak berubah (tanpa alur, catatan kaki, atau butir S&K): ' + JSON.stringify(tanpaMD));
+  await klik('[data-fla="dsbBaris"][data-flx="boxdry.0"]'); await tunggu();
+  await klik('[data-fla="dropTambah"]'); await tunggu(); await klik('[data-fla="dropTambah"]'); await tunggu();
+  await ketik('bodies.boxdry.rows.0.asal', 'Cibitung'); await ketik('bodies.boxdry.rows.0.drop.0', 'Serpong'); await ketik('bodies.boxdry.rows.0.drop.1', 'BSD'); await klik('[data-fla="dsbBaris"][data-flx="boxdry.0"]'); await tunggu(); await ketik('dropTarif', '150.000'); await tunggu();
+  s1 = await st();
+  cek(JSON.stringify(s1.bodies.boxdry.rows[0].drop) === '["Serpong","BSD"]' && s1.dropTarif === 150000, 'multi drop: titik dan tarif tersimpan di state: ' + JSON.stringify([s1.bodies.boxdry.rows[0].drop, s1.dropTarif]));
+  const mdId = await dokTeks('id'), mdEn = await dokTeks('en');
+  cek(mdId.flat.length === 1 && /asal/.test(mdId.flat[0]) && /Serpong/.test(mdId.flat[0]) && /BSD/.test(mdId.flat[0]) && mdId.md === 1 && /Titik drop di luar paket: Rp 150\.000 per titik tambahan/.test(mdId.fn.join()) && mdId.sk && !mdId.luap, 'multi drop PDF ID: alur titik, baris dp-md, catatan kaki, butir S&K: ' + JSON.stringify(mdId));
+  cek(mdEn.flat.length === 1 && /origin/.test(mdEn.flat[0]) && !/asal/.test(mdEn.flat[0]) && /Drop points outside the package: Rp 150,000 per additional point/.test(mdEn.fn.join()) && mdEn.sk && !/titik|Titik/.test(mdEn.fn.join()), 'multi drop PDF EN: English penuh: ' + JSON.stringify(mdEn));
+  await klik('[data-fla="dropHapus"][data-flx$=".1"]'); await tunggu();
+  cek(JSON.stringify((await st()).bodies.boxdry.rows[0].drop) === '["Serpong"]', 'multi drop: hapus titik drop ke-2');
+  await klik('[data-fla="dropHapus"][data-flx$=".0"]'); await tunggu();
+  cek((await dokTeks('id')).flat.length === 0, 'multi drop: tanpa titik drop kembali ke rute biasa');
+
   // 11. tidak ada galat
   cek(err.length === 0, 'galat halaman: ' + err.join(' | '));
   await browser.close();

@@ -481,6 +481,12 @@
     "Tipe": "Type",
     "Single drop": "Single drop",
     "Multi drop": "Multi drop",
+    "+ Titik drop": "+ Drop point",
+    "Hapus titik drop": "Delete drop point",
+    "Kota titik drop": "Drop point city",
+    "Tarif titik drop di luar paket (Rp per titik, semua rute)": "Fee per drop point outside the package (Rp per point, all routes)",
+    "Tarif titik drop di luar paket (Rp per titik tambahan, tampil di S&K)": "Fee per drop point outside the package (Rp per additional point, shown in T&C)",
+    "Multi drop: tambah titik sesudah tujuan, harga tetap satu paket per rute": "Multi drop: add a point after the destination; the price stays one package per route",
     "Nomor DO": "DO number",
     "Nomor surat jalan": "Delivery note number",
     "Nomor sistem": "System number",
@@ -4821,6 +4827,7 @@
     [/^(.+): Aktif$/, function (m) { return m[1] + ": On"; }], [/^(.+): Mati$/, function (m) { return m[1] + ": Off"; }],
     [/^Wrapping per (pallet|karton|pcs)$/, function (m, u) { return "Wrapping per " + (u === "karton" ? "carton" : u); }], [/^Deposit: (Rp .+)$/, "Deposit: $1"],
     [/^(\d+) foto( \(hanya 6 pertama yang dicetak\))?\.$/, function (m, n, x) { return n + " photos" + (x ? " (only the first 6 are printed)" : "") + "."; }],
+    [/^Titik drop (\d+)$/, "Drop point $1"],
     /*POLA-AKHIR*/
   ];
   window.ISLBahasa._mulai({ k: k, p: p });

@@ -3411,6 +3411,10 @@ async function renderDok(m, aset, o = {}) {
       const dpSel = o => {
         const at = `${o.cs ? ` colspan="${o.cs}"` : ''}${o.rs ? ` rowspan="${o.rs}"` : ''}`;
         if (o.dp === 'no') return `<td class="dp-nm"${at}><span class="dp-no">${esc(o.v)}</span></td>`;
+        if (o.dp === 'rt' && (o.fl || o.chip)) {   /* multi drop: alur vertikal (Distribusi) atau chip titik + lencana (Trailer Domestik) */
+          const en = m.bahasa === 'en', rute = o.fl ? `<div class="dp-fl"><div class="dp-m">${esc(o.fl[0])}${o.flAsal ? `<em>${en ? 'origin' : 'asal'}</em>` : ''}</div>${o.fl.slice(1).map(x => `<div>${esc(x)}</div>`).join('')}</div>` : `<div class="dc-ch">${o.chip.map(x => `<span class="cp">${esc(x)}</span>`).join('<i class="dc-s">&rsaquo;</i>')}</div>`;
+          return `<td class="dp-tj"${at}>${rute}${o.bj ? `<span class="dp-bj">${esc(o.bj[en ? 1 : 0])}</span>` : ''}${o.sub ? `<small class="isl-sat"><span class="q2-hd">${esc(o.sub === 'Head Tronton' ? L.rt.hd : o.sub)}</span></small>` : ''}</td>`;
+        }
         if (o.dp === 'rt') return `<td class="dp-tj"><div class="dp-rt">${o.asal ? `<b class="dp-o">${esc(o.asal)}</b><span class="dp-pn" aria-hidden="true"></span>` : ''}<b class="dp-d">${esc(o.v)}</b></div>${o.sub ? `<small class="isl-sat"><span class="q2-hd">${esc(o.sub === 'Head Tronton' ? L.rt.hd : o.sub)}</span></small>` : ''}${o.lay ? `<div class="dp-lay">${dpLay(o.lay)}</div>` : ''}</td>`;
         if (o.dp === 'ss') return `<td class="dp-ss"${at}>${o.v ? `<span class="q2-l q2-l--oranye q2-em">${esc(o.v)}</span>` : '<span class="dp-sk">Skeleton</span>'}</td>`;
         if (o.dp === 'sv') return `<td class="dp-sv"${at}>${o.v ? dpLay(o) : ''}</td>`;
@@ -3493,6 +3497,7 @@ async function renderDok(m, aset, o = {}) {
       else if (bk.jenis === 'rt') taruhRt(bk);
       else if (bk.jenis === 'tabel') tabelFL(bk, false);
       else if (bk.jenis === 'kv') tabelFL(bk, true);
+      else if (bk.jenis === 'fn') taruh([htmlEl(`<div class="dp-fn">${esc(m.bahasa === 'en' && bk.teksEn ? bk.teksEn : bk.teks)}</div>`)]);
       else if (bk.jenis === 'chip') taruh([htmlEl(`<div class="isl-oychip">${(bk.baris || []).map(r => `<span>${esc(r.k)} <b>${esc(r.v)}</b></span>`).join('')}</div>`)]);
       else if (bk.jenis === 'galeri') {
         const f = bk.foto || [], baris = []; for (let i = 0; i < f.length; i += 3) baris.push(f.slice(i, i + 3));
