@@ -11,17 +11,18 @@
   const hd = (...c) => `<thead><tr>${c.map((x, i) => `<th${i ? ' class="r"' : ''}>${x}</th>`).join('')}</tr></thead>`;
   const rw = (n, s, ...v) => `<tr><td>${nm(n, s)}</td>${v.map(x => `<td class="r">${r(x)}</td>`).join('')}</tr>`;
   const rw1 = (n, s, x) => `<tr><td>${nm(n, s)}</td><td class="r" colspan="2">${r(x)}</td></tr>`;
+  const ktd = (w, h, body) => `<table class="isl-t isl-kartu g-b g-2">${cg(...w)}${h}<tbody>${body}</tbody></table>`;
   const kt = (w, h, body) => `<table class="isl-t isl-kartu">${cg(...w)}${h}<tbody>${body}</tbody></table>`;
 
   /* 1. DEPO */
   const tutupDepo = tutup;
-  const depoA = sec('A', 'Storage', 'Penyimpanan kontainer') + kt([366, 160, 160], hd('Layanan', '20 ft', '40 ft'),
+  const depoA = sec('A', 'Storage', 'Penyimpanan kontainer') + ktd([280, 203, 203], hd('Layanan', '20 ft', '40 ft'),
     rw('Storage empty', 'per kontainer per hari, 5 hari pertama gratis', 12000, 18000) + rw('Storage full', 'per kontainer per hari', 25000, 40000) + rw('Storage DG', 'per kontainer per hari, barang berbahaya', 45000, 70000))
-    + sec('B', 'Handling', 'Lift on dan lift off') + kt([366, 160, 160], hd('Layanan', '20 ft', '40 ft'),
+    + sec('B', 'Handling', 'Lift on dan lift off') + ktd([280, 203, 203], hd('Layanan', '20 ft', '40 ft'),
     rw('Lift on / lift off empty', 'per gerakan', 180000, 260000) + rw('Lift on / lift off full', 'per gerakan', 220000, 320000) + rw('Penumpukan ulang (shifting)', 'per gerakan', 150000, 220000));
-  const depoC = sec('C', 'Stripping / Stuffing', 'Bongkar dan muat kontainer') + kt([366, 160, 160], hd('Layanan', '20 ft', '40 ft'),
+  const depoC = sec('C', 'Stripping / Stuffing', 'Bongkar dan muat kontainer') + ktd([280, 203, 203], hd('Layanan', '20 ft', '40 ft'),
     rw('Stripping manual', 'per kontainer', 650000, 950000) + rw('Stuffing manual', 'per kontainer', 650000, 950000) + rw('Stripping / stuffing forklift', 'per kontainer, termasuk forklift 2,5 ton', 850000, 1200000));
-  const depoB = sec('D', 'Trucking REPO', 'Pemindahan kontainer dari dan ke depo') + kt([366, 160, 160], hd('Rute', '20 ft', '40 ft'),
+  const depoB = sec('D', 'Trucking REPO', 'Pemindahan kontainer dari dan ke depo') + ktd([280, 203, 203], hd('Rute', '20 ft', '40 ft'),
     rw('Depo → Tanjung Priok', 'per trip', 750000, 950000) + rw('Depo → Cakung', 'per trip', 900000, 1150000) + rw('Depo → Cikarang', 'per trip', 1450000, 1800000));
   const depoSK = SK + Q2.sk(['Tarif belum termasuk PPN dan pajak lain yang timbul; dikenakan sesuai ketentuan yang berlaku.', 'Perubahan harga dapat terjadi apabila terdapat perubahan tarif vendor, BBM, atau kebijakan pemerintah.', 'Alamat depo: Jl. Raya Sulawesi No. 01, Tj. Priok, Jakarta. Lokasi strategis dekat Pelabuhan Tanjung Priok dan dipantau CCTV 24 jam.', 'Gate depo (akses keluar masuk kontainer) buka 24 jam, 24/7. Kegiatan stripping / stuffing mengikuti jam operasional pada butir berikut.', 'Jam operasional stripping / stuffing: Senin - Jumat 08:00 - 17:00 (one shift), Sabtu 08:00 - 12:00.', 'Overtime charge per shift: Rp 3.500.000 (termasuk forklift 2,5 ton).', 'Forklift di atas 2,5 ton: charge dikonfirmasi terlebih dahulu sebelum kegiatan karena dikenakan oleh pihak ketiga.', 'Segala kerusakan atau kehilangan kontainer selama masa penyimpanan menjadi tanggung jawab PT Indo Sukses Logistik.', bank, 'Keterlambatan pembayaran dikenakan denda 2% per bulan dari nilai invoice.']);
   Q2.daftar({ id: 'depo', grup: 'lini', nama: 'Depo Container', ket: 'Storage, handling, stripping/stuffing, REPO', status: 'tetap', catatan: 'Gaya kartu ringan sudah dipakai; dirapikan: judul bagian A sampai D memakai .q2-sec (bukan caption) dan satuan seragam.',

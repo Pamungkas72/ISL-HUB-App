@@ -338,3 +338,7 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .isl-page.tema-b table.isl-t.isl-kartu.g-b tbody tr.g-grp td{border-radius:10px !important;border:1px solid #DCE5EF !important}
 .isl-page.tema-b table.isl-t.isl-kartu.g-b{border-spacing:0 4px !important;margin-top:-4px}
 .isl-page.tema-b table.isl-t.isl-kartu.g-b tbody tr:not(.g-grp) td{padding-top:5px !important;padding-bottom:5px !important}
+/* Depo: dua kolom nominal (20 ft, 40 ft) sama-sama berada di zona gradasi */
+.isl-page.tema-b table.isl-t.isl-kartu.g-b.g-2 tbody tr:not(.g-grp) td:nth-child(2){background:linear-gradient(90deg,#EEF5FB,#DCEBF8) !important;border-radius:0 !important;border-right:0 !important}
+.isl-page.tema-b table.isl-t.isl-kartu.g-b.g-2 tbody tr:not(.g-grp) td:nth-child(3):last-child{background:linear-gradient(90deg,#DCEBF8,#C4E0F4) !important}
+.isl-page.tema-b table.isl-t.isl-kartu.g-b.g-2 tbody tr:not(.g-grp) td[colspan]{background:linear-gradient(90deg,#EEF5FB,#C4E0F4) !important}
