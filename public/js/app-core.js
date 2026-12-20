@@ -1906,7 +1906,7 @@ const RINCIAN_LINI = {
   distribusi_kecil: ['tarif trucking distribusi per unit per ritase untuk beberapa tipe body dan kelas kendaraan', 'our distribution trucking rates per unit per trip for several body types and vehicle classes'],
   sewa_unit: ['tarif sewa unit kendaraan', 'our vehicle unit rental rates'],
   sewa_container_empty: ['tarif sewa kontainer kosong', 'our empty container rental rates'],
-  gudang_plb: ['tarif jasa gudang Pusat Logistik Berikat (PLB)', 'our bonded logistics center (PLB) warehousing service rates'],
+  gudang_plb: ['tarif **jasa Gudang PLB (Pusat Logistik Berikat)**', 'our **Bonded Logistics Center (PLB) warehousing service** rates'],
   gudang: ['tarif jasa pergudangan', 'our warehousing service rates'],
   warehouse_dry: ['tarif jasa pergudangan (dry)', 'our dry warehousing service rates'],
   warehouse_frozen: ['tarif jasa pergudangan suhu dingin (frozen)', 'our frozen warehousing service rates'],
@@ -1914,7 +1914,8 @@ const RINCIAN_LINI = {
   freight_forwarding: ['tarif jasa freight forwarding', 'our freight forwarding service rates']
 };
 const rincianLini = lini => RINCIAN_LINI[lini] || (lini ? ['tarif layanan ' + namaLini(lini), 'our ' + namaLini(lini) + ' service rates'] : RINCIAN_UMUM);
-const kalimatBaku = (lini, jenis, b) => { const k = b === 'en' ? 'en' : 'id'; return jenis === 'pembuka' ? KAL_PEMBUKA[k].replace('{rincian}', rincianLini(lini)[k === 'en' ? 1 : 0]) : KAL_PENUTUP[k]; };
+const kalimatBaku = (lini, jenis, b) => { const k = b === 'en' ? 'en' : 'id'; return jenis === 'pembuka' ? KAL_PEMBUKA[k].replace('{rincian}', rincianLini(lini)[k === 'en' ? 1 : 0]) : lini === 'gudang_plb' ? KAL_PENUTUP[k].replace(PENUTUP_TEBAL[k], '**$&**') : KAL_PENUTUP[k]; };   /* Gudang PLB: kalimat terima kasih tebal (prototipe disetujui) */
+const PENUTUP_TEBAL = { id: 'Atas perhatian dan kepercayaannya, kami ucapkan terima kasih.', en: 'Thank you for your attention and trust.' };
 const PENG_AWAL = () => ({
   kop: { ...KOP_AWAL },
   penandatangan: { nama: 'Ega Mulya Pamungkas', jabatan: { id: 'Marketing', en: 'Marketing' } },
@@ -2189,10 +2190,10 @@ R.tncDasar = q => {
   const FL = q.formLini && window.ISLFL ? window.ISLFL : null, tek = x => typeof x === 'string' ? x : (x && x.teks) || '';
   let ganti = null, tambah = [];
   try { if (FL) { ganti = FL.tncGanti(q); if (!ganti) tambah = FL.tncTambahan(q) || []; } } catch (er) { }
-  const eng = (ganti || tambah).flatMap(g => (g.items || []).map(tek)).map(x => String(x).trim()).filter(Boolean);
+  const engO = (ganti || tambah).flatMap(g => g.items || []).map(x => ({ teks: String(tek(x)).trim(), en: x && x.en ? String(x.en) : '' })).filter(x => x.teks), eng = engO.map(x => x.teks);   /* butir boleh membawa terjemahan English sendiri ({ teks, en }) */
   const lini = [...new Set([...(FL ? [FL.liniKey(q.formLini)] : []), ...R.liniDipakai(q)].filter(Boolean))], off = new Set(q.tncOff || []), lihat = new Set(), daftar = [];
   if (!ganti) lini.forEach(k => R.tncTemplateLini(k).forEach(t => { const kk = norm(t.teks); if (lihat.has(kk)) return; lihat.add(kk); daftar.push(off.has(t.id) ? { ...t, aktif: false } : t); }));
-  eng.forEach((teks, i) => { const kk = norm(teks); if (lihat.has(kk)) return; lihat.add(kk); daftar.push({ id: 'fx' + i, teks, aktif: true }); });
+  eng.forEach((teks, i) => { const kk = norm(teks); if (lihat.has(kk)) return; lihat.add(kk); daftar.push({ id: 'fx' + i, teks, ...(engO[i].en ? { en: engO[i].en } : {}), aktif: true }); });
   /* Depo dan Sewa Unit: butir umum u4 (biaya di luar penawaran) tidak dipakai (S&K Depo baku 10 butir 18 Des 2026; Sewa Unit mengikuti prototipe 20 Des 2026) */
   /* butir Umum otomatis masuk ke semua lini, kecuali bila bentrok atau dobel: sama/mirip dengan butir yang ada (kata >= 0,6), sejenis isinya (pajak, pembayaran, biaya tambahan, perubahan harga) dengan butir yang sudah ada,
      sejenis dengan butir lini menurut kategorinya, atau soal masa berlaku (sudah ada di kalimat penutup baku, keputusan 3 Nov 2026) */
@@ -6202,6 +6203,53 @@ Object.entries({
   'Barang berbahaya (DG) wajib dikonfirmasi sebelum masuk gudang dengan melampirkan MSDS/SDS dan spesifikasi barang.': 'Dangerous goods (DG) must be confirmed before entering the warehouse by attaching the MSDS/SDS and product specifications.',
   'Tarif belum termasuk PPN dan pajak yang timbul.': 'Rates exclude VAT and other applicable taxes.',
   'Pembayaran 30 hari setelah invoice diterima, melalui transfer ke Bank Mandiri, Account No. 120-001117384-1, a.n PT Indo Sukses Logistik.': 'Payment is due 30 days after the invoice is received, by transfer to Bank Mandiri, Account No. 120-001117384-1, a.n. PT Indo Sukses Logistik.'
+}).forEach(([a, b]) => { if (!DOK_EN.has(a)) DOK_EN.set(a, b); });
+/* Gudang PLB (20 Des 2026): teks statis tabel; ditambahkan hanya bila belum ada di kamus di atas */
+Object.entries({
+  "PLB administrasi service": "PLB administration service", "Dokumen kepabeanan dan segel": "Customs documents and seals",
+  "Pemasukan barang (BC 1.6 / 2.7 / 4.0 / 4.1)": "Goods inbound (BC 1.6 / 2.7 / 4.0 / 4.1)", "Pengeluaran barang (BC 2.8 / 3.3 / P3BET)": "Goods outbound (BC 2.8 / 3.3 / P3BET)",
+  "Per dokumen": "Per document", "per dokumen": "per document",
+  "E-Seal": "E-Seal", "Segel elektronik": "Electronic seal",
+  "per container": "per container", "Per container": "Per container",
+  "Customs clearance handling": "Customs clearance handling", "Penanganan kepabeanan per kontainer atau LCL": "Customs handling per container or LCL",
+  "Pertama": "First", "Selanjutnya": "Next",
+  "Handling 20 ft": "Handling 20 ft", "Handling 40 ft": "Handling 40 ft",
+  "container pertama": "first container", "container berikutnya": "additional container",
+  "Handling LCL": "LCL handling", "Tonase atau CBM, mana yang lebih tinggi": "Tonnage or CBM, whichever is higher",
+  "2 ton / 2 CBM pertama": "first 2 tons / 2 CBM", "per ton / CBM tambahan": "per additional ton / CBM",
+  "Handling": "Handling", "Bongkar muat · per container atau per revenue ton": "Loading and unloading · per container or per revenue ton",
+  "Handling container 20 ft": "Container handling 20 ft", "Handling container 40 ft": "Container handling 40 ft",
+  "Satu kegiatan: in atau out, tarif sama": "One activity: in or out, same rate", "per container 20 ft": "per 20 ft container",
+  "per container 40 ft": "per 40 ft container", "Handling in": "Handling in",
+  "Handling out": "Handling out", "Revenue ton = nilai aktual tertinggi antara tonase dan CBM": "Revenue ton = the highest actual value of tonnage and CBM",
+  "per revenue ton": "per revenue ton", "Lift on / lift off dan moving": "Lift on / lift off and moving",
+  "Pemindahan container dan kargo · per revenue ton": "Container and cargo movement · per revenue ton", "Lift on / lift off 20 ft": "Lift on / lift off 20 ft",
+  "Lift on / lift off 40 ft": "Lift on / lift off 40 ft", "Naik atau turun container 20 ft": "Lifting a 20 ft container on or off",
+  "Naik atau turun container 40 ft": "Lifting a 40 ft container on or off", "Moving / shifting": "Moving / shifting",
+  "Pemindahan pallet atau kargo dengan forklift": "Moving pallets or cargo by forklift", "Storage": "Storage",
+  "Penyimpanan berikat · indoor atau outdoor, harian atau bulanan": "Bonded storage · indoor or outdoor, daily or monthly", "Harian": "Daily",
+  "Bulanan": "Monthly", "Storage indoor": "Indoor storage",
+  "Storage outdoor": "Outdoor storage", "Storage curah indoor": "Indoor bulk storage",
+  "Storage curah outdoor": "Outdoor bulk storage", "per revenue ton / hari": "per revenue ton / day",
+  "per revenue ton / bulan": "per revenue ton / month", "Trucking": "Trucking",
+  "Tarik kontainer dari pelabuhan ke gudang PLB atau sebaliknya": "Container haulage from the port to the PLB warehouse or vice versa", "Rute": "Route",
+  "20 ft": "20 ft", "40 ft": "40 ft",
+  "Tanjung Priok → Gudang PLB": "Tanjung Priok → PLB Warehouse", "Gudang PLB → Tanjung Priok": "PLB Warehouse → Tanjung Priok",
+  "Pelabuhan lain → Gudang PLB": "Other port → PLB Warehouse", "per trip": "per trip",
+  "per trip, sesuai rute": "per trip, depending on route", "Lainnya": "Others",
+  "Layanan pendukung": "Supporting services", "Lartas": "Lartas",
+  "Pengurusan larangan dan pembatasan": "Handling of prohibitions and restrictions", "Surveyor": "Surveyor",
+  "Pemeriksaan oleh surveyor": "Inspection by a surveyor", "per kegiatan": "per activity",
+  "Inspection": "Inspection", "Inspeksi barang": "Goods inspection",
+  "Inventory management (inbound dan outbound)": "Inventory management (inbound and outbound)", "Pengelolaan stok, penerimaan, dan pengeluaran barang": "Stock management, receiving, and dispatching of goods",
+  "per bulan": "per month", "Pemeriksaan fisik barang": "Physical inspection of goods",
+  "Didampingi petugas Bea Cukai": "Accompanied by Customs officers", "Laporan mutasi barang": "Goods mutation report",
+  "per laporan": "per report", "Overtime": "Overtime",
+  "Di luar jam kerja operasional": "Outside operating hours", "Hari kerja": "Working days",
+  "Hari libur": "Holidays", "Tarif hari kerja dan hari libur berbeda": "Different rates for working days and holidays",
+  "per jam": "per hour", "Lampiran: Foto Gudang PLB": "Appendix: PLB Warehouse Photos",
+  "Layanan": "Services", "Satuan": "Unit",
+  "Tarif": "Rate"
 }).forEach(([a, b]) => { if (!DOK_EN.has(a)) DOK_EN.set(a, b); });
 const DOK_EN_POLA = [
   [/^Lokasi gudang: (.+)\.$/, 'Warehouse location: $1.'], [/^Min\. (\d+) bulan$/, (m, n) => `Min. ${n} month${+n > 1 ? 's' : ''}`], [/^Luas (\S+) m² · ±(\S+) pallet$/, 'Area $1 m² · ±$2 pallet'],

@@ -1182,46 +1182,8 @@ LINI.customs_clearance = {
   },
   cek(st) { return P.cek(st, this); }
 };
-LINI.gudang_plb = {
-  key: 'gudang_plb', mesin: 'pilih', liniKey: 'gudang_plb', gantiNamaGrup: true, galeri: 'GALERI GUDANG PLB', nama: 'Gudang PLB', judul: 'Penawaran Jasa Gudang PLB',
-  ket: 'Tabel universal bertingkat: customs clearance, handling, storage, lainnya. Modal dari mitra PLB.',
-
-  labelModal: 'Modal (mitra)', infoAwal: { luas: '', masaBulan: '12' },
-  grup: ['A. Customs clearance (pelabuhan)', 'C. Handling', 'D. Storage', 'F. Lainnya'],
-  layanan: [['A', 'BC 1.6 (per dokumen, per BL)', 'per dokumen'], ['A', 'BC 2.7 (per dokumen, per BL)', 'per dokumen'], ['C', 'LOLO 20ft', 'per kontainer'], ['C', 'LOLO 40ft', 'per kontainer'], ['C', 'Handling in gudang', 'per revenue ton'], ['C', 'Handling out gudang', 'per revenue ton'],
-    ['C', 'Handling pelabuhan 20ft, kontainer pertama', 'per kontainer'], ['C', 'Handling pelabuhan 20ft, kontainer berikutnya', 'per kontainer'], ['C', 'Handling pelabuhan 40ft, kontainer pertama', 'per kontainer'], ['C', 'Handling pelabuhan 40ft, kontainer berikutnya', 'per kontainer'], ['C', 'E-Seal', 'per kontainer'],
-    ['D', 'Storage harian', 'per revenue ton per hari'], ['D', 'Storage bulanan (lebih dari 30 hari, per kelipatan 30 hari)', 'per ton per bulan'], ['F', 'Overtime hari kerja', 'per jam'], ['F', 'Overtime akhir pekan / libur', 'per jam'], ['F', 'Sewa dedicated per m2 (minimal 2.500 m2)', 'per m2 per bulan']]
-    .map(([g, n, satuan]) => ({ grup: { A: 'A. Customs clearance (pelabuhan)', C: 'C. Handling', D: 'D. Storage', F: 'F. Lainnya' }[g], n, satuan, modal: null })),
-  ded(st) { return P.dipilih(this, st).find(l => /^Sewa dedicated/i.test(l.n)) || null; },
-  harian(st) { return P.dipilih(this, st).find(l => /^Storage harian/i.test(l.n)) || null; },
-  htmlAtas(st) {
-    if (!this.ded(st)) return '';
-    return `<div class="fl-kartu fl-kartu--ded"><div class="fl-sub-h">Sewa lahan dedicated (tarif bulanan)</div><div class="fl-grid2"><label class="fl-f"><span>Luasan minimum (m²) *</span>${inpAngka('info.luas', st.info.luas, '2.500')}</label><label class="fl-f"><span>Masa sewa *</span>${pilihan('info.masaBulan', [['3', '3 bulan'], ['6', '6 bulan'], ['12', '12 bulan']], st.info.masaBulan || '12')}</label></div><div class="fl-mut">Harga = luasan × tarif bulanan × jumlah bulan. Masuk kurang dari sebulan tetap ditagih 1 bulan penuh (tanpa prorata).</div></div>`;
-  },
-  baris(st) { return P.baris(st, this); },
-  /* desain A (bertingkat): nama grup digabung (rowspan) di kolom pertama; layanan pertama tebal, sisanya sub-baris */
-  dok(st) {
-    const grupDok = l => l.grup === TPL_GRUP ? plbGrupDari(P.nama(this, st, l)) : l.grup;
-    const items = P.dipilih(this, st), baris = [];
-    this.grup.forEach((g, gi) => {
-      const its = items.filter(l => grupDok(l) === g).filter(l => P.jual(this, st, l) > 0), namaG = (st.namaGrup || {})[gi] || g;
-      its.forEach((l, k) => { const nm = P.nama(this, st, l); baris.push({ c: [k === 0 ? { v: namaG, rs: its.length, b: true } : null, k === 0 ? { v: nm, b: true } : nm, l.satuan, angkaDok(P.jual(this, st, l))] }); });
-    });
-    const kolom = [{ h: 'Grup', w: 26, a: 'l' }, { h: 'Layanan', w: 36, a: 'l' }, { h: 'Satuan', w: 16, a: 'l' }, { h: 'Harga jual (Rp)', w: 22, a: 'r' }];
-    return { blok: [{ jenis: 'tabel', cap: 'RINCIAN TARIF', kolom, baris }], info: this.ded(st) ? [['Luasan minimum', angkaDok(st.info.luas) + ' m²'], ['Masa sewa dedicated', (st.info.masaBulan || '12') + ' bulan']] : [], catatan: [] };
-  },
-  tnc(st) {
-    const g = [];
-    if (this.ded(st)) g.push({ judul: 'Syarat dan ketentuan storage bulanan (dedicated)', items: [`Sewa lahan dedicated wajib dengan luasan minimum ${num(st.info.luas) > 0 ? angkaDok(st.info.luas) : '…'} m² dan masa sewa ${st.info.masaBulan || '12'} bulan.`, 'Tarif dihitung luasan × tarif bulanan × jumlah bulan sewa.', 'Barang yang masuk kurang dari satu bulan tetap ditagih satu bulan penuh karena lahan disewa penuh. Tidak ada prorata.'] });
-    if (this.harian(st)) g.push({ judul: 'Syarat dan ketentuan storage harian', items: ['Storage harian ditagih sesuai aktual: jumlah barang × jumlah hari aktual × tarif harian.', 'Tidak ada minimum hari penyimpanan.'] });
-    return g;
-  },
-  cek(st) {
-    const r = P.cek(st, this);
-    if (this.ded(st)) { const L = num(st.info.luas) || 0; if (!(L > 0)) r.galat.push('Isi luasan minimum untuk sewa dedicated.'); else if (L < 2500) r.peringatan.push('Luasan di bawah 2.500 m² (minimum umum sewa dedicated).'); }
-    return r;
-  }
-};
+/* Gudang PLB (20 Des 2026): mesin 'plb' di bawah (blok A-H, S&K dinamis, lampiran foto). Kesepakatan: docs/kesepakatan/quotation-plb.md */
+LINI.gudang_plb = { key: 'gudang_plb', mesin: 'plb', liniKey: 'gudang_plb', nama: 'Gudang PLB', judul: 'Penawaran Jasa Gudang PLB', ket: 'Customs clearance, handling, lift on/off, storage, trucking, layanan lain, dan overtime PLB; blok bersaklar, S&K dinamis, lampiran foto.', katLini: 'gudang_plb' };
 
 /* ============================ SEWA CONTAINER EMPTY (MT): baris bebas seperti Depo ============================ */
 /* Periode diketik bebas di tiap baris (hanya label di PDF). Modal dari data vendor menjadi referensi per baris. LOLO jadi butir S&K otomatis. */
@@ -1721,6 +1683,134 @@ MESIN.gudang = {
   }
 };
 LINI.gudang = { key: 'gudang', mesin: 'gudang', nama: 'Gudang (Cold dan Dry)', judul: 'Penawaran Jasa Pergudangan', ket: 'Satu template untuk Cold atau Dry: tarif storage per varian, handling, value added, sewa 1 room, S&K dinamis, lampiran foto.', katLini: 'gudang',
+};
+
+/* ============================ MESIN 7: GUDANG PLB (20 Des 2026) ============================ */
+/* kesepakatan: docs/kesepakatan/quotation-plb.md. Blok A dan C selalu ada; B, D, E, F, G, H dan lampiran foto bersaklar; huruf blok mengikuti blok yang terbit.
+   Baris tabel: satu harga [kunci, nama, ket, satuan]; dua harga [nama, ket, [kunci, satuan], [kunci, satuan]]. Harga jual saja (seperti Gudang), tanpa modal. */
+const PLB_RT = 'Revenue ton = nilai aktual tertinggi antara tonase dan CBM';
+const PLB_BLOK = [
+  { k: 'a', cap: 'PLB administrasi service', sub: 'Dokumen kepabeanan dan segel', baris: [['bcIn', 'Pemasukan barang (BC 1.6 / 2.7 / 4.0 / 4.1)', 'Per dokumen', 'per dokumen'], ['bcOut', 'Pengeluaran barang (BC 2.8 / 3.3 / P3BET)', 'Per dokumen', 'per dokumen'], ['eseal', 'E-Seal', 'Segel elektronik', 'per container']] },
+  { k: 'b', cap: 'Customs clearance handling', sub: 'Penanganan kepabeanan per kontainer atau LCL', kol: ['Layanan', 'Pertama', 'Selanjutnya'], baris: [
+    ['Handling 20 ft', 'Per container', ['cc20a', 'container pertama'], ['cc20b', 'container berikutnya']], ['Handling 40 ft', 'Per container', ['cc40a', 'container pertama'], ['cc40b', 'container berikutnya']],
+    ['Handling LCL', 'Tonase atau CBM, mana yang lebih tinggi', ['lclA', '2 ton / 2 CBM pertama'], ['lclB', 'per ton / CBM tambahan']]] },
+  { k: 'c', cap: 'Handling', sub: 'Bongkar muat · per container atau per revenue ton', baris: [['h20', 'Handling container 20 ft', 'Satu kegiatan: in atau out, tarif sama', 'per container 20 ft'], ['h40', 'Handling container 40 ft', 'Satu kegiatan: in atau out, tarif sama', 'per container 40 ft'], ['hIn', 'Handling in', PLB_RT, 'per revenue ton'], ['hOut', 'Handling out', PLB_RT, 'per revenue ton']] },
+  { k: 'd', cap: 'Lift on / lift off dan moving', sub: 'Pemindahan container dan kargo · per revenue ton', baris: [['lolo20', 'Lift on / lift off 20 ft', 'Naik atau turun container 20 ft', 'per revenue ton'], ['lolo40', 'Lift on / lift off 40 ft', 'Naik atau turun container 40 ft', 'per revenue ton'], ['move', 'Moving / shifting', 'Pemindahan pallet atau kargo dengan forklift', 'per revenue ton']] },
+  { k: 'e', cap: 'Storage', sub: 'Penyimpanan berikat · indoor atau outdoor, harian atau bulanan', kol: ['Layanan', 'Harian', 'Bulanan'], baris: [
+    ['Storage indoor', PLB_RT, ['sInH', 'per revenue ton / hari'], ['sInB', 'per revenue ton / bulan']], ['Storage outdoor', PLB_RT, ['sOutH', 'per revenue ton / hari'], ['sOutB', 'per revenue ton / bulan']],
+    ['Storage curah indoor', PLB_RT, ['sCInH', 'per revenue ton / hari'], ['sCInB', 'per revenue ton / bulan']], ['Storage curah outdoor', PLB_RT, ['sCOutH', 'per revenue ton / hari'], ['sCOutB', 'per revenue ton / bulan']]] },
+  { k: 'f', cap: 'Trucking', sub: 'Tarik kontainer dari pelabuhan ke gudang PLB atau sebaliknya', kol: ['Rute', '20 ft', '40 ft'], baris: [
+    ['Tanjung Priok → Gudang PLB', 'per trip', ['tpIn20'], ['tpIn40']], ['Gudang PLB → Tanjung Priok', 'per trip', ['tpOut20'], ['tpOut40']], ['Pelabuhan lain → Gudang PLB', 'per trip, sesuai rute', ['plIn20'], ['plIn40']]] },
+  { k: 'g', cap: 'Lainnya', sub: 'Layanan pendukung', baris: [['lartas', 'Lartas', 'Pengurusan larangan dan pembatasan', 'per dokumen'], ['surv', 'Surveyor', 'Pemeriksaan oleh surveyor', 'per kegiatan'], ['insp', 'Inspection', 'Inspeksi barang', 'per kegiatan'],
+    ['inv', 'Inventory management (inbound dan outbound)', 'Pengelolaan stok, penerimaan, dan pengeluaran barang', 'per bulan'], ['fisik', 'Pemeriksaan fisik barang', 'Didampingi petugas Bea Cukai', 'per kegiatan'], ['mutasi', 'Laporan mutasi barang', 'Bulanan', 'per laporan']] },
+  { k: 'h', cap: 'Overtime', sub: 'Di luar jam kerja operasional', kol: ['Layanan', 'Hari kerja', 'Hari libur'], baris: [['Overtime', 'Tarif hari kerja dan hari libur berbeda', ['otK', 'per jam'], ['otL', 'per jam']]] }
+];
+const plbKunci = r => typeof r[0] === 'string' && r.length === 4 && !Array.isArray(r[2]) ? [r[0]] : [r[2][0], r[3][0]];
+const awalP = () => ({ ver: 3, spek: { nama: '', alamat: '', kota: '' }, sak: { b: 1, d: 1, e: 1, f: 1, g: 1, h: 1, ft: 1, ot: 1, mb: 1, md: 1, dp: 1, dg: 1, sab: 0 }, luas: 2000, masa: null, dm: 'min', depBln: 2, depNom: null, tr: '7', tj: 30,
+  t: Object.fromEntries(PLB_BLOK.flatMap(d => d.baris.flatMap(r => plbKunci(r))).map(k => [k, null])), foto: [] });
+/* indeks layanan di daftar lama (mesin 'pilih': b0..b15) -> kunci harga baru; LOLO lama per kontainer dan sewa dedicated per m2 tidak punya padanan satuan, jadi tidak dibawa */
+const PLB_LAMA = { b0: 'bcIn', b1: 'bcIn', b4: 'hIn', b5: 'hOut', b6: 'cc20a', b7: 'cc20b', b8: 'cc40a', b9: 'cc40b', b10: 'eseal', b11: 'sInH', b12: 'sInB', b13: 'otK', b14: 'otL' };
+const pastikanP = st => {
+  if (st.ver === 3) return st;
+  const lama = { ...st }; Object.keys(st).forEach(k => delete st[k]); Object.assign(st, awalP());
+  const info = lama.info || {}; if (num(info.luas) > 0) st.luas = num(info.luas); if (num(info.masaBulan) > 0) st.masa = num(info.masaBulan);
+  Object.entries(PLB_LAMA).forEach(([b, k]) => { const c = (lama.pilih || {})[b]; if (!c || ada(st.t[k])) return; const j = ada(c.jual) ? num(c.jual) : ada(c.modal) ? rekomendasiJual(num(c.modal), 'gudang_plb', k) : null; if (ada(j) && j > 0) st.t[k] = j; });
+  st.foto = (lama.foto || []).filter(f => f && f.src).map(f => ({ src: f.src, judul: f.judul || '', ket: f.ket || '' }));
+  return st;
+};
+const plbAda = (st, d) => d.baris.some(r => plbKunci(r).some(k => num(st.t[k]) > 0));
+const plbPakai = st => PLB_BLOK.filter(d => (d.k === 'a' || d.k === 'c' || st.sak[d.k]) && plbAda(st, d));
+const plbAktif = (st, k) => plbPakai(st).some(d => d.k === k);
+const plbFoto = st => st.sak.ft ? (st.foto || []).filter(f => f && f.src).slice(0, 6) : [];
+const plbMasa = st => num(st.masa) > 0 ? String(Math.round(num(st.masa))) : '';
+/* S&K dinamis: tiap butir [Indonesia, English], kata kunci diberi **tebal**; butir tak berlaku dibuang, nomor otomatis */
+const plbSk = st => {
+  const A = k => plbAktif(st, k), s = st.sak, e = A('e'), al = gAlamat(st).replace(/\.+$/, ''), mn = plbMasa(st), luas = num(st.luas) > 0 ? fmt(num(st.luas)) : '2.000', tr = num(st.tr) > 0 ? num(st.tr) : 7, tj = num(st.tj) > 0 ? num(st.tj) : 30, L = [];
+  const bln = n => `${n} month${+n > 1 ? 's' : ''}`;
+  L.push([(al ? `**Lokasi gudang PLB:** ${al}. ` : '') + `**Jam operasional** Senin – Jumat 08:00 – 17:00${s.sab ? ', Sabtu 08:00 – 12:00 (setengah hari)' : ''}.` + (A('h') && s.ot ? ` Kendaraan yang tiba di luar jam operasional, atau bongkar muat yang berlangsung melewati pukul ${s.sab ? '17:00 (Senin – Jumat) atau 12:00 (Sabtu)' : '17:00'}, dikenakan **overtime** sesuai tarif Overtime (hari kerja atau hari libur).` : ''),
+    (al ? `**PLB warehouse location:** ${al}. ` : '') + `**Operating hours** Monday – Friday 08:00 – 17:00${s.sab ? ', Saturday 08:00 – 12:00 (half day)' : ''}.` + (A('h') && s.ot ? ` Vehicles arriving outside operating hours, or loading and unloading that runs past ${s.sab ? '17:00 (Monday – Friday) or 12:00 (Saturday)' : '17:00'}, are charged **overtime** according to the Overtime rates (working day or holiday).` : '')]);
+  L.push(['**Handling** dihitung per **revenue ton** (nilai aktual **tertinggi** antara tonase dan CBM) atau per **container 20/40 ft** (berlaku per satu kegiatan, in atau out)' + (e ? '; storage (indoor atau outdoor) ditagih harian atau bulanan sesuai skema yang dipilih.' : '.'),
+    '**Handling** is calculated per **revenue ton** (the **highest** actual value of tonnage and CBM) or per **20/40 ft container** (applies per single activity, in or out)' + (e ? '; storage (indoor or outdoor) is charged daily or monthly according to the selected scheme.' : '.')]);
+  if (e && (s.mb || s.md)) L.push([[s.mb ? '**Minimum pemakaian storage 1 bulan.**' : '', s.md ? `**Tarif bulanan** hanya untuk sewa **dedicated** (min. ${luas} m², min. ${mn || '3, 6, hingga 12'} bulan) dan **ditagih penuh satu bulan**; di luar itu tarif harian.` : ''].filter(Boolean).join(' '),
+    [s.mb ? '**Minimum storage usage is 1 month.**' : '', s.md ? `The **monthly rate** applies only to **dedicated** rental (min. ${luas} m², min. ${mn ? bln(mn) : '3, 6, up to 12 months'}) and is **charged in full for one month**; otherwise the daily rate applies.` : ''].filter(Boolean).join(' ')]);
+  if (e && s.dp) {
+    const d = st.dm === 'nom' && num(st.depNom) > 0 ? [`Rp ${angkaDok(st.depNom)}`, `Rp ${angkaDok(st.depNom)}`] : st.dm === 'bln' && num(st.depBln) > 0 ? [`${num(st.depBln)} bulan tarif sewa`, `${bln(num(st.depBln))} of rent`] : ['nilai minimum masa sewa', 'the minimum rental period value'];
+    L.push([`**Deposit** sewa **dedicated** sebesar **${d[0]}**, dibayar sebelum penyimpanan dimulai dan dikembalikan di akhir masa sewa setelah dikurangi kewajiban yang belum diselesaikan; **deposit hangus** bila masa sewa minimum tidak tercapai.`,
+      `The **deposit** for **dedicated** rental is **${d[1]}**, paid before storage begins and refunded at the end of the rental period after deducting any outstanding obligations; the **deposit is forfeited** if the minimum rental period is not met.`]);
+  }
+  L.push(['Barang mengikuti ketentuan **kepabeanan** yang berlaku.' + (s.dg ? ' Barang berbahaya (**DG**) wajib dikonfirmasi sebelum masuk gudang dengan melampirkan MSDS/SDS dan spesifikasi barang.' : ''),
+    'Goods are subject to the prevailing **customs** regulations.' + (s.dg ? ' Dangerous goods (**DG**) must be confirmed before entering the warehouse by attaching the MSDS/SDS and product specifications.' : '')]);
+  if (A('f')) L.push(['**Tarif trucking** per trip, belum termasuk biaya pelabuhan, lift on / lift off, dan penumpukan.', '**Trucking rates** are per trip and exclude port charges, lift on / lift off, and stacking.']);
+  L.push([`**Biaya pihak ketiga** (otoritas, pelabuhan) dan **reimbursement** ditagih sesuai bukti, dengan termin pembayaran **${tr} hari** setelah invoice dan bukti diterima.`,
+    `**Third-party costs** (authorities, port) and **reimbursements** are charged as per supporting evidence, with payment terms of **${tr} days** after the invoice and evidence are received.`]);
+  L.push(['**Tarif belum termasuk PPN dan pajak yang timbul.** Perubahan harga dapat terjadi apabila terdapat perubahan tarif vendor, BBM, atau kebijakan pemerintah. Biaya tambahan akan dikonfirmasi terlebih dahulu sebelum kegiatan dilakukan.',
+    '**Rates exclude VAT and other applicable taxes.** Prices may change if vendor rates, fuel prices, or government policy change. Additional costs will be confirmed before the activity is carried out.']);
+  L.push([`**Pembayaran jasa** **${tj} hari** setelah invoice dan bukti kegiatan diterima, melalui transfer ke Bank Mandiri, Account No. 120-001117384-1, a.n PT Indo Sukses Logistik.`,
+    `**Service payment** is due **${tj} days** after the invoice and activity evidence are received, by transfer to Bank Mandiri, Account No. 120-001117384-1, a.n. PT Indo Sukses Logistik.`]);
+  return L.map(([teks, en]) => ({ teks, en }));
+};
+MESIN.plb = {
+  awal() { return awalP(); },
+  html(st) {
+    pastikanP(st); const ed = bisaEdit(), s = st.sak, sp = st.spek;
+    const chip = (a, x, aktif, teks) => `<button type="button" class="fl-chipbtn" data-fla="${a}" data-flx="${esc(x)}" aria-pressed="${aktif ? 'true' : 'false'}" ${ed ? '' : 'disabled'}>${esc(teks)}</button>`;
+    const pil = (k, opsi) => `<div class="fl-baris-tombol">${opsi.map(([v, n]) => chip('p-set', `${k}|${v}`, String(st[k]) === String(v), n)).join('')}</div>`;
+    const sak = (k, nama) => chip('p-tog', k, !!s[k], `${nama}: ${s[k] ? 'Aktif' : 'Mati'}`);
+    const tarif = (k, nama) => `<label class="fl-kotak"><small>${esc(nama)}</small>${inpAngka(`t.${k}`, st.t[k], 'isi')}</label>`;
+    const baris = (judul, kids) => `<div class="fl-item is-on"><div class="fl-item__h"><b class="fl-u">${esc(judul)}</b></div><div class="fl-harga" style="grid-template-columns:repeat(${kids.length},minmax(0,1fr))">${kids.join('')}</div></div>`;
+    const blok = d => `<div class="fl-bagian fl-bagian--h"><span>${esc(d.cap)}</span></div>` + d.baris.map(r => { const k = plbKunci(r); return k.length === 1 ? baris(r[1], [tarif(k[0], `Tarif ${r[3]}`)]) : baris(r[0], [tarif(k[0], d.kol[1] + (r[2][1] ? ` · ${r[2][1]}` : '')), tarif(k[1], d.kol[2] + (r[3][1] ? ` · ${r[3][1]}` : ''))]); }).join('');
+    const e = plbAktif(st, 'e'), ft = st.foto || [];
+    return `<div class="fl-bagian">1. Gudang PLB dan blok layanan</div>
+      <div class="fl-grid2"><label class="fl-f"><span>Nama gudang PLB</span>${inpTeks('spek.nama', sp.nama, 'Gudang PLB Marunda')}</label><label class="fl-f"><span>Kota</span>${inpTeks('spek.kota', sp.kota, 'Jakarta Utara')}</label>
+        <label class="fl-f"><span>Alamat (muncul di S&amp;K dan lampiran foto)</span>${inpTeks('spek.alamat', sp.alamat, 'Jalan, nomor, kawasan')}</label></div>
+      <div class="fl-mut" style="margin-top:8px">Blok layanan (A PLB administrasi service dan Handling selalu ada)</div>
+      <div class="fl-baris-tombol">${['b', 'd', 'e', 'f', 'g', 'h'].map(k => sak(k, PLB_BLOK.find(d => d.k === k).cap)).join('')}</div>
+      <div class="fl-bagian">2. Tarif</div>${PLB_BLOK.filter(d => d.k === 'a' || d.k === 'c' || s[d.k]).map(blok).join('')}
+      <div class="fl-bagian">3. Syarat dan ketentuan <span class="fl-opsi">butir yang tidak berlaku hilang, nomor otomatis</span></div>
+      <div class="fl-baris-tombol">${sak('ot', 'Butir overtime')}${sak('mb', 'Minimum storage 1 bulan')}${sak('md', 'Sewa dedicated')}${sak('dp', 'Deposit sewa')}${sak('dg', 'Barang berbahaya (DG)')}${sak('sab', 'Jam Sabtu')}</div>
+      ${s.md ? `<div class="fl-grid2"><label class="fl-f"><span>Min. luas sewa dedicated (m²)</span>${inpAngka('luas', st.luas, '2.000')}</label><label class="fl-f"><span>Min. masa sewa (bulan, kosong = 3, 6, hingga 12)</span>${inpAngka('masa', st.masa, '3, 6, 12')}</label></div>` : ''}
+      ${s.dp ? `<div class="fl-mut">Besaran deposit sewa dedicated</div>${pil('dm', [['min', 'Sesuai minimum masa sewa'], ['bln', 'Sekian bulan sewa'], ['nom', 'Nominal bebas']])}${st.dm === 'bln' ? `<div class="fl-grid2"><label class="fl-f"><span>Jumlah bulan sewa</span>${inpAngka('depBln', st.depBln, '2')}</label></div>` : st.dm === 'nom' ? `<div class="fl-grid2"><label class="fl-f"><span>Nominal deposit (Rp)</span>${inpAngka('depNom', st.depNom, '0')}</label></div>` : ''}` : ''}
+      <div class="fl-mut">Termin biaya pihak ketiga dan reimbursement</div>${pil('tr', [['7', '7 hari'], ['14', '14 hari']])}
+      <div class="fl-grid2"><label class="fl-f"><span>Termin pembayaran jasa (hari)</span>${inpAngka('tj', st.tj, '30')}</label></div>
+      <div class="fl-bagian">4. Lampiran foto gudang <span class="fl-opsi">2 sampai 6 foto, judul dan keterangan diisi di sini; tanpa foto = tanpa lampiran</span></div>
+      <div class="fl-baris-tombol">${sak('ft', 'Lampiran foto gudang')}</div>
+      ${s.ft ? `<div class="fl-galeri">${ft.map((f, i) => `<figure><img src="${esc(f.src)}" alt="" loading="lazy"><figcaption>${inpTeks(`foto.${i}.judul`, f.judul, 'Judul foto')}${inpTeks(`foto.${i}.ket`, f.ket, 'Keterangan')}</figcaption>${ed ? `<button type="button" class="fl-x" data-fla="foto-hapus" data-flx="foto.${i}" aria-label="Hapus foto" title="Hapus foto">×</button>` : ''}</figure>`).join('')}</div>
+      ${ed ? `<label class="fl-unggah"><input type="file" accept="image/*" multiple data-flfoto="foto"> + Tambah foto gudang</label>` : ''}<div class="fl-mut">${ft.length ? `${ft.length} foto${ft.length > 6 ? ' (hanya 6 pertama yang dicetak)' : ''}.` : 'Belum ada foto.'}</div>` : ''}`;
+  },
+  aksi(a, x, st) {
+    pastikanP(st);
+    if (a === 'p-set') { const [k, v] = String(x).split('|'); st[k] = v; return true; }
+    if (a === 'p-tog') { st.sak[x] = st.sak[x] ? 0 : 1; return true; }
+    if (a === 'foto-hapus') { const i = +String(x).split('.').pop(); st.foto.splice(i, 1); return true; }
+    return false;
+  },
+  ubah() { return false; },
+  baris(st) {
+    pastikanP(st); const o = [];
+    plbPakai(st).forEach(d => d.baris.forEach(r => { const k = plbKunci(r), n = k.length === 1 ? r[1] : r[0]; k.forEach((kk, i) => { if (num(st.t[kk]) > 0) o.push({ item: k.length === 1 ? n : `${n} · ${d.kol[i + 1]}`, satuan: k.length === 1 ? r[3] : r[i + 2][1] || '', jual: num(st.t[kk]), modal: 0, bagian: d.cap, liniKey: 'gudang_plb' }); }); }));
+    return o;
+  },
+  dok(st) {
+    pastikanP(st); const blok = [], t = st.t, ada0 = n => num(n) > 0;
+    const nm = (v, sat) => ({ v, b: true, ...(sat ? { sat } : {}) }), pr = (n, sat) => ({ v: hargaSel(n), rp: true, a: 'r', ...(sat && ada0(n) ? { sat } : {}) });
+    plbPakai(st).forEach((d, i) => {
+      const dua = !!d.kol, w = dua ? [280, 199, 199] : [280, 160, 238];
+      const rows = d.baris.filter(r => plbKunci(r).some(k => ada0(t[k]))).map(r => { const k = plbKunci(r); return { c: k.length === 1 ? [nm(r[1], r[2]), { v: r[3], a: 'r' }, pr(t[k[0]])] : [nm(r[0], r[1]), pr(t[k[0]], r[2][1]), pr(t[k[1]], r[3][1])] }; });
+      blok.push({ jenis: 'tabel', q2: true, alir: true, kelas: `isl-kartu isl-kartu--dep g-b${dua ? ' g-2' : ''}`, headSendiri: true, huruf: String.fromCharCode(65 + i), cap: d.cap, sub: d.sub,
+        kolom: (dua ? d.kol : ['Layanan', 'Satuan', 'Tarif']).map((h, j) => ({ h, w: w[j], a: j ? 'r' : 'l' })), baris: rows });
+    });
+    const f = plbFoto(st);
+    return { blok, info: [], catatan: [], ...(f.length >= 2 ? { galLamp: { cap: 'Lampiran: Foto Gudang PLB', sub: gAlamat(st), foto: f.map(x => ({ src: x.src, judul: x.judul || '', ket: x.ket || '' })) } } : {}) };
+  },
+  /* S&K PLB lengkap (disepakati): butir Umum pustaka tidak ditambahkan */
+  tncGanti(st) { pastikanP(st); return Object.assign([{ judul: '', items: plbSk(st) }], { tanpaUmum: true }); },
+  cek(st) {
+    pastikanP(st); const pk = [], n = (st.foto || []).filter(f => f && f.src).length;
+    if (!String(st.spek.nama || '').trim()) pk.push('Nama gudang PLB belum diisi.'); if (!String(st.spek.alamat || '').trim()) pk.push('Alamat gudang PLB belum diisi (muncul di S&K dan lampiran foto).');
+    if (n === 1 && st.sak.ft) pk.push('Lampiran foto butuh minimal 2 foto; dengan 1 foto, lampiran tidak dicetak.');
+    if (plbAktif(st, 'e') && st.sak.dp && st.dm === 'nom' && !(num(st.depNom) > 0)) pk.push('Nominal deposit belum diisi.');
+    return { galat: this.baris(st).length ? [] : ['Isi minimal satu tarif gudang PLB.'], peringatan: pk };
+  }
 };
 
 

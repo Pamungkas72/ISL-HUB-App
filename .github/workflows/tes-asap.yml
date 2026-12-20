@@ -206,6 +206,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/tes/node_modules
         run: node tests/asap/uji-openyard.js
+      - name: Uji Gudang PLB (blok bersaklar, S&K 9 butir, tebal, lampiran foto, English, migrasi)
+        env:
+          NODE_PATH: ${{ runner.temp }}/tes/node_modules
+        run: node tests/asap/uji-plb.js
 
   # Uji Master Rute dan Uang Jalan dipisah agar job asap tidak melewati 15 menit; berjalan paralel.
   asap-rute:

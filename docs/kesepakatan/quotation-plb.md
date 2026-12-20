@@ -1,6 +1,6 @@
 # Quotation Gudang PLB (kesepakatan desain PDF, 20 Des 2026)
 
-Status: **prototipe PDF disetujui pemilik ("sudah cukup", 20 Des)**. Prototipe disimpan di `docs/kesepakatan/prototipe/quotation-seragam/dok-lini-2.js` (blok `3. PLB`; buka `index.html#plb`). Kode aplikasi (`LINI.gudang_plb`, mesin `pilih` di `public/js/formulir-lini.js`) **belum diubah**.
+Status: **prototipe PDF disetujui pemilik ("sudah cukup", 20 Des)**. Prototipe disimpan di `docs/kesepakatan/prototipe/quotation-seragam/dok-lini-2.js` (blok `3. PLB`; buka `index.html#plb`). **Dibangun ke aplikasi (20 Des 2026)**: mesin `plb` di `public/js/formulir-lini.js` (`MESIN.plb`, `PLB_BLOK`, `plbSk`); data lama (mesin `pilih`) bermigrasi otomatis lewat `pastikanP`. Uji: `tests/asap/uji-plb.js`.
 
 ## Blok (huruf mengikuti blok yang terbit)
 | Blok | Isi | Wajib? |
