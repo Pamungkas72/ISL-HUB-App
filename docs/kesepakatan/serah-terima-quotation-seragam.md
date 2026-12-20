@@ -11,6 +11,9 @@ Pemilik merevisi desain PDF tiap lini lewat **komentar Artifact**. Sesi membalas
 - **Distribusi**: komentar pemilik selesai (18 Des). Di prototipe: dua blok (satu asal banyak tujuan, rute berpasangan + multi drop vertikal), kolom Long, catatan sub-baris, kolom Rute dengan panah, tabel berkotak + kolom No, kolom Layanan di kanan rute bila jenis unit <=3, judul kolom tebal rata tengah, teks hitam (keterangan hitam lembut), judul blok dan chip besar, S&K 11 butir (`distribusi-sk.md`), 2 lembar A4.
 - **Distribusi ke aplikasi**: selesai, PR #233 merged (18 Des): S&K 11 butir (migrasi aman), tabel berkotak + No + Layanan, judul/teks/ukuran sesuai prototipe, English. **Belum didukung data aplikasi**: multi drop (alur vertikal + butir S&K multi drop), blok "rute berpasangan" terpisah, jenis box ganda. Perlu rancangan data/form dulu.
 
+- **Trailer ke aplikasi**: selesai, PR #235 merged (19 Des): tabel A/B/C berkotak, kolom Sasis, S&K 10 butir, label kepala hitam. Multi drop tidak dibangun (keputusan pemilik: cukup).
+- **Sewa Unit ke aplikasi**: tabel berkotak, S&K per tipe (area, deposit, asuransi, kerusakan hanya Lepas kunci), blok uang jalan, English. Belum: lampiran foto unit (butuh data/unggahan), pilihan termin Variable Cost 7/14/30 (kini tetap 7 hari).
+
 ## Belum
 - **Sewa Unit (berikut)**, lalu Gudang, PLB, Sewa Container, Open Yard, FF, Quotation Project: komentar pemilik belum masuk.
 - Daftar lengkap UI tertunda: `catatan-ui-tertunda.md` (ingatkan pemilik saat perancangan UI dimulai).
