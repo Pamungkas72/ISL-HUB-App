@@ -83,6 +83,7 @@ Q2.daftar({ id: 'sewa-unit', grup: 'lini', nama: 'Sewa Unit', ket: 'Tarif sewa b
 
 /* 2. Gudang (dry/cold, satu tarif per varian, ditagih dari ukuran aktual tertinggi) */
 {
+const KB = (...a) => kartu(...a).replace('isl-t isl-kartu"', 'isl-t isl-kartu su-t dp-oB"');
 const L = (t, c = 'hijau') => `<span class="q2-l q2-l--${c}">${t}</span>`;
 const RM = o => o.tipe !== 'dry' && o.room !== 'tidak', BUN = o => o.bundel !== 'tidak', RMIN = o => o.rmin || '3';
 const INC = L('Termasuk handling'); const BUKA2 = '<p class="isl-p">Dengan hormat,<br>Terima kasih atas kepercayaan Bapak kepada PT Indo Sukses Logistik. Menindaklanjuti permintaan penawaran Anda, bersama ini kami sampaikan tarif jasa pergudangan sebagai berikut:</p>';
@@ -96,7 +97,7 @@ const o = { n: 'x', perihal: 'Penawaran Jasa Pergudangan' };
 const HV = [379, 149, 158];
 /* value added: satuan wrapping dipilih (pallet/karton/pcs); gudang paket kecil menambah packaging dan pick &amp; pack */
 const WSAT = { pallet: ['per pallet', 15000], karton: ['per karton', 3500], pcs: ['per pcs', 1200] };
-const VA = o => { const w = WSAT[o.wsat] || WSAT.pallet; return sec('C', 'Value added', 'Layanan tambahan') + kartu(HV, ['Layanan', 'Satuan', 'Tarif'], [[nm('Labeling', 'Termasuk stiker'), 'per pcs', r(1500)], [nm('Wrapping', 'Stretch film'), w[0], r(w[1])],
+const VA = o => { const w = WSAT[o.wsat] || WSAT.pallet; return sec('C', 'Value added', 'Layanan tambahan') + KB(HV, ['Layanan', 'Satuan', 'Tarif'], [[nm('Labeling', 'Termasuk stiker'), 'per pcs', r(1500)], [nm('Wrapping', 'Stretch film'), w[0], r(w[1])],
  ...(+o.kecil ? [[nm('Packaging', 'Dus, bubble wrap, dan lakban'), 'per paket', r(4500)], [nm('Pick &amp; pack', 'Pengambilan dan pengemasan pesanan'), 'per order', r(3000)], [nm('Kitting / bundling', 'Penggabungan beberapa item'), 'per set', r(2500)]] : [])]); };
 const infoCold = (x = []) => info([['Tipe gudang', 'Cold storage'], ['Varian', 'Frozen · Chill room'], ['Masa kontrak', '12 bulan'], ...x]);
 
@@ -104,7 +105,7 @@ const infoCold = (x = []) => info([['Tipe gudang', 'Cold storage'], ['Varian', '
 const UT = (b) => `${r(b)}<small class="isl-sat">per pallet / ton / CBM</small>`;
 const infoCold2 = v => info([['Tipe gudang', 'Cold storage'], ['Varian', v.join(' · ')], ['Masa kontrak', '12 bulan']]);
 /* tabel storage Cold: baris biasa, atau teks = baris pita (kepala kelompok) dalam tabel yang sama */
-const tbG = (w, th, rows) => `<table class="isl-t isl-kartu"><colgroup>${w.map(x => `<col style="width:${x}px">`).join('')}</colgroup><thead><tr>${th.map((t, i) => `<th${i ? ' class="r"' : ''}>${t}</th>`).join('')}</tr></thead><tbody>${rows.map(c => typeof c === 'string' ? `<tr class="g-grp"><td colspan="${th.length}">${c}</td></tr>` : `<tr>${c.map((x, i) => i ? `<td class="r">${x}</td>` : `<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+const tbG = (w, th, rows) => `<table class="isl-t isl-kartu su-t dp-oB"><colgroup>${w.map(x => `<col style="width:${x}px">`).join('')}</colgroup><thead><tr>${th.map((t, i) => `<th${i ? ' class="r"' : ''}>${t}</th>`).join('')}</tr></thead><tbody>${rows.map(c => typeof c === 'string' ? `<tr class="g-grp"><td colspan="${th.length}">${c}</td></tr>` : `<tr>${c.map((x, i) => i ? `<td class="r">${x}</td>` : `<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 const N_cold = o => { const cool = +o.cool, MT = '<span class="g-mt">—</span>', RP = r(48000000) + '<small class="isl-sat">per room / bulan</small>';
  const ruang = [...(cool ? [['Cool room', '15 – 20 °C', 'Harian', MT, 22000]] : []), ['Chill room', '0 – 4 °C', 'Harian', MT, 30000], ['Frozen', '−18 s.d. −25 °C', 'Bulanan', MN('Min. 1 bulan'), 650000]];
  const SPEK = '<small class="isl-sat">Luas 80 m² · ±40 pallet</small>';
@@ -116,12 +117,12 @@ const N_cold = o => { const cool = +o.cool, MT = '<span class="g-mt">—</span>'
  return BUKA2 + infoCold2([...(cool ? ['Cool room'] : []), 'Chill room', 'Frozen']) + sec('A', 'Storage', 'Penyimpanan berpendingin') + tabel; };
 /* handling: tarif in dan out dipecah; satuan per pallet atau per revenue ton (tertinggi antara ton dan CBM) */
 const HS = o => o.hand === 'rton' ? ['per revenue ton', 'Revenue ton = nilai tertinggi antara tonase dan CBM'] : ['per pallet', ''];
-const N_hand = (o, bundel = 1) => { const [u, k] = HS(o), p = o.hand === 'rton'; const pc = +o.pecah; return sec('B', 'Handling', pc ? 'Bongkar muat · in dan out ditagih terpisah' : 'Bongkar muat · in dan out satu tarif') + kartu(HV, ['Layanan', 'Satuan', 'Tarif'], [
+const N_hand = (o, bundel = 1) => { const [u, k] = HS(o), p = o.hand === 'rton'; const pc = +o.pecah; return sec('B', 'Handling', pc ? 'Bongkar muat · in dan out ditagih terpisah' : 'Bongkar muat · in dan out satu tarif') + KB(HV, ['Layanan', 'Satuan', 'Tarif'], [
   ...(pc ? [[nm('Handling in', k || 'Bongkar dan penataan'), u, r(p ? 85000 : 35000)],
   [nm('Handling out', k || 'Pengambilan dan pemuatan'), u, r(p ? 75000 : 35000)]] : [[nm('Handling in &amp; out', k || 'Bongkar, penataan, pengambilan, dan pemuatan'), u, r(p ? 160000 : 65000)]]),
   ...(bundel ? [[nm('Handling in &amp; out', 'Sewa 1 room Frozen'), 'per room', '<span class="g-ink">Termasuk dalam tarif storage</span>']] : [])]); };
 const N_dry = o => BUKA2 + info([['Tipe gudang', 'Dry storage'], ['Status', o.rak === 'floor' ? 'Non-racking (on floor)' : 'Racking'], ['Masa kontrak', '12 bulan']]) + sec('A', 'Storage', o.rak === 'floor' ? 'Penyimpanan kering · on floor (tanpa rak, lantai saja)' : 'Penyimpanan kering') +
- kartu([200, 110, 130, 246], ['Varian ruang', 'Periode', 'Minimum sewa', 'Tarif (ukuran tertinggi)'], [[o.rak === 'floor' ? nm('Non-racking', 'On floor, tanpa rak') : nm('Racking', 'Pallet di rak'), 'Harian', '<span class="g-mt">—</span>', UT(o.rak === 'floor' ? 6500 : 8000)]]) +
+ KB([200, 110, 130, 246], ['Varian ruang', 'Periode', 'Minimum sewa', 'Tarif (ukuran tertinggi)'], [[o.rak === 'floor' ? nm('Non-racking', 'On floor, tanpa rak') : nm('Racking', 'Pallet di rak'), 'Harian', '<span class="g-mt">—</span>', UT(o.rak === 'floor' ? 6500 : 8000)]]) +
  N_hand(o, 0);
 const skR = o => o.hand === 'rton' ? ['Handling per revenue ton dihitung dari nilai tertinggi antara tonase dan CBM' + (+o.pecah ? '.' : '; tarif handling sudah mencakup in dan out.')] : (+o.pecah ? [] : ['Tarif handling sudah mencakup in dan out.']);
 const skList = o => { const cold = o.tipe !== 'dry', bun = BUN(o), rm = RM(o);
