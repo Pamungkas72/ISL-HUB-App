@@ -348,3 +348,11 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* Freight Forwarding: baris subtotal / total di tabel kartu */
 .isl-page.tema-b table.isl-t.isl-kartu.g-b td.ff-sub{font-weight:800;color:var(--nv);text-align:right;font-size:10.4px;letter-spacing:.2px;background:linear-gradient(90deg,#fff,#EEF5FB) !important}
 .isl-page.tema-b table.isl-t.isl-kartu.g-b.ff-t tbody tr:not(.g-grp) td:nth-child(3):not(.ff-sub),.isl-page.tema-b table.isl-t.isl-kartu.g-b.ff-t tbody tr:not(.g-grp) td:nth-child(4):not(.ff-sub){font-size:9.2px !important;font-weight:600 !important;color:#3b4b60}
+/* Freight Forwarding: kartu informasi pengiriman (dua kolom) */
+.ff-inf{display:grid;grid-template-columns:1fr 1fr;border:1px solid #C5D3E2;border-radius:12px;overflow:hidden;margin:2px 0 6px;background:#fff}
+.ff-inf>div{padding:4px 11px 5px;border-bottom:1px solid #E4ECF4;min-width:0}
+.ff-inf>div:nth-child(odd){border-right:1px solid #E4ECF4}
+.ff-inf>div:nth-last-child(-n+2):nth-child(odd),.ff-inf>div:last-child{border-bottom:0}
+.ff-inf>div:last-child:nth-child(odd){grid-column:1/-1;border-right:0}
+.ff-inf small{display:block;font-family:ISLPJS,Arial;font-weight:800;font-size:7.6px;letter-spacing:.6px;text-transform:uppercase;color:var(--ab)}
+.ff-inf b{display:block;font-weight:700;font-size:9.8px;color:var(--nv);line-height:1.3}
