@@ -201,7 +201,7 @@ FL.TNC_LINI_EN = {
   depo: ['Rates exclude VAT and other applicable taxes; these are charged in accordance with prevailing regulations.', 'Prices may change if there are changes in vendor tariffs, fuel prices (BBM), or government policy.', 'Depot address: Jl. Raya Sulawesi No. 01, Tj. Priok, Jakarta. Strategically located near Tanjung Priok Port and monitored by CCTV 24 hours.', 'The depot gate (container in/out access) is open 24 hours, 24/7. Stripping / stuffing activities follow the operating hours in the next item.', 'Stripping / stuffing operating hours: Monday – Friday 08:00 – 17:00 (one shift), Saturday 08:00 – 12:00.', 'Overtime charge per shift: Rp 3,500,000 (includes 2.5-ton forklift).', 'Forklift above 2.5 tons: charge is confirmed before the activity, as it is charged by a third party.', 'All damage or loss of containers during the storage period is fully the responsibility of PT. Indo Sukses Logistik.', 'Payment terms: service fees are payable {topLayanan} days after the invoice and proof of service are received. Payment is made only by bank transfer to: Bank Mandiri, Account No. 120-001117384-1, a.n. PT Indo Sukses Logistik.', 'Late payments will incur a penalty of {dendaBulan}% per month of the invoiced amount.'],
   trucking_trailer: [],   /* S&K Trailer: SYARAT_TRAILER_EN di app-core */
   distribusi_kecil: ['Rates are per trip.', 'Long variants (CDE long and CDD long) are IDR 300,000 to IDR 500,000 higher than the standard rate and are billed upon the customer’s request.', 'Delivery documents (DO, POD) are provided by PT Indo Sukses Logistik.', 'Waiting time exceeding 4 hours will be subject to additional charges.'],
-  sewa_unit: ['Rental period as agreed (monthly, 3, 6, or 12 months).', 'The unit is handed over ready for use.'],
+  sewa_unit: [],   /* S&K Sewa Unit seluruhnya dari LINI.sewa_unit.tnc (suSyarat) */
   customs_clearance: ['Price excludes trucking costs.', 'Charges from relevant authorities (liner charges, packing, demurrage, detention, cleaning, LOLO, mechanic, storage, CFS, DOC, overtime, and the like) are billed cost-to-cost according to official receipts.', 'Additional charges will be confirmed in advance.', 'Marine insurance premium is billed according to the invoice value if required.'],
   gudang_plb: ['The revenue ton basis is the greater of weight (tons) and volume (m3).', 'Monthly storage is charged per multiple of 30 days.', 'Services follow the regulations of the Bonded Logistics Center.'],
   sewa_container_empty: ['The daily rate is calculated from the time the container leaves the depot and applies for the next 24 hours.', 'Return delay tolerance is 2 hours.', 'The container is handed over in clean condition at the start of the rental.', 'Daily and weekly rentals exclude LOLO. Monthly rentals include LOLO.'],
@@ -214,7 +214,7 @@ FL.TNC_LINI = {
   depo: ['Tarif belum termasuk PPN dan pajak lain yang timbul; dikenakan sesuai ketentuan yang berlaku.', 'Perubahan harga dapat terjadi apabila terdapat perubahan tarif vendor, BBM, atau kebijakan pemerintah.', 'Alamat depo: Jl. Raya Sulawesi No. 01, Tj. Priok, Jakarta. Lokasi strategis dekat Pelabuhan Tanjung Priok dan dipantau CCTV 24 jam.', 'Gate depo (akses keluar masuk kontainer) buka 24 jam, 24/7. Kegiatan stripping / stuffing mengikuti jam operasional pada butir berikut.', 'Jam operasional (stripping / stuffing): Senin – Jumat 08:00 – 17:00 (one shift), Sabtu 08:00 – 12:00.', 'Overtime charge per shift: Rp 3.500.000 (include forklift 2,5 ton).', 'Forklift di atas 2,5 ton: charge dikonfirmasi terlebih dahulu sebelum kegiatan, karena dikenakan oleh pihak ketiga.', 'Segala kerusakan atau kehilangan kontainer selama masa penyimpanan sepenuhnya menjadi tanggung jawab PT. Indo Sukses Logistik.', 'Ketentuan pembayaran: biaya layanan dibayarkan {topLayanan} hari setelah invoice dan bukti kegiatan diterima. Pembayaran hanya dilakukan melalui transfer ke: Bank Mandiri, Account No. 120-001117384-1, a.n PT Indo Sukses Logistik.', 'Keterlambatan pembayaran dikenakan denda sebesar {dendaBulan}% per bulan dari nilai invoice tagihan.'],
   trucking_trailer: [],   /* S&K Trailer dari SYARAT_TRAILER_BAWAAN di app-core (surat penawaran customer + TOP/reimbursement) */
   distribusi_kecil: ['Tarif per ritase.', 'Varian long (CDE long dan CDD long) lebih tinggi Rp300.000 sampai Rp500.000 dari tarif standar, dan ditagihkan sesuai permintaan customer.', 'Surat jalan (DO, POD) disediakan oleh PT Indo Sukses Logistik.', 'Waktu tunggu lebih dari 4 jam dikenakan biaya tambahan.'],
-  sewa_unit: ['Masa sewa sesuai kesepakatan (bulanan, 3, 6, atau 12 bulan).', 'Unit diserahkan dalam kondisi siap pakai.'],
+  sewa_unit: [],
   customs_clearance: ['Harga belum termasuk biaya trucking.', 'Biaya dari instansi terkait (liner charges, packing, demurrage, detention, cleaning, LOLO, mechanic, storage, CFS, DOC, overtime, dan sejenisnya) ditagihkan cost to cost sesuai kwitansi resmi.', 'Biaya tambahan akan dikonfirmasi terlebih dahulu.', 'Marine insurance premium ditagihkan sesuai invoice value jika diperlukan.'],
   gudang_plb: ['Basis revenue ton adalah yang lebih besar antara berat (ton) dan volume (m3).', 'Storage bulanan dihitung per kelipatan 30 hari.', 'Layanan mengikuti ketentuan Pusat Logistik Berikat.'],
   sewa_container_empty: ['Argo harian dihitung sejak container keluar dari depo, berlaku 24 jam ke depan.', 'Toleransi keterlambatan pengembalian 2 jam.', 'Container diserahkan dalam kondisi bersih saat pertama disewa.', 'Harian dan mingguan belum termasuk LOLO. Bulanan sudah termasuk LOLO.'],
@@ -704,14 +704,33 @@ const SU_NAMA = { lepas: 'Lepas kunci', driver: 'Dengan driver', operasional: 'D
 const suTipe = st => { const o = st.opsi || {}; return SU_NAMA[o.tipeSewa] ? o.tipeSewa : (o.driverTampil !== 'tidak' && (st.rows[0] || []).some(r => num(r.driver) > 0) ? 'driver' : 'lepas'); };
 const SU_DRV = ['driver', 'operasional'];
 const SU_ZONA = st => [1, 2, 3].map(i => String((st.opsi || {})['zona' + i] || '').trim());
-/* S&K bawaan per tipe (angka tertulis di teks, bisa disunting master di Master Rate > Lini Bisnis > Sewa Unit); pajak, denda, kerusakan minor dipakai semua tipe */
-const SU_SK_UMUM = ['Tarif belum termasuk pajak (PPN) dan pajak lainnya yang berlaku.', 'Keterlambatan pembayaran dikenakan denda administrasi 2% per bulan dari nilai tagihan.', 'Kerusakan minor (penyok atau baret) dikenakan denda Rp 500.000 per panel.', 'Kerusakan di luar panel (kaca, lampu, atau mekanikal) ditagihkan terpisah sesuai nota bengkel.'];
-const SU_SK = {
-  lepas: [...SU_SK_UMUM, 'Deposit dibayar sebelum serah terima unit (minimum 2 kali harga sewa per unit) dan dikembalikan di akhir masa sewa setelah dikurangi kewajiban yang belum diselesaikan.', 'Penyewa bertanggung jawab atas kerusakan, kehilangan, denda tilang, dan pelanggaran lalu lintas selama masa sewa.'],
-  driver: [...SU_SK_UMUM, 'Tarif driver dikenakan per orang per bulan, di luar tarif sewa unit.'],
-  operasional: [...SU_SK_UMUM, 'Harga fix cost sudah termasuk unit, driver untuk operasional harian, maintenance unit, dan GPS tracking.', 'Tarif uang jalan sudah termasuk solar, tol, uang makan driver, dan mel per trip.', 'Biaya pihak ketiga dari kegiatan operasional ditagihkan sesuai bukti (at cost) ditambah fee manajemen 10%. Fee tidak dikenakan atas tarif uang jalan.', 'Waktu kerja driver 12 jam per hari (dihitung sejak pick up), Senin – Sabtu.', 'Lembur Rp 25.000 per jam, termasuk waktu tunggu yang melewati 12 jam kerja.', 'Pekerjaan pada hari libur (Minggu atau libur nasional) dikenakan tambahan Rp 350.000 per hari.', 'Standby charge Rp 100.000 per hari per unit apabila unit dan driver standby di luar jadwal operasional normal atas permintaan customer.', 'Pergerakan unit di luar rute yang disepakati (moving) dikenakan Rp 1.000.000 per moving.', 'Perubahan harga solar sebesar Rp 500 per liter atau lebih, atau perubahan tarif tol resmi, menyesuaikan tarif uang jalan dengan pemberitahuan tertulis.', 'Fix cost: TOP 30 hari setelah invoice diterima. Uang jalan: TOP 14 hari setelah ritase selesai dan dokumen lengkap.']
+/* S&K bawaan = prototipe quotation seragam (19-20 Des 2026): daftar bernomor seri; butir dasar sama, tiap tipe menambah butirnya; teks master (skTipeMaster) tetap menggantikan seluruh daftar tipe itu */
+const SU_VC_HARI = 7;   /* termin Variable Cost: bawaan prototipe (belum ada isian di formulir) */
+const SU_DENDA = ' Pemakaian di luar area tanpa persetujuan dikenakan denda Rp 500.000 per hari.';
+const SU_TAMBAH = {
+  lepas: ['Pengemudi disediakan penyewa dan wajib memiliki SIM yang sesuai dengan jenis unit.', 'BBM, tol, dan parkir ditanggung penyewa; denda tilang dan pelanggaran lalu lintas selama masa sewa ditanggung penyewa.'],
+  driver: ['Driver disediakan PT Indo Sukses Logistik (1 orang per unit); uang makan dan penginapan driver di luar kota ditanggung penyewa.', 'PT Indo Sukses Logistik hanya menyediakan unit dan driver; seluruh biaya operasional, antara lain BBM, tol, parkir, retribusi, dan biaya operasional lainnya, ditanggung penyewa.', 'Jam kerja driver Senin sampai Sabtu: Senin sampai Jumat sekitar 10 jam per hari, Sabtu setengah hari.', 'Kerja di luar jam kerja (lembur) dikenakan Rp 35.000 per jam.'],
+  operasional: ['Driver disediakan PT Indo Sukses Logistik (1 orang per unit) dan unit dioperasikan sesuai rute yang disepakati.', 'Uang jalan (Variable Cost) mencakup BBM, tol, parkir, dan biaya operasional per rute; nilainya ditetapkan dari perhitungan yang disepakati bersama sebelum dimasukkan ke quotation, dan dapat berubah sewaktu-waktu atas kesepakatan kedua pihak.', 'Rute di luar daftar uang jalan dihitung dan disepakati terlebih dahulu sebelum kegiatan dilakukan.', `Tagihan dibuat terpisah: Fix Cost (sewa unit dan driver) ditagih per bulan sesuai termin di bawah; Variable Cost (uang jalan) ditagih sesuai rit yang dijalankan dan dibayar paling lambat ${SU_VC_HARI} hari setelah tagihan dan bukti kegiatan diterima.`]
 };
-FL.SU_SK = SU_SK;
+const SU_ASURANSI = 'Asuransi kendaraan tidak termasuk (exclude); penyewa dapat mengasuransikan unit atas biaya sendiri.';
+const SU_ASURANSI_INC = 'Asuransi unit sudah termasuk dalam tarif sewa.';
+/* Deposit tidak untuk Driver + operasional; area, asuransi, dan kerusakan minor hanya Lepas kunci (asuransi "include" pilihan formulir tetap dicantumkan di semua tipe) */
+const suSyarat = (t, o = {}) => {
+  const area = String(o.area || '').trim() || 'yang disepakati', masa = String(o.masa || '').trim() || '12 bulan', lepas = t === 'lepas', inc = o.asuransi === 'include';
+  return [`Tarif sewa pada tabel adalah tarif minimum per unit per bulan untuk masa sewa ${masa}.`,
+    'Unit diserahkan dalam kondisi siap pakai dan dikembalikan dalam kondisi baik sesuai berita acara serah terima; perawatan berkala ditanggung PT Indo Sukses Logistik.',
+    'Batas berat muatan (Ton) dan kubikasi (CBM) pada tabel adalah muatan maksimum per unit; kelebihan muatan (overload), termasuk denda dan kerusakan yang timbul, menjadi tanggung jawab penyewa.',
+    ...(lepas ? [`Area pemakaian dibatasi di wilayah ${area}; pemakaian di luar area wajib mendapat persetujuan tertulis dari PT Indo Sukses Logistik.${SU_DENDA}`] : []),
+    ...(t === 'operasional' ? [] : ['Deposit minimum 2 (dua) kali harga sewa per unit, dibayar sebelum serah terima unit dan dikembalikan di akhir masa sewa setelah dikurangi kewajiban yang belum diselesaikan. Apabila masa sewa tidak tercapai (pembatalan atau pengakhiran sepihak oleh penyewa), deposit hangus.']),
+    'Booking fee sebesar Rp 500.000 per unit dibayar saat pemesanan dan diperhitungkan sebagai bagian dari pembayaran sewa; apabila penyewa tidak jadi menyewa (batal), booking fee hangus.',
+    ...(inc ? [SU_ASURANSI_INC] : lepas ? [SU_ASURANSI] : []),
+    ...(lepas ? ['Kerusakan minor pada body atau panel dikenakan biaya Rp 500.000 per panel; kerusakan mayor diperbaiki sesuai estimasi bengkel dan ditanggung penyewa.'] : []),
+    'Kehilangan unit, kelengkapan, atau komponen ditanggung penyewa sebesar nilai penggantian.',
+    ...SU_TAMBAH[t],
+    'Tarif belum termasuk PPN dan pajak yang timbul. Perubahan harga dapat terjadi apabila terdapat perubahan tarif vendor, BBM, atau kebijakan pemerintah.',
+    'Pembayaran 30 hari setelah invoice dan bukti kegiatan diterima, melalui transfer ke Bank Mandiri, Account No. 120-001117384-1, a.n PT Indo Sukses Logistik. Keterlambatan pembayaran dikenakan denda administrasi 2% per bulan dari nilai tagihan.'];
+};
+FL.SU_SK = { lepas: suSyarat('lepas'), driver: suSyarat('driver'), operasional: suSyarat('operasional') };
 const SU_KOL = [
   { k: 'tipe', nama: 'Tipe kendaraan', ph: 'CDD Long' }, { k: 'tahun', nama: 'Tahun', ph: '2022' }, { k: 'model', nama: 'Tipe box', ph: 'Box' }, { k: 'kub', nama: 'Kubikasi', ph: '20 m³' }, { k: 'tonase', nama: 'Tonase', ph: '4 ton' },
   { k: 'tarif', nama: 'Sewa per bulan (Rp)', num: true },
@@ -760,26 +779,30 @@ LINI.sewa_unit = {
     if (t === 'operasional') { const z = SU_ZONA(st); (st.rows[1] || []).forEach(r => ['z1', 'z2', 'z3'].forEach((k, i) => { if (String(r.rute || '').trim() && num(r[k]) > 0) out.push({ item: `Uang jalan ${r.rute}${z[i] ? ' (' + z[i] + ')' : ''}`, satuan: 'per rit', jual: num(r[k]), modal: null, bagian: 'Uang jalan' }); })); }
     return out;
   },
+  /* tabel berkotak seperti prototipe: A. Tarif sewa unit (No, Tipe, Tahun, Ton, CBM, Tarif, [Driver], Keterangan), B. Uang jalan per rute (tipe operasional) */
   dok(st) {
-    const t = suTipe(st), op = t === 'operasional', cat = [], b0 = this.bagian[0];
-    const units = (st.rows[0] || []).filter(r => num(r.tarif) > 0);
-    /* kolom yang kosong di semua baris tidak tampil (kecuali tipe dan sewa) */
-    const pakai = this.kolomB(st, b0, 0).filter(k => k.k !== 'jumlah' && (k.k === 'tipe' || k.k === 'tarif' || units.some(r => k.num ? num(r[k.k]) > 0 : String(r[k.k] || '').trim())));
-    const tot = pakai.reduce((a, k) => a + SU_LEBAR[k.k], 0);
-    const kolom = pakai.map(k => ({ h: SU_HDOK[k.k], w: Math.round(SU_LEBAR[k.k] * 100 / tot), a: k.num ? 'r' : 'l' }));
-    const baris = units.map(r => ({ c: pakai.map((k, i) => k.num ? hargaSel(r[k.k]) : (i === 0 ? { v: String(r[k.k] || '').trim() || '—', b: true } : (String(r[k.k] || '').trim() || '—'))) }));
-    const blok = baris.length ? [{ jenis: 'tabel', cap: op ? 'A. Sewa Unit + Driver (Fix Cost)' : 'Rincian Unit dan Tarif Sewa', kolom, baris }] : [];
-    if (pakai.some(k => k.k === 'driver')) { const jml = [...new Set(units.filter(r => num(r.driver) > 0).map(r => String(r.jumlah || '').trim()).filter(Boolean))]; cat.push(`Jumlah driver ${jml.length ? jml.join(' atau ') + ' orang' : '(1 atau 2 orang)'} per unit. Tarif driver adalah tambahan di luar tarif sewa unit.`); }
+    const t = suTipe(st), op = t === 'operasional', dr = SU_DRV.includes(t), o = st.opsi || {}, units = (st.rows[0] || []).filter(r => num(r.tarif) > 0);
+    const W = dr ? [26, 88, 56, 48, 44, 128, 120, 166] : [30, 112, 56, 52, 52, 164, 210];
+    const H = [['No', 'No'], ['Tipe', 'Type'], ['Tahun', 'Year'], ['Ton', 'Ton'], ['CBM', 'CBM'], ['Tarif sewa / bulan', 'Rental rate / month'], ...(dr ? [['Driver / orang', 'Driver / person']] : []), ['Keterangan', 'Remarks']];
+    const kolom = H.map(([h, hEn], i) => ({ h, hEn, w: W[i], a: i === 5 || (dr && i === 6) ? 'r lg' : 'l' })), harga = v => ({ v: hargaSel(v), rp: true, a: 'r lg' });
+    const v = x => String(x || '').trim() || '—';
+    const baris = units.map((r, i) => {
+      const ket = [r.model, r.ket].map(x => String(x || '').trim()).filter(Boolean); if (dr && !/driver/i.test(ket.join(' '))) ket.push(`${num(r.jumlah) || 1} driver`);
+      return { c: [String(i + 1), { v: v(r.tipe), b: true }, v(r.tahun), v(r.tonase), v(r.kub), harga(r.tarif), ...(dr ? [harga(r.driver)] : []), { v: ket.join(', ') || '—', a: 'k' }] };
+    });
+    const kls = 'isl-kartu su-t dp-p dp-oB', blok = baris.length ? [{ jenis: 'tabel', q2: true, headSendiri: true, alir: true, kelas: kls, huruf: 'A', cap: 'Tarif sewa unit', sub: op ? 'Tarif tetap per unit' : 'Per unit', ...(op ? { tag: ['f', 'Fix Cost'] } : {}), kolom, baris }] : [];
     if (op) {
-      const z = SU_ZONA(st), kz = ['z1', 'z2', 'z3'].filter((k, i) => i === 0 || z[i]), rute = (st.rows[1] || []).filter(r => String(r.rute || '').trim() && kz.some(k => num(r[k]) > 0));
-      if (rute.length) blok.push({ jenis: 'tabel', cap: 'B. Uang Jalan per Rute (Variabel Cost)', kolom: [{ h: 'No', w: 6, a: 'c' }, { h: 'Rute', w: 94 - kz.length * 20, a: 'l' }, ...kz.map((k, i) => ({ h: `${z[i] || 'Tarif per rit'} (Rp / rit)`, w: 20, a: 'r' }))], baris: rute.map((r, i) => ({ c: [String(i + 1), r.rute, ...kz.map(k => hargaSel(r[k]))] })) });
+      const z = SU_ZONA(st), kz = ['z1', 'z2', 'z3'].filter((k, i) => i === 0 || z[i]), rute = (st.rows[1] || []).filter(r => String(r.rute || '').trim() && kz.some(k => num(r[k]) > 0)), tw = kz.length === 1 ? 180 : 130;
+      if (rute.length) blok.push({ jenis: 'tabel', q2: true, headSendiri: true, alir: true, kelas: kls, huruf: 'B', cap: 'Uang jalan per rute', sub: 'Per rit, dapat berubah bila ada penyesuaian tarif', tag: ['v', 'Variable Cost'],
+        kolom: [{ h: 'No', hEn: 'No', w: 36, a: 'l' }, { h: 'Rute', hEn: 'Route', w: 674 - 36 - tw * kz.length, a: 'l' }, ...kz.map((k, i) => ({ h: z[i] ? `${z[i]} (per rit)` : 'Tarif per rit', hEn: z[i] ? `${z[i]} (per trip)` : 'Rate per trip', w: tw, a: 'r lg' }))],
+        baris: rute.map((r, i) => ({ c: [String(i + 1), { v: String(r.rute).trim(), b: true }, ...kz.map(k => harga(r[k]))] })) });
     }
-    return { blok, catatan: cat, info: [['Tipe sewa', SU_NAMA[t]], ...(st.opsi.masa ? [['Masa sewa', st.opsi.masa]] : [])] };
+    return { blok, catatan: [], info: [['Tipe sewa', SU_NAMA[t]], ...(o.masa ? [['Masa sewa', o.masa]] : []), ...(t === 'lepas' && String(o.area || '').trim() ? [['Area pemakaian', String(o.area).trim()]] : [])] };
   },
-  /* S&K: teks master (Master Rate > Lini Bisnis > Sewa Unit) bila diisi, kalau tidak bawaan di atas; asuransi dan area mengikuti pilihan formulir */
+  /* S&K: teks master (Master Rate > Lini Bisnis > Sewa Unit) bila diisi (asuransi dan area dari formulir ditambahkan di belakangnya), kalau tidak bawaan prototipe yang sudah memuat keduanya */
   tnc(st) {
-    const t = suTipe(st), o = st.opsi || {}, sk = satuDua(skTipeMaster('sewa_unit')[t]), dasar = sk.length ? sk : SU_SK[t], area = String(o.area || '').trim();
-    const items = [...dasar, o.asuransi === 'include' ? 'Asuransi unit sudah termasuk dalam tarif sewa.' : 'Asuransi unit belum termasuk dalam tarif sewa.', ...(area ? [`Batas wilayah pemakaian unit: ${area}.`] : [])];
+    const t = suTipe(st), o = st.opsi || {}, sk = satuDua(skTipeMaster('sewa_unit')[t]), area = String(o.area || '').trim();
+    const items = sk.length ? [...sk, o.asuransi === 'include' ? SU_ASURANSI_INC : 'Asuransi unit belum termasuk dalam tarif sewa.', ...(area ? [`Batas wilayah pemakaian unit: ${area}.`] : [])] : suSyarat(t, o);
     return [{ judul: `Syarat dan ketentuan sewa unit ${SU_NAMA[t].toLowerCase()}`, items }];
   },
   cek(st) {

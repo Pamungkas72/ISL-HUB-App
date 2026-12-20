@@ -262,6 +262,20 @@ const renderRt = (p, m) => p.evaluate(async m => {
   cek(dL && /isl-trl/.test(dL.kelas) && dL.th.join('|') === 'No|Rute|CDE' && dL.pita.length === 0, 'distribusi: dokumen terbit lama (isl-trl) harus tetap dirender dengan susunan lama: ' + JSON.stringify(dL));
 
   cek(err.length === 0, 'galat halaman: ' + err.join(' | '));
+  // Sewa Unit 20 Des 2026: tabel A berkotak (kolom per tipe), tabel B uang jalan hanya tipe operasional, S&K bernomor sesuai prototipe
+  for (const tipe of ['lepas', 'driver', 'operasional']) {
+    const r = await p.evaluate(tipe => {
+      window.__qt.baru('c1'); const e = window.__qt._Q.edit; window.ISLFL.terapkanAwal(e, 'sewa_unit'); const st = e.formLini.s; st.opsi.tipeSewa = tipe; st.opsi.area = 'Jabodetabek';
+      Object.assign(st.rows[0][0], { tipe: 'CDD Long', tahun: '2022', tonase: '4', tarif: 11500000, driver: 4500000, jumlah: '1' }); st.rows[1][0].rute = 'Port Patimban'; st.rows[1][0].z1 = 1250000;
+      e.customerNama = 'PT Sinar Makmur Abadi'; e.customerId = 'c1'; window.ISLFL.sinkron(e);
+      const bl = window.__qt._R.bangunModel(e, window.__islCU.S.customers[0]).fl.blok, sk = window.ISLFL.tncTambahan(e)[0].items;
+      return { kol: bl.map(b => b.kolom.map(k => k.h).join('|')), kelas: bl.map(b => /dp-p dp-oB/.test(b.kelas)), sk };
+    }, tipe);
+    const A = { lepas: 'No|Tipe|Tahun|Ton|CBM|Tarif sewa / bulan|Keterangan', driver: 'No|Tipe|Tahun|Ton|CBM|Tarif sewa / bulan|Driver / orang|Keterangan' }[tipe] || 'No|Tipe|Tahun|Ton|CBM|Tarif sewa / bulan|Driver / orang|Keterangan';
+    cek(r.kol[0] === A && r.kelas.every(Boolean) && r.kol.length === (tipe === 'operasional' ? 2 : 1) && (tipe !== 'operasional' || r.kol[1] === 'No|Rute|Tarif per rit'), `sewa unit ${tipe}: kolom/blok: ` + JSON.stringify(r.kol));
+    const ada = re => r.sk.some(x => re.test(x));
+    cek(ada(/^Area pemakaian[^]*denda Rp 500\.000 per hari/) === (tipe === 'lepas') && ada(/^Asuransi kendaraan/) === (tipe === 'lepas') && ada(/^Kerusakan minor/) === (tipe === 'lepas') && ada(/^Deposit/) === (tipe !== 'operasional') && ada(/^Tagihan dibuat terpisah[^]*7 hari/) === (tipe === 'operasional') && ada(/^Pembayaran 30 hari[^]*120-001117384-1/), `sewa unit ${tipe}: butir S&K tidak sesuai prototipe: ` + JSON.stringify(r.sk.map(x => x.slice(0, 30))));
+  }
   await browser.close();
   console.log(gagal.length ? 'GAGAL tabel kartu:\n- ' + gagal.join('\n- ') : 'Tabel kartu Depo, Trailer, Customs Clearance, dan Distribusi lolos (desain C, judul kolom sekali per halaman, kelompok utuh, dokumen lama tidak berubah).');
   process.exit(gagal.length ? 1 : 0);

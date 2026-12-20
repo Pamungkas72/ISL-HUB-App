@@ -50,3 +50,10 @@
 /* judul tabel hitam tebal; tanpa garis vertikal, hanya horizontal */
 .isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) thead th{color:#000 !important;font-weight:800 !important}
 .isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) :is(th,td){border-left:0 !important;border-right:0 !important}
+/* Tabel tarif sewa: kotak penuh bergaris kolom dan baris, sama dengan tabel Uang jalan per rute (komentar 20 Des) */
+.isl-page.tema-b table.isl-t.isl-kartu.su-t.dp-oB:not(.isl-mx):not(.isl-kisi){border:0 !important;border-top:1px solid #B9C7D8 !important;border-left:1px solid #B9C7D8 !important;border-radius:0 !important;overflow:visible}
+.isl-page.tema-b table.isl-t.isl-kartu.su-t.dp-oB:not(.isl-mx):not(.isl-kisi) thead th,.isl-page.tema-b table.isl-t.isl-kartu.su-t.dp-oB:not(.isl-mx):not(.isl-kisi) tbody tr td,.isl-page.tema-b table.isl-t.isl-kartu.su-t.dp-oB:not(.isl-mx):not(.isl-kisi) tbody tr:last-child td{border:0 !important;border-right:1px solid #B9C7D8 !important;border-bottom:1px solid #B9C7D8 !important}
+/* Judul kolom tabel tarif sewa: rata tengah tepat (padding kecil simetris, tanpa teks keluar sel) */
+.isl-page.tema-b table.isl-t.isl-kartu.su-t.dp-oB:not(.isl-mx):not(.isl-kisi) thead th{padding-left:3px !important;padding-right:3px !important;text-align:center !important;white-space:nowrap}
+/* Nilai kolom No, Tahun, Ton, CBM rata tengah (komentar 20 Des) */
+.isl-page.tema-b table.isl-t.isl-kartu.su-t.dp-oB:not(.isl-mx):not(.isl-kisi) tbody tr td:nth-child(-n+5):not(:nth-child(2)){text-align:center !important;padding-left:3px !important;padding-right:3px !important}
