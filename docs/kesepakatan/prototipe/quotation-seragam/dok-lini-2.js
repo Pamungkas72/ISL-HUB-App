@@ -106,7 +106,7 @@ const tbG = (w, th, rows) => `<table class="isl-t isl-kartu"><colgroup>${w.map(x
 const N_cold = o => { const cool = +o.cool, MT = '<span class="g-mt">—</span>', RP = r(48000000) + '<small class="isl-sat">per room / bulan</small>';
  const ruang = [...(cool ? [['Cool room', '15 – 20 °C', 'Harian', MT, 22000]] : []), ['Chill room', '0 – 4 °C', 'Harian', MT, 30000], ['Frozen', '−18 s.d. −25 °C', 'Bulanan', MN('Min. 1 bulan'), 650000]];
  const SPEK = '<small class="isl-sat">Luas 80 m² · ±40 pallet</small>';
- const room = [nm('Frozen · sewa 1 room', '−18 s.d. −25 °C') + SPEK + INC, 'Bulanan', MN('Min. 3 bulan', 'oranye'), RP];
+ const room = [nm('Frozen · sewa 1 room', '−18 s.d. −25 °C') + SPEK, 'Bulanan', MN('Min. 3 bulan', 'oranye') + '<br>' + INC, RP];
  const kolom = ['Varian ruang', 'Periode', 'Minimum sewa', 'Tarif'], W = [200, 110, 130, 246];
  const std = ruang.map(([n, s2, p, mn, t]) => [nm(n, s2), p, mn, UT(t)]);
  let tabel;
