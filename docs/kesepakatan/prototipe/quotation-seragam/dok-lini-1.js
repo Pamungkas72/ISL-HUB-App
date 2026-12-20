@@ -11,7 +11,8 @@
   const hd = (...c) => `<thead><tr>${c.map((x, i) => `<th${i ? ' class="r"' : ''}>${x}</th>`).join('')}</tr></thead>`;
   const rw = (n, s, ...v) => `<tr><td>${nm(n, s)}</td>${v.map(x => `<td class="r">${r(x)}</td>`).join('')}</tr>`;
   const rw1 = (n, s, x) => `<tr><td>${nm(n, s)}</td><td class="r" colspan="2">${r(x)}</td></tr>`;
-  const ktd = (w, h, body) => `<table class="isl-t isl-kartu g-b g-2">${cg(...w)}${h}<tbody>${body}</tbody></table>`;
+  const sc = w => { const k = 678 / w.reduce((a, b) => a + b, 0), v = w.map(x => Math.floor(x * k)); v[0] += 678 - v.reduce((a, b) => a + b, 0); return v; };
+  const ktd = (w, h, body) => `<table class="isl-t isl-kartu g-b g-2">${cg(...sc(w))}${h}<tbody>${body}</tbody></table>`;
   const kt = (w, h, body) => `<table class="isl-t isl-kartu">${cg(...w)}${h}<tbody>${body}</tbody></table>`;
 
   /* 1. DEPO */

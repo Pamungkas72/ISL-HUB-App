@@ -342,3 +342,6 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .isl-page.tema-b table.isl-t.isl-kartu.g-b.g-2 tbody tr:not(.g-grp) td:nth-child(2){background:linear-gradient(90deg,#EEF5FB,#DCEBF8) !important;border-radius:0 !important;border-right:0 !important}
 .isl-page.tema-b table.isl-t.isl-kartu.g-b.g-2 tbody tr:not(.g-grp) td:nth-child(3):last-child{background:linear-gradient(90deg,#DCEBF8,#C4E0F4) !important}
 .isl-page.tema-b table.isl-t.isl-kartu.g-b.g-2 tbody tr:not(.g-grp) td[colspan]{background:linear-gradient(90deg,#EEF5FB,#C4E0F4) !important}
+/* tabel kartu membulat selebar area isi (678 px) agar sudut kanan tidak terpotong; kolom menskala proporsional */
+.isl-page.tema-b table.isl-t.isl-kartu.g-b{width:100% !important;table-layout:fixed}
+.isl-page.tema-b table.isl-t.isl-kartu.g-b:not(.isl-mx):not(.isl-kisi){width:678px !important;max-width:678px !important;table-layout:fixed}

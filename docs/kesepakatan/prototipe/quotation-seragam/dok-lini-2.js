@@ -84,7 +84,8 @@ Q2.daftar({ id: 'sewa-unit', grup: 'lini', nama: 'Sewa Unit', ket: 'Tarif sewa b
 /* 2. Gudang (dry/cold, satu tarif per varian, ditagih dari ukuran aktual tertinggi) */
 {
 const TUTUP = '<p class="isl-p">Penawaran ini berlaku sampai dengan <b>12 Januari 2027</b>. Demikian penawaran ini kami sampaikan. Besar harapan kami dapat bekerja sama dengan Bapak. Apabila ada hal yang perlu didiskusikan, silakan menghubungi kami. Atas perhatian dan kepercayaannya, kami ucapkan terima kasih.</p>'; // sama dengan penawaran lini lain
-const KB = (...a) => kartu(...a).replace('isl-kartu"', 'isl-kartu g-b"');
+const sc678 = w => { const k = 678 / w.reduce((a, b) => a + b, 0), v = w.map(x => Math.floor(x * k)); v[0] += 678 - v.reduce((a, b) => a + b, 0); return v; };
+const KB = (w, ...a) => kartu(sc678(w), ...a).replace('isl-kartu"', 'isl-kartu g-b"');
 const L = (t, c = 'hijau') => `<span class="q2-l q2-l--${c}">${t}</span>`;
 const RM = o => o.tipe !== 'dry' && o.room !== 'tidak', BUN = o => !!+o.bundel, RMIN = o => !+o.minon ? '1' : o.rmin || '3', RN0 = o => !+o.minon;
 const INC = L('Include handling'); const BUKA2 = '<p class="isl-p">Dengan hormat,<br>Terima kasih atas kepercayaan Bapak kepada PT Indo Sukses Logistik. Menindaklanjuti permintaan penawaran Anda, bersama ini kami sampaikan tarif jasa pergudangan sebagai berikut:</p>';
@@ -110,7 +111,7 @@ const DEPN = o => o.dm === 'bebas' ? 100000000 : 48000000 * (o.dm === '1' || o.d
 const DEP = o => RM(o) && +o.dep  ? DEPN(o) : 0;
 const infoCold2 = (v, o = {}) => info([['Tipe gudang', 'Cold storage'], ['Varian', v.join(' · ')], ['Masa kontrak', '12 bulan'], ...(DEP(o) ? [['Deposit', RPT(DEP(o))]] : [])]);
 /* tabel storage Cold: baris biasa, atau teks = baris pita (kepala kelompok) dalam tabel yang sama */
-const tbG = (w, th, rows) => `<table class="isl-t isl-kartu g-b"><colgroup>${w.map(x => `<col style="width:${x}px">`).join('')}</colgroup><thead><tr>${th.map((t, i) => `<th${i ? ' class="r"' : ''}>${t}</th>`).join('')}</tr></thead><tbody>${rows.map(c => typeof c === 'string' ? `<tr class="g-grp"><td colspan="${th.length}">${c}</td></tr>` : `<tr>${c.map((x, i) => i ? `<td class="r">${x}</td>` : `<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+const tbG = (w0, th, rows, w = sc678(w0)) => `<table class="isl-t isl-kartu g-b"><colgroup>${w.map(x => `<col style="width:${x}px">`).join('')}</colgroup><thead><tr>${th.map((t, i) => `<th${i ? ' class="r"' : ''}>${t}</th>`).join('')}</tr></thead><tbody>${rows.map(c => typeof c === 'string' ? `<tr class="g-grp"><td colspan="${th.length}">${c}</td></tr>` : `<tr>${c.map((x, i) => i ? `<td class="r">${x}</td>` : `<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 const N_cold = o => { const cool = +o.cool, MT = '<span class="g-mt">—</span>', RP = r(48000000) + '<small class="isl-sat">per room / bulan</small>';
  const ruang = [...(cool ? [['Cool room', '15 – 20 °C', 'Harian', MT, 22000]] : []), ['Chill room', '0 – 4 °C', 'Harian', MT, 30000], ['Frozen', '−18 s.d. −25 °C', 'Bulanan', MN('Min. 1 bulan'), 650000]];
  const SPEK = '<small class="isl-sat">Luas 80 m² · ±40 pallet</small>';
