@@ -491,10 +491,16 @@ LINI.depo = {
       if (st.off && st.off[bi]) return;
       const rows = (st.rows[bi] || []).map(r => barisEf(this, b, r)).filter(r => barisTerisi(r, b.kolom)); if (!rows.length) return;
       const sub = r => [r.satuan, r.ket].filter(Boolean).join(' · ');
-      blok.push({ jenis: 'tabel', q2: true, kelas: 'isl-kartu isl-kartu--dep g-b g-2', headSendiri: true, huruf: huruf(n++), cap: tanpaHuruf(judulTampil(st, bi, b)), sub: b.sub, kolom: [{ h: 'Layanan', w: 280, a: 'l' }, { h: '20 ft', w: 203, a: 'r' }, { h: '40 ft', w: 203, a: 'r' }],
+      blok.push({ jenis: 'tabel', q2: true, kelas: 'isl-kartu isl-kartu--dep g-b g-2', headSendiri: true, huruf: huruf(n++), cap: tanpaHuruf(judulTampil(st, bi, b)), sub: b.sub, kolom: [{ h: /REPO/.test(b.judul) ? 'Rute' : 'Layanan', hEn: /REPO/.test(b.judul) ? 'Route' : undefined, w: 280, a: 'l' }, { h: '20 ft', w: 203, a: 'r' }, { h: '40 ft', w: 203, a: 'r' }],
         baris: rows.map(r => ({ c: satuTunggal(b, r) ? [{ v: r.uraian, b: true, sat: sub(r) }, { v: hargaSel(r.h20), rp: true, rpSama: true, cs: 2, a: 'r' }, null] : [{ v: r.uraian, b: true, sat: sub(r) }, { v: hargaSel(r.h20), rp: true }, { v: hargaSel(r.h40), rp: true }] })) });
     });
     return { blok, catatan: [] };   /* catatan "Kolom kosong (—) ..." dihapus di semua lini (4 Nov 2026) */
+  },
+  /* kalimat pembuka: daftar blok yang terbit (prototipe 14 Des: "tarif layanan depo container (storage, handling, stripping/stuffing, dan trucking REPO)") */
+  rincianDok(st) {
+    const NM = [['storage', 'storage'], ['handling', 'handling'], ['stripping/stuffing', 'stripping/stuffing'], ['trucking REPO', 'REPO trucking']], ada = this.bagian.map((b, bi) => (st.off && st.off[bi]) || !(st.rows[bi] || []).map(r => barisEf(this, b, r)).some(r => barisTerisi(r, b.kolom)) ? null : NM[bi]).filter(Boolean); if (!ada.length) return null;
+    const g = (a, dan) => a.length > 1 ? `${a.slice(0, -1).join(', ')}, ${dan} ${a[a.length - 1]}` : a[0];
+    return [`tarif layanan depo container (${g(ada.map(x => x[0]), 'dan')})`, `our container depot service rates (${g(ada.map(x => x[1]), 'and')})`];
   },
   cek(st) { const n = this.baris(st).length; return { galat: n ? [] : ['Isi minimal satu tarif depo.'], peringatan: [] }; }
 };
@@ -502,7 +508,7 @@ LINI.depo = {
 const dropTitik = r => (Array.isArray(r && r.drop) ? r.drop : []).map(x => String(x || '').trim()).filter(Boolean);
 const rpDrop = (v, bhs) => 'Rp ' + Math.round(v).toLocaleString(bhs === 'en' ? 'en-US' : 'id-ID');
 const skMultiDrop = tarif => { const t = num(tarif) > 0 ? tarif : 0; return { teks: `Harga rute sudah mencakup titik pertama (tujuan). Multi drop dihitung mulai titik ke-2: ${t ? `${rpDrop(t)} per titik tambahan` : 'biaya tambahan sesuai kesepakatan'}.`, en: `The route price covers the first point (destination). Multi drop is charged from the 2nd point: ${t ? `${rpDrop(t, 'en')} per additional point` : 'an additional fee as agreed'}.` }; };
-const fnMultiDrop = tarif => num(tarif) > 0 ? { jenis: 'fn', teks: `Multi drop dihitung mulai titik ke-2: ${rpDrop(tarif)} per titik tambahan.`, teksEn: `Multi drop is charged from the 2nd point: ${rpDrop(tarif, 'en')} per additional point.` } : null;
+const fnMultiDrop = tarif => num(tarif) > 0 ? { jenis: 'fn', teks: `Titik drop di luar paket: ${rpDrop(tarif)} per titik tambahan.`, teksEn: `Drop points beyond the package: ${rpDrop(tarif, 'en')} per additional point.` } : null;
 const hargaSel = v => (ada(num(v)) && num(v) > 0) ? angkaDok(num(v)) : '—';
 
 /* ---------- TRAILER ---------- */
@@ -813,7 +819,7 @@ LINI.sewa_unit = {
         baris: rute.map((r, i) => ({ c: [String(i + 1), { v: String(r.rute).trim(), b: true }, ...kz.map(k => harga(r[k]))] })) });
     }
     const ft = (st.foto || []).filter(f => f && f.src).slice(0, 6);
-    return { blok, catatan: [], ...(ft.length ? { galLamp: { cap: 'Lampiran: Foto Unit', sub: 'Penawaran Sewa Unit', subT: true, unit: true, foto: ft.map(x => ({ src: x.src, judul: x.judul || x.ket || '', ket: x.judul ? (x.ket || '') : '' })) } } : {}), info: [['Tipe sewa', SU_NAMA[t]], ...(o.masa ? [['Masa sewa', o.masa]] : []), ...(t === 'lepas' && String(o.area || '').trim() ? [['Area pemakaian', String(o.area).trim()]] : [])] };
+    return { blok, catatan: [], infoChip: true, ...(ft.length ? { galLamp: { cap: 'Lampiran: Foto Unit', sub: 'Penawaran Sewa Unit', subT: true, unit: true, foto: ft.map(x => ({ src: x.src, judul: x.judul || x.ket || '', ket: x.judul ? (x.ket || '') : '' })) } } : {}), info: [['Tipe sewa', SU_NAMA[t]], ...(o.masa ? [['Masa sewa', o.masa]] : []), ...(t === 'lepas' && String(o.area || '').trim() ? [['Area pemakaian', String(o.area).trim()]] : [])] };
   },
   /* S&K: teks master (Master Rate > Lini Bisnis > Sewa Unit) bila diisi (asuransi dan area dari formulir ditambahkan di belakangnya), kalau tidak bawaan prototipe yang sudah memuat keduanya */
   tnc(st) {
@@ -1044,7 +1050,7 @@ function refJualCC(nama) {
 const ccGrupDari = nama => { const n = String(nama || ''), hit = CC_POLA.find(([re]) => re.test(n)); return hit ? CC_GRUP[hit[1]] : CC_GRUP.lain; };
 
 LINI.customs_clearance = {
-  key: 'customs_clearance', mesin: 'pilih', liniKey: 'customs_clearance', kelompokUi: true, kelompokUiGrup: CC_KELOMPOK_UI_SET, nama: 'Customs Clearance', judul: 'Penawaran Jasa Customs Clearance',
+  key: 'customs_clearance', mesin: 'pilih', liniKey: 'customs_clearance', kelompokUi: true, kelompokUiGrup: CC_KELOMPOK_UI_SET, nama: 'Customs Clearance', judul: 'Penawaran Tarif Customs Clearance',
   ket: 'Dokumen, laut, udara, at cost. Biaya operasional internal sebagai dasar margin. Kontrak, Rupiah.',
   labelModal: 'Biaya operasional (internal)', adaBerlaku: true, adaTeks: true,
   infoAwal: { port: 'Tanjung Priok, Jakarta', batasPib: 15, batasCbm: 8, batasKg: 50 },
@@ -1119,11 +1125,12 @@ LINI.customs_clearance = {
     };
     const lclRows = () => duaJalur(its('gl').filter(l => reLcl.test(nm(l))), its('gr').filter(l => reLcl.test(nm(l))),
       l => ({ n: 'LCL handling', s: /di bawah/i.test(nm(l)) ? `minimum ${angka(nm(l))} ton / CBM (mana lebih tinggi)` : sat(l) }), l => ({ n: 'Tambahan LCL', s: 'per ton / CBM kelebihan' }), []);
+    const batasKg = (l0 => l0 ? angka(nm(l0)) : '')([...its('gag'), ...its('gar')].find(l => /pertama/i.test(nm(l))));   /* prototipe: "50 kg pertama", "per kg setelah 50 kg" */
     const udaraRows = () => duaJalur(its('gag'), its('gar'),
-      l => ({ n: 'Airport handling', s: /pertama/i.test(nm(l)) ? `${angka(nm(l))} KG pertama` : sat(l) }), l => ({ n: 'Tambahan handling', s: sat(l) }), [['gag', 0], ['gar', 1]]);
+      l => ({ n: 'Airport handling', s: /pertama/i.test(nm(l)) ? `${angka(nm(l))} kg pertama` : sat(l) }), l => ({ n: 'Tambahan handling', s: batasKg && /^per\s*kg$/i.test(sat(l)) ? `per kg setelah ${batasKg} kg` : sat(l) }), [['gag', 0], ['gar', 1]]);
     const pibRows = () => { const it = its('pib'), r = it.map(l => reAdd.test(nm(l)) ? { tp: 'a', n: 'Tambahan item', s: `per item di atas ${st.info.batasPib || 15} item`, v: [hr(l)] } : { tp: 'a', n: 'PIB / PEB', s: `kurang dari ${st.info.batasPib || 15} item`, v: [hr(l)] });
       tm('pib').forEach(x => r.push({ tp: 'a', n: x.nama, s: x.satuan, v: [x.harga > 0 ? angkaDok(x.harga) : null] })); return r; };
-    const lainRows = () => { const gk = ['kar', 'cooe', 'cook', 'pick', 'ext', 'book', 'fee', 'fum', 'fumx'];
+    const lainRows = () => { const gk = ['cooe', 'cook', 'kar', 'pick', 'ext', 'book', 'fee', 'fum', 'fumx'];
       return [...its(...gk, 'lain').map(l => ({ tp: 'a', n: nm(l), s: sat(l), v: [hr(l)] })), ...[...gk.flatMap(k => tm(k)), ...tm('lain')].map(x => ({ tp: 'a', n: x.nama, s: x.satuan, v: [x.harga > 0 ? angkaDok(x.harga) : null] }))]; };
     const pita = (ik, t, s, w, rows, uk) => rows.length ? [{ p: ik, t, s, w }, ...(uk ? [{ uk: ['20 ft', '40 ft', '20 ft', '40 ft'] }] : []), ...rows] : [];
     const cPib = capB('pib', 'Kepabeanan PIB / PEB'), cLain = capB('lain', 'Dokumen & layanan lain');
@@ -2045,7 +2052,7 @@ MESIN.ff = {
       rows.forEach(r => { const q = ada(num(r.qty)) && num(r.qty) > 0 ? num(r.qty) : 1, j = Math.round(num(r.jual) * q); baris.push({ c: [String(++no), String(r.n).trim(), `Rp ${fmt(num(r.jual))}`, r.satuan || '—', fmt(q), angkaDok(j)] }); sub += j; });
       baris.push({ sub: [`Subtotal ${String.fromCharCode(68 + bxi)}`, angkaDok(sub)] }); total += sub;
     });
-    mulai(null); baris.push({ tot: ['TOTAL BIAYA PENGIRIMAN', angkaDok(total)] });
+    if (!blokDok.length) mulai(null); baris.push({ tot: ['TOTAL BIAYA PENGIRIMAN', angkaDok(total)] });   /* total ikut tabel blok terakhir (bukan tabel baru berkepala) */
     const judul = `${udara ? 'AIR' : 'SEA'} FREIGHT ${st.arah === 'Impor' ? 'IMPORT' : 'EXPORT'} QUOTATION · ${this.term(st)}`;
     const info = [['Komoditas', i.commodity], ['Rute', `${i.pol || '—'} → ${i.pod || '—'}`], ['Berat / volume', [num(i.berat) ? fmt(num(i.berat)) + ' KG' : '', num(i.volume) ? fmt(num(i.volume)) + ' CBM' : '', !udara && num(i.kontainer) ? fmt(num(i.kontainer)) + ' kontainer' : ''].filter(Boolean).join(' · ')], ...(this.legOn(st, 'pickup') ? [['Pickup', i.pickup]] : []), ...(this.legOn(st, 'delivery') ? [['Delivery', i.delivery]] : [])].filter(x => String(x[1] || '').trim());
     return { blok: blokDok, info: [['Jenis', judul], ...info], catatan: [] };
