@@ -20,7 +20,7 @@ Keputusan pemilik, 20 Des 2026. **Salinan identik di repo `ISL-HUB-App` dan `DEP
 |---|---|---|
 | `absenCatat` | ISL HUB dan DEPO | masuk/pulang, selfie, koordinat; jam diambil server. Respons seragam: `{status, jam, zona, terlambat}` atau kode galat |
 | `absenRiwayatSaya` | ISL HUB dan DEPO | riwayat dan ringkasan bulan berjalan milik pemanggil saja |
-| `absenDinasLuarAjukan` | ISL HUB dan DEPO | tujuan, alasan; status menunggu HRD |
+| `absenDinasLuarAjukan` | ISL HUB dan DEPO | tujuan, alasan (tim DEPO: hanya penugasan proyek, jarang); status menunggu HRD. Di layar DEPO tombolnya sekunder dan tidak masuk ringkasan/grafik kehadiran |
 | `absenTimDepo` | DEPO (Kepala Depo, Admin Depo) | hari ini dan riwayat tim depo pemanggil; hanya baca; foto lewat tautan bertoken pendek |
 | `jadwalDepoTerima` | dari fungsi DEPO | jadwal shift satu arah; bertanda tangan, idempoten, versi naik |
 
@@ -39,4 +39,7 @@ Kode galat dan bentuk respons **sama persis** di dua layar, supaya pesan di laya
 4. Perubahan kontrak: ubah dokumen ini dulu, di kedua repo, baru kode.
 
 ## Belum diputuskan
-IP depo + PIN (kesepakatan 17 Des) syarat atau opsional; hak persis tiap peran DEPO di layar absen; antrean offline (tahap pertama: tidak ada).
+**Terjawab 20 Des 2026:** IP depo + PIN opsional; Krani/Admin Depo/Kepala Depo absen sendiri, hanya Kepala Depo melihat tim, Owner dan Admin Pusat tidak absen; tanpa antrean offline; push pengingat dari ISL HUB; bentuk fungsi final di `kontrak-fungsi-absen-depo.md` (acuan). Terbuka: ringkasan kerja Tim DEPO (fitur terpisah).
+
+## Serah terima login ke layar absen (DEPO, 20 Des 2026)
+Portal ISL HUB: bila pengguna menekan "Absen hari ini" pada chip DEPO ISL, tujuan serah terima menjadi `/serah-terima#k=<kode>&ke=absen`. Halaman serah-terima DEPO membuka `absen.html` bila `ke=absen`, selain itu `app.html`. Parameter lain diabaikan. Sidik jari (`#btn-bio`) di sisi DEPO tetap tersembunyi; kredensialnya dikelola portal ISL HUB.

@@ -4,7 +4,8 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
 import { initializeAuth, inMemoryPersistence, signInWithEmailAndPassword, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-functions.js";
-import { basisDepo, alamatSerahTerima, KONFIG_DEPO, REGION_DEPO } from "./pintu-depo.js";
+import { basisDepo, alamatSerahTerima, KONFIG_DEPO, REGION_DEPO, ABSEN_DEPO_AKTIF } from "./pintu-depo.js";
+import { absensiAktif } from "./fitur.js";
 
 const $ = (id) => document.getElementById(id);
 const fLogin = $("dp-form"), fMinta = $("dp-minta"), kotakGalat = $("dp-error"), info = $("dp-info");
@@ -24,6 +25,9 @@ function pesanGalat(e) {
   return TEKS.umum;
 }
 
+const btnAbsen = $("dp-absen");
+if (ABSEN_DEPO_AKTIF) absensiAktif().then((on) => { if (on) btnAbsen.classList.remove("hidden"); }); // tersembunyi bawaan, tanpa kedipan
+
 let siap; // aplikasi Firebase DEPO dibuat sekali, saat pertama dibutuhkan
 function mulaiDepo() {
   if (!siap) siap = (async () => {
@@ -36,19 +40,19 @@ function mulaiDepo() {
 
 fLogin.addEventListener("submit", async (ev) => {
   ev.preventDefault(); galat(""); infoTampil("");
-  const tombol = $("dp-submit"), teks = tombol.textContent; tombol.disabled = true; tombol.textContent = "Memeriksa…";
+  const tombol = $("dp-submit"), teks = tombol.textContent, keAbsen = !!(ev.submitter && ev.submitter.id === "dp-absen"); tombol.disabled = true; btnAbsen.disabled = true; tombol.textContent = "Memeriksa…";
   let pindah = false;
   try {
     const { auth, fungsi } = await mulaiDepo();
     await signInWithEmailAndPassword(auth, $("dp-email").value.trim(), $("dp-password").value);
     const { data } = await httpsCallable(fungsi, "buatKodeMasuk")();
-    const tujuan = alamatSerahTerima(data && data.kode); if (!tujuan) throw new Error("kode");
+    const tujuan = alamatSerahTerima(data && data.kode, undefined, keAbsen ? "absen" : ""); if (!tujuan) throw new Error("kode");
     await signOut(auth).catch(() => {}); // sesi depo tidak tertinggal di origin ISL HUB
     $("dp-password").value = ""; pindah = true; location.assign(tujuan);
   } catch (e) {
     try { const { auth } = await mulaiDepo(); await signOut(auth); } catch (_) { /* tidak ada sesi */ }
     galat(pesanGalat(e));
-  } finally { if (!pindah) { tombol.disabled = false; tombol.textContent = teks; } }
+  } finally { if (!pindah) { tombol.disabled = false; btnAbsen.disabled = false; tombol.textContent = teks; } }
 });
 
 $("dp-lupa").addEventListener("click", async (ev) => {

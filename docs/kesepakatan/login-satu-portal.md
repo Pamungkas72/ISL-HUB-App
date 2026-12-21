@@ -54,6 +54,7 @@ Bidang baru (mis. kode verifikasi) hanya boleh ditambah lewat perubahan kontrak 
 {
   "bidangUrut": ["email", "password"],
   "tombolMasuk": "btn-submit",
+  "aksiTambahan": ["btn-bio", "btn-absen"],
   "chipUrut": ["chip-isl", "chip-depo", "m3", "m4", "m5"],
   "kamusTetap": {
     "masuk.email": ["Email, username, atau nomor telepon", "Email, username, or phone number"],

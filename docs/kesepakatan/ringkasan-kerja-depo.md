@@ -10,3 +10,10 @@ Jawaban pemilik 20 Des 2026 (pop-up): Daily Job kelompok Tim DEPO menampilkan ab
 5. Tampil hanya baca di Daily Job › Tim DEPO, di samping absensi tim.
 6. **Belum jelas, perlu ditanyakan**: rumus "kecepatan kerja"; dokumen BA dan galeri kunjungan (berkas dari DEPO ke Storage ISL HUB, batas ukuran, siapa boleh lihat, tautan bertoken); privasi (nomor kontainer/nama customer boleh tampil?); masa simpan; DEPO yang menyusun angka atau ISL HUB; kapan dikirim (tiap akhir shift atau terjadwal).
 7. **Tidak termasuk**: akses langsung ke data DEPO, edit data DEPO dari ISL HUB.
+
+## Usulan dari sisi DEPO (21 Des 2026, bahan kesepakatan, belum disetujui)
+- DEPO baru punya struktur data (containers, photos, revisions, permintaanKeluar, stempel oleh/waktu/shift); layar krani/admin belum ada, jadi angka per akun belum bisa dihitung.
+- Kecepatan kerja = median menit antar status per kontainer per akun dan shift.
+- Ringkasan dikirim satu paket per akun per shift sekitar 30 menit setelah shift berakhir.
+- Berkas BA/galeri kunjungan sebagai tautan bertoken pendek, bukan berkas mentah.
+- Pertanyaan pemilik yang tersisa: nomor kontainer/nama customer boleh tampil; masa simpan; siapa melihat di Daily Job (kelompok Tim DEPO saja?).

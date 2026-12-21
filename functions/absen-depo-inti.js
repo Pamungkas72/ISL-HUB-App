@@ -157,10 +157,10 @@ function barisRiwayat(d) {
   };
 }
 function ringkasRiwayat(baris) {
-  const r = { hadir: 0, terlambat: 0, dinas: 0, tidakHadir: 0, pulangAwal: 0 };
+  const r = { hadir: 0, tepat: 0, terlambat: 0, dinas: 0, tidakHadir: 0, pulangAwal: 0 }; // hadir = tepat + terlambat + dinas
   baris.forEach((b) => {
     if (b.status === "tepat" || b.status === "terlambat" || b.status === "dinas") r.hadir++;
-    if (b.status === "terlambat") r.terlambat++; else if (b.status === "dinas") r.dinas++; else if (b.status === "tidak_hadir") r.tidakHadir++;
+    if (b.status === "tepat") r.tepat++; else if (b.status === "terlambat") r.terlambat++; else if (b.status === "dinas") r.dinas++; else if (b.status === "tidak_hadir") r.tidakHadir++;
     if (b.pulang && b.pulang.status === "awal") r.pulangAwal++;
   });
   return r;
@@ -168,10 +168,10 @@ function ringkasRiwayat(baris) {
 /** Status anggota pada satu tanggal untuk absenTimDepo. */
 const statusAnggota = (d) => (d && d.masuk && !d.dibatalkan ? d.status : d && d.status === "tidak_hadir" ? "tidak_hadir" : "belum");
 function ringkasTim(anggota) {
-  const r = { total: anggota.length, hadir: 0, terlambat: 0, dinas: 0, belum: 0, tidakHadir: 0 };
+  const r = { total: anggota.length, hadir: 0, tepat: 0, terlambat: 0, dinas: 0, belum: 0, tidakHadir: 0 };
   anggota.forEach((a) => {
     if (a.status === "tepat" || a.status === "terlambat" || a.status === "dinas") r.hadir++;
-    if (a.status === "terlambat") r.terlambat++; else if (a.status === "dinas") r.dinas++; else if (a.status === "belum") r.belum++; else if (a.status === "tidak_hadir") r.tidakHadir++;
+    if (a.status === "tepat") r.tepat++; else if (a.status === "terlambat") r.terlambat++; else if (a.status === "dinas") r.dinas++; else if (a.status === "belum") r.belum++; else if (a.status === "tidak_hadir") r.tidakHadir++;
   });
   return r;
 }

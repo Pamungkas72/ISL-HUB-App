@@ -249,7 +249,7 @@ const absenTokenDaftar = http("absenTokenDaftar", { maks: 1 }, async ({ db, id, 
   if (body.hapus !== undefined && typeof body.hapus !== "boolean") throw D.bidang("hapus");
   if (body.agen !== undefined && (typeof body.agen !== "string" || body.agen.length > 200)) throw D.bidang("agen");
   const ref = db.doc(`absensi_token/${id.pegawaiId}_${D.hashToken(tok)}`);
-  if (body.hapus) await ref.delete(); else await ref.set({ uid: id.pegawaiId, token: tok, agen: body.agen || "", diubah: ts(now) });
+  if (body.hapus) await ref.delete(); else await ref.set({ uid: id.pegawaiId, token: tok, agen: body.agen || "", layar: id.layar === "depo" ? "depo" : "hub", diubah: ts(now) }); // layar depo: tautan klik ke alamat DEPO
   return { ok: true };
 });
 

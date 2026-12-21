@@ -58,6 +58,7 @@ async function ambilZona(db, t, tpl) {
 }
 
 /** Kirim push FCM (token absensi_token) ke daftar uid; gagal tidak boleh menggagalkan proses utama. */
+const ALAMAT_DEPO_ABSEN = "https://depo-isl-1.web.app/absen";
 async function kirimPush(db, uids, m) {
   try {
     const tokens = [];
@@ -65,8 +66,12 @@ async function kirimPush(db, uids, m) {
     if (!tokens.length) return;
     const { tetap, usang } = tokenTerbaru(tokens);
     await Promise.all(usang.map((d) => d.ref.delete()));
-    const r = await admin.messaging().sendEachForMulticast({ tokens: tetap.map((d) => d.get("token")), data: { title: m.title, body: m.body, tag: m.tag, url: m.url }, webpush: { headers: { Urgency: "high", TTL: "7200" } } });
-    await Promise.all(r.responses.map((x, i) => (!x.success && x.error && TOKEN_MATI.includes(x.error.code) ? tetap[i].ref.delete() : null)));
+    // tautan klik: relatif ISL HUB, tetapi token layar DEPO diarahkan ke alamat DEPO (service worker DEPO tidak mengenal app.html)
+    const kirim = (arr, url) => (arr.length ? admin.messaging().sendEachForMulticast({ tokens: arr.map((d) => d.get("token")), data: { title: m.title, body: m.body, tag: m.tag, url }, webpush: { headers: { Urgency: "high", TTL: "7200" } } }) : { responses: [] });
+    const dep = tetap.filter((d) => d.get("layar") === "depo"), hub = tetap.filter((d) => d.get("layar") !== "depo");
+    const [rh, rd] = await Promise.all([kirim(hub, m.url), kirim(dep, ALAMAT_DEPO_ABSEN)]);
+    const r = { responses: [...rh.responses, ...rd.responses] }, tetapUrut = [...hub, ...dep];
+    await Promise.all(r.responses.map((x, i) => (!x.success && x.error && TOKEN_MATI.includes(x.error.code) ? tetapUrut[i].ref.delete() : null)));
   } catch (e) { console.error("kirimPush absensi gagal", e.message); }
 }
 /** Uid pengurus aktif (master, admin, hrd) selain yang dikecualikan. */

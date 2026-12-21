@@ -13,6 +13,8 @@ Review terakhir: **17 Des 2026** (audit unggah berkas dan tautan berbagi; checkl
 | 11 | Sedang | CI deploy memakai kunci JSON service account jangka panjang; firebase-tools 13.35.1 (deploy + emulator) belum dinaikkan | `.github/workflows/*.yml` | Workload Identity Federation (tugas pemilik); naikkan firebase-tools ke 15.x dalam PR terpisah setelah uji emulator |
 | 12 | Rendah | `performa` (peringkat sales) masih ditulis klien sales sendiri | `firestore.rules` `performa` | Hitung di Cloud Function dari quotation disetujui |
 | 15 | Rendah | Lokasi absensi dari HP (fake GPS); Firebase JS SDK 10.13.0 lama | `absensi-inti.js`, CDN gstatic | Terima risiko absensi; perbarui SDK |
+| 16 | Rendah | Endpoint HTTP `/api/absen/*` dan `jadwalDepoTerima`: tanpa batas laju sebelum autentikasi (token palsu tetap memicu verifikasi); batas laju hanya per pegawai setelah token sah | `functions/absen-depo.js` | Pantau kuota/biaya; pertimbangkan App Check (#6) atau batas per IP di hosting |
+| 17 | Rendah | Fungsi `absenTokenDaftar` menerima token push dari origin DEPO: bila akun DEPO dibobol, pelaku bisa menambah token perangkatnya dan menerima pengingat absen (isi tanpa data sensitif) | `functions/absen-depo.js` | Batasi jumlah token per pegawai (usulan 5) saat tinjauan keamanan |
 
 ## Pemeriksaan rutin (yang dicek tiap review)
 1. **Secure coding**: aturan Firestore/Storage baru memeriksa sesi, status `aktif`, peran, kelompok/pemilik; validasi tipe dan ukuran field; callable baru cek `req.auth` + peran + batas laju; HTML memakai escape; URL dari data divalidasi.

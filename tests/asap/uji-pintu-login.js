@@ -34,7 +34,7 @@ const bentuk = p => p.evaluate(() => [...document.querySelectorAll('.login-form-
     await chip(p, 'depo').click(); await p.waitForTimeout(400);
     cek(p.url().startsWith('http://isl.test/index.html') && p.url().endsWith('#depo') && !depo.length, `${k}: klik chip tidak boleh navigasi atau memanggil DEPO (${p.url()})`);
     cek(await p.locator('#dp-form').isVisible() && !(await p.locator('#login-form').isVisible()), `${k}: form DEPO tampil di tempat`);
-    cek(!(await p.locator('#pintu-depo .bio-ik, #pintu-depo #btn-bio, #pintu-depo .login-absen').count()), `${k}: tombol sidik jari/absen tidak boleh ada di DEPO`);
+    cek(!(await p.locator('#pintu-depo .bio-ik, #pintu-depo #btn-bio').count()) && await p.locator('#pintu-depo #dp-absen.hidden').count() === 1, `${k}: di DEPO sidik jari tidak ada dan Absen hari ini ada tetapi tersembunyi (saklar mati)`);
     cek(!(await p.getByText(/lanjut ke aplikasi/i).count()), `${k}: tombol "lanjut ke aplikasi DEPO" harus hilang`);
     const kDepo = await kartu(p); cek(kIsl[0] === kDepo[0] && Math.abs(kIsl[1] - kDepo[1]) <= 2, `${k}: kartu berubah ukuran ${kIsl} -> ${kDepo}`);
     cek(bIsl === await bentuk(p), `${k}: judul/label/tombol/tautan DEPO harus sama dengan ISL HUB`);
@@ -42,6 +42,9 @@ const bentuk = p => p.evaluate(() => [...document.querySelectorAll('.login-form-
     await p.fill('#dp-email', 'owner@depo.test'); await p.fill('#dp-password', 'rahasia-uji'); await p.click('#dp-submit'); await p.waitForTimeout(1200);
     cek(p.url() === `${DEPO}serah-terima#k=${KODE}`, `${k}: Masuk harus langsung ke serah-terima, didapat ${p.url()}`);
     cek(!depo.some(u => /[?&]k=/.test(u)), `${k}: kode tidak boleh di query`);
+    await p.goto('http://isl.test/index.html#depo'); await p.waitForTimeout(600); // Absen hari ini (saklar dinyalakan di uji): serah terima membawa &ke=absen
+    await p.evaluate(() => document.getElementById('dp-absen').classList.remove('hidden')); await p.fill('#dp-email', 'krani@depo.test'); await p.fill('#dp-password', 'rahasia-uji'); await p.click('#dp-absen'); await p.waitForTimeout(1200);
+    cek(p.url() === `${DEPO}serah-terima#k=${KODE}&ke=absen`, `${k}: Absen hari ini harus ke serah-terima dengan &ke=absen, didapat ${p.url()}`);
     await p.goto('http://isl.test/index.html'); await p.waitForTimeout(600);
     cek(await chip(p, 'depo').getAttribute('aria-pressed') === 'true', `${k}: chip terakhir harus diingat`);
     await chip(p, 'isl').click(); await p.waitForTimeout(300);

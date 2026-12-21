@@ -115,6 +115,10 @@ assert.strictEqual(D.putusanVersi(j3, "a", [tersimpan(3, "a"), tersimpan(3, "a")
 const lama = D.putusanVersi(j3, "a", [tersimpan(3, "b"), tersimpan(3, "b"), tersimpan(3, "b")], 3);
 assert.deepStrictEqual([lama.aksi, lama.versi], ["lama", 3]); // versi sama isi beda
 assert.strictEqual(D.putusanVersi(j3, "a", [tersimpan(5, "a")], 1).aksi, "lama"); // versi turun
+// entri [] = hapus semua shift pada rentang: setiap tanggal ditimpa {}
+const kosong = D.jadwalPerHari(D.validasiJadwal({ ...ok, sampai: "2026-12-03", entri: [] }));
+assert.deepStrictEqual(kosong, { "2026-12-01": {}, "2026-12-02": {}, "2026-12-03": {} });
+assert.strictEqual(D.hashIsi(D.validasiJadwal({ ...ok, entri: [] })) === D.hashIsi(D.validasiJadwal(ok)), false);
 assert.strictEqual(D.putusanVersi(j3, "a", [tersimpan(3, "a")], 3).aksi, "lama"); // sebagian ada, bukan duplikat penuh
 
 // token foto: 128 bit, hash 64 hex, terikat pemanggil, 5 menit, <= 3 kali
@@ -135,10 +139,10 @@ assert.deepStrictEqual([b2.shift, b2.pulang], [undefined, { jamWib: "17:00", sta
 const b3 = D.barisRiwayat(dok({ status: "tidak_hadir", masuk: null }));
 assert.deepStrictEqual([b3.status, b3.masuk], ["tidak_hadir", null]);
 assert.strictEqual(D.barisRiwayat(dok({ dibatalkan: true })).status, "belum");
-assert.deepStrictEqual(D.ringkasRiwayat([b1, b2, b3, { status: "dinas", pulang: null }, { status: "tepat", pulang: null }]), { hadir: 4, terlambat: 1, dinas: 1, tidakHadir: 1, pulangAwal: 1 });
+assert.deepStrictEqual(D.ringkasRiwayat([b1, b2, b3, { status: "dinas", pulang: null }, { status: "tepat", pulang: null }]), { hadir: 4, tepat: 2, terlambat: 1, dinas: 1, tidakHadir: 1, pulangAwal: 1 });
 assert.deepStrictEqual(["tepat", "dinas"].concat(null).map((s) => D.statusAnggota(s ? dok({ status: s }) : null)), ["tepat", "dinas", "belum"]);
 assert.strictEqual(D.statusAnggota(dok({ status: "tidak_hadir", masuk: null })), "tidak_hadir");
-assert.deepStrictEqual(D.ringkasTim([{ status: "tepat" }, { status: "terlambat" }, { status: "belum" }, { status: "tidak_hadir" }, { status: "dinas" }]), { total: 5, hadir: 3, terlambat: 1, dinas: 1, belum: 1, tidakHadir: 1 });
+assert.deepStrictEqual(D.ringkasTim([{ status: "tepat" }, { status: "terlambat" }, { status: "belum" }, { status: "tidak_hadir" }, { status: "dinas" }]), { total: 5, hadir: 3, tepat: 1, terlambat: 1, dinas: 1, belum: 1, tidakHadir: 1 });
 // bulan dan idKlien
 assert.ok(D.bulanSah("2026-12") && !D.bulanSah("2026-13") && !D.bulanSah("2026-1") && !D.bulanSah(undefined));
 assert.strictEqual(D.tanggalBulan("2026-02").length, 28); assert.strictEqual(D.tanggalBulan("2026-12")[30], "2026-12-31");
