@@ -37,3 +37,9 @@ Pemilik merevisi desain PDF tiap lini lewat **komentar Artifact**. Sesi membalas
 ```
 Baca docs/kesepakatan/serah-terima-quotation-seragam.md lalu lanjutkan revisi prototipe quotation seragam. Mulai dari lini Sewa Unit: tangani komentar Artifact 4b667b1d-b0a7-4fe1-85f7-a07bfb77d90c yang masuk, ikuti cara kerja di berkas itu. Balas dalam Bahasa Indonesia.
 ```
+
+## Audit prototipe vs aplikasi, semua lini (21 Des 2026, PR #241)
+- Alat baru: `prototipe/alat/render-app.js` (render lini di aplikasi per lembar A4), uji regresi `tests/asap/uji-trailer-dok.js`.
+- **Diperbaiki**: crash render (rekursi `pecahBag`) pada baris ber-keterangan di batas halaman; Depo (kolom D "Rute", kalimat pembuka dinamis); CC (label "kg", urutan COO/Karantina, perihal "Penawaran Tarif", chip port dipotong); Distribusi/Trailer (catatan kaki "Titik drop di luar paket", chip info tidak tebal, titik drop panjang dipotong); chip info sesudah kalimat pembuka (Sewa Unit); judul blok 13,5 px; English (satuan+keterangan, suhu "to", "in the name of"); FF (TOTAL ikut tabel terakhir); **catatan "Mohon kembalikan lembar ini" dihapus** (keputusan pemilik).
+- **Keputusan pemilik**: S&K CC tetap 10 butir aplikasi (prototipe CC perlu disamakan); Sewa Container, Open Yard, FF, Format bebas, Quotation Project: **revisi prototipe dulu**, baru dibangun; logika FF (Jumlah tidak mengalikan Qty, label "USD" untuk angka Rupiah) **ditunda sampai FF dibangun**.
+- **Terbuka**: baris yatim PLB (aturan "min 2 baris" bertabrakan dengan uji "tanpa gap"; butuh keputusan); multi drop Distribusi sebenarnya sudah jalan di aplikasi (catatan "belum didukung" di atas usang), tinggal S&K multi drop dipindah ke butir 5 sesuai `distribusi-sk.md`; header kolom zona Sewa Unit panjang terpotong; blok B Uang jalan Sewa Unit berkotak vs kartu prototipe; kop default (telepon, ", DKI Jakarta") beda dari prototipe (cek Pengaturan kop produksi).

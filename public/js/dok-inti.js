@@ -369,14 +369,14 @@ table.isl-fl{margin-top:12px}
 .q2-sec>i{flex:none;width:24px;height:24px;line-height:24px;border-radius:50%;background:var(--or);color:#fff;font-style:normal;font-weight:800;font-size:11.5px;text-align:center}
 .q2-sec>b{font-weight:800;font-size:13.5px}.q2-sec>small{font-family:ISLInt,Arial;font-weight:500;font-size:9.6px;color:var(--ab)}
 .q2-sec:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--gr),transparent)}
-.isl-kartu caption .q2-sec{padding:6px 0 7px}
+.isl-kartu caption .q2-sec{padding:6px 0 7px}.isl-kartu caption .q2-sec>b{font-size:13.5px}
 /* Matriks tarif Customs Clearance: satu tabel Green/Red, pita bagian putih beraksen warna, nominal Jakarta rata kanan, sel pojok chip Tj. Priok dan CGK */
 .q2-mx{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;border:1px solid #e3eaf2;border-radius:10px;overflow:hidden;font-size:11px;margin-bottom:10px}
 .q2-mx th,.q2-mx td{padding:7px 10px;border-bottom:1px solid #eef2f7}.q2-mx tbody tr:last-child td{border-bottom:0}
 .q2-mx .gj th{font:800 10px ISLPJS,Arial;letter-spacing:.6px;text-transform:uppercase;text-align:center;color:#fff;padding:6px}
 .q2-mx .gj .hj{background:#1F9D60}.q2-mx .gj .mr{background:#D64545}
 .q2-mx .gj th.pt{background:#fff;color:var(--nv);text-align:left;padding:4px 10px;border-left:4px solid var(--or);border-bottom:1px solid #e3eaf2}
-.o3{display:flex;gap:6px;align-items:center;white-space:nowrap}.o3 .ch{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font:800 10px ISLPJS,Arial;color:var(--nv)}
+.o3{display:flex;gap:6px;align-items:center;white-space:nowrap}.o3 .ch{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font:800 10px ISLPJS,Arial;color:var(--nv);max-width:300px;overflow:hidden;text-overflow:ellipsis}
 .o3 .k{background:#E1EEF9}.o3 .k svg{color:#2B7BBF}.o3 .u{background:#FDEBD7}.o3 .u svg{color:#E8831F}
 .q2-mx .uk th{background:#fff;font:700 9.5px ISLInt,Arial;color:var(--ab);text-align:right}.q2-mx .uk th:first-child{text-align:left}
 .q2-mx td.r{text-align:right;font:700 13px ISLPJS,Arial;color:var(--nv);white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -475,7 +475,7 @@ table.isl-fl{margin-top:12px}
 /* multi drop (prototipe quotation-seragam): alur vertikal Distribusi, chip titik + lencana Trailer Domestik, catatan kaki titik di luar paket */
 .isl-page.tema-b table.isl-t.isl-kartu.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr.dp-md td{background:#fff !important}
 .dp-fl{position:relative;padding-left:16px;margin:2px 0}.dp-fl:before{content:"";position:absolute;left:4px;top:7px;bottom:7px;width:2px;background:var(--or)}
-.dp-fl div{position:relative;font:700 10.5px ISLInt,Arial;color:var(--nv);padding:2px 0;white-space:nowrap}
+.dp-fl div{position:relative;font:700 10.5px ISLInt,Arial;color:var(--nv);padding:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dp-fl div:before{content:"";position:absolute;left:-16px;top:6px;width:6px;height:6px;border-radius:50%;background:#fff;border:2px solid var(--or)}
 .dp-fl div.dp-m{color:var(--ab);font-weight:600}.dp-fl div.dp-m:before{border-color:#9fb1c6}
 .dp-fl div:last-child:before{background:var(--or)}
@@ -492,7 +492,7 @@ table.isl-fl{margin-top:12px}
 .dp-pita:before{flex:none}.dp-pita small{margin-left:2px}
 .dp-pita{font-size:13px;gap:8px;margin:10px 0 6px;color:#000}.dp-pita:before{width:4px;height:17px}
 .dp-pita small{font-size:10.5px;color:rgba(0,0,0,.55)}
-.dp-info span{font-size:10.5px;padding:4px 12px;color:rgba(0,0,0,.55)}.dp-info b{font-size:11.5px;color:#000;font-weight:800}
+.dp-info span{font-size:10.5px;font-weight:400;padding:4px 12px;color:rgba(0,0,0,.55)}.dp-info b{font-size:11.5px;color:#000;font-weight:800}
 /* Trailer 19 Des 2026: kolom Sasis, judul kolom tengah, tabel berkotak tertutup, keterangan Domestik menyatu dua baris */
 .dp-p td.dp-tj{white-space:normal}
 .isl-page.tema-b table.dp-p:not(.isl-mx):not(.isl-kisi) thead th{vertical-align:middle !important;text-align:center !important;letter-spacing:.6px;text-indent:.6px}

@@ -142,8 +142,8 @@ async function siapkan(browser) {
   s1 = await st();
   cek(JSON.stringify(s1.bodies.boxdry.rows[0].drop) === '["Serpong","BSD"]' && s1.dropTarif === 150000, 'multi drop: titik dan tarif tersimpan di state: ' + JSON.stringify([s1.bodies.boxdry.rows[0].drop, s1.dropTarif]));
   const mdId = await dokTeks('id'), mdEn = await dokTeks('en');
-  cek(mdId.flat.length === 1 && /asal/.test(mdId.flat[0]) && /Serpong/.test(mdId.flat[0]) && /BSD/.test(mdId.flat[0]) && mdId.md === 1 && /Multi drop dihitung mulai titik ke-2: Rp 150\.000 per titik tambahan/.test(mdId.fn.join()) && mdId.sk && !mdId.luap, 'multi drop PDF ID: alur titik, baris dp-md, catatan kaki, butir S&K: ' + JSON.stringify(mdId));
-  cek(mdEn.flat.length === 1 && /origin/.test(mdEn.flat[0]) && !/asal/.test(mdEn.flat[0]) && /Multi drop is charged from the 2nd point: Rp 150,000 per additional point/.test(mdEn.fn.join()) && mdEn.sk && !/titik|Titik/.test(mdEn.fn.join()), 'multi drop PDF EN: English penuh: ' + JSON.stringify(mdEn));
+  cek(mdId.flat.length === 1 && /asal/.test(mdId.flat[0]) && /Serpong/.test(mdId.flat[0]) && /BSD/.test(mdId.flat[0]) && mdId.md === 1 && /Titik drop di luar paket: Rp 150\.000 per titik tambahan/.test(mdId.fn.join()) && mdId.sk && !mdId.luap, 'multi drop PDF ID: alur titik, baris dp-md, catatan kaki, butir S&K: ' + JSON.stringify(mdId));
+  cek(mdEn.flat.length === 1 && /origin/.test(mdEn.flat[0]) && !/asal/.test(mdEn.flat[0]) && /Drop points beyond the package: Rp 150,000 per additional point/.test(mdEn.fn.join()) && mdEn.sk && !/titik|Titik/.test(mdEn.fn.join()), 'multi drop PDF EN: English penuh: ' + JSON.stringify(mdEn));
   await klik('[data-fla="dropHapus"][data-flx$=".1"]'); await tunggu();
   cek(JSON.stringify((await st()).bodies.boxdry.rows[0].drop) === '["Serpong"]', 'multi drop: hapus titik drop ke-2');
   await klik('[data-fla="dropHapus"][data-flx$=".0"]'); await tunggu();

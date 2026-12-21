@@ -2535,7 +2535,7 @@ R.bangunModel0 = (q, c, opsi = {}) => {
     tnc: R.tncGrup(q, b, vp, t.termasuk),
     fl: q.formLini && window.ISLFL ? R.terjemahFL(window.ISLFL.dok(q), b) : null,
     penandatangan: { nama: PENG.penandatangan.nama, jabatan: PENG.penandatangan.jabatan[b] || PENG.penandatangan.jabatan.id }, pakaiTtd, pakaiCap,
-    customerNama: q.customerNama || (c ? c.nama : ''), catatan: PENG.catatan[b],
+    customerNama: q.customerNama || (c ? c.nama : ''), catatan: '',   /* catatan "Mohon kembalikan lembar ini" dihapus (keputusan pemilik 21 Des 2026: ikut prototipe) */
     tabelKosong: q.kosong ? R.skeletonKosong(q, b) : undefined
   };
 };
@@ -3438,7 +3438,7 @@ async function renderDok(m, aset, o = {}) {
         if (!tb) { tb = buat(false); body.appendChild(tb); }
         let tbody = tb.querySelector('tbody'); trs.forEach(x => tbody.appendChild(x));
         /* kartu yang lebih tinggi dari satu halaman penuh tidak mungkin utuh: alirkan per baris mulai dari halaman ini (jangan memindahkan semuanya dan menyisakan halaman kosong) */
-        if (kartu && trs.length > 1 && lewat() && (bk.alir || tb.offsetHeight > body.clientHeight - 90)) { trs.forEach(x => x.remove()); pecahBag(trs).forEach(x => letakkan(x, -1)); if (ui === 0) bandTunda = null; return; }
+        if (kartu && trs.length > 1 && lewat() && (bk.alir || tb.offsetHeight > body.clientHeight - 90) && pecahBag(trs).length > 1) { trs.forEach(x => x.remove()); pecahBag(trs).forEach(x => letakkan(x, -1)); if (ui === 0) bandTunda = null; return; }
         if (lewat()) {
           trs.forEach(x => x.remove()); const adaIsi = tbody.children.length > 0;
           if (!adaIsi) tb.remove();
@@ -3446,7 +3446,7 @@ async function renderDok(m, aset, o = {}) {
           else if (!adaIsi) body.appendChild(tb);
           tbody = tb.querySelector('tbody'); trs.forEach(x => tbody.appendChild(x));
           /* grup rowspan yang lebih tinggi dari satu halaman penuh tidak mungkin utuh: pecah per baris (perbaikiRowspan menjaga kolom tetap sejajar di halaman lanjutan) */
-          if (lewat() && trs.length > 1) { trs.forEach(x => x.remove()); pecahBag(trs).forEach(x => letakkan(x, -1)); }
+          if (lewat() && trs.length > 1 && pecahBag(trs).length > 1) { trs.forEach(x => x.remove()); pecahBag(trs).forEach(x => letakkan(x, -1)); }
         }
         if (ui === 0) bandTunda = null;
       };
@@ -3522,9 +3522,9 @@ async function renderDok(m, aset, o = {}) {
     const metaK = [m.kepada.up ? `<span><span class="l">${esc(L.up)}</span><b>${esc(m.kepada.up)}</b>${m.kepada.jabatan ? ' <small>(' + esc(m.kepada.jabatan) + ')</small>' : ''}</span>` : '', m.kepada.npwp ? `<span><span class="l">${esc(L.npwp)}</span><small>${esc(m.kepada.npwp)}</small></span>` : ''].filter(Boolean);
     taruh([htmlEl(`<div class="isl-two"><div class="isl-two__pr"><span class="l">${esc(L.subj)}</span><b>${esc(m.perihal)}</b></div><div class="l">${esc(L.to)}</div><b>${esc(m.kepada.nama)}</b>${m.kepada.alamat ? '<div class="isl-two__al">' + esc(m.kepada.alamat) + '</div>' : ''}${metaK.length ? `<div class="isl-two__meta">${metaK.join('')}</div>` : ''}</div>`)]);
   }
-  if (m.fl && m.fl.info && m.fl.info.length && m.fl.infoChip) taruh([htmlEl(`<div class="q2-info">${m.fl.info.map(x => `<span>${esc(x.k)} <b>${esc(x.v)}</b></span>`).join('')}</div>`)]);
-  else if (m.fl && m.fl.info && m.fl.info.length) taruh([htmlEl(`<div class="isl-flinfo">${m.fl.info.map(x => `<div><span>${esc(x.k)}</span><b>${esc(x.v)}</b></div>`).join('')}</div>`)]);
+  if (m.fl && m.fl.info && m.fl.info.length && !m.fl.infoChip) taruh([htmlEl(`<div class="isl-flinfo">${m.fl.info.map(x => `<div><span>${esc(x.k)}</span><b>${esc(x.v)}</b></div>`).join('')}</div>`)]);
   taruh([htmlEl(`<p class="isl-p">${esc(m.salam)}<br>${m.pembuka}</p>`)]);
+  if (m.fl && m.fl.info && m.fl.info.length && m.fl.infoChip) taruh([htmlEl(`<div class="q2-info">${m.fl.info.map(x => `<span>${esc(x.k)} <b>${esc(x.v)}</b></span>`).join('')}</div>`)]);   /* chip info sesudah kalimat pembuka (prototipe) */
   if (m.fas && m.fas.kartu.length) taruh([htmlEl(`<div class="isl-fas"><div class="fh">${esc(L.fasR)}</div><div class="fg">${m.fas.kartu.map(k => `<div class="fk"><small>${esc(k.jenis)}${k.nama ? ' · ' + esc(k.nama) : ''}</small><b>${esc(k.luas || '–')}</b>${k.suhu ? `<span>${esc(k.suhu)}</span>` : ''}${k.catatan ? `<em>${esc(k.catatan)}</em>` : ''}</div>`).join('')}</div></div>`)]);
   if (m.valuta) taruh([htmlEl(`<div class="isl-kurs">${esc(m.valuta.teks)}</div>`)]);
   if (m.fl) taruhFL(m.fl); else {
@@ -3562,8 +3562,7 @@ async function renderDok(m, aset, o = {}) {
       <div class="rA">${esc(m.penandatangan.nama)}</div><div class="rB">${esc(m.penandatangan.jabatan)}</div>${m.tglRingkas ? '' : `<div class="rC">${esc(m.tanggalTeks)}</div>`}</div>
     ${q2 ? `<div class="col tc tcB"><div class="lbl"><b>${esc(L.appr)}</b><br>${esc(m.customerNama)}</div><div class="bx"><div class="sg">${esc(L.sgF)}</div><div class="gr"><div class="f w"><i></i><span>${esc(L.fNama)}</span></div><div class="f"><i></i><span>${esc(L.fJab)}</span></div><div class="f"><i></i><span>${esc(L.fTgl)}</span></div></div></div></div>` : `<div class="col"><div class="lbl"><b>${esc(L.appr)}</b><br>${esc(m.customerNama)}</div><div class="sg kos">${esc(L.sg)}</div>
       <div class="rA">&nbsp;</div>${m.tglRingkas ? `<div class="rB rBt"><span>${esc(L.capnm)}</span><span class="tgl">${esc(L.tg)}<i></i></span></div>` : `<div class="rB">${esc(L.capnm)}</div><div class="rC">${esc(L.tg)}<i></i></div>`}</div>`}</div>`);
-  const cat = htmlEl(`<p class="isl-note"><b>${esc(L.note)}:</b> ${esc(m.catatan)}</p>`);
-  const ult = blok.pop(); blok.push([...ult, ttd, cat]);
+  const ult = blok.pop(); blok.push([...ult, ttd, ...(m.catatan ? [htmlEl(`<p class="isl-note"><b>${esc(L.note)}:</b> ${esc(m.catatan)}</p>`)] : [])]);
   blok.forEach(u => taruh(u));
   /* lampiran (mis. denah lahan Open Yard): satu halaman sendiri per gambar, setelah tanda tangan */
   if (m.fl && m.fl.lampiran) m.fl.lampiran.forEach(l => { halamanBaru(); taruh([htmlEl(`<div class="isl-lamp"><div class="isl-gal__cap">${esc(l.cap)}</div><div class="isl-lamp__i"><img src="${esc(l.src)}" alt="" crossorigin="anonymous"></div>${l.ket ? `<div class="isl-lamp__k">${esc(l.ket)}</div>` : ''}</div>`)]); });
@@ -6207,7 +6206,7 @@ Object.entries({
   'Storage ditagih dari nilai aktual tertinggi di lapangan antara jumlah pallet, berat (ton), atau volume (CBM), dikalikan tarif varian ruang, sesuai periode harian, bulanan, atau sewa 1 room.': 'Storage is charged from the highest actual measure on site among the number of pallets, weight (tons), or volume (CBM), multiplied by the room variant rate, per daily or monthly period, or 1-room rental.',
   'Barang berbahaya (DG) wajib dikonfirmasi sebelum masuk gudang dengan melampirkan MSDS/SDS dan spesifikasi barang.': 'Dangerous goods (DG) must be confirmed before entering the warehouse by attaching the MSDS/SDS and product specifications.',
   'Tarif belum termasuk PPN dan pajak yang timbul.': 'Rates exclude VAT and other applicable taxes.',
-  'Pembayaran 30 hari setelah invoice diterima, melalui transfer ke Bank Mandiri, Account No. 120-001117384-1, a.n PT Indo Sukses Logistik.': 'Payment is due 30 days after the invoice is received, by transfer to Bank Mandiri, Account No. 120-001117384-1, a.n. PT Indo Sukses Logistik.'
+  'Pembayaran 30 hari setelah invoice diterima, melalui transfer ke Bank Mandiri, Account No. 120-001117384-1, a.n PT Indo Sukses Logistik.': 'Payment is due 30 days after the invoice is received, by transfer to Bank Mandiri, Account No. 120-001117384-1, in the name of PT Indo Sukses Logistik.'
 }).forEach(([a, b]) => { if (!DOK_EN.has(a)) DOK_EN.set(a, b); });
 /* Gudang PLB (20 Des 2026): teks statis tabel; ditambahkan hanya bila belum ada di kamus di atas */
 Object.entries({
@@ -6262,7 +6261,7 @@ const DOK_EN_POLA = [
   [/^Sewa 1 room dikenakan tarif penuh per bulan, berapa pun isinya\. Spesifikasi ruang: (\S+) × (\S+) × (\S+) m \(panjang × lebar × tinggi\), luas (\S+) m², kapasitas ±(\S+) pallet atau ±(\S+) kontainer 20 ft\.$/, 'A 1-room rental is charged the full monthly rate regardless of the contents. Room specification: $1 × $2 × $3 m (length × width × height), area $4 m², capacity ±$5 pallets or ±$6 20 ft containers.'],
   [/^Minimum masa pemakaian: tarif bulanan 1 bulan(?:; sewa 1 room (dengan harga bundling \(storage termasuk handling in dan out\) )?(\d+) bulan)?\. Pemakaian kurang dari minimum tetap ditagih sebesar minimum\.$/, (m, b, n) => `Minimum usage period: monthly rate 1 month${n ? `; 1-room rental ${b ? 'with the bundled rate (storage includes handling in and out) ' : ''}${n} month${+n > 1 ? 's' : ''}` : ''}. Usage below the minimum is still charged at the minimum.`],
   [/^Deposit sewa 1 room (?:sebesar (Rp [\d.]+) sesuai kesepakatan kontrak|sebesar nilai minimum masa sewa \((.+)\)|sebesar (\d) bulan sewa \((.+)\)), dibayar sebelum penyimpanan dimulai dan dikembalikan di akhir masa sewa setelah dikurangi kewajiban yang belum diselesaikan\. Apabila masa sewa minimum tidak tercapai, deposit hangus\.$/, (m, nom, v1, n, v2) => { const hit = x => String(x).replace(/(\d+) bulan/g, (a, k) => `${k} month${+k > 1 ? 's' : ''}`); const tail = ', paid before storage begins and refunded at the end of the rental period after deducting any outstanding obligations. If the minimum rental period is not met, the deposit is forfeited.'; return `1-room rental deposit ${nom ? `of ${nom} as agreed in the contract` : v1 ? `equal to the minimum rental period (${hit(v1)})` : `of ${n} month${+n > 1 ? 's' : ''} of rent (${hit(v2)})`}${tail}`; }],
-  [/^di bawah (\S+) CBM · /, 'under $1 CBM · '], [/^minimum (\S+) ton \/ CBM \(mana lebih tinggi\)$/, 'minimum $1 ton / CBM (whichever is higher)'], [/^(\d+) KG pertama$/, 'first $1 KG'], [/^kurang dari (\d+) item$/, 'under $1 items'], [/^per item di atas (\d+) item$/, 'per item above $1 items'],
+  [/^di bawah (\S+) CBM · /, 'under $1 CBM · '], [/^minimum (\S+) ton \/ CBM \(mana lebih tinggi\)$/, 'minimum $1 ton / CBM (whichever is higher)'], [/^(−?\d+) s\.d\. (−?\d+) °C$/, '$1 to $2 °C'], [/^(\d+) kg pertama$/i, 'first $1 kg'], [/^per kg setelah (\d+) kg$/i, 'per kg after the first $1 kg'], [/^kurang dari (\d+) item$/, 'under $1 items'], [/^per item di atas (\d+) item$/, 'per item above $1 items'],
   [/^(.+) \(Rp \/ rit\)$/, '$1 (IDR / trip)'],
   [/^(.+) \(per rit\)$/, '$1 (per trip)'], [/^Tarif sewa pada tabel adalah tarif minimum per unit per bulan untuk masa sewa (.+)\.$/, (m, a) => `The rental rate in the table is the minimum rate per unit per month for a rental period of ${terjemahTeksDok(a, false)}.`],
   [/^Area pemakaian dibatasi di wilayah (.+?); pemakaian di luar area wajib mendapat persetujuan tertulis dari PT Indo Sukses Logistik\. Pemakaian di luar area tanpa persetujuan dikenakan denda Rp 500\.000 per hari\.$/, (m, a) => `Usage is limited to the ${a === 'yang disepakati' ? 'agreed area' : 'area of ' + a}; use outside the area requires written approval from PT Indo Sukses Logistik. Use outside the area without approval is subject to a penalty of IDR 500,000 per day.`],
@@ -6306,7 +6305,9 @@ R.terjemahBagian = (v, b, kunci = '') => {
 R.terjemahFL = (d, b) => {
   if (b !== 'en' || !d) return d;
   const T = s => typeof s === 'string' ? terjemahTeksDok(s) : s, S = s => typeof s === 'string' ? terjemahTeksDok(s, false) : s;
-  const sel = c => c && typeof c === 'object' ? { ...c, ...(typeof c.v === 'string' ? { v: S(c.v) } : {}), ...(typeof c.sat === 'string' ? { sat: S(c.sat) } : {}), ...(typeof c.sat2 === 'string' ? { sat2: S(c.sat2) } : {}), ...(Array.isArray(c.nt) ? { nt: c.nt.map(x => typeof x === 'string' ? S(x) : x) } : {}) } : S(c);
+  /* satuan + keterangan digabung " · ": bila utuh tidak ada padanan, terjemahkan per bagian (mis. "per hari · 5 hari gratis") */
+  const SS = s => { const r = S(s); return typeof s === 'string' && r === s && s.includes(' · ') ? s.split(' · ').map(S).join(' · ') : r; };
+  const sel = c => c && typeof c === 'object' ? { ...c, ...(typeof c.v === 'string' ? { v: S(c.v) } : {}), ...(typeof c.sat === 'string' ? { sat: SS(c.sat) } : {}), ...(typeof c.sat2 === 'string' ? { sat2: SS(c.sat2) } : {}), ...(Array.isArray(c.nt) ? { nt: c.nt.map(x => typeof x === 'string' ? S(x) : x) } : {}) } : S(c);
   const kv = x => Array.isArray(x) ? [T(x[0]), S(x[1])] : x && typeof x === 'object' ? { ...x, k: T(x.k), v: S(x.v) } : x;
   return {
     ...d, info: (d.info || []).map(kv), catatan: (d.catatan || []).map(T), ...(d.lampiran ? { lampiran: d.lampiran.map(l => ({ ...l, cap: T(l.cap) })) } : {}), ...(d.galLamp ? { galLamp: { ...d.galLamp, cap: T(d.galLamp.cap), ...(d.galLamp.subT ? { sub: T(d.galLamp.sub) } : {}) } } : {}),
@@ -6625,7 +6626,7 @@ async function buatDocx(m, aset) {
       ? [para([run(L.capnm, { color: '4A5866' }), new TextRun({ children: [new Tab()], font: FB, size: 19 }), run(L.tg + ' '), new TextRun({ children: [new Tab()], font: FB, size: 19 })], { al: AlignmentType.LEFT, tabs: [{ type: TabStopType.LEFT, position: 2450 }, { type: TabStopType.LEFT, position: 4100, leader: LeaderType.UNDERSCORE }] })]
       : [para(run(L.capnm, { color: '4A5866' }), { al: tengah }), para([run(L.tg + ' '), new TextRun({ children: [new Tab()], font: FB, size: 19 })], { al: tengah, tabs: [{ type: TabStopType.LEFT, position: 2200, leader: LeaderType.UNDERSCORE }] })])];
   isi.push(para(run(''), { sa: 160 }), tabel([4819, 4819], [new TableRow({ cantSplit: true, children: [cell(kiriTtd, 4819, { va: VerticalAlign.TOP, ml: 240, mr: 240 }), cell(kananTtd, 4819, { va: VerticalAlign.TOP, ml: 240, mr: 240 })] })]),
-    para([run(L.note + ': ', { i: 1, bold: 1, size: 16, color: WN.abu }), run(m.catatan, { i: 1, size: 16, color: WN.abu })], { sb: 160 }));
+    ...(m.catatan ? [para([run(L.note + ': ', { i: 1, bold: 1, size: 16, color: WN.abu }), run(m.catatan, { i: 1, size: 16, color: WN.abu })], { sb: 160 })] : []));
 
   /* ---- header lanjutan dan footer ---- */
   const apung = (s, x, y) => s ? new ImageRun({ type: 'png', data: s.d, transformation: { width: s.w, height: s.h }, floating: { horizontalPosition: { relative: HorizontalPositionRelativeFrom.PAGE, offset: Math.round(x * 9525) }, verticalPosition: { relative: VerticalPositionRelativeFrom.PAGE, offset: Math.round(y * 9525) }, behindDocument: true, allowOverlap: true, lockAnchor: true }, altText: { title: 'hiasan', description: 'hiasan', name: 'hiasan' } }) : null;
