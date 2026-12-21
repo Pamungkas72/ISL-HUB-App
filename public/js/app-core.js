@@ -2535,7 +2535,7 @@ R.bangunModel0 = (q, c, opsi = {}) => {
     tnc: R.tncGrup(q, b, vp, t.termasuk),
     fl: q.formLini && window.ISLFL ? R.terjemahFL(window.ISLFL.dok(q), b) : null,
     penandatangan: { nama: PENG.penandatangan.nama, jabatan: PENG.penandatangan.jabatan[b] || PENG.penandatangan.jabatan.id }, pakaiTtd, pakaiCap,
-    customerNama: q.customerNama || (c ? c.nama : ''), catatan: PENG.catatan[b],
+    customerNama: q.customerNama || (c ? c.nama : ''), catatan: '',   /* catatan "Mohon kembalikan lembar ini" dihapus (keputusan pemilik 21 Des 2026: ikut prototipe) */
     tabelKosong: q.kosong ? R.skeletonKosong(q, b) : undefined
   };
 };
@@ -3562,8 +3562,7 @@ async function renderDok(m, aset, o = {}) {
       <div class="rA">${esc(m.penandatangan.nama)}</div><div class="rB">${esc(m.penandatangan.jabatan)}</div>${m.tglRingkas ? '' : `<div class="rC">${esc(m.tanggalTeks)}</div>`}</div>
     ${q2 ? `<div class="col tc tcB"><div class="lbl"><b>${esc(L.appr)}</b><br>${esc(m.customerNama)}</div><div class="bx"><div class="sg">${esc(L.sgF)}</div><div class="gr"><div class="f w"><i></i><span>${esc(L.fNama)}</span></div><div class="f"><i></i><span>${esc(L.fJab)}</span></div><div class="f"><i></i><span>${esc(L.fTgl)}</span></div></div></div></div>` : `<div class="col"><div class="lbl"><b>${esc(L.appr)}</b><br>${esc(m.customerNama)}</div><div class="sg kos">${esc(L.sg)}</div>
       <div class="rA">&nbsp;</div>${m.tglRingkas ? `<div class="rB rBt"><span>${esc(L.capnm)}</span><span class="tgl">${esc(L.tg)}<i></i></span></div>` : `<div class="rB">${esc(L.capnm)}</div><div class="rC">${esc(L.tg)}<i></i></div>`}</div>`}</div>`);
-  const cat = htmlEl(`<p class="isl-note"><b>${esc(L.note)}:</b> ${esc(m.catatan)}</p>`);
-  const ult = blok.pop(); blok.push([...ult, ttd, cat]);
+  const ult = blok.pop(); blok.push([...ult, ttd, ...(m.catatan ? [htmlEl(`<p class="isl-note"><b>${esc(L.note)}:</b> ${esc(m.catatan)}</p>`)] : [])]);
   blok.forEach(u => taruh(u));
   /* lampiran (mis. denah lahan Open Yard): satu halaman sendiri per gambar, setelah tanda tangan */
   if (m.fl && m.fl.lampiran) m.fl.lampiran.forEach(l => { halamanBaru(); taruh([htmlEl(`<div class="isl-lamp"><div class="isl-gal__cap">${esc(l.cap)}</div><div class="isl-lamp__i"><img src="${esc(l.src)}" alt="" crossorigin="anonymous"></div>${l.ket ? `<div class="isl-lamp__k">${esc(l.ket)}</div>` : ''}</div>`)]); });
@@ -6627,7 +6626,7 @@ async function buatDocx(m, aset) {
       ? [para([run(L.capnm, { color: '4A5866' }), new TextRun({ children: [new Tab()], font: FB, size: 19 }), run(L.tg + ' '), new TextRun({ children: [new Tab()], font: FB, size: 19 })], { al: AlignmentType.LEFT, tabs: [{ type: TabStopType.LEFT, position: 2450 }, { type: TabStopType.LEFT, position: 4100, leader: LeaderType.UNDERSCORE }] })]
       : [para(run(L.capnm, { color: '4A5866' }), { al: tengah }), para([run(L.tg + ' '), new TextRun({ children: [new Tab()], font: FB, size: 19 })], { al: tengah, tabs: [{ type: TabStopType.LEFT, position: 2200, leader: LeaderType.UNDERSCORE }] })])];
   isi.push(para(run(''), { sa: 160 }), tabel([4819, 4819], [new TableRow({ cantSplit: true, children: [cell(kiriTtd, 4819, { va: VerticalAlign.TOP, ml: 240, mr: 240 }), cell(kananTtd, 4819, { va: VerticalAlign.TOP, ml: 240, mr: 240 })] })]),
-    para([run(L.note + ': ', { i: 1, bold: 1, size: 16, color: WN.abu }), run(m.catatan, { i: 1, size: 16, color: WN.abu })], { sb: 160 }));
+    ...(m.catatan ? [para([run(L.note + ': ', { i: 1, bold: 1, size: 16, color: WN.abu }), run(m.catatan, { i: 1, size: 16, color: WN.abu })], { sb: 160 })] : []));
 
   /* ---- header lanjutan dan footer ---- */
   const apung = (s, x, y) => s ? new ImageRun({ type: 'png', data: s.d, transformation: { width: s.w, height: s.h }, floating: { horizontalPosition: { relative: HorizontalPositionRelativeFrom.PAGE, offset: Math.round(x * 9525) }, verticalPosition: { relative: VerticalPositionRelativeFrom.PAGE, offset: Math.round(y * 9525) }, behindDocument: true, allowOverlap: true, lockAnchor: true }, altText: { title: 'hiasan', description: 'hiasan', name: 'hiasan' } }) : null;
