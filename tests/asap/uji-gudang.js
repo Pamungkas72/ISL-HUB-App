@@ -44,6 +44,7 @@ const SKENARIO = {
   penuh: { ...dasar, tipe: 'cold', cool: true, room: true, bundel: true, minon: true, rmin: '6', dep: true, dm: 'min', pecah: true, hand: 'rton', kecil: true, wsat: 'karton', foto: [1, 2, 3, 4, 5, 6].map(i => ({ src: FOTO, judul: 'Foto ' + i, ket: 'Area ' + i })) },
   dry: { ...dasar, tipe: 'dry', rak: 'floor', hand: 'pallet', foto: [] },
   kecil: { ...dasar, tipe: 'cold', cool: false, room: false, minon: true, dep: false, foto: [1, 2].map(i => ({ src: FOTO, judul: 'Foto ' + i, ket: '' })) },
+  tambah: { ...dasar, tipe: 'cold', cool: true, room: true, foto: [], x: { cold: [1, 2, 3, 4].map(i => ({ n: 'Blast ' + i, k: '−40 °C', p: i % 2 ? 'Harian' : 'Bulanan', t: 90000 + i })), dry: [{ n: 'Mezzanine', p: 'Harian', t: 7000 }], hand: [1, 2, 3, 4].map(i => ({ n: 'Cross dock ' + i, k: '', u: 'per ton', t: 40000 + i })), va: [1, 2, 3, 4].map(i => ({ n: 'Stamping ' + i, k: '', u: 'per pcs', t: 2000 + i })) } },
   bebas: { ...dasar, tipe: 'cold', room: true, bundel: false, minon: false, dep: true, dm: 'bebas', depNom: 100000000, foto: [] }
 };
 
@@ -86,6 +87,11 @@ async function render(p, nama, bhs) {
   cek(!/Cool room|Sewa 1 room dikenakan|Packaging/.test(t('kecilid')) && /Lampiran: Foto Gudang/.test(t('kecilid')), 'kecil: Cool room/sewa room/paket kecil muncul atau lampiran hilang');
   // bebas: tanpa minimum, tanpa bundling, deposit nominal bebas
   cek(/TANPA MINIMUM/i.test(t('bebasid')) && !/Include handling/.test(t('bebasid')) && /sebesar Rp 100\.000\.000 sesuai kesepakatan kontrak/.test(t('bebasid')) && !/sewa 1 room (dengan|\d)/.test(t('bebasid')), 'bebas: saklar minimum/bundling/deposit salah: ' + (t('bebasid').match(/Minimum masa[^\n]*/) || [''])[0]);
+  // baris tambahan: tercetak semua, varian Dry tidak bocor ke Cold, tombol tambah/hapus di formulir bekerja
+  cek([1, 2, 3, 4].every(i => ['Blast ', 'Cross dock ', 'Stamping '].every(n => t('tambahid').includes(n + i) && t('tambahen').includes(n + i))) && !/Mezzanine/.test(t('tambahid')), 'tambah: baris tambahan tidak tercetak atau varian Dry bocor');
+  const f = await p.evaluate(() => { const Q = window.__qt._Q, s = Q.edit.formLini.s; delete s.x; window.__qt.gambar(); const klik = (a, x) => document.querySelector(`[data-fla="${a}"][data-flx="${x}"]`).click(), h = [];
+    for (const k of ['cold', 'hand', 'va']) { klik('g-tambah', k); klik('g-tambah', k); const e = document.querySelector(`[data-fl="x.${k}.1.t"]`); e.value = '12000'; e.dispatchEvent(new Event('input', { bubbles: true })); const v = window.ISLFL.validasi(Q.edit).length; klik('g-hapus', k + '|0'); h.push([s.x[k].length, s.x[k][0].t, v].join()); s.x[k][0].n = 'X'; } return h; });
+  cek(f.every(x => x === '1,12000,1'), 'tambah: tombol tambah/hapus atau validasi nama salah: ' + f.join(' | '));
   cek(err.length === 0, 'galat konsol: ' + err.slice(0, 3).join(' | '));
   await browser.close();
   if (gagal.length) { console.error('UJI GUDANG GAGAL:\n - ' + gagal.join('\n - ')); process.exit(1); }

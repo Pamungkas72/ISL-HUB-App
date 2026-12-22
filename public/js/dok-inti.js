@@ -369,7 +369,10 @@ table.isl-fl{margin-top:12px}
 .q2-sec>i{flex:none;width:24px;height:24px;line-height:24px;border-radius:50%;background:var(--or);color:#fff;font-style:normal;font-weight:800;font-size:11.5px;text-align:center}
 .q2-sec>b{font-weight:800;font-size:13.5px}.q2-sec>small{font-family:ISLInt,Arial;font-weight:500;font-size:9.6px;color:var(--ab)}
 .q2-sec:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--gr),transparent)}
-.isl-kartu caption .q2-sec{padding:6px 0 7px}.isl-kartu caption .q2-sec>b{font-size:13.5px}
+/* jarak judul blok ke tabel sama dengan prototipe (14 px di atas, 7 px di bawah) supaya jumlah lembar tidak bertambah */
+.isl-page.tema-b table.isl-t.isl-kartu caption:has(.q2-sec,.q2-pita){padding:0}
+.isl-kartu caption .q2-sec{padding:3px 0 7px}.isl-kartu caption .q2-sec>b{font-size:13.5px}.isl-kartu caption .q2-sec>small{font-size:9.6px;margin-left:0}
+.isl-kartu caption .dp-pita small{margin-left:2px;font-size:10.5px;color:rgba(0,0,0,.55)}.isl-kartu caption .dp-pita{margin-top:0}.isl-kartu caption .dp-info{font-family:ISLInt,Arial}
 /* Matriks tarif Customs Clearance: satu tabel Green/Red, pita bagian putih beraksen warna, nominal Jakarta rata kanan, sel pojok chip Tj. Priok dan CGK */
 .q2-mx{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;border:1px solid #e3eaf2;border-radius:10px;overflow:hidden;font-size:11px;margin-bottom:10px}
 .q2-mx th,.q2-mx td{padding:7px 10px;border-bottom:1px solid #eef2f7}.q2-mx tbody tr:last-child td{border-bottom:0}
@@ -417,7 +420,7 @@ table.isl-fl{margin-top:12px}
 .isl-page.tema-b table.isl-t.isl-kartu.g-b thead th:first-child{text-align:left}
 .isl-page.tema-b table.isl-t.isl-kartu.g-b tbody tr td{background:#fff !important;border:0 !important;border-top:1px solid #C5D3E2 !important;border-bottom:1px solid #C5D3E2 !important;border-radius:0 !important;padding-top:5px !important;padding-bottom:5px !important}
 .isl-page.tema-b table.isl-t.isl-kartu.g-b tbody tr td:first-child{border-left:1px solid #C5D3E2 !important;border-radius:12px 0 0 12px !important}
-.isl-page.tema-b table.isl-t.isl-kartu.g-b tbody tr td:last-child{border-right:1px solid #C5D3E2 !important;border-radius:0 12px 12px 0 !important;background:linear-gradient(90deg,#EEF5FB,#C4E0F4) !important}
+.isl-page.tema-b table.isl-t.isl-kartu.g-b:not(.isl-mx):not(.isl-kisi) tbody tr td:last-child{border-right:1px solid #C5D3E2 !important;border-radius:0 12px 12px 0 !important;background:linear-gradient(90deg,#EEF5FB,#C4E0F4) !important}
 .isl-page.tema-b table.isl-t.isl-kartu.g-b tbody tr td:not(:first-child):not(:last-child){background:linear-gradient(90deg,#fff,#EEF5FB) !important}
 /* dua kolom nominal (PLB B/E/F/H, Depo 20/40 ft): kedua kolom ada di zona gradasi */
 .isl-page.tema-b table.isl-t.isl-kartu.g-b.g-2 tbody tr td:nth-child(2){background:linear-gradient(90deg,#EEF5FB,#DCEBF8) !important;border-radius:0 !important;border-right:0 !important}
@@ -473,22 +476,23 @@ table.isl-fl{margin-top:12px}
 .dp-p .dp-no,.dp-p .dp-rt b,.dp-p td.r,.dp-p td.r .rp,.dp-p .q2-l{color:#000 !important;font-weight:800 !important}
 .dp-p .dp-cs,.dp-p .dp-cn,.dp-p .dp-cn i{color:rgba(0,0,0,.55) !important;font-weight:500 !important}
 /* multi drop (prototipe quotation-seragam): alur vertikal Distribusi, chip titik + lencana Trailer Domestik, catatan kaki titik di luar paket */
-.isl-page.tema-b table.isl-t.isl-kartu.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr.dp-md td{background:#fff !important}
+.isl-page.tema-b table.isl-t.isl-kartu.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr.dp-md:not(.dp-z) td{background:#fff !important}
 .dp-fl{position:relative;padding-left:16px;margin:2px 0}.dp-fl:before{content:"";position:absolute;left:4px;top:7px;bottom:7px;width:2px;background:var(--or)}
-.dp-fl div{position:relative;font:700 10.5px ISLInt,Arial;color:var(--nv);padding:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dp-fl div:before{content:"";position:absolute;left:-16px;top:6px;width:6px;height:6px;border-radius:50%;background:#fff;border:2px solid var(--or)}
+.dp-fl div{position:relative;margin-left:-16px;padding-left:16px !important;font:700 10.5px ISLInt,Arial;color:var(--nv);padding:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dp-fl div:before{content:"";position:absolute;left:0;top:6px;width:6px;height:6px;border-radius:50%;background:#fff;border:2px solid var(--or)}
 .dp-fl div.dp-m{color:var(--ab);font-weight:600}.dp-fl div.dp-m:before{border-color:#9fb1c6}
 .dp-fl div:last-child:before{background:var(--or)}
 .dp-fl em{font:700 8px ISLInt,Arial;font-style:normal;color:var(--ab);margin-left:4px}
 .dp-fn{font:600 9px ISLInt,Arial;color:var(--ab);margin:2px 0 6px}
 .dp-p .dp-fl,.dp-p .dp-fl div,.dp-p .dp-fl .dp-m{color:#000 !important;font-weight:800 !important}
-.dp-p .dp-fl em,.dp-fn{color:rgba(0,0,0,.55) !important;font-weight:500 !important}
+.dp-p .dp-fl em{color:rgba(0,0,0,.55) !important;font-weight:500 !important}.dp-fn{color:rgba(0,0,0,.55)}
 .dp-bj{display:inline-block;margin-top:3px;padding:1px 8px;border-radius:999px;border:1px solid #F2994A;font:800 8.5px ISLPJS,Arial;color:#000;background:#FFF4E8}
 .dc-ch{display:flex;flex-wrap:wrap;align-items:center;gap:3px}.dc-ch .cp{padding:2px 8px;border-radius:999px;background:#E1EEF9;font:800 10.5px ISLPJS,Arial;color:#000}.dc-s{font:800 13px ISLPJS,Arial;color:var(--or);font-style:normal}
 .dp-n7 th,.dp-n7 td.r{padding-left:3px !important;padding-right:4px !important}.dp-n7 td.r{font-size:10px}.dp-n7 td.r .rp{font-size:7.5px}
 .dp-p td.r .rp{font-weight:700 !important}
 .isl-page.tema-b table.dp-oB:not(.isl-mx):not(.isl-kisi) tbody tr.dp-ct td.dp-nm{border-bottom:1px solid #B9C7D8 !important}
 .isl-page.tema-b table.dp-p.dp-n7:not(.isl-mx):not(.isl-kisi) thead th{font-size:9.5px !important;letter-spacing:.2px}
+.isl-page.tema-b table.dp-p.dp-n6:not(.isl-mx):not(.isl-kisi) thead th:not(.dp-nh){font-size:10px !important;letter-spacing:.2px;text-indent:0}
 .dp-pita:before{flex:none}.dp-pita small{margin-left:2px}
 .dp-pita{font-size:13px;gap:8px;margin:10px 0 6px;color:#000}.dp-pita:before{width:4px;height:17px}
 .dp-pita small{font-size:10.5px;color:rgba(0,0,0,.55)}
@@ -543,7 +547,7 @@ table.isl-fl{margin-top:12px}
 /* Judul kolom tabel tarif sewa: rata tengah tepat (padding kecil simetris, tanpa teks keluar sel) */
 .isl-page.tema-b table.isl-t.isl-kartu.su-t.dp-oB:not(.isl-mx):not(.isl-kisi) thead th{padding-left:3px !important;padding-right:3px !important;text-align:center !important;white-space:nowrap}
 /* Nilai kolom No, Tahun, Ton, CBM rata tengah (komentar 20 Des) */
-.isl-page.tema-b table.isl-t.isl-kartu.su-t.dp-oB:not(.isl-mx):not(.isl-kisi) tbody tr td:nth-child(-n+5):not(:nth-child(2)){text-align:center !important;padding-left:3px !important;padding-right:3px !important}
+.isl-page.tema-b table.isl-t.isl-kartu.su-t.dp-oB:not(.isl-mx):not(.isl-kisi) tbody tr td:nth-child(-n+5):not(:nth-child(2)):not(.r){text-align:center !important;padding-left:3px !important;padding-right:3px !important}
 /* label kepala surat (Perihal, Kepada Yth., Alamat, NPWP, UP) hitam, setara isiannya; berlaku di semua dokumen */
 .q2-kp .l,.q2-kp .u .l{font-family:ISLPJS,Arial !important;font-weight:900 !important;font-size:9.6px !important;letter-spacing:1px !important;color:#000 !important;-webkit-text-stroke:.25px #000}
 .q2-kp .al{font-weight:700 !important}
@@ -552,6 +556,7 @@ table.isl-fl{margin-top:12px}
 .dp-lay{margin-top:2px}
 .isl-page.tema-b table.isl-t.isl-kartu.dp-p.dp-oB:not(.isl-mx):not(.isl-kisi) tbody tr.dp-ct td.r,.isl-page.tema-b table.isl-t.isl-kartu.dp-p.dp-oB:not(.isl-mx):not(.isl-kisi) tbody tr.dp-ct td.dp-sv{border-bottom:1px solid #B9C7D8 !important;vertical-align:middle;padding-bottom:7px !important}
 .isl-page.tema-b table.isl-t.isl-kartu.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr.dp-cs:not(.dp-z) td{background:#F3F8FD !important}
+.isl-page.tema-b table.isl-t.isl-kartu.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr.dp-md:not(.dp-z)+tr.dp-cs:not(.dp-z) td{background:#fff !important}
 
 /* === Gaya nominal harga seragam (dipilih pemilik 19 Des 2026, opsi B): "Rp" kecil biru superskrip, angka ISLPJS 800 tabular rata kanan; ukuran menyesuaikan lebar kolom === */
 .isl-page table.isl-t td.r{font:800 13px ISLPJS,Arial;font-variant-numeric:tabular-nums;text-align:right}
@@ -579,7 +584,7 @@ table.isl-fl{margin-top:12px}
 .isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi){border:0;border-collapse:separate;border-spacing:0;width:100%}
 .isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) thead th{border:0 !important;border-top:1.5px solid #B9C7D8 !important;border-bottom:1.5px solid #B9C7D8 !important;background:none !important;color:#000 !important;font-weight:800 !important;font-size:9px;letter-spacing:.9px;padding:8px 6px !important;text-align:left;white-space:nowrap}
 .isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) thead th.r{text-align:right}
-.isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) tbody tr td{border:0 !important;border-bottom:1.5px solid #CBD7E4 !important;border-radius:0 !important;background:#fff !important;padding:9px 6px !important;font-weight:500;text-align:left;vertical-align:middle}
+.isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) tbody tr td{border:0 !important;border-bottom:1.5px solid #CBD7E4 !important;border-radius:0 !important;background:#fff !important;padding-top:9px !important;padding-bottom:9px !important;font-weight:500;text-align:left;vertical-align:middle}
 .isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) tbody tr td b{font-weight:800;color:var(--nv)}
 .isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) tbody tr:nth-child(even) td{background:#F4F7FB !important}
 .isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) tbody tr td.r{text-align:right;background:#F3F8FC !important}

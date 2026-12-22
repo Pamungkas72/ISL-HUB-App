@@ -144,6 +144,8 @@ async function siapkan(browser) {
   const mdId = await dokTeks('id'), mdEn = await dokTeks('en');
   cek(mdId.flat.length === 1 && /asal/.test(mdId.flat[0]) && /Serpong/.test(mdId.flat[0]) && /BSD/.test(mdId.flat[0]) && mdId.md === 1 && /Titik drop di luar paket: Rp 150\.000 per titik tambahan/.test(mdId.fn.join()) && mdId.sk && !mdId.luap, 'multi drop PDF ID: alur titik, baris dp-md, catatan kaki, butir S&K: ' + JSON.stringify(mdId));
   cek(mdEn.flat.length === 1 && /origin/.test(mdEn.flat[0]) && !/asal/.test(mdEn.flat[0]) && /Drop points beyond the package: Rp 150,000 per additional point/.test(mdEn.fn.join()) && mdEn.sk && !/titik|Titik/.test(mdEn.fn.join()), 'multi drop PDF EN: English penuh: ' + JSON.stringify(mdEn));
+  const urutSk = await p.evaluate(() => { const e = window.__qt._Q.edit, t = window.__qt._R.tncDasar(e).map(x => x.teks); return [t.findIndex(x => /^pembatalan/i.test(x)), t.findIndex(x => /multi drop/i.test(x))]; });
+  cek(urutSk[0] >= 0 && urutSk[1] === urutSk[0] + 1, 'multi drop: butir S&K tepat sesudah butir pembatalan (docs/kesepakatan/distribusi-sk.md): ' + JSON.stringify(urutSk));
   await klik('[data-fla="dropHapus"][data-flx$=".1"]'); await tunggu();
   cek(JSON.stringify((await st()).bodies.boxdry.rows[0].drop) === '["Serpong"]', 'multi drop: hapus titik drop ke-2');
   await klik('[data-fla="dropHapus"][data-flx$=".0"]'); await tunggu();
