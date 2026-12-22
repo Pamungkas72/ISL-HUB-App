@@ -18,6 +18,7 @@
     "2. Tarif storage": "2. Storage rates",
     "satu tarif per varian, ditagih dari nilai tertinggi antara pallet, ton, dan CBM": "one rate per variant, charged from the highest of pallets, tons, and CBM",
     "Varian ruang": "Room variant",
+    "Sewa lahan": "Land rental",
     "Hapus layanan": "Delete service",
     "Ubah layanan": "Edit service",
     "Ubah nama layanan": "Edit service name",
