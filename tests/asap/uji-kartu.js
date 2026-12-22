@@ -293,7 +293,7 @@ const renderRt = (p, m) => p.evaluate(async m => {
     const A = { lepas: 'No|Tipe|Tahun|Ton|CBM|Tarif sewa / bulan|Keterangan', driver: 'No|Tipe|Tahun|Ton|CBM|Tarif sewa / bulan|Driver / orang|Keterangan' }[tipe] || 'No|Tipe|Tahun|Ton|CBM|Tarif sewa / bulan|Driver / orang|Keterangan';
     cek(r.kol[0] === A && r.kelas.every(Boolean) && r.kol.length === (tipe === 'operasional' ? 2 : 1) && (tipe !== 'operasional' || r.kol[1] === 'No|Rute|Tarif per rit'), `sewa unit ${tipe}: kolom/blok: ` + JSON.stringify(r.kol));
     const ada = re => r.sk.some(x => re.test(x));
-    cek(ada(/^Area pemakaian[^]*denda Rp 500\.000 per hari/) === (tipe === 'lepas') && ada(/^Asuransi kendaraan/) === (tipe === 'lepas') && ada(/^Kerusakan minor/) === (tipe === 'lepas') && ada(/^Deposit/) === (tipe !== 'operasional') && ada(/^Tagihan dibuat terpisah[^]*7 hari/) === (tipe === 'operasional') && ada(/^Pembayaran 30 hari[^]*120-001117384-1/), `sewa unit ${tipe}: butir S&K tidak sesuai prototipe: ` + JSON.stringify(r.sk.map(x => x.slice(0, 30))));
+    cek(ada(/^Area pemakaian[^]*denda Rp 500\.000 per hari/) === (tipe === 'lepas') && ada(/^Asuransi kendaraan/) === (tipe === 'lepas') && ada(/^Kerusakan minor/) === (tipe === 'lepas') && ada(/^Deposit/) === (tipe !== 'operasional') && ada(/^Tagihan dibuat terpisah[^]*7 hari/) === (tipe === 'operasional') && ada(/^Pembayaran (30|\{topLini\}) hari[^]*120-001117384-1/), `sewa unit ${tipe}: butir S&K tidak sesuai prototipe: ` + JSON.stringify(r.sk.map(x => x.slice(0, 30))));
   }
   // Sewa Unit: foto unit jadi lembar lampiran (isl-glamp) seperti prototipe: 1 foto penuh, 2 foto bertumpuk, 3+ dua kolom; tanpa foto = tanpa lampiran
   for (const n of [0, 1, 2, 3, 6]) {

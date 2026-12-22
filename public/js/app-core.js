@@ -2062,7 +2062,7 @@ const SYARAT_TRAILER_BAWAAN = [
   'Kerusakan dan keamanan barang selama perjalanan menjadi tanggung jawab PT Indo Sukses Logistik.',
   'Harga dapat berubah jika ada perubahan tarif vendor, BBM, atau kebijakan pemerintah.',
   'Invoice pihak ketiga/reimbursement wajib dibayar paling lambat 7 hari kerja sejak dokumen diterima lengkap. Keterlambatan pembayaran dikenakan denda maksimal 2% per bulan dari nilai outstanding invoice.',
-  'Termin pembayaran: jasa pengiriman 14 hari kerja setelah invoice diterima; pihak ketiga/reimbursement 7 hari kerja (tidak termasuk Sabtu, Minggu, dan libur nasional).',
+  'Termin pembayaran: jasa pengiriman {topLini} hari kerja setelah invoice diterima; pihak ketiga/reimbursement 7 hari kerja (tidak termasuk Sabtu, Minggu, dan libur nasional).',
   'Pembayaran via transfer ke Bank Mandiri, No. Rekening 120.00.1117384.1 a.n. PT Indo Sukses Logistik.',
 ];
 const SYARAT_TRAILER_EN = [
@@ -2074,7 +2074,7 @@ const SYARAT_TRAILER_EN = [
   'Damage to and security of the cargo during transit are the responsibility of PT Indo Sukses Logistik.',
   'Prices may change if there are changes in vendor rates, fuel prices, or government policy.',
   'Third-party/reimbursement invoices must be paid no later than 7 working days after the complete documents are received. Late payment is subject to a penalty of up to 2% per month of the outstanding invoice amount.',
-  'Payment terms: delivery services 14 working days after the invoice is received; third-party/reimbursement 7 working days (excluding Saturdays, Sundays, and national holidays).',
+  'Payment terms: delivery services {topLini} working days after the invoice is received; third-party/reimbursement 7 working days (excluding Saturdays, Sundays, and national holidays).',
   'Payment by transfer to Bank Mandiri, Account No. 120.00.1117384.1 in the name of PT Indo Sukses Logistik.',
 ];
 /* Butir S&K bawaan Trailer versi lama (sebelum 4 Nov 2026) yang diganti: dipakai migrasi satu kali untuk S&K yang sudah tersimpan. Butir yang sudah disunting pengguna tidak cocok dan tetap dipertahankan. */
@@ -2089,7 +2089,7 @@ const TRAILER_LAMA = [
 /* 5 Nov 2026: S&K Trailer tersimpan diganti dengan bawaan baru (surat penawaran customer + TOP/reimbursement). Hanya butir bawaan yang belum diubah dibuang; butir sunting atau buatan pengguna dipertahankan. Dijalankan sekali per versi (PENG.syaratTrailerVer; v2 = teks pemilik 15 Des 2026, v3 = prototipe 19 Des 2026). */
 function pastikanSyaratTrailer() {
   if (PENG.syaratTrailerVer >= 3) return;
-  const idDari = t => String((t.teks && t.teks.id) || ''), lama = new Set([...TRAILER_LAMA, ...TRAILER_V1, ...TRAILER_V2, ...SYARAT_TRAILER_BAWAAN].map(norm));
+  const idDari = t => String((t.teks && t.teks.id) || ''), lama = new Set([...TRAILER_LAMA, ...TRAILER_V1, ...TRAILER_V2, ...SYARAT_TRAILER_BAWAAN, ...SYARAT_TRAILER_BAWAAN.map(tx => tx.replace('{topLini}', '14'))].map(norm));
   PENG.tnc = PENG.tnc.filter(t => !(t.kat === 'trucking_trailer' && lama.has(norm(idDari(t)))));
   const ada = new Set(PENG.tnc.filter(t => t.kat === 'trucking_trailer').map(t => norm(idDari(t))));
   SYARAT_TRAILER_BAWAAN.forEach((tx, i) => { if (!ada.has(norm(tx))) PENG.tnc.push({ id: 'trB' + (i + 1), kat: 'trucking_trailer', kategori: /pembayaran|reimbursement|Keterlambatan|transfer bank/i.test(tx) ? 'pembayaran' : /^Pembatalan/.test(tx) ? 'pembatalan' : /^Informasi order/.test(tx) ? 'order' : 'lainnya', teks: { id: tx, en: SYARAT_TRAILER_EN[i] || '' }, aktif: true }); });
@@ -2177,9 +2177,12 @@ R.enBaku = teksId => {
 };
 R.tebal = { buang: tebalBuang, span: tebalSpan, html: tebalHtml, bagian: tebalBagian, petakan: tebalPetakan, pindah: tebalPindah };
 R.enAsli = (teksId, en) => { const e = String(en || '').trim(); return e && norm(e) !== norm(teksId) ? e : R.enBaku(teksId); };
+/* TOP yang harinya semula tertulis tetap di S&K (Trailer 14, Sewa Unit dan Gudang 30) jadi {topLini}: nilai di state lini (s.top), jadi draf lama tidak berubah. Template Trailer tersimpan yang belum disunting dikenali saat dibaca. */
+const TOP_LINI = { trucking_trailer: 14, sewa_unit: 30, gudang: 30 }, topTr = x => String(x || '').replace('jasa pengiriman 14 hari kerja setelah invoice', 'jasa pengiriman {topLini} hari kerja setelah invoice').replace('delivery services 14 working days after', 'delivery services {topLini} working days after');
+R.topLini = q => { const f = (q && q.formLini) || {}, n = Number((f.s || {}).top); return n >= 1 && n <= 365 ? Math.round(n) : TOP_LINI[f.lini] || TOP_LINI[(q && q.liniManual || [])[0]] || 30; };
 R.tncTemplateLini = lini => {
   const dari = (PENG.tnc || []).filter(t => t.kat === lini && t.aktif !== false && t.teks && String(t.teks.id || '').trim());
-  if (dari.length) return dari.map(t => ({ id: t.id, teks: t.teks.id, en: R.enAsli(t.teks.id, t.teks.en), aktif: true }));
+  if (dari.length) return dari.map(t => { const tx = lini === 'trucking_trailer' ? topTr(t.teks.id) : t.teks.id; return { id: t.id, teks: tx, en: R.enAsli(tx, lini === 'trucking_trailer' ? topTr(t.teks.en) : t.teks.en), aktif: true }; });
   const c = SYARAT_SENDIRI[lini];
   if (c) return c.syarat.map((teks, i) => ({ id: c.awalan + (i + 1), teks, en: (c.en && c.en[i]) || '', aktif: true }));
   const fl = window.ISLFL && window.ISLFL.TNC_LINI && window.ISLFL.TNC_LINI[lini];
@@ -2427,7 +2430,7 @@ R.cekSkVendor = q => {
   return out;
 };
 R.tncGrup = (q, b, v, termasuk = []) => {
-  const dendaOff = q.dendaPihakAktif === false, bulanOff = q.dendaBulanAktif === false, vv = { topLayanan: q.topLayanan || 30, topPihak: q.topPihak || 30, dendaPihak: q.dendaPihak ?? 5, dendaBulan: q.dendaBulan ?? R.dendaBulanBawaan(), ...v };
+  const dendaOff = q.dendaPihakAktif === false, bulanOff = q.dendaBulanAktif === false, vv = { topLini: R.topLini(q), topLayanan: q.topLayanan || 30, topPihak: q.topPihak || 30, dendaPihak: q.dendaPihak ?? 5, dendaBulan: q.dendaBulan ?? R.dendaBulanBawaan(), ...v };
   const items = R.tncCcList(q).filter(t => t.aktif && String(t.teks || '').trim() && !(isKlausulDenda(t.teks) && dendaOff) && !(isDendaBulan(t.teks) && bulanOff))
     .map(t => { const asli = R.tncTeksBahasa(q, t, b); return { kategori: 'lainnya', teks: R.ganti((dendaOff ? hapusPoinB(asli) : asli).trim(), vv) }; });
   return items.length ? [{ judul: '', items }] : [];   /* satu daftar bernomor, tanpa judul pemisah */
@@ -4711,7 +4714,8 @@ function formTnc(e) {
   const topBlok = cek.map(c => `<div class="qt-topwarn">${ik('peringatan', 16)}<div><b>TOP lebih panjang dari vendor.</b> ${esc(c.vendor)} (${esc(namaLini(c.lini))}) memberi ${c.topVendor} hari, TOP layanan ${c.topCust} hari. Penawaran tetap bisa terbit; pastikan sudah dipertimbangkan.</div></div>`).join('');
   const skv = R.cekSkVendor(e), skvHtml = skv.map(v => { const n = k => v.hasil.filter(r => r.s === k).length; return `<details class="qt-skv ${n('salah') ? 'is-salah' : ''}"><summary>${ik('peringatan', 15)} <b>Cek S&amp;K vendor ${esc(v.vendor)}</b> <span class="qt-skv__c ok">${n('ok')} sesuai</span><span class="qt-skv__c salah">${n('salah')} tidak sesuai</span><span class="qt-skv__c kosong">${n('kosong')} belum diisi</span></summary>${v.hasil.map(r => `<div class="qt-skv__r qt-skv__r--${r.s}"><span>${r.s === 'ok' ? 'Sesuai' : r.s === 'salah' ? 'Tidak sesuai' : 'Belum diisi'}</span><div><b>${esc(r.c.label)}</b> · ${esc(r.c.teks)}${r.msg ? `<small>${esc(r.msg)}</small>` : ''}</div></div>`).join('')}<p class="mr-sub qt-ket" style="margin:6px 0 0">Peringatan saja. Penawaran tetap bisa diterbitkan. Tambahkan butir manual di bawah bila perlu disamakan.</p></details>`; }).join('');
   const tombolPusat = lini0 ? `<button type="button" class="mr-btn mr-btn--kecil" data-qt="atur-template" data-lini="${esc(lini0)}" data-tab="tnc">${ik('edit', 14)} Edit template S&amp;K lini ini di Pengaturan</button>` : `<button type="button" class="mr-btn mr-btn--kecil" data-qt="tnc-pusat">${ik('edit', 14)} Edit syarat dan ketentuan di pusat</button>`;
-  return topBlok + (adaParam ? formTopPilih(e) : '') + skvHtml + `<div class="qt-sec" style="margin-top:8px"><p class="mr-sub qt-ket" style="margin:0">Periksa daftar ini sebelum quotation diterbitkan. Isinya otomatis dari template lini bisnis dan bisa kamu sesuaikan khusus untuk quotation ini.</p><span class="mr-ruang"></span>${tombolPusat}</div>
+  const topLini = e.formLini && daftar.some(t => /\{topLini\}/.test(String(t.teks || ''))) ? `<div class="qt-top-pilih qt-top-pilih--2"><label class="mr-f"><span>TOP layanan ${ketIkon('Dihitung sejak invoice diterima')}</span><div class="qt-top-in"><input type="number" inputmode="numeric" min="1" max="365" step="1" id="qt-toplini" list="qt-dl-toplini" value="${esc(R.topLini(e))}"><em>${e.formLini.lini === 'trucking_trailer' ? 'hari kerja setelah invoice' : 'hari setelah invoice'}</em></div><datalist id="qt-dl-toplini">${[7, 14, 30, 45, 60].map(n => `<option value="${n}">`).join('')}</datalist></label></div>` : '';
+  return topBlok + topLini + (adaParam ? formTopPilih(e) : '') + skvHtml + `<div class="qt-sec" style="margin-top:8px"><p class="mr-sub qt-ket" style="margin:0">Periksa daftar ini sebelum quotation diterbitkan. Isinya otomatis dari template lini bisnis dan bisa kamu sesuaikan khusus untuk quotation ini.</p><span class="mr-ruang"></span>${tombolPusat}</div>
     <div id="qt-tnc">${formTncCc(e)}</div>`;
 }
 /* ----- dokumen bertanda tangan (q.dok): lihat, unduh, kirim lewat WA/email, bagikan; tiap aksi dicatat di riwayat (cara "ttd-...") ----- */
@@ -4968,6 +4972,7 @@ function bacaForm(sentuh = null) {
     const sama = hasil.length === dasar.length && hasil.every((x, k) => x.id === dasar[k].id && x.teks === dasar[k].teks && !!x.aktif === !!dasar[k].aktif);
     if (sama) delete e.tncCc; else e.tncCc = hasil;
   }
+  if ($('#qt-toplini') && e.formLini && e.formLini.s) e.formLini.s.top = Number(val('qt-toplini')) || null;
   if ($('#qt-toplayanan')) e.topLayanan = Number(val('qt-toplayanan')) || 30; if ($('#qt-toppihak')) e.topPihak = Number(val('qt-toppihak')) || 30; if ($('#qt-dendapihak')) e.dendaPihak = Number(val('qt-dendapihak')) || 0; if ($('#qt-dendaaktif')) { e.dendaPihakAktif = $('#qt-dendaaktif').checked; $('#qt-dendapihak') && ($('#qt-dendapihak').disabled = !e.dendaPihakAktif); } if ($('#qt-dendabulan')) { const n = Number(String(val('qt-dendabulan')).replace(',', '.')); e.dendaBulan = Number.isFinite(n) && n >= 0 ? Math.min(100, n) : R.dendaBulanBawaan(); } if ($('#qt-dendabulanaktif')) { e.dendaBulanAktif = $('#qt-dendabulanaktif').checked; $('#qt-dendabulan') && ($('#qt-dendabulan').disabled = !e.dendaBulanAktif); }
   const lama = new Map(e.baris.map(b => [b.id, b]));
   const urutan = [...$$('#qt-baris .qg-row'), ...$$('#qt-tamb .qg-row')];
@@ -6125,7 +6130,7 @@ const DOK_EN = new Map(Object.entries({
   'Uang jalan (Variable Cost) mencakup BBM, tol, parkir, dan biaya operasional per rute; nilainya ditetapkan dari perhitungan yang disepakati bersama sebelum dimasukkan ke quotation, dan dapat berubah sewaktu-waktu atas kesepakatan kedua pihak.': 'The trip allowance (Variable Cost) covers fuel, tolls, parking, and operating costs per route; its value is set from a calculation agreed by both parties before it is included in the quotation, and may change at any time by mutual agreement.',
   'Rute di luar daftar uang jalan dihitung dan disepakati terlebih dahulu sebelum kegiatan dilakukan.': 'Routes outside the trip allowance list are calculated and agreed upon before the activity is carried out.',
   'Tarif belum termasuk PPN dan pajak yang timbul. Perubahan harga dapat terjadi apabila terdapat perubahan tarif vendor, BBM, atau kebijakan pemerintah.': 'Rates exclude VAT and any taxes that arise. Prices may change if there are changes in vendor rates, fuel prices, or government policy.',
-  'Pembayaran 30 hari setelah invoice dan bukti kegiatan diterima, melalui transfer ke Bank Mandiri, Account No. 120-001117384-1, a.n PT Indo Sukses Logistik. Keterlambatan pembayaran dikenakan denda administrasi 2% per bulan dari nilai tagihan.': 'Payment is due 30 days after the invoice and proof of activity are received, by transfer to Bank Mandiri, Account No. 120-001117384-1, in the name of PT Indo Sukses Logistik. Late payment is subject to an administrative penalty of 2% per month of the invoice value.',
+  'Pembayaran {topLini} hari setelah invoice dan bukti kegiatan diterima, melalui transfer ke Bank Mandiri, Account No. 120-001117384-1, a.n PT Indo Sukses Logistik. Keterlambatan pembayaran dikenakan denda administrasi 2% per bulan dari nilai tagihan.': 'Payment is due {topLini} days after the invoice and proof of activity are received, by transfer to Bank Mandiri, Account No. 120-001117384-1, in the name of PT Indo Sukses Logistik. Late payment is subject to an administrative penalty of 2% per month of the invoice value.',
   'Asuransi unit sudah termasuk dalam tarif sewa.': 'Unit insurance is included in the rental rate.',
   'A. Sewa Unit + Driver (Fix Cost)': 'A. Unit Rental + Driver (Fixed Cost)', 'B. Uang Jalan per Rute (Variabel Cost)': 'B. Trip Allowance by Route (Variable Cost)',
   'Tarif belum termasuk pajak (PPN) dan pajak lainnya yang berlaku.': 'Rates exclude VAT and other applicable taxes.',
@@ -6188,7 +6193,7 @@ const DOK_EN = new Map(Object.entries({
 }));
 /* Gudang (20 Des 2026): teks tabel dan S&K dinamis; ditambahkan hanya bila belum ada di kamus di atas */
 Object.entries({
-  'Varian ruang': 'Room variant', 'Minimum sewa': 'Minimum rental', 'Tarif': 'Rate', 'Tarif (ukuran tertinggi)': 'Rate (highest measure)', 'Periode': 'Period', 'Layanan': 'Services', 'Satuan': 'Unit',
+  'Varian ruang': 'Room variant', 'Catatan': 'Remarks', 'Tarif handling container 20/40 ft berlaku per satu kegiatan (in atau out).': 'The 20/40 ft container handling rate applies per single activity (in or out).', 'Minimum sewa': 'Minimum rental', 'Tarif': 'Rate', 'Tarif (ukuran tertinggi)': 'Rate (highest measure)', 'Periode': 'Period', 'Layanan': 'Services', 'Satuan': 'Unit',
   'per pallet / ton / CBM': 'per pallet / ton / CBM', 'per room / bulan': 'per room / month', 'per room': 'per room', 'Harian': 'Daily', 'Bulanan': 'Monthly', 'Include handling': 'Include handling',
   'Frozen · sewa 1 room': 'Frozen · 1-room rental', 'Penyimpanan berpendingin': 'Temperature-controlled storage', 'Penyimpanan kering': 'Dry storage', 'Penyimpanan kering · on floor (tanpa rak, lantai saja)': 'Dry storage · on floor (no racks, floor only)',
   'Bongkar muat · in dan out ditagih terpisah': 'Loading and unloading · in and out charged separately', 'Bongkar muat · in dan out satu tarif': 'Loading and unloading · single in and out rate',
@@ -6207,7 +6212,7 @@ Object.entries({
   'Storage ditagih dari nilai aktual tertinggi di lapangan antara jumlah pallet, berat (ton), atau volume (CBM), dikalikan tarif varian ruang, sesuai periode harian, bulanan, atau sewa 1 room.': 'Storage is charged from the highest actual measure on site among the number of pallets, weight (tons), or volume (CBM), multiplied by the room variant rate, per daily or monthly period, or 1-room rental.',
   'Barang berbahaya (DG) wajib dikonfirmasi sebelum masuk gudang dengan melampirkan MSDS/SDS dan spesifikasi barang.': 'Dangerous goods (DG) must be confirmed before entering the warehouse by attaching the MSDS/SDS and product specifications.',
   'Tarif belum termasuk PPN dan pajak yang timbul.': 'Rates exclude VAT and other applicable taxes.',
-  'Pembayaran 30 hari setelah invoice diterima, melalui transfer ke Bank Mandiri, Account No. 120-001117384-1, a.n PT Indo Sukses Logistik.': 'Payment is due 30 days after the invoice is received, by transfer to Bank Mandiri, Account No. 120-001117384-1, in the name of PT Indo Sukses Logistik.'
+  'Pembayaran {topLini} hari setelah invoice diterima, melalui transfer ke Bank Mandiri, Account No. 120-001117384-1, a.n PT Indo Sukses Logistik.': 'Payment is due {topLini} days after the invoice is received, by transfer to Bank Mandiri, Account No. 120-001117384-1, in the name of PT Indo Sukses Logistik.'
 }).forEach(([a, b]) => { if (!DOK_EN.has(a)) DOK_EN.set(a, b); });
 /* Gudang PLB (20 Des 2026): teks statis tabel; ditambahkan hanya bila belum ada di kamus di atas */
 Object.entries({

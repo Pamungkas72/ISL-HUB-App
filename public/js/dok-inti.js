@@ -425,6 +425,14 @@ table.isl-fl{margin-top:12px}
 /* dua kolom nominal (PLB B/E/F/H, Depo 20/40 ft): kedua kolom ada di zona gradasi */
 .isl-page.tema-b table.isl-t.isl-kartu.g-b.g-2 tbody tr td:nth-child(2){background:linear-gradient(90deg,#EEF5FB,#DCEBF8) !important;border-radius:0 !important;border-right:0 !important}
 .isl-page.tema-b table.isl-t.isl-kartu.g-b.g-2 tbody tr td:nth-child(3):last-child{background:linear-gradient(90deg,#DCEBF8,#C4E0F4) !important}
+.isl-page.tema-b table.isl-t.isl-kartu.g-b.g-ct thead th:nth-child(2){text-align:left}
+.isl-page.tema-b table.isl-t.isl-kartu.g-b.g-ct:not(.isl-mx):not(.isl-kisi) tbody tr td:nth-child(2){text-align:left !important;background:#fff !important}
+.isl-page.tema-b table.isl-t.isl-kartu.g-b.g-ct .ct-b,.isl-page.tema-b table.isl-t.isl-kartu.g-b.g-ct td:nth-child(2) .isl-sat{font-family:inherit;font-size:9.2px;font-weight:500;line-height:1.35;color:#4A5B70;letter-spacing:0;text-align:left}
+.isl-page.tema-b table.isl-t.isl-kartu.g-b.g-ct.g-2 tbody tr td:nth-child(3){background:linear-gradient(90deg,#EEF5FB,#DCEBF8) !important}
+.isl-page.tema-b table.isl-t.isl-kartu.g-b.g-ct.g-2 tbody tr td:nth-child(4):last-child{background:linear-gradient(90deg,#DCEBF8,#C4E0F4) !important}
+.isl-page.tema-b table.isl-t.isl-kartu.g-b.g-3:not(.g-ct) tbody tr td:nth-child(2),.isl-page.tema-b table.isl-t.isl-kartu.g-b.g-3.g-ct tbody tr td:nth-child(3){background:linear-gradient(90deg,#fff,#EEF5FB) !important}
+.isl-page.tema-b table.isl-t.isl-kartu.g-b.g-3:not(.g-ct) tbody tr td:nth-child(3),.isl-page.tema-b table.isl-t.isl-kartu.g-b.g-3.g-ct tbody tr td:nth-child(4){background:linear-gradient(90deg,#EEF5FB,#DCEBF8) !important}
+.isl-page.tema-b table.isl-t.isl-kartu.g-b.g-3 tbody tr td:last-child{background:linear-gradient(90deg,#DCEBF8,#C4E0F4) !important}
 .isl-page.tema-b table.isl-t.isl-kartu.g-b.g-2 tbody tr td[colspan]{background:linear-gradient(90deg,#EEF5FB,#C4E0F4) !important;border-radius:0 12px 12px 0 !important;border-right:1px solid #C5D3E2 !important}
 .isl-page:not(.isl-lanjut) .isl-body{overflow:visible}
 .isl-page:not(.isl-lanjut) .isl-kopA-garis{margin-right:-54px;border-radius:2px 0 0 2px}
