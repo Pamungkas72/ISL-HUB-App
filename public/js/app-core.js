@@ -38,6 +38,7 @@ const tgl = d => { if (!d) return '—'; const x = new Date(d + 'T00:00:00'); re
 const selisihHari = d => Math.round((new Date(d + 'T00:00:00') - new Date(ATURAN.hariIni + 'T00:00:00')) / 864e5);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const angka = v => { let t = String(v ?? '').trim(); if (t === '') return null; if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) t = t.replace(/\./g, '').replace(',', '.'); else if (/^-?\d+,\d+$/.test(t)) t = t.replace(',', '.'); return Number(t.replace(/[^\d.-]/g, '')); };
+const ribuIn = n => (n === null || n === undefined || n === '' || isNaN(n)) ? '' : Number(n).toLocaleString('id-ID');
 const uid = p => p + Math.random().toString(36).slice(2, 8);
 const norm = s => String(s || '').replace(/\*\*/g, '').trim().toLowerCase().replace(/\s+/g, ' ');
 
@@ -966,8 +967,8 @@ function kartuKomp(k, i) {
       <label class="mr-f cu-komp__lebar"><span>Ambil dari Master Rate <em class="cu-opsional">(opsional)</em></span><input data-f="tarif" list="dl-tk-${i}" value="${esc(k.tarif)}" placeholder="Cari layanan atau rute di Master Rate…" autocomplete="off"><datalist id="dl-tk-${i}"></datalist><small class="cu-hint" data-h="tarif"></small></label>
       <label class="mr-f cu-komp__lebar"><span>Item / kegiatan *</span><input data-f="item" value="${esc(k.item)}" placeholder="Mis. Stripping container 20ft" autocomplete="off"></label>
       <label class="mr-f cu-komp__lebar"><span>Vendor <em class="cu-opsional">(opsional)</em></span><input data-f="vendor" list="dl-vendor" value="${esc(k.vendor)}" placeholder="Pilih vendor atau ketik" autocomplete="off"></label>
-      <label class="mr-f"><span>Harga jual (Rp) *</span><input data-f="jual" data-rp inputmode="numeric" value="${esc(typeof k.jual === 'number' ? fmtRpIn(k.jual) : k.jual)}" placeholder="0"></label>
-      <label class="mr-f"><span>Modal (Rp) *</span><input data-f="modal" data-rp inputmode="numeric" value="${esc(typeof k.modal === 'number' ? fmtRpIn(k.modal) : k.modal)}" placeholder="0"></label>
+      <label class="mr-f"><span>Harga jual (Rp) *</span><input data-f="jual" data-rp inputmode="numeric" value="${esc(typeof k.jual === 'number' ? ribuIn(k.jual) : k.jual)}" placeholder="0"></label>
+      <label class="mr-f"><span>Modal (Rp) *</span><input data-f="modal" data-rp inputmode="numeric" value="${esc(typeof k.modal === 'number' ? ribuIn(k.modal) : k.modal)}" placeholder="0"></label>
     </div><div class="cu-komp__info" data-h="info"></div></div>`;
 }
 function bacaKomp() {
@@ -1019,7 +1020,7 @@ function pasangMode() {
   FORM.liniTunggal = '__baru__'; FORM.petaTunggal = new Map();
   $('#rf-khusus').innerHTML = FORM.mode === 'tunggal' ? blokTunggal() : blokPaket();
   if (FORM.mode === 'paket') { $('#pk-nama').value = FORM.nama; gambarKomp(); }
-  else { const r = FORM.edit; if (r) { setV($('#rf-lini'), namaLini(r.lini, r.liniNama)); setV($('#rf-satuan'), r.satuan); setV($('#rf-item'), r.item); setV($('#rf-jual'), fmtRpIn(r.jual)); setV($('#rf-modal'), fmtRpIn(r.modal)); setV($('#rf-vendor'), vendorTampil(r)); } hitungTunggal(); }
+  else { const r = FORM.edit; if (r) { setV($('#rf-lini'), namaLini(r.lini, r.liniNama)); setV($('#rf-satuan'), r.satuan); setV($('#rf-item'), r.item); setV($('#rf-jual'), ribuIn(r.jual)); setV($('#rf-modal'), ribuIn(r.modal)); setV($('#rf-vendor'), vendorTampil(r)); } hitungTunggal(); }
 }
 function formRate(cid, opsi = {}) {
   const c = cust(cid), sal = opsi.salinan || null, ed = opsi.edit || null, src = ed || sal;
