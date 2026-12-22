@@ -2,7 +2,7 @@
    Dipasang sekali di tingkat dokumen (fase capture) supaya nilai sudah rapi sebelum kode lain membacanya.
    Format Indonesia: titik untuk ribuan, koma untuk desimal (maksimal 2 digit). */
 (function () {
-  var SEL = 'input[data-fn="1"],input[data-ribuan-live],input[data-kf="modal"],input[data-kf="h"],input[data-kf="m"],input[data-kf="b"],input[data-kf="lolo"],input.mr-inline,#f-modal,#t-modal,[data-r="jual"],[data-r="modal"],[data-r="mgrp"],[data-t="jual"],[data-t="modal"],#qt-kurs,#rf-jual,#rf-modal,.cu-komp [data-f="jual"],.cu-komp [data-f="modal"],#pk-harga,#pk-modal,[data-trek],[data-tmin],[data-o="jual"],[data-o="modal"],[data-rk="jual"],[data-rk="modal"],[data-kr="jual"],[data-rw="nilai"],[data-akun="target"],#ak-target,#t-jsaran,#f-jsaran,#f-hjr,[data-kk="solar"],[data-kk="tol"],[data-kk="lain"],#kg-omzet';
+  var SEL = 'input[data-rp],input[data-fn="1"],input[data-ribuan-live],input[data-kf="modal"],input[data-kf="h"],input[data-kf="m"],input[data-kf="b"],input[data-kf="lolo"],input.mr-inline,#f-modal,#t-modal,[data-r="jual"],[data-r="modal"],[data-r="mgrp"],[data-t="jual"],[data-t="modal"],#qt-kurs,#rf-jual,#rf-modal,.cu-komp [data-f="jual"],.cu-komp [data-f="modal"],#pk-harga,#pk-modal,[data-trek],[data-tmin],[data-o="jual"],[data-o="modal"],[data-rk="jual"],[data-rk="modal"],[data-kr="jual"],[data-rw="nilai"],[data-akun="target"],#ak-target,#t-jsaran,#f-jsaran,#f-hjr,[data-kk="solar"],[data-kk="tol"],[data-kk="lain"],#kg-omzet';
   function rapikan(el) {
     var v = el.value; if (!v) return;
     var pos = el.selectionStart == null ? v.length : el.selectionStart, koma = v.indexOf(','), neg = /^\s*-/.test(v) ? '-' : '';

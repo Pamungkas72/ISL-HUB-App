@@ -2060,7 +2060,7 @@ body:has(.mr-pilihbar) { padding-bottom: 150px; }
 .qt-tl-min{display:flex;align-items:center;gap:8px;margin:0 0 10px;padding:7px 10px;border:1px solid var(--mr-border,#e2e8f0);border-radius:10px;background:var(--mr-bg,#f3f6fa);font-size:13px;font-weight:600;color:var(--mr-ink,#10233F)}.qt-tl-min input{width:18px;height:18px;margin:0;flex:none}
 
 /* Distribusi: UI input spreadsheet (desain B, 5 Nov 2026). Tab tipe body, chip pengaturan, grid dengan kolom tujuan beku (geser ke samping di HP), panel baris dipilih (di bawah grid di HP, di kanan di desktop). DOM yang sama. */
-.fl-dsb{display:grid;gap:8px;min-width:0}
+.fl-dsb{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0}
 .fl-dsb__tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch}
 .fl-dsb__tab{font:inherit;font-size:13px;font-weight:700;border:1px solid var(--mr-border);background:var(--mr-surface);color:var(--mr-ink);border-radius:999px;padding:7px 13px;min-height:38px;cursor:pointer;white-space:nowrap;flex:0 0 auto}
 .fl-dsb__tab small{font-weight:500;opacity:.7;margin-left:5px}.fl-dsb__tab.is-off{opacity:.6}
@@ -3840,3 +3840,7 @@ body:has(.mr-lokbar) #mr-isi { padding-bottom: 130px; }
 .fl-pita>b,.fl-pita>span:not(.fl-bagian__aksi){white-space:nowrap}
 .fl-ck .fl-ck__lnk{color:var(--mr-muted);font-weight:500}
 .fl-ck .fl-ck__tbh .fl-tambah{border:1px solid var(--mr-border);background:transparent;color:var(--mr-muted);font-weight:600}
+/* Isian uang: "Rp" samar di kiri kotak (aturan pemilik 22 Des 2026); tidak dobel di kotak yang sudah punya label Rp sendiri */
+input[data-rp]:not(.fl-ck__in *):not(.fl-minp__m *){background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='16'%3E%3Ctext x='0' y='12.5' font-family='Inter,Arial,sans-serif' font-size='12.5' font-weight='600' fill='%238494A8'%3ERp%3C/text%3E%3C/svg%3E") !important;background-repeat:no-repeat !important;background-position:9px center !important;background-size:18px 16px !important;padding-left:31px !important;text-align:right}
+:is(.fl-lok__h,.fl-dsb__c,.fl-mx__in,.fl-tbl td,.qg-c) input[data-rp]:not(.fl-ck__in *){background-position:5px 4px !important;background-size:11px 9.8px !important;padding-left:5px !important;padding-right:6px !important}
+@media (max-width:720px){#fl-root .fl-kotak input[data-rp]{background-position:6px 5px !important;background-size:12px 10.7px !important;padding-left:8px !important}#fl-root .fl-harga[style*="repeat(3"],#fl-root .fl-harga[style*="repeat(4"]{grid-template-columns:repeat(2,minmax(0,1fr)) !important}}

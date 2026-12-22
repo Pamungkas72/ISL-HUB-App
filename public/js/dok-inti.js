@@ -54,6 +54,7 @@ const DOC_CSS = `
 .isl-page *{box-sizing:border-box}
 .isl-top,.isl-bot{position:absolute;left:0;right:0;height:7px;background:#2B7BBF;z-index:3}.isl-top{top:0}.isl-bot{bottom:0}
 .isl-top:after{content:"";position:absolute;left:0;top:0;height:7px;width:150px;background:#F2994A}
+.isl-body>:last-child{margin-bottom:0 !important}
 .isl-body{height:1003px;overflow:hidden;position:relative}
 .isl-foot{position:absolute;left:54px;right:54px;bottom:30px;display:flex;justify-content:space-between;font-size:9px;color:#7a8794;border-top:1px solid #dfe4ea;padding-top:6px}
 .isl-wm{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-28deg);font-size:120px;font-family:ISLPJS,Arial;font-weight:800;color:rgba(16,35,63,.05);letter-spacing:12px;pointer-events:none;white-space:nowrap;z-index:5}
@@ -247,14 +248,14 @@ table.isl-fl{margin-top:12px}
 .isl-page.d0 .isl-t td{font-size:11.4px;padding:4px 9px;line-height:1.3}
 .isl-page.d0 .isl-t tr.bag td{font-size:10px;padding:5px 9px 3px}
 .isl-page.d0 .isl-t tr.sub td{font-size:10.4px;padding:4px 9px}
-.isl-page.d0 .isl-t tr.tot td{font-size:11.8px;padding:6px 9px}
+.isl-page.d0 .isl-t tr.tot td{font-size:11px;padding:6px 9px}
 .isl-page.d0 .isl-t tr.terb td{font-size:10.4px}
 .isl-page.d0 .isl-t .ket,.isl-page.d0 .isl-u td.ket{font-size:10px}
 .isl-page.d0 .isl-sat{font-size:8.8px}
 .isl-page.d0 .isl-t.isl-cc th,.isl-page.d0 table.isl-t.isl-dep th,.isl-page.d0 table.isl-t.isl-trl th{padding:7px 9px}
 .isl-page.d0 table.isl-t.isl-d3 td{font-size:11.4px;padding:4px 9px}
 .isl-page.d0 table.isl-t.isl-dep tbody td,.isl-page.d0 table.isl-t.isl-trl tbody td{font-size:11.4px;padding:5px 12px}
-.isl-page.d0 table.isl-t.isl-dep td.r,.isl-page.d0 table.isl-t.isl-trl td.r,.isl-page.d0 table.isl-t.isl-dep td.c,.isl-page.d0 table.isl-t.isl-trl td.c{font-size:11.8px}
+.isl-page.d0 table.isl-t.isl-dep td.r,.isl-page.d0 table.isl-t.isl-trl td.r,.isl-page.d0 table.isl-t.isl-dep td.c,.isl-page.d0 table.isl-t.isl-trl td.c{font-size:11px}
 .isl-page.d0 .isl-ti{font-size:11px}.isl-page.d0 .isl-gt{font-size:10.8px}
 .isl-page.d1 .isl-t td{padding:4px 8px}
 .isl-page.d1 table.isl-t.isl-dep tbody td,.isl-page.d1 table.isl-t.isl-trl tbody td{font-size:10.6px;padding:4px 12px}.isl-page.d2 table.isl-t.isl-dep tbody td,.isl-page.d2 table.isl-t.isl-trl tbody td{font-size:10.2px;padding:3px 10px}
@@ -277,7 +278,7 @@ table.isl-fl{margin-top:12px}
 .isl-kartu tbody tr:last-child td:first-child{border-bottom-left-radius:10px}.isl-kartu tbody tr:last-child td:last-child{border-bottom-right-radius:10px}
 .isl-kartu td:first-child b{display:block;font-weight:700;font-size:11.2px}
 .isl-kartu td .isl-sat{font-size:9px;color:#8a97a5;margin-top:0;font-weight:400}
-.isl-page.tema-b table.isl-t.isl-kartu td.r{text-align:right;white-space:nowrap;font-weight:800;font-size:12px;font-variant-numeric:tabular-nums}
+.isl-page.tema-b table.isl-t.isl-kartu td.r{text-align:right;white-space:nowrap;font-weight:800;font-size:11px;font-variant-numeric:tabular-nums}
 .isl-kartu td.r .rp{font-style:normal;font-weight:500;font-size:8.6px;color:#8a97a5;margin-right:4px}
 .isl-page.tema-b table.isl-t.isl-kartu:not(.isl-mx):not(.isl-kisi) tbody tr td:nth-child(2){background:#F3F8FD !important}
 .isl-page.tema-b table.isl-t.isl-kartu:not(.isl-mx):not(.isl-kisi) tbody tr td:nth-child(3){background:#E8F2FB !important}
@@ -382,7 +383,7 @@ table.isl-fl{margin-top:12px}
 .o3{display:flex;gap:6px;align-items:center;white-space:nowrap}.o3 .ch{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font:800 10px ISLPJS,Arial;color:var(--nv);max-width:300px;overflow:hidden;text-overflow:ellipsis}
 .o3 .k{background:#E1EEF9}.o3 .k svg{color:#2B7BBF}.o3 .u{background:#FDEBD7}.o3 .u svg{color:#E8831F}
 .q2-mx .uk th{background:#fff;font:700 9.5px ISLInt,Arial;color:var(--ab);text-align:right}.q2-mx .uk th:first-child{text-align:left}
-.q2-mx td.r{text-align:right;font:700 13px ISLPJS,Arial;color:var(--nv);white-space:nowrap;font-variant-numeric:tabular-nums}
+.q2-mx td.r{text-align:right;font:800 11px ISLPJS,Arial;color:var(--nv);white-space:nowrap;font-variant-numeric:tabular-nums}
 .q2-mx td.r .rp{font:700 8px ISLPJS,Arial;color:var(--bl);margin-right:2px;vertical-align:5px;letter-spacing:.3px}
 .q2-mx td.hj{background:#F6FBF8}.q2-mx td.mr{background:#FEF8F8}.q2-mx td.r.x{color:#b8c2cd;font-weight:500}
 .q2-mx td b{font:700 11px ISLPJS,Arial;color:var(--nv)}
@@ -446,8 +447,8 @@ table.isl-fl{margin-top:12px}
 .isl-page.tema-b table.isl-t.isl-kartu.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr td{padding-top:7px !important;padding-bottom:7px !important}
 .isl-page.tema-b table.isl-t.isl-kartu.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr td.dp-lg{background:#F3F8FC !important}
 .isl-page.tema-b table.isl-t.isl-kartu.dp-p:not(.isl-mx):not(.isl-kisi) thead th.dp-lg{background:#E3EEF8 !important;color:#1F5F96}
-.dp-n6 th,.dp-n6 td.r{padding-left:4px !important;padding-right:5px !important}.dp-n6 td.r{font-size:10.5px}.dp-n6 td.r .rp{font-size:8px}
-.dp-n5 td.r{font-size:11px}
+.dp-n6 th,.dp-n6 td.r{padding-left:3px !important;padding-right:4px !important}
+.dp-n5 td.r{padding-left:4px !important;padding-right:6px !important}
 .isl-page.tema-b table.isl-t.isl-kartu.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr.dp-ct td{padding-bottom:2px !important;border-bottom:0 !important}
 .isl-page.tema-b table.isl-t.isl-kartu.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr.dp-cs td{padding:0 8px 7px 8px !important;border-top:0 !important;background:#fff !important}
 .dp-cn{display:inline-flex;align-items:center;gap:4px;font:600 9px ISLInt,Arial;color:#6b7c93;margin-right:12px;white-space:nowrap}
@@ -477,7 +478,7 @@ table.isl-fl{margin-top:12px}
 .isl-page.tema-b table.dp-oB:not(.isl-mx):not(.isl-kisi) th,.isl-page.tema-b table.dp-oB:not(.isl-mx):not(.isl-kisi) tbody tr td{border-right:1px solid #B9C7D8 !important;border-bottom:1px solid #B9C7D8 !important}
 .isl-page.tema-b table.dp-oB:not(.isl-mx):not(.isl-kisi) tbody tr.dp-ct td{border-bottom:1px dashed #D5DEE9 !important}
 .dp-p td.dp-sv{text-align:center;vertical-align:middle}
-.dp-n2 .dp-rt b,.dp-n3 .dp-rt b{font-weight:800;font-size:12.5px}
+.dp-n2 .dp-rt b,.dp-n3 .dp-rt b{font-weight:800;font-size:11px}
 .isl-page.tema-b table.dp-p:not(.isl-mx):not(.isl-kisi) thead th{text-align:center !important;font-weight:900 !important;font-size:11px !important;letter-spacing:.6px;padding-top:7px !important;padding-bottom:7px !important}
 .isl-page.tema-b table.dp-p thead th,.isl-page.tema-b table.dp-p thead th.dp-lg{color:#000 !important;font-weight:900 !important}
 .dp-p td.r .rp{font-weight:700 !important;opacity:.7}
@@ -496,7 +497,7 @@ table.isl-fl{margin-top:12px}
 .dp-p .dp-fl em{color:rgba(0,0,0,.55) !important;font-weight:500 !important}.dp-fn{color:rgba(0,0,0,.55)}
 .dp-bj{display:inline-block;margin-top:3px;padding:1px 8px;border-radius:999px;border:1px solid #F2994A;font:800 8.5px ISLPJS,Arial;color:#000;background:#FFF4E8}
 .dc-ch{display:flex;flex-wrap:wrap;align-items:center;gap:3px}.dc-ch .cp{padding:2px 8px;border-radius:999px;background:#E1EEF9;font:800 10.5px ISLPJS,Arial;color:#000}.dc-s{font:800 13px ISLPJS,Arial;color:var(--or);font-style:normal}
-.dp-n7 th,.dp-n7 td.r{padding-left:3px !important;padding-right:4px !important}.dp-n7 td.r{font-size:10px}.dp-n7 td.r .rp{font-size:7.5px}
+.dp-n7 th,.dp-n7 td.r{padding-left:3px !important;padding-right:4px !important}.dp-n7 td.r .rp{font-size:7px;margin-right:1px}
 .dp-p td.r .rp{font-weight:700 !important}
 .isl-page.tema-b table.dp-oB:not(.isl-mx):not(.isl-kisi) tbody tr.dp-ct td.dp-nm{border-bottom:1px solid #B9C7D8 !important}
 .isl-page.tema-b table.dp-p.dp-n7:not(.isl-mx):not(.isl-kisi) thead th{font-size:9.5px !important;letter-spacing:.2px}
@@ -567,10 +568,10 @@ table.isl-fl{margin-top:12px}
 .isl-page.tema-b table.isl-t.isl-kartu.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr.dp-md:not(.dp-z)+tr.dp-cs:not(.dp-z) td{background:#fff !important}
 
 /* === Gaya nominal harga seragam (dipilih pemilik 19 Des 2026, opsi B): "Rp" kecil biru superskrip, angka ISLPJS 800 tabular rata kanan; ukuran menyesuaikan lebar kolom === */
-.isl-page table.isl-t td.r{font:800 13px ISLPJS,Arial;font-variant-numeric:tabular-nums;text-align:right}
+.isl-page table.isl-t td.r{font:800 11px ISLPJS,Arial;font-variant-numeric:tabular-nums;text-align:right}
 .isl-page table.isl-t td.r .rp,.isl-page table.isl-t td.r em.rp{font:700 8px ISLPJS,Arial;font-style:normal;color:var(--bl) !important;margin-right:2px;vertical-align:5px;letter-spacing:.3px;opacity:1 !important}
-.isl-page .dp-p td.r{font-weight:800 !important}.isl-page .dp-n5 td.r{font-size:11.5px}.isl-page .dp-n6 td.r{font-size:10.5px}
-.isl-page .isl-kartu tfoot td.r{font-size:13px}
+.isl-page .dp-p td.r{font-weight:800 !important}
+.isl-page .isl-kartu tfoot td.r{font-size:11px}
 /* Catatan sub-baris Distribusi (19 Des): tidak menabrak garis, turun ke baris berikut dalam kolom yang sama */
 .dp-p tr.dp-cs td{white-space:normal !important}
 .dp-cn{display:flex;align-items:flex-start;white-space:normal;margin:0 0 2px;max-width:100%;line-height:1.3}
@@ -636,16 +637,19 @@ const pasKop = akar => {
   akar.querySelectorAll('.q2-fit').forEach(e => { let z = parseFloat(getComputedStyle(e).fontSize); while (e.scrollHeight > e.clientHeight + 1 && z > 8.6) { z -= 0.3; e.style.fontSize = z + 'px'; } });
   akar.querySelectorAll('.q2-pl').forEach(e => { let z = parseFloat(getComputedStyle(e).fontSize); while (e.scrollWidth > e.clientWidth + 1 && z > 5) { z -= 0.2; e.style.fontSize = z + 'px'; } });
 };
-/* Nominal tidak boleh keluar kolom/garis: satu ukuran terkecil per tabel, turun 0,5 px per langkah (min 7,5 px); dijalankan setelah font siap, sebelum tangkapan/cetak. */
+/* Nominal tidak boleh keluar kolom/garis: turun 0,5 px per langkah (min 7,5 px). Quotation: satu ukuran untuk SEMUA nominal di dokumen (seragam, 22 Des 2026), sel teks (satuan, chip) tidak ikut mengecilkan nominal; dokumen lain: per tabel. Dijalankan setelah font siap, sebelum tangkapan/cetak. */
 function muatNominal(host) {
   const muat = td => {
-    td.style.removeProperty('font-size'); const cs = getComputedStyle(td); let fs = parseFloat(cs.fontSize), n = 0;
-    const lebar = () => { const r = document.createRange(); r.selectNodeContents(td); return r.getBoundingClientRect().width; };
+    td.style.removeProperty('font-size'); const cs = getComputedStyle(td), sat = td.querySelector('.isl-sat'); let fs = parseFloat(cs.fontSize), n = 0;
+    const lebar = () => { const r = document.createRange(); r.selectNodeContents(td); if (sat && sat.parentNode === td) r.setEndBefore(sat); return r.getBoundingClientRect().width; };
     const ada = () => td.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 1;
     while (lebar() > ada() && fs > 7.5 && n++ < 24) { fs -= 0.5; td.style.setProperty('font-size', fs + 'px', 'important'); }
     return fs;
   };
-  host.querySelectorAll('.isl-page table').forEach(tb => { const c = [...tb.querySelectorAll('td.r, td.lg')].filter(td => /\d/.test(td.textContent)); if (!c.length) return; const m = Math.min(...c.map(muat)); c.forEach(td => td.style.setProperty('font-size', m + 'px', 'important')); });
+  const nominal = td => /\d/.test(td.textContent) && !!td.querySelector('.rp'), samakan = c => { if (!c.length) return; const m = Math.min(...c.map(muat)); c.forEach(td => td.style.setProperty('font-size', m + 'px', 'important')); };
+  const sel = tb => [...tb.querySelectorAll('td.r, td.lg')].filter(td => /\d/.test(td.textContent)), tabel = [...host.querySelectorAll('.isl-page table')];
+  if (!host.querySelector('.q2-kp')) { tabel.forEach(tb => samakan(sel(tb))); return; }
+  samakan(tabel.flatMap(sel).filter(nominal)); tabel.forEach(tb => samakan(sel(tb).filter(td => !nominal(td) && !td.querySelector('.isl-chip,.q2-l'))));
 }
 const tungguGambar = async host => { await Promise.all([...host.querySelectorAll('img')].map(i => i.decode ? i.decode().catch(() => { }) : Promise.resolve())); if (document.fonts && document.fonts.ready) await document.fonts.ready; muatNominal(host); };
 /* ---------- dokumen umum bergaya quotation untuk modul lain (MOM di Legal): blok HTML mengalir ke halaman A4 berkop ---------- */
