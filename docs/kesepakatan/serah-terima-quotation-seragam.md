@@ -52,3 +52,11 @@ Baca docs/kesepakatan/serah-terima-quotation-seragam.md lalu lanjutkan revisi pr
 ## Baris tambahan di semua lini (22 Des 2026, permintaan pemilik)
 - Semua lini kini bisa menambah baris layanan di tiap blok. Yang sebelumnya belum bisa: Gudang (Storage, Handling, Value added) dan Gudang PLB (8 blok). Disimpan di `st.x[<blok>]`; varian Cold dan Dry terpisah.
 - Baris bertarif tanpa nama menahan penerbitan; baris bernama tanpa tarif diberi peringatan dan tidak dicetak.
+
+## Kolom Catatan, TOP, dan handling container (22 Des 2026, keputusan pemilik)
+- **Kolom Catatan (desain B)**: keterangan di bawah nama layanan pindah ke kolom sendiri di sebelah nama. Berlaku di **Gudang, Gudang PLB, dan Sewa Container Empty**; lini lain menunggu perintah pemilik. Kode: `kolCatatan` (`formulir-lini.js`), kelas `g-ct` (`dok-inti.js`), `Q2.catat` (prototipe). Tabel tanpa catatan tidak memakai kolom itu.
+- **PDF Sewa Container** kini kartu seragam sesuai prototipe (nama + ukuran, Catatan dari isian Keterangan, harian, mingguan, bulanan). S&K tidak diubah.
+- **Baris bawaan Gudang dan PLB**: catatan dan satuan bisa diubah (`st.nt`, `st.un`); nama tetap baku. Catatan yang dikosongkan tidak tampil. Satuan yang dikosongkan kembali ke teks baku.
+- **Isian TOP layanan** di Trailer (awal 14 hari kerja), Sewa Unit (30), Gudang (30): parameter `{topLini}` di S&K, nilai di `formLini.s.top`; draf lama tidak berubah angkanya.
+- **Handling container 20/40 ft Gudang**: saklar `st.kont` (mati saat baru), tarif `h20`/`h40`, butir S&K ikut otomatis.
+- **Tahapan**: pemilik merevisi PDF semua lini dulu; UI formulir dipercayakan ke sesi dan direvisi pemilik sesudahnya.
