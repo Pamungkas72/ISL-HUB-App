@@ -1513,7 +1513,8 @@ MESIN.trucking = {
           baris.push({ k: ((md.length ? 'dp-md ' : '') + (notes.length ? 'dp-ct' : '') + z).trim(), c: [{ dp: 'no', v: String(++no), ...rs }, md.length ? { dp: 'rt', fl: [...(sk && r.asal ? [asalB(r)] : []), r.tujuan || '—', ...md], flAsal: !!(sk && r.asal), ...(ls || !lay ? {} : { lay }) } : { dp: 'rt', v: r.tujuan || r.asal || '—', asal: sk && r.tujuan ? asalB(r) : '', ...(ls || !lay ? {} : { lay }) }, ...(ls ? [{ dp: 'sv', v: lay ? lay.v : '', ex: lay ? 1 : 0, ...rs }] : []), ...kelas.map(k => { const v = hargaSel((r.h || {})[k]); return { v, rp: true, a: 'r' + lg(k) + (v === '—' ? ' dp-ko' : ''), ...rs }; })] });
           if (notes.length) baris.push({ k: ('dp-cs' + z).trim(), c: [{ dp: 'nt', nt: notes }] });
         });
-        const info = [...(asalG ? [['Alamat pick up', 'Pick-up address', asalG, asalG]] : []), ['Jenis box', 'Box type', judul, judul], ['Satuan', 'Unit', 'per ritase', 'per trip'], ...(gi === 0 && semua.length ? [['Termasuk', 'Included', semua.map(x => x.i1).join(' · '), semua.map(x => x.e1).join(' · ')]] : [])];
+        /* objek, bukan array di dalam array: Firestore menolaknya sehingga quotation gagal terbit */
+        const info = [...(asalG ? [{ l: 'Alamat pick up', lEn: 'Pick-up address', v: asalG, vEn: asalG }] : []), { l: 'Jenis box', lEn: 'Box type', v: judul, vEn: judul }, { l: 'Satuan', lEn: 'Unit', v: 'per ritase', vEn: 'per trip' }, ...(gi === 0 && semua.length ? [{ l: 'Termasuk', lEn: 'Included', v: semua.map(x => x.i1).join(' · '), vEn: semua.map(x => x.e1).join(' · ') }] : [])];
         blok.push({ jenis: 'tabel', dp: true, headSendiri: true, alir: true, kelas: `isl-kartu isl-kartu--dp dp-p dp-n${kelas.length} dp-oB dp-tengah`, cap: judul, info, kolom, baris });
         const fn = adaMD && fnMultiDrop(st.dropTarif); if (fn) blok.push(fn);
       });
