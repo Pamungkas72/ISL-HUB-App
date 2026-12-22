@@ -60,3 +60,9 @@ Baca docs/kesepakatan/serah-terima-quotation-seragam.md lalu lanjutkan revisi pr
 - **Isian TOP layanan** di Trailer (awal 14 hari kerja), Sewa Unit (30), Gudang (30): parameter `{topLini}` di S&K, nilai di `formLini.s.top`; draf lama tidak berubah angkanya.
 - **Handling container 20/40 ft Gudang**: saklar `st.kont` (mati saat baru), tarif `h20`/`h40`, butir S&K ikut otomatis.
 - **Tahapan**: pemilik merevisi PDF semua lini dulu; UI formulir dipercayakan ke sesi dan direvisi pemilik sesudahnya.
+
+## Huruf seragam, isian Rp, periode, dan layanan bawaan (22 Des 2026, permintaan pemilik)
+- **PDF**: nominal 11 px di semua lini, satu ukuran per dokumen (`muatNominal`, `dok-inti.js`); hanya mengecil bila angka tidak muat kolom (Distribusi 6 sampai 7 tipe: 10,5 px). Alat ukur: `prototipe/alat/audit-huruf.js`.
+- **Formulir**: semua isian uang berpenanda `data-rp` ("Rp" samar di kiri, CSS `tambahan.css`) dan berpemisah ribuan saat diketik (`ribuan.js`). Yang bukan uang (luas, hari, jumlah, batas) tanpa Rp: `BUKAN_UANG`. Item FF bermata uang asing tanpa Rp.
+- **Periode storage Gudang** per varian: Harian, Mingguan, Bulanan (`st.per`); label, PDF, chip Min. 1 bulan, dan S&K mengikuti.
+- **Layanan bawaan bisa diganti nama dan dihapus** di semua lini (menggantikan keputusan "nama tetap baku"). Gudang/PLB: `st.nm`, `st.hps`; Depo: ikon pensil dan ×, terhapus di `st.buang`; CC: `st.nmCC` (satu nama untuk pasangan Green/Red dan 20/40 ft), `st.hps`; Open Yard: baris `utama`, `st.tanpaSewa`. Yang terhapus muncul sebagai chip "Layanan dihapus" dan bisa dikembalikan. Trailer, Distribusi, Sewa Unit, Sewa Container, FF sudah bisa sejak awal. Uji: `tests/asap/uji-layanan-bawaan.js`.

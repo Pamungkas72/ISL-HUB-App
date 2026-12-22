@@ -210,6 +210,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/tes/node_modules
         run: node tests/asap/uji-plb.js
+      - name: Uji layanan bawaan (ganti nama, hapus, periode, Rp)
+        env:
+          NODE_PATH: ${{ runner.temp }}/tes/node_modules
+        run: node tests/asap/uji-layanan-bawaan.js
 
   # Uji Master Rute dan Uang Jalan dipisah agar job asap tidak melewati 15 menit; berjalan paralel.
   asap-rute:
