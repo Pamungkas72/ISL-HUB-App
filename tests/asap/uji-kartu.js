@@ -110,11 +110,13 @@ const renderRt = (p, m) => p.evaluate(async m => {
     const dok = async b => { e.bahasa = b; const h = await window.__qt._renderDok(window.__qt._R.bangunModel(e, window.__islCU.S.customers[0]), {}, { densitas: 0 }); const hs = h.pages.map(pg => pg.innerText).join('\n'); return { chip: [...h.pages.flatMap(pg => [...pg.querySelectorAll('.dc-ch')])].map(x => x.textContent), bj: [...h.pages.flatMap(pg => [...pg.querySelectorAll('.dp-bj')])].map(x => x.textContent), luap: h.pages.some(pg => pg.scrollWidth > pg.clientWidth + 1), tx: hs }; };
     const id = await dok('id'), en = await dok('en'); e.bahasa = 'id';
     st.opsi.dropTarif = 150000; const skTarif = window.ISLFL.tncTambahan(e).flatMap(g => g.items).map(x => x.teks).filter(x => /multi drop/i.test(x));
+    const fn = window.__qt._R.bangunModel(e, window.__islCU.S.customers[0]).fl.blok.filter(b => b.jenis === 'fn').map(b => b.teks); e.judul = 'Penawaran Tarif Trucking Trailer'; e.bahasa = 'en'; const phEn = window.__qt._R.bangunModel(e, window.__islCU.S.customers[0]).perihal; e.bahasa = 'id';
     st.rows['2'].forEach(r => { delete r.drop; }); const skTanpa = window.ISLFL.tncTambahan(e).flatMap(g => g.items).filter(x => /multi drop/i.test(x.teks || '')).length;
-    return { rows: t.baris.filter(r => r.c[0].dp === 'no').map(r => r.c[1]), skAda, skTarif, skTanpa, id: { chip: id.chip, bj: id.bj, luap: id.luap }, en: { bj: en.bj, luap: en.luap, tx: en.tx } };
+    return { rows: t.baris.filter(r => r.c[0].dp === 'no').map(r => r.c[1]), skAda, skTarif, skTanpa, fn, phEn, id: { chip: id.chip, bj: id.bj, luap: id.luap }, en: { bj: en.bj, luap: en.luap, tx: en.tx } };
   });
   cek(md.rows.length === 3 && JSON.stringify(md.rows[0].chip) === '["Jakarta","Semarang","Surabaya","Malang"]' && md.rows[0].bj[0] === 'Multi drop \u00b7 4 titik' && JSON.stringify(md.rows[1].chip) === JSON.stringify(md.rows[0].chip) && md.rows[2].asal === 'Jakarta' && md.rows[2].v === 'Medan' && !md.rows[2].chip, 'multi drop Trailer: titik drop diwarisi sasis lain, rute 2 titik tetap biasa: ' + JSON.stringify(md.rows));
   cek(md.skAda.id.length === 1 && /biaya tambahan sesuai kesepakatan/.test(md.skAda.id[0]) && /additional fee as agreed/.test(md.skAda.en[0]) && /Rp 150\.000 per titik tambahan/.test(md.skTarif[0]) && md.skTanpa === 0, 'multi drop Trailer: butir S&K ID+EN hanya bila ada titik, tarif dari isian: ' + JSON.stringify([md.skAda, md.skTarif, md.skTanpa]));
+  cek(/^Titik drop di luar paket: Rp 150\.000/.test(md.fn.join()) && md.phEn === 'Trailer Trucking Rate Quotation', 'Trailer: catatan titik di luar paket di bawah tabel dan perihal bawaan English: ' + JSON.stringify([md.fn, md.phEn]));
   cek(md.id.chip.length === 2 && md.id.bj.join() === 'Multi drop \u00b7 4 titik,Multi drop \u00b7 4 titik' && md.en.bj.join() === 'Multi drop \u00b7 4 points,Multi drop \u00b7 4 points' && !md.id.luap && !md.en.luap && !/titik|Titik/.test(md.en.tx), 'multi drop Trailer PDF: chip + lencana ID/EN, tanpa luapan, EN tanpa kata Indonesia: ' + JSON.stringify([md.id, md.en.bj, /titik/i.exec(md.en.tx)]));
   const kh = await renderRt(p, { ...trl, fl: { ...trl.fl, blok: bl } }), kt = kh.flat();
   cek(kt.length === 3 && kt.every(t => t.th.join('|') === 'No|Rute|Sasis|20 FT|40 FT' && t.kolom === 5) && kt[0].ss.join() === 'Skeleton,Flatbed,Skeleton', 'render: kolom Sasis di semua tabel bila ada sasis berat, baris biasa Skeleton: ' + JSON.stringify(kt.map(t => [t.th, t.ss, t.rs])));
@@ -286,7 +288,7 @@ const renderRt = (p, m) => p.evaluate(async m => {
       Object.assign(st.rows[0][0], { tipe: 'CDD Long', tahun: '2022', tonase: '4', tarif: 11500000, driver: 4500000, jumlah: '1' }); st.rows[1][0].rute = 'Port Patimban'; st.rows[1][0].z1 = 1250000;
       e.customerNama = 'PT Sinar Makmur Abadi'; e.customerId = 'c1'; window.ISLFL.sinkron(e);
       const bl = window.__qt._R.bangunModel(e, window.__islCU.S.customers[0]).fl.blok, sk = window.ISLFL.tncTambahan(e)[0].items;
-      return { kol: bl.map(b => b.kolom.map(k => k.h).join('|')), kelas: bl.map(b => /dp-p dp-oB/.test(b.kelas)), sk };
+      return { kol: bl.map(b => b.kolom.map(k => k.h).join('|')), kelas: bl.map(b => /su-t dp-oB/.test(b.kelas)), sk };
     }, tipe);
     const A = { lepas: 'No|Tipe|Tahun|Ton|CBM|Tarif sewa / bulan|Keterangan', driver: 'No|Tipe|Tahun|Ton|CBM|Tarif sewa / bulan|Driver / orang|Keterangan' }[tipe] || 'No|Tipe|Tahun|Ton|CBM|Tarif sewa / bulan|Driver / orang|Keterangan';
     cek(r.kol[0] === A && r.kelas.every(Boolean) && r.kol.length === (tipe === 'operasional' ? 2 : 1) && (tipe !== 'operasional' || r.kol[1] === 'No|Rute|Tarif per rit'), `sewa unit ${tipe}: kolom/blok: ` + JSON.stringify(r.kol));

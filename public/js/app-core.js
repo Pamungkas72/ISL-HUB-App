@@ -1900,10 +1900,10 @@ const KAL_PENUTUP = {
 /* info spesifik per lini yang masuk ke {rincian}: [Indonesia, English] */
 const RINCIAN_UMUM = ['penawaran harga untuk perihal di atas', 'our quotation for the subject above'];
 const RINCIAN_LINI = {
-  customs_clearance: ['tarif jasa customs clearance di {port}', 'our customs clearance service rates at {port}'],
+  customs_clearance: ['tarif customs clearance (Port {port})', 'our customs clearance rates (Port of {port})'],
   depo: ['tarif jasa depo kontainer', 'our container depot service rates'],
   trucking_trailer: ['tarif trailer per trip untuk layanan Import, Export, REPO, dan Domestik', 'our trailer rates per trip for Import, Export, REPO, and Domestic services'],
-  distribusi_kecil: ['tarif trucking distribusi per unit per ritase untuk beberapa tipe body dan kelas kendaraan', 'our distribution trucking rates per unit per trip for several body types and vehicle classes'],
+  distribusi_kecil: ['tarif trucking distribusi per ritase', 'our distribution trucking rates per trip'],
   sewa_unit: ['tarif sewa unit kendaraan', 'our vehicle unit rental rates'],
   sewa_container_empty: ['tarif sewa kontainer kosong', 'our empty container rental rates'],
   gudang_plb: ['tarif **jasa Gudang PLB (Pusat Logistik Berikat)**', 'our **Bonded Logistics Center (PLB) warehousing service** rates'],
@@ -2190,10 +2190,10 @@ R.tncDasar = q => {
   const FL = q.formLini && window.ISLFL ? window.ISLFL : null, tek = x => typeof x === 'string' ? x : (x && x.teks) || '';
   let ganti = null, tambah = [];
   try { if (FL) { ganti = FL.tncGanti(q); if (!ganti) tambah = FL.tncTambahan(q) || []; } } catch (er) { }
-  const engO = (ganti || tambah).flatMap(g => g.items || []).map(x => ({ teks: String(tek(x)).trim(), en: x && x.en ? String(x.en) : '' })).filter(x => x.teks), eng = engO.map(x => x.teks);   /* butir boleh membawa terjemahan English sendiri ({ teks, en }) */
+  const engO = (ganti || tambah).flatMap(g => g.items || []).map(x => ({ teks: String(tek(x)).trim(), en: x && x.en ? String(x.en) : '', stlh: (x && x.stlh) || null })).filter(x => x.teks), eng = engO.map(x => x.teks);   /* butir boleh membawa terjemahan English sendiri ({ teks, en }) */
   const lini = [...new Set([...(FL ? [FL.liniKey(q.formLini)] : []), ...R.liniDipakai(q)].filter(Boolean))], off = new Set(q.tncOff || []), lihat = new Set(), daftar = [];
   if (!ganti) lini.forEach(k => R.tncTemplateLini(k).forEach(t => { const kk = norm(t.teks); if (lihat.has(kk)) return; lihat.add(kk); daftar.push(off.has(t.id) ? { ...t, aktif: false } : t); }));
-  eng.forEach((teks, i) => { const kk = norm(teks); if (lihat.has(kk)) return; lihat.add(kk); daftar.push({ id: 'fx' + i, teks, ...(engO[i].en ? { en: engO[i].en } : {}), aktif: true }); });
+  eng.forEach((teks, i) => { const kk = norm(teks); if (lihat.has(kk)) return; lihat.add(kk); const di = engO[i].stlh ? daftar.findIndex(x => engO[i].stlh.test(x.teks)) : -1; daftar.splice(di < 0 ? daftar.length : di + 1, 0, { id: 'fx' + i, teks, ...(engO[i].en ? { en: engO[i].en } : {}), aktif: true }); });   /* stlh: butir disisipkan sesudah butir yang cocok */
   /* Depo dan Sewa Unit: butir umum u4 (biaya di luar penawaran) tidak dipakai (S&K Depo baku 10 butir 18 Des 2026; Sewa Unit mengikuti prototipe 20 Des 2026) */
   /* butir Umum otomatis masuk ke semua lini, kecuali bila bentrok atau dobel: sama/mirip dengan butir yang ada (kata >= 0,6), sejenis isinya (pajak, pembayaran, biaya tambahan, perubahan harga) dengan butir yang sudah ada,
      sejenis dengan butir lini menurut kategorinya, atau soal masa berlaku (sudah ada di kalimat penutup baku, keputusan 3 Nov 2026) */
@@ -2525,9 +2525,10 @@ R.bangunModel0 = (q, c, opsi = {}) => {
   const pakaiCap = q.pakaiCap !== false, pakaiTtd = q.pakaiTtd !== false;
   return {
     versi: 2, tglRingkas: true, entitas: entDari(q.entitas), bahasa: b, tipe, nomor, judulDok: L.judul, subDok: L.sub, adaKet: tipe !== 'project' && t.bagian.some(g => g.baris.some(r => r.ket)), tanggal, tanggalTeks: 'Jakarta, ' + fmtTglDok(tanggal, b),
-    kop: clone(PENG.kop), kontak: R.kontakPenerbit(), q2: true, perihal: q.judul,
+    kop: clone(PENG.kop), kontak: R.kontakPenerbit(), q2: true, perihal: q.bahasa === 'en' && DOK_EN.get(String(q.judul || '').trim()) || q.judul,   /* perihal bawaan lini ikut bahasa dokumen; perihal ketikan sendiri tetap */
+   
     kepada: { nama: q.customerNama || (c ? c.nama : ''), alamat: q.alamat ?? (c ? c.alamat : ''), npwp: q.npwp ?? (c ? c.npwp : ''), up: q.picNama || '', jabatan: q.picJabatan || '' },
-    salam: L.salam, pembuka: tebalHtml(R.pembukaEfektif(q).replace(/\{port\}/g, R.portQ(q))).replace(/\{berlaku\}/g, `<b>${esc(berlaku)}</b>`).replace(/\n/g, '<br>'),
+    salam: L.salam, pembuka: tebalHtml(R.pembukaEfektif(q).replace(/(Port (?:of )?)\{port\}/g, (_, x) => x + R.portQ(q).split(',')[0].trim()).replace(/\{port\}/g, () => R.portQ(q))).replace(/\{berlaku\}/g, `<b>${esc(berlaku)}</b>`).replace(/\n/g, '<br>'),
     bagian: R.terjemahBagian(t.bagian, b), subTampil: R.uniAktif(q) ? R.uniSubtotal(q) : q.subtotalBag !== 'tidak', uni: R.uniAktif(q) ? { kolom: R.uniKolom(q, b, t.bagian.some(g => g.baris.some(r => r.ket))), subtotal: R.uniSubtotal(q) } : null, fas: R.fasModel(q), valuta: R.adaAsing(q) ? { kode: q.valuta.kode, kurs: Number(q.valuta.kurs) || 0, teks: R.teksKurs(q, b) } : null, total: tipe === 'project' ? t.total : null, terbilang: tipe === 'project' ? R.terbilang(t.total, b) : null,
     totalLabel: tipe === 'project' ? L.totalProj : null,   /* PPN hanya di S&K (14 Des 2026): tidak ada catatan PPN di label total maupun di bawah tabel */
     catBawah: tipe === 'project' ? L.catTotal : '',
@@ -3460,7 +3461,7 @@ async function renderDok(m, aset, o = {}) {
       const tr = r => r.p ? htmlTr(`<tr class="bd ${esc(r.w)}"><td colspan="5"><span class="bi">${svg(IK[r.p] || IK.dok)}</span><b>${esc(r.t)}</b>${r.s ? `<small>${esc(r.s)}</small>` : ''}</td></tr>`)
         : r.uk ? htmlTr(`<tr class="uk"><th>${esc(L.mx.lay)}</th>${r.uk.map(x => `<th>${esc(x)}</th>`).join('')}</tr>`)
         : htmlTr(`<tr><td><b>${esc(r.n)}</b>${r.s ? `<small class="isl-sat">${esc(r.s)}</small>` : ''}</td>${r.tp === 'f' ? sel(r.v[0], 'hj', 1) + sel(r.v[1], 'hj', 1) + sel(r.v[2], 'mr', 1) + sel(r.v[3], 'mr', 1) : r.tp === 'g' ? sel(r.v[0], 'hj', 2) + sel(r.v[1], 'mr', 2) : sel(r.v[0], '', 4)}</tr>`);
-      const W = body.clientWidth || 686, nw = 108, cg = `<colgroup><col style="width:${W - 4 * nw}px">${`<col style="width:${nw}px">`.repeat(4)}</colgroup>`;
+      const W = (body.clientWidth || 686) - 2, nw = 108, cg = `<colgroup><col style="width:${W - 4 * nw}px">${`<col style="width:${nw}px">`.repeat(4)}</colgroup>`;
       const kepala = bk.kepala ? `<thead><tr class="gj"><th class="pt"><div class="o3"><span class="ch k">${svg(IK.laut).replace('width="13" height="13"', 'width="12" height="12"')}${esc(bk.port || 'Tj. Priok')}</span><span class="ch u">${svg(IK.udara).replace('width="13" height="13"', 'width="12" height="12"')}CGK</span></div></th><th class="hj" colspan="2">${esc(L.mx.gr)}</th><th class="mr" colspan="2">${esc(L.mx.rd)}</th></tr></thead>` : '';
       const units = []; let buka = null;   /* pita dan judul kolom ikut baris pertama di bawahnya */
       bk.baris.forEach(r => { const t = tr(r); if (r.p) { buka = [t]; units.push(buka); } else if (r.uk) { if (!buka) units.push(buka = []); buka.push(t); } else if (buka) { buka.push(t); buka = null; } else units.push([t]); });
@@ -3480,7 +3481,7 @@ async function renderDok(m, aset, o = {}) {
       const sel = (v, kl) => v == null || v === '' || v === '—' ? `<td class="r x ${kl}">—</td>` : `<td class="r ${kl}">${/^[\d.,]+$/.test(String(v)) ? '<em class="rp">Rp</em>' : ''}${esc(v)}</td>`;
       const tr = r => r.p ? htmlTr(`<tr class="bd ${esc(r.w)}"><td colspan="3"><span class="bi">${svg(IK[r.p] || IK.rute)}</span><b>${r.h ? esc(r.h) + ' &nbsp;' : ''}${esc(r.t)}</b>${r.s ? `<small>${esc(r.s)}</small>` : ''}</td></tr>`)
         : htmlTr(`<tr class="rt${r.z ? ' z' : ''}"><td><span class="rc">${(r.ch || []).map((c, i) => `<span class="cp ${i ? 'd' : 'o'}">${esc(c)}</span>`).join(ARW)}${r.em ? `<span class="q2-l q2-l--oranye q2-em">${esc(r.em)}</span>` : ''}</span>${r.hd || r.ket ? `<small class="isl-sat">${r.hd ? `<span class="q2-hd">${esc(r.hd === 'Head Tronton' ? L.rt.hd : r.hd)}</span>${r.ket ? ' · ' : ''}` : ''}${esc(r.ket || '')}</small>` : ''}</td>${sel(r.a, 'c20')}${sel(r.b, 'c40')}</tr>`);
-      const W = body.clientWidth || 686, nw = 130, cg = `<colgroup><col style="width:${W - 2 * nw}px"><col style="width:${nw}px"><col style="width:${nw}px"></colgroup>`;
+      const W = (body.clientWidth || 686) - 2, nw = 130, cg = `<colgroup><col style="width:${W - 2 * nw}px"><col style="width:${nw}px"><col style="width:${nw}px"></colgroup>`;
       const kepala = `<thead><tr class="gj"><th class="pt">${esc(L.rt.r)}<small>${esc(L.rt.s)}</small></th><th class="c20">20 ft</th><th class="c40">40 ft</th></tr></thead>`;
       const units = []; let buka = null;   /* pita ikut baris pertama di bawahnya */
       bk.baris.forEach(r => { const t = tr(r); if (r.p) { buka = [t]; units.push(buka); } else if (buka) { buka.push(t); buka = null; } else units.push([t]); });
@@ -6182,7 +6183,7 @@ const DOK_EN = new Map(Object.entries({
   'Berat dan volume dasar penghitungan sesuai tabel. Jika realisasi berbeda, tarif menyesuaikan.': 'Weight and volume used as the calculation basis are as stated in the table. If actuals differ, the rates will be adjusted.',
   /* matriks tarif Customs Clearance (14 Des 2026) */
   'Tarif laut FCL': 'Sea rates, FCL', 'Tarif laut LCL': 'Sea rates, LCL', 'Tarif udara': 'Air rates', 'Kepabeanan PIB / PEB': 'Customs PIB / PEB', 'Dokumen & layanan lain': 'Other documents & services',
-  'per pengiriman dan per CBM': 'per shipment and per CBM', 'per ton atau CBM, mana yang lebih tinggi': 'per ton or CBM, whichever is higher', 'per ton / CBM kelebihan': 'per ton / CBM above the minimum', 'handling utama + tambahan per KG': 'main handling + additional per KG', 'satu tarif, tidak per jalur': 'single rate, not per lane', 'satu harga, tidak per jalur': 'single rate, not per lane',
+  'per pengiriman dan per CBM': 'per shipment and per CBM', 'per ton atau CBM, mana yang lebih tinggi': 'per ton or CBM, whichever is higher', 'per ton / CBM kelebihan': 'per ton / CBM above the minimum', 'handling utama + tambahan per kg': 'main handling + additional per kg', 'satu tarif, tidak per jalur': 'single rate, not per lane', 'satu harga, tidak per jalur': 'single rate, not per lane',
   'Tambahan kontainer': 'Additional container', 'Tambahan LCL': 'Additional LCL', 'Tambahan handling': 'Additional handling', 'Tambahan item': 'Additional item', 'per kontainer pertama': 'per first container', 'per kontainer berikutnya': 'per additional container',
 }));
 /* Gudang (20 Des 2026): teks tabel dan S&K dinamis; ditambahkan hanya bila belum ada di kamus di atas */
@@ -6252,6 +6253,8 @@ Object.entries({
   "Di luar jam kerja operasional": "Outside operating hours", "Hari kerja": "Working days",
   "Hari libur": "Holidays", "Tarif hari kerja dan hari libur berbeda": "Different rates for working days and holidays",
   "per jam": "per hour", "Lampiran: Foto Gudang PLB": "Appendix: PLB Warehouse Photos", "Lampiran: Foto Unit": "Appendix: Unit Photos", "Penawaran Sewa Unit": "Vehicle Rental Quotation",
+  "Penawaran Tarif Depo Container": "Container Depot Rate Quotation", "Penawaran Tarif Trucking Trailer": "Trailer Trucking Rate Quotation", "Penawaran Tarif Trailer": "Trailer Trucking Rate Quotation", "Penawaran Tarif Customs Clearance": "Customs Clearance Rate Quotation", "Penawaran Tarif Trucking Distribusi": "Distribution Trucking Rate Quotation", "Penawaran Jasa Pergudangan": "Warehousing Service Quotation", "Penawaran Jasa Gudang PLB": "PLB Warehousing Service Quotation",
+  "per kontainer per hari": "per container per day", "per container per hari": "per container per day", "per gerakan": "per move", "COO elektronik": "Electronic COO", "Karantina hewan/tumbuhan": "Animal/plant quarantine", "Fee Administrasi": "Administration fee",
   "Layanan": "Services", "Satuan": "Unit",
   "Tarif": "Rate"
 }).forEach(([a, b]) => { if (!DOK_EN.has(a)) DOK_EN.set(a, b); });
