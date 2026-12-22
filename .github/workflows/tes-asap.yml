@@ -215,6 +215,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/tes/node_modules
         run: node tests/asap/uji-layanan-bawaan.js
+      - name: Uji terbit semua lini (nomor resmi didapat)
+        env:
+          NODE_PATH: ${{ runner.temp }}/tes/node_modules
+        run: node tests/asap/uji-terbit.js
 
   # Uji Master Rute dan Uang Jalan dipisah agar job asap tidak melewati 15 menit; berjalan paralel.
   asap-rute:
