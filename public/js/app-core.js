@@ -908,8 +908,8 @@ const blokTunggal = () => `<div class="mr-form">
   <div class="mr-f mr-f--lebar rv-wadah" id="rf-rek"></div>
   <label class="mr-f mr-f--lebar"><span>Vendor <em class="cu-opsional">(opsional)</em></span><input id="rf-vendor" list="dl-vendor" placeholder="Pilih vendor atau ketik" autocomplete="off"><small>Terisi otomatis kalau memilih tarif Master Rate. Dipakai untuk menelusuri asal modal.</small></label>
   <div class="mr-f mr-f--lebar" id="rf-info" hidden style="display:none"></div>
-  <label class="mr-f"><span>Harga jual disetujui (Rp) *</span><input id="rf-jual" inputmode="numeric" placeholder="0"><small>Harga final di quotation yang sudah ditandatangani.</small></label>
-  <label class="mr-f"><span>Modal saat disetujui (Rp)</span><input id="rf-modal" inputmode="numeric" placeholder="Opsional"><small>Modal beli dari vendor, sama seperti di Master Rate.</small></label>
+  <label class="mr-f"><span>Harga jual disetujui (Rp) *</span><input id="rf-jual" data-rp inputmode="numeric" placeholder="0"><small>Harga final di quotation yang sudah ditandatangani.</small></label>
+  <label class="mr-f"><span>Modal saat disetujui (Rp)</span><input id="rf-modal" data-rp inputmode="numeric" placeholder="Opsional"><small>Modal beli dari vendor, sama seperti di Master Rate.</small></label>
   <div class="mr-f mr-f--lebar" id="rf-margin" hidden style="display:none"></div>
   <label class="mr-f mr-f--lebar" id="rf-alasan-w" hidden style="display:none"><span id="rf-alasan-l">Alasan perubahan harga</span><input id="rf-alasan" placeholder="Mis. modal vendor naik, hasil nego" autocomplete="off"></label>
 </div>`;
@@ -966,8 +966,8 @@ function kartuKomp(k, i) {
       <label class="mr-f cu-komp__lebar"><span>Ambil dari Master Rate <em class="cu-opsional">(opsional)</em></span><input data-f="tarif" list="dl-tk-${i}" value="${esc(k.tarif)}" placeholder="Cari layanan atau rute di Master Rate…" autocomplete="off"><datalist id="dl-tk-${i}"></datalist><small class="cu-hint" data-h="tarif"></small></label>
       <label class="mr-f cu-komp__lebar"><span>Item / kegiatan *</span><input data-f="item" value="${esc(k.item)}" placeholder="Mis. Stripping container 20ft" autocomplete="off"></label>
       <label class="mr-f cu-komp__lebar"><span>Vendor <em class="cu-opsional">(opsional)</em></span><input data-f="vendor" list="dl-vendor" value="${esc(k.vendor)}" placeholder="Pilih vendor atau ketik" autocomplete="off"></label>
-      <label class="mr-f"><span>Harga jual (Rp) *</span><input data-f="jual" inputmode="numeric" value="${esc(k.jual)}" placeholder="0"></label>
-      <label class="mr-f"><span>Modal (Rp) *</span><input data-f="modal" inputmode="numeric" value="${esc(k.modal)}" placeholder="0"></label>
+      <label class="mr-f"><span>Harga jual (Rp) *</span><input data-f="jual" data-rp inputmode="numeric" value="${esc(typeof k.jual === 'number' ? fmtRpIn(k.jual) : k.jual)}" placeholder="0"></label>
+      <label class="mr-f"><span>Modal (Rp) *</span><input data-f="modal" data-rp inputmode="numeric" value="${esc(typeof k.modal === 'number' ? fmtRpIn(k.modal) : k.modal)}" placeholder="0"></label>
     </div><div class="cu-komp__info" data-h="info"></div></div>`;
 }
 function bacaKomp() {
@@ -1019,7 +1019,7 @@ function pasangMode() {
   FORM.liniTunggal = '__baru__'; FORM.petaTunggal = new Map();
   $('#rf-khusus').innerHTML = FORM.mode === 'tunggal' ? blokTunggal() : blokPaket();
   if (FORM.mode === 'paket') { $('#pk-nama').value = FORM.nama; gambarKomp(); }
-  else { const r = FORM.edit; if (r) { setV($('#rf-lini'), namaLini(r.lini, r.liniNama)); setV($('#rf-satuan'), r.satuan); setV($('#rf-item'), r.item); setV($('#rf-jual'), r.jual); setV($('#rf-modal'), r.modal); setV($('#rf-vendor'), vendorTampil(r)); } hitungTunggal(); }
+  else { const r = FORM.edit; if (r) { setV($('#rf-lini'), namaLini(r.lini, r.liniNama)); setV($('#rf-satuan'), r.satuan); setV($('#rf-item'), r.item); setV($('#rf-jual'), fmtRpIn(r.jual)); setV($('#rf-modal'), fmtRpIn(r.modal)); setV($('#rf-vendor'), vendorTampil(r)); } hitungTunggal(); }
 }
 function formRate(cid, opsi = {}) {
   const c = cust(cid), sal = opsi.salinan || null, ed = opsi.edit || null, src = ed || sal;
@@ -3085,7 +3085,7 @@ const KEGIATAN_JENIS = { kunjungan: 'Kunjungan', telepon: 'Telepon', presentasi:
 function dialogKegiatan(id) {
   const q = Repo.baca(id); if (!q || !window.__islKegiatan) return;
   bukaPanel(`<header class="mr-panel__kepala"><div><h2>Catat kegiatan</h2><p class="mr-sub">${esc(q.nomor)} · ${esc(namaCust(q))}</p></div><button class="mr-ikonbtn" data-aksi="tutup-layer" aria-label="Tutup">${ik('tutup')}</button></header>
-  <div class="mr-panel__isi"><div class="fl-grid2"><label class="mr-f"><span>Tanggal</span><input id="kg-tgl" type="date" value="${HARI_INI()}"></label><label class="mr-f"><span>Jenis kegiatan</span><select id="kg-jenis">${opt(Object.entries(KEGIATAN_JENIS), 'kunjungan')}</select></label><label class="mr-f"><span>Omzet / realisasi (Rp, opsional)</span><input id="kg-omzet" inputmode="numeric" placeholder="0" autocomplete="off"></label></div>
+  <div class="mr-panel__isi"><div class="fl-grid2"><label class="mr-f"><span>Tanggal</span><input id="kg-tgl" type="date" value="${HARI_INI()}"></label><label class="mr-f"><span>Jenis kegiatan</span><select id="kg-jenis">${opt(Object.entries(KEGIATAN_JENIS), 'kunjungan')}</select></label><label class="mr-f"><span>Omzet / realisasi (Rp, opsional)</span><input id="kg-omzet" data-rp inputmode="numeric" placeholder="0" autocomplete="off"></label></div>
     <label class="mr-f" style="margin-top:8px"><span>Catatan</span><input id="kg-catatan" autocomplete="off" placeholder="Mis. kunjungan ke gudang, minta jadwal kirim"></label>
     <div id="kg-daftar" style="margin-top:14px"><p class="mr-sub">Memuat kegiatan…</p></div><p class="mr-galat" id="pn-galat" hidden></p></div>
   <footer class="mr-panel__kaki"><button class="mr-btn" data-aksi="tutup-layer">Tutup</button><button class="mr-btn mr-btn--utama" data-qt="kegiatan-simpan" data-id="${esc(id)}">${ik('cek', 16)} Simpan kegiatan</button></footer>`);
@@ -4514,7 +4514,7 @@ const fxBlok = e => {
 };
 const mgRowHtml = (b, e) => {
   const rowFF = R.barisFF(e, b), kd = rowFF ? R.kodeValuta(e) : '', asing = !!(kd && b.asing), mgv = mgTampil(b, asing ? b.modalF : b.modal, asing ? b.jualF : b.jual);
-  return `<div class="qg-int qg-mgrow"><label><span>Margin %</span><input class="r" data-r="mgpct" inputmode="decimal" value="${esc(mgv.pct)}" placeholder="%" autocomplete="off"></label><label><span>Margin ${esc(asing ? kd : 'Rp')}</span><input class="r" data-r="mgrp" inputmode="decimal" value="${esc(mgv.rp)}" placeholder="0" autocomplete="off"></label>${kd ? `<label><span>Mata uang</span><select data-r="mu"><option value="I" ${asing ? '' : 'selected'}>Rupiah (IDR)</option><option value="F" ${asing ? 'selected' : ''}>${esc(kd)}</option></select></label>` : ''}</div>`;
+  return `<div class="qg-int qg-mgrow"><label><span>Margin %</span><input class="r" data-r="mgpct" inputmode="decimal" value="${esc(mgv.pct)}" placeholder="%" autocomplete="off"></label><label><span>Margin ${esc(asing ? kd : 'Rp')}</span><input class="r"${asing ? '' : ' data-rp'} data-r="mgrp" inputmode="decimal" value="${esc(mgv.rp)}" placeholder="0" autocomplete="off"></label>${kd ? `<label><span>Mata uang</span><select data-r="mu"><option value="I" ${asing ? '' : 'selected'}>Rupiah (IDR)</option><option value="F" ${asing ? 'selected' : ''}>${esc(kd)}</option></select></label>` : ''}</div>`;
 };
 const segarFx = () => {
   const e = Q.edit; if (!e) return; const fx = $('.qt-fx');
@@ -4535,8 +4535,8 @@ function rowGrid(b, no, e) {
     <div class="qg-c qg-item" data-l="${tamb ? 'Uraian biaya' : 'Uraian layanan'}"><input data-r="item" ${tamb ? '' : 'data-ac="1"'} value="${esc(b.item)}" placeholder="${tamb ? 'Mis. TKBM bongkar muat' : 'Ketik layanan atau cari di Master Rate'}" autocomplete="off">${b.tarifKunci || b.dariMR ? '<span class="qg-tag" title="Tarif dari Master Rate">MR</span>' : ''}${!tamb && vendorTampil(b) ? `<div class="qg-vend" title="Vendor (internal, tidak tampil di PDF)">${esc(vendorTampil(b))}</div>` : ''}<div class="pf-lampu-w" data-h="lampu">${lampuHargaMin(b)}</div></div>
     <div class="qg-c" data-l="Satuan" data-singkat="${esc(singkatSatuan(b.satuan))}"><input data-r="satuan" data-dl="qt-dl-satuan" inputmode="text" enterkeyhint="done" value="${esc(b.satuan)}" placeholder="Satuan" autocomplete="off"></div>
     <div class="qg-c" data-l="Jumlah"><input class="r" data-r="qty" inputmode="decimal" value="${esc(v(b.qty))}" placeholder="1" autocomplete="off"></div>
-    <div class="qg-c qg-int" data-l="Modal /satuan (internal)${asing ? ' · ' + esc(kd) : ''}"><input class="r" data-r="modal" inputmode="decimal" value="${esc(fmtRpIn(vM))}" placeholder="kosong" autocomplete="off"></div>
-    <div class="qg-c" data-l="Harga jual /satuan${asing ? ' · ' + esc(kd) : ''}"><input class="r ${R.dibawahMin(b) ? 'qt-jual-rendah' : ''}" data-r="jual" inputmode="decimal" value="${esc(fmtRpIn(vJ))}" placeholder="0" autocomplete="off"></div>
+    <div class="qg-c qg-int" data-l="Modal /satuan (internal)${asing ? ' · ' + esc(kd) : ''}"><input class="r"${asing ? '' : ' data-rp'} data-r="modal" inputmode="decimal" value="${esc(fmtRpIn(vM))}" placeholder="kosong" autocomplete="off"></div>
+    <div class="qg-c" data-l="Harga jual /satuan${asing ? ' · ' + esc(kd) : ''}"><input class="r ${R.dibawahMin(b) ? 'qt-jual-rendah' : ''}"${asing ? '' : ' data-rp'} data-r="jual" inputmode="decimal" value="${esc(fmtRpIn(vJ))}" placeholder="0" autocomplete="off"></div>
     <div class="qg-sub" data-l="Subtotal" data-h="sub">${rp(R.sub(b))}</div>
     <div class="qg-int qg-mg" data-l="Margin (internal)" data-h="mg"></div>
     <div class="qg-act"><button type="button" class="mr-ikonbtn ${adaExt ? 'is-isi' : ''}" data-qt="ext-baris" data-id="${b.id}" aria-label="Detail baris" title="Detail: keterangan${tamb ? '' : ', judul bagian, vendor'}${en ? ', uraian Inggris' : ''}">${ik('edit', 15)}</button><button type="button" class="mr-ikonbtn" data-qt="dup-baris" data-id="${b.id}" aria-label="Duplikat baris" title="Duplikat baris (salin layanan ini)">${ik('salin', 15)}</button><button type="button" class="mr-ikonbtn mr-ikonbtn--bahaya" data-qt="hapus-baris" data-id="${b.id}" aria-label="Hapus baris" title="Hapus baris">${ik('tong', 15)}</button><button type="button" class="mr-btn mr-btn--kecil qg-selesai" data-qt="kartu" data-id="${b.id}">${ik('cek', 14)} Selesai</button></div>
@@ -4788,7 +4788,7 @@ function formIsiModal(q, b) {
   return `<div class="qt-im" data-id="${esc(q.id)}" data-bid="${esc(b.id)}">
     <p class="mr-sub" style="display:block;margin:0 0 10px">${esc(b.item)} · harga jual <b>${rp(b.jual)}</b></p>
     <div class="mr-form">
-      <label class="mr-f"><span>Modal (Rp) *</span><input id="im-modal" inputmode="decimal" data-ribuan-live value="${R.adaModal(b) ? esc(b.modal) : ''}" placeholder="0" autocomplete="off"></label>
+      <label class="mr-f"><span>Modal (Rp) *</span><input id="im-modal" data-rp inputmode="decimal" data-ribuan-live value="${R.adaModal(b) ? esc(b.modal) : ''}" placeholder="0" autocomplete="off"></label>
       <label class="mr-f"><span>Lini bisnis *</span><select id="im-lini"><option value="">Pilih lini bisnis</option>${opt(Object.entries(liniResmi()), lid)}</select></label>
       <label class="mr-f mr-f--lebar"><span>Vendor *</span><select id="im-vendor"><option value="">Pilih vendor</option>${opt(vend.map(v => [v.id, v.nama]), vsel)}<option value="__baru" ${vsel === '__baru' ? 'selected' : ''}>+ Vendor baru</option></select></label>
       <label class="mr-f mr-f--lebar" id="im-vb-w" ${vsel === '__baru' ? '' : 'hidden'}><span>Nama vendor baru</span><input id="im-vb" value="${esc(b.vendorNama || '')}" autocomplete="off"><small>Masuk Master Rate sebagai vendor Draf, bisa dilengkapi di sana.</small></label>
@@ -5510,8 +5510,8 @@ function trBaris(b, i) {
     <div class="qg-c" data-l="Lini bisnis"><input data-t="lini" list="qt-dl-lini" value="${esc(b.liniNama || (b.liniKey ? namaLini(b.liniKey) : ''))}" placeholder="Pilih / ketik lini" autocomplete="off"></div>
     <div class="qg-c qg-item" data-l="Uraian layanan"><input data-t="item" data-trac="1" value="${esc(b.item)}" placeholder="Ketik, atau cari di Master Rate" autocomplete="off">${b.tarifKunci ? '<span class="qg-tag" title="Tarif dari Master Rate">MR</span>' : ''}</div>
     <div class="qg-c" data-l="Satuan"><input data-t="satuan" data-dl="qt-dl-satuan" inputmode="text" enterkeyhint="done" value="${esc(b.satuan)}" placeholder="Satuan" autocomplete="off"></div>
-    <div class="qg-c qg-int" data-l="Modal /satuan"><input class="r" data-t="modal" inputmode="numeric" value="${esc(fmtRpIn(b.modal))}" placeholder="${TR.bentuk === 'paket' ? 'wajib' : 'opsional'}" autocomplete="off"></div>
-    <div class="qg-c" data-l="Harga jual disetujui"><input class="r" data-t="jual" inputmode="numeric" value="${esc(fmtRpIn(b.jual))}" placeholder="0" autocomplete="off"></div>
+    <div class="qg-c qg-int" data-l="Modal /satuan"><input class="r" data-rp data-t="modal" inputmode="numeric" value="${esc(fmtRpIn(b.modal))}" placeholder="${TR.bentuk === 'paket' ? 'wajib' : 'opsional'}" autocomplete="off"></div>
+    <div class="qg-c" data-l="Harga jual disetujui"><input class="r" data-rp data-t="jual" inputmode="numeric" value="${esc(fmtRpIn(b.jual))}" placeholder="0" autocomplete="off"></div>
     <div class="qg-int qg-mg" data-l="Margin" data-h="trmg">${m ? `<b class="${m.rp < 0 ? 'cu-neg' : 'cu-pos'}">${rpS(m.rp)}</b><small>${m.pct === null ? '' : fmtPct(m.pct)}</small>` : '<span class="cu-kosong">—</span>'}</div>
     <div class="qg-act"><button type="button" class="mr-ikonbtn mr-ikonbtn--bahaya" data-qt="tr-hapus" data-id="${b.id}" aria-label="Hapus baris" title="Hapus baris">${ik('tong', 15)}</button></div></div>`;
 }
@@ -5590,7 +5590,7 @@ function tlIcHtml() {
   return `<p class="mr-sub qt-ket">Template untuk tombol <b>Isi cepat &gt; Isi dari template</b> di quotation Trucking Distribusi (tipe Box). Rute dan pick up masuk sebagai baris, harga per kelas kendaraan diisi dari sini. Harga yang dikosongkan memakai tarif minimum Master Rate bila ada. Berlaku untuk semua akun.</p>
   <label class="mr-f"><span>Lokasi pick up</span><input data-tic="pickup" value="${esc(TL.ic.pickup || '')}" placeholder="mis. Jakarta" autocomplete="off" ${dis}></label>
   <div class="tl-ic">${TL.ic.rute.map((r, i) => `<div class="tl-ic__r"><div class="tl-ic__h"><input data-tic="n" data-i="${i}" value="${esc(r.n || '')}" placeholder="Nama rute atau kota tujuan" aria-label="Tujuan ${i + 1}" autocomplete="off" ${dis}>${dis ? '' : `<button type="button" class="mr-btn mr-btn--kecil" data-tl="ic-hapus" data-i="${i}" aria-label="Hapus rute ${esc(r.n || i + 1)}">Hapus</button>`}</div>
-    <div class="tl-ic__g">${kls.map(k => `<label><span>${esc(k)}</span><input inputmode="numeric" data-ribuan-live data-tic="h" data-i="${i}" data-k="${esc(k)}" value="${(r.h || {})[k] ? esc(String(r.h[k])) : ''}" placeholder="–" aria-label="${esc(r.n || 'Rute')} ${esc(k)}" ${dis}></label>`).join('')}</div></div>`).join('')}</div>
+    <div class="tl-ic__g">${kls.map(k => `<label><span>${esc(k)}</span><input inputmode="numeric" data-rp data-ribuan-live data-tic="h" data-i="${i}" data-k="${esc(k)}" value="${(r.h || {})[k] ? esc(String(r.h[k])) : ''}" placeholder="–" aria-label="${esc(r.n || 'Rute')} ${esc(k)}" ${dis}></label>`).join('')}</div></div>`).join('')}</div>
   ${dis ? '' : '<div class="fl-baris-tombol"><button type="button" class="mr-btn mr-btn--kecil" data-tl="ic-tambah">+ Tambah rute</button><button type="button" class="mr-btn mr-btn--kecil" data-tl="ic-awal">Kembalikan rute bawaan</button></div>'}`;
 }
 function tlAngka(v) { const d = String(v ?? '').replace(/[^0-9]/g, ''); return d ? Number(d) : null; }
@@ -5713,7 +5713,7 @@ const tlAdaRek = () => !!(TL.lini && window.ISLFL && window.ISLFL.rekDaftar && w
 /* tabel layanan x ukuran dengan kolom isian (dipakai tab Harga rekomendasi dan Tarif minimum): nilai = objek kunci->angka, atribut = nama data-* untuk isian */
 function tlKolomHtml(daftar, nilai, atribut) {
   const dis = masterSaja() ? '' : 'disabled';
-  return '<div class="tl-rek">' + daftar.map(g => `<div class="tl-rek__g"><span>${esc(g.judul)}</span>${((g.baris[0] || {}).sel || []).map(c => `<span>${esc(c.label)}</span>`).join('')}</div>` + g.baris.map(r => `<div class="tl-rek__r"><span class="tl-rek__n">${esc(r.nama)}</span>${r.sel.map(c => `<input inputmode="numeric" ${atribut}="${esc(c.kunci)}"${c.span ? ' style="grid-column:span 2"' : ''} value="${nilai[c.kunci] ? esc(fmtRpIn(nilai[c.kunci])) : ''}" placeholder="${c.def ? esc(Number(c.def).toLocaleString('id-ID')) : '-'}" aria-label="${esc(r.nama + ' ' + c.label)}" ${dis}>`).join('')}</div>`).join('')).join('') + '</div>';
+  return '<div class="tl-rek">' + daftar.map(g => `<div class="tl-rek__g"><span>${esc(g.judul)}</span>${((g.baris[0] || {}).sel || []).map(c => `<span>${esc(c.label)}</span>`).join('')}</div>` + g.baris.map(r => `<div class="tl-rek__r"><span class="tl-rek__n">${esc(r.nama)}</span>${r.sel.map(c => `<input inputmode="numeric" data-rp ${atribut}="${esc(c.kunci)}"${c.span ? ' style="grid-column:span 2"' : ''} value="${nilai[c.kunci] ? esc(fmtRpIn(nilai[c.kunci])) : ''}" placeholder="${c.def ? esc(Number(c.def).toLocaleString('id-ID')) : '-'}" aria-label="${esc(r.nama + ' ' + c.label)}" ${dis}>`).join('')}</div>`).join('')).join('') + '</div>';
 }
 function tlRekHtml() {
   if (!tlAdaRek()) return '';
@@ -6267,6 +6267,8 @@ const DOK_EN_POLA = [
   [/^Lokasi gudang: (.+)\.$/, 'Warehouse location: $1.'], [/^Min\. (\d+) bulan$/, (m, n) => `Min. ${n} month${+n > 1 ? 's' : ''}`], [/^Luas (\S+) m² · ±(\S+) pallet$/, 'Area $1 m² · ±$2 pallet'],
   [/^Kendaraan yang tiba di luar jam operasional, atau mendekati jam akhir operasional sehingga bongkar muat berlangsung melewati pukul 17:00 \(Senin – Jumat\) atau 12:00 \(Sabtu\), dikenakan biaya lembur (Rp [\d.]+) per jam\.$/, 'Vehicles arriving outside operating hours, or close to closing time so that loading and unloading runs past 17:00 (Monday – Friday) or 12:00 (Saturday), are charged an overtime fee of $1 per hour.'],
   [/^Sewa 1 room dikenakan tarif penuh per bulan, berapa pun isinya\. Spesifikasi ruang: (\S+) × (\S+) × (\S+) m \(panjang × lebar × tinggi\), luas (\S+) m², kapasitas ±(\S+) pallet atau ±(\S+) kontainer 20 ft\.$/, 'A 1-room rental is charged the full monthly rate regardless of the contents. Room specification: $1 × $2 × $3 m (length × width × height), area $4 m², capacity ±$5 pallets or ±$6 20 ft containers.'],
+  [/^Minimum masa pemakaian: sewa 1 room (dengan harga bundling \(storage termasuk handling in dan out\) )?(\d+) bulan\. Pemakaian kurang dari minimum tetap ditagih sebesar minimum\.$/, (m, b, n) => `Minimum usage period: 1-room rental ${b ? 'with the bundled rate (storage includes handling in and out) ' : ''}${n} month${+n > 1 ? 's' : ''}. Usage below the minimum is still charged at the minimum.`],
+  [/^Storage ditagih dari nilai aktual tertinggi di lapangan antara jumlah pallet, berat \(ton\), atau volume \(CBM\), dikalikan tarif varian ruang, sesuai periode ((?:harian|mingguan|bulanan)(?:, (?:mingguan|bulanan))*)(, atau sewa 1 room)?\.$/, (m, p, r) => `Storage is charged from the highest actual measure on site among the number of pallets, weight (tons), or volume (CBM), multiplied by the room variant rate, per ${p.split(', ').map(x => ({ harian: 'daily', mingguan: 'weekly', bulanan: 'monthly' })[x]).join(' or ')} period${r ? ', or 1-room rental' : ''}.`],
   [/^Minimum masa pemakaian: tarif bulanan 1 bulan(?:; sewa 1 room (dengan harga bundling \(storage termasuk handling in dan out\) )?(\d+) bulan)?\. Pemakaian kurang dari minimum tetap ditagih sebesar minimum\.$/, (m, b, n) => `Minimum usage period: monthly rate 1 month${n ? `; 1-room rental ${b ? 'with the bundled rate (storage includes handling in and out) ' : ''}${n} month${+n > 1 ? 's' : ''}` : ''}. Usage below the minimum is still charged at the minimum.`],
   [/^Deposit sewa 1 room (?:sebesar (Rp [\d.]+) sesuai kesepakatan kontrak|sebesar nilai minimum masa sewa \((.+)\)|sebesar (\d) bulan sewa \((.+)\)), dibayar sebelum penyimpanan dimulai dan dikembalikan di akhir masa sewa setelah dikurangi kewajiban yang belum diselesaikan\. Apabila masa sewa minimum tidak tercapai, deposit hangus\.$/, (m, nom, v1, n, v2) => { const hit = x => String(x).replace(/(\d+) bulan/g, (a, k) => `${k} month${+k > 1 ? 's' : ''}`); const tail = ', paid before storage begins and refunded at the end of the rental period after deducting any outstanding obligations. If the minimum rental period is not met, the deposit is forfeited.'; return `1-room rental deposit ${nom ? `of ${nom} as agreed in the contract` : v1 ? `equal to the minimum rental period (${hit(v1)})` : `of ${n} month${+n > 1 ? 's' : ''} of rent (${hit(v2)})`}${tail}`; }],
   [/^di bawah (\S+) CBM · /, 'under $1 CBM · '], [/^minimum (\S+) ton \/ CBM \(mana lebih tinggi\)$/, 'minimum $1 ton / CBM (whichever is higher)'], [/^(−?\d+) s\.d\. (−?\d+) °C$/, '$1 to $2 °C'], [/^(\d+) kg pertama$/i, 'first $1 kg'], [/^per kg setelah (\d+) kg$/i, 'per kg after the first $1 kg'], [/^kurang dari (\d+) item$/, 'under $1 items'], [/^per item di atas (\d+) item$/, 'per item above $1 items'],
@@ -6899,8 +6901,8 @@ function rowOrder(b) {
     <div class="qg-c qg-item" data-l="Uraian layanan">${bebas ? `<input data-o="item" value="${esc(b.item)}" placeholder="Uraian" autocomplete="off">` : `<div class="qt-or__n"><b>${esc(b.item)}</b><small>${esc(b.liniNama || namaLini(b.liniKey))} · ${b.sumber === 'paket' ? 'bagian paket' : 'rate disetujui'}</small></div>`}</div>
     <div class="qg-c" data-l="Satuan">${bebas ? `<input data-o="satuan" data-dl="qt-dl-satuan" inputmode="text" enterkeyhint="done" value="${esc(b.satuan)}" placeholder="Satuan" autocomplete="off">` : `<div class="qt-or__s">${esc(b.satuan)}</div>`}</div>
     <div class="qg-c" data-l="Volume"><input class="r" data-o="volume" inputmode="decimal" value="${esc(v(b.volume))}" placeholder="0" autocomplete="off"></div>
-    <div class="qg-c" data-l="Harga jual /satuan"><input class="r" data-o="jual" inputmode="numeric" value="${esc(fmtRpIn(b.jual))}" placeholder="0" autocomplete="off"></div>
-    <div class="qg-c qg-int" data-l="Modal /satuan"><input class="r" data-o="modal" inputmode="numeric" value="${esc(fmtRpIn(b.modal))}" placeholder="kosong" autocomplete="off"></div>
+    <div class="qg-c" data-l="Harga jual /satuan"><input class="r" data-rp data-o="jual" inputmode="numeric" value="${esc(fmtRpIn(b.jual))}" placeholder="0" autocomplete="off"></div>
+    <div class="qg-c qg-int" data-l="Modal /satuan"><input class="r" data-rp data-o="modal" inputmode="numeric" value="${esc(fmtRpIn(b.modal))}" placeholder="kosong" autocomplete="off"></div>
     <div class="qg-sub" data-l="Omzet" data-h="omz">${rp(c.omzet)}</div>
     ${masterSaja() ? `<div class="qg-int qg-mg" data-l="Laba (internal)" data-h="lb">${c.laba === null ? '<span class="cu-kosong">modal kosong</span>' : `<b class="${c.laba < 0 ? 'cu-neg' : 'cu-pos'}">${rpS(Math.round(c.laba))}</b><small>${m === null ? '' : fmtPct(m)}</small>`}</div>` : ''}
     <div class="qg-act"><button type="button" class="mr-ikonbtn mr-ikonbtn--bahaya" data-or="hapus-baris" data-id="${b.id}" aria-label="Hapus baris" title="Hapus baris">${ik('tong', 15)}</button></div>
@@ -7479,8 +7481,8 @@ function rowRk(x, i) {
   return `<div class="qt-rk" data-i="${i}">
     <div class="qt-or__n">${bebas ? `<input data-rk="item" value="${esc(x.item)}" placeholder="Uraian biaya lain, mis. TKBM" autocomplete="off"><input data-rk="satuan" data-dl="qt-dl-satuan" inputmode="text" enterkeyhint="done" value="${esc(x.satuan)}" placeholder="Satuan" autocomplete="off" style="margin-top:4px">` : `<b>${esc(x.item)}</b><small>${esc(x.liniNama)} · ${esc(x.satuan)}${x.banyak ? ` · <span class="cu-st cu-st--info">v${x.ver}: ${esc(tglPendek(x.dari))} s/d ${esc(tglPendek(x.sampai))}</span>` : ''}${x.modal == null && x.modalAsli == null ? ' · <span class="cu-st cu-st--warn">modal kosong</span>' : ''}<span data-h="kor">${kor ? ' <span class="cu-st cu-st--info">dikoreksi</span>' : ''}</span></small>`}</div>
     <div class="qg-c" data-l="Volume"><input class="r" data-rk="vol" inputmode="decimal" value="${esc(x.volume ?? '')}" placeholder="0" autocomplete="off"></div>
-    <div class="qg-c" data-l="Harga"><input class="r" data-rk="jual" inputmode="numeric" value="${esc(fmtRpIn(x.jual))}" placeholder="0" autocomplete="off"></div>
-    <div class="qg-c qg-int" data-l="Modal"><input class="r" data-rk="modal" inputmode="numeric" value="${esc(fmtRpIn(x.modal))}" placeholder="kosong" autocomplete="off"></div>
+    <div class="qg-c" data-l="Harga"><input class="r" data-rp data-rk="jual" inputmode="numeric" value="${esc(fmtRpIn(x.jual))}" placeholder="0" autocomplete="off"></div>
+    <div class="qg-c qg-int" data-l="Modal"><input class="r" data-rp data-rk="modal" inputmode="numeric" value="${esc(fmtRpIn(x.modal))}" placeholder="kosong" autocomplete="off"></div>
     <div class="qg-sub" data-l="Omzet" data-h="o">${rp(c.omzet)}</div>
     <div class="qg-int qg-mg" data-l="Laba" data-h="l">${c.laba === null ? '<span class="cu-kosong">—</span>' : `<b class="${c.laba < 0 ? 'cu-neg' : 'cu-pos'}">${rpS(Math.round(c.laba))}</b>`}</div>
     <div class="qg-act">${bebas ? `<button type="button" class="mr-ikonbtn mr-ikonbtn--bahaya" data-or="rk-hapus" data-i="${i}" aria-label="Hapus baris" title="Hapus baris">${ik('tong', 15)}</button>` : ''}</div></div>`;
@@ -7877,7 +7879,7 @@ function isiPicker() {
 function koreksiHtml(q) {
   const ut = q.baris.filter(b => b.jenis === 'rate');
   return `<details class="qx-sub" open style="margin-top:12px"><summary><b>Koreksi harga sesuai dokumen akhir</b> <small>file Word bisa berubah setelah diunduh; ubah harga yang berbeda, atau hapus baris yang tidak jadi</small></summary>
-    <div class="qt-kr">${ut.map(b => `<div class="qt-kr__r" data-kr-id="${b.id}"><span><b>${esc(b.item)}</b><small class="mr-sub"> ${esc(b.satuan)} · di sistem ${rp(b.jual)}</small></span><input data-kr="jual" inputmode="numeric" value="${esc(fmtRpIn(b.jual))}" aria-label="Harga akhir ${esc(b.item)}"><label class="qt-cek"><span><input type="checkbox" data-kr="hapus"> Tidak jadi</span></label></div>`).join('')}</div></details>`;
+    <div class="qt-kr">${ut.map(b => `<div class="qt-kr__r" data-kr-id="${b.id}"><span><b>${esc(b.item)}</b><small class="mr-sub"> ${esc(b.satuan)} · di sistem ${rp(b.jual)}</small></span><input data-rp data-kr="jual" inputmode="numeric" value="${esc(fmtRpIn(b.jual))}" aria-label="Harga akhir ${esc(b.item)}"><label class="qt-cek"><span><input type="checkbox" data-kr="hapus"> Tidak jadi</span></label></div>`).join('')}</div></details>`;
 }
 function panelSetuju(q) {
   const hi = HARI_INI();
@@ -8454,7 +8456,7 @@ function panelUnggahRiwayat() {
   const gambarRw = () => { const w = $('#rw-isi'); if (!w) return; w.innerHTML = RWU.length ? RWU.map((x, i) => `<div class="rw-baris" data-i="${i}"><div class="rw-baris__h"><b>${esc(x.file.name)}</b><small>${Math.round(x.file.size / 1024)} KB</small><button type="button" class="mr-ikonbtn" data-qt="rw-buang" data-i="${i}" aria-label="Buang file" title="Buang file">${ik('tutup', 14)}</button></div>
     <div class="fl-grid2"><label class="mr-f"><span>Nomor quotation *</span><input data-rw="nomor" value="${esc(x.nomor)}" autocomplete="off"></label><label class="mr-f"><span>Customer *</span><input data-rw="customerNama" list="rw-dl-cust" value="${esc(x.customerNama)}" autocomplete="off"></label>
     <label class="mr-f"><span>Tanggal kirim *</span><input data-rw="tanggalKirim" type="date" value="${esc(x.tanggalKirim)}"></label><label class="mr-f"><span>Berlaku sampai</span><input data-rw="berlakuSampai" type="date" value="${esc(x.berlakuSampai || '')}"></label><label class="mr-f"><span>Lini bisnis</span><select data-rw="lini"><option value="">Pilih lini…</option>${opt(liniOpt, x.lini)}</select></label>
-    <label class="mr-f"><span>Nilai (Rp, opsional)</span><input data-rw="nilai" inputmode="numeric" value="${esc(x.nilai ? fmtRpIn(x.nilai) : '')}" autocomplete="off"></label><label class="mr-f"><span>Status</span><select data-rw="status">${opt(Object.entries(RW_STATUS), x.status)}</select></label></div>
+    <label class="mr-f"><span>Nilai (Rp, opsional)</span><input data-rp data-rw="nilai" inputmode="numeric" value="${esc(x.nilai ? fmtRpIn(x.nilai) : '')}" autocomplete="off"></label><label class="mr-f"><span>Status</span><select data-rw="status">${opt(Object.entries(RW_STATUS), x.status)}</select></label></div>
     <label class="mr-f" style="margin-top:10px"><span>Perihal (subjek penawaran)</span><input data-rw="perihal" value="${esc(x.perihal || '')}" placeholder="Mis. Penawaran jasa trucking kawasan Cikarang" autocomplete="off"></label>
     <label class="qt-cek"><span><input type="checkbox" data-rw="bertandaTangan" ${x.bertandaTangan ? 'checked' : ''}> PDF sudah bertanda tangan</span></label></div>`).join('') : '<p class="mr-sub">Belum ada file dipilih. Maksimal 4 MB per file (dikecilkan otomatis).</p>'; };
   RWU.gambar = gambarRw;

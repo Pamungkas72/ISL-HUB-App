@@ -96,7 +96,7 @@
   let zi = 0;
   let SS = false; // sasis berat dipilih: semua tabel tarif mendapat kolom Sasis
   const ssC = (e, rs = 1) => SS ? `<td class="dp-ss"${rs > 1 ? ' rowspan="2"' : ''}>${e ? em(e) : '<span class="dp-sk">Skeleton</span>'}</td>` : '';
-  const ssH = () => SS ? '<th>Sasis</th>' : '', cgT = () => SS ? cg(34, 346, 100, 97, 97) : cg(34, 450, 95, 95);
+  const ssH = () => SS ? '<th>Sasis</th>' : '', cgT = () => SS ? cg(34, 312, 100, 114, 114) : cg(34, 412, 114, 114);
   const rA = (o, d, s, a, b, e) => { const n = zi++; return `<tr class="${n % 2 ? 'dp-z' : ''}"><td class="dp-nm"><span class="dp-no">${n + 1}</span></td><td class="dp-tj"><div class="dp-rt"><b class="dp-o">${o}</b><span class="dp-pn" aria-hidden="true"></span><b class="dp-d">${d}</b>${e && !SS ? em(e) : ''}</div>${s}</td>${ssC(e)}<td class="r dp-a">${r(a)}</td><td class="r dp-b">${r(b)}</td></tr>`; };
   const tD = (judul, ket, rows) => `<div class="q2-pita q2-pita--oranye dp-pita">${judul} <small>${ket}</small></div><table class="isl-t isl-kartu dp-p dp-n2 dp-oB${SS ? ' dp-ss-on' : ''}">${cgT()}<thead><tr><th class="dp-nh">No</th><th>Rute</th>${ssH()}<th class="r">20 FT</th><th class="r">40 FT</th></tr></thead><tbody>${rows}</tbody></table>`;
   const trailer = (st, ss, blok = 'ABC') => {

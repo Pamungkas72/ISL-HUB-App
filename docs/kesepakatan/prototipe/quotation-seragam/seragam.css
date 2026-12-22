@@ -110,7 +110,7 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .q2-mx td.hj{background:#F6FBF8}.q2-mx td.mr{background:#FEF8F8}.q2-mx td.x{color:#b8c2cd;text-align:center}
 .q2-mx td b{font:700 11px ISLPJS,Arial;color:var(--nv)}
 /* Font nominal tabel CC, opsi C (14 Des 2026): Jakarta 700 tabular, "Rp" kecil biru di atas */
-.q2-mx td.r{font:700 13px ISLPJS,Arial;font-variant-numeric:tabular-nums}
+.q2-mx td.r{font:800 11px ISLPJS,Arial;font-variant-numeric:tabular-nums}
 .q2-mx td.r .rp{font:700 8px ISLPJS;color:var(--bl);margin-right:2px;vertical-align:5px;letter-spacing:.3px}
 .q2-mx tr.sb td{background:#F3F8FD;font:800 9px ISLPJS,Arial;letter-spacing:.5px;text-transform:uppercase;color:var(--nv);padding:5px 10px}.q2-mx tr.sb small{font:500 9px ISLInt,Arial;letter-spacing:0;text-transform:none;color:var(--ab);margin-left:6px}
 /* Pita bagian Laut/Udara di dalam matriks (14 Des 2026, opsi A) */
@@ -198,8 +198,8 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .isl-page.tema-b table.isl-t.isl-kartu.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr td{padding-top:7px !important;padding-bottom:7px !important}
 .isl-page.tema-b table.isl-t.isl-kartu.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr td.dp-lg{background:#F3F8FC !important}
 .isl-page.tema-b table.isl-t.isl-kartu.dp-p:not(.isl-mx):not(.isl-kisi) thead th.dp-lg{background:#E3EEF8 !important;color:#1F5F96}
-.dp-n6 th,.dp-n6 td.r{padding-left:4px !important;padding-right:5px !important}.dp-n6 td.r{font-size:10.5px}.dp-n6 td.r .rp{font-size:8px}
-.dp-n5 td.r{font-size:11px}
+.dp-n6 th,.dp-n6 td.r{padding-left:3px !important;padding-right:4px !important}
+.dp-n5 td.r{padding-left:4px !important;padding-right:6px !important}
 .isl-page.tema-b table.isl-t.isl-kartu.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr.dp-ct td{padding-bottom:2px !important;border-bottom:0 !important}
 .isl-page.tema-b table.isl-t.isl-kartu.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr.dp-cs td{padding:0 8px 7px 8px !important;border-top:0 !important;background:#fff !important}
 .dp-cn{display:inline-flex;align-items:center;gap:4px;font:600 9px ISLInt,Arial;color:#6b7c93;margin-right:12px;white-space:nowrap}
@@ -238,7 +238,7 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .isl-page.tema-b table.dp-oB:not(.isl-mx):not(.isl-kisi) tbody tr.dp-ct td{border-bottom:1px dashed #D5DEE9 !important}
 /* Layanan di kanan rute bila jenis unit <=3: rute lebih tebal, baris lebih pendek */
 .dp-p td.dp-sv{text-align:center;vertical-align:middle}
-.dp-n2 .dp-rt b,.dp-n3 .dp-rt b{font-weight:800;font-size:12.5px}
+.dp-n2 .dp-rt b,.dp-n3 .dp-rt b{font-weight:800;font-size:11px}
 /* Judul kolom tabel rute Distribusi: tebal, lebih besar, rata tengah */
 .isl-page.tema-b table.dp-p:not(.isl-mx):not(.isl-kisi) thead th{text-align:center !important;font-weight:900 !important;font-size:11px !important;letter-spacing:.6px;padding-top:7px !important;padding-bottom:7px !important}
 /* Warna tabel rute Distribusi: judul, No, rute, jenis unit, harga hitam tebal; keterangan hitam lembut */
@@ -292,10 +292,10 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .isl-page.tema-b table.isl-t.isl-kartu.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr.dp-cs:not(.dp-z) td{background:#F3F8FD !important}
 
 /* === Gaya nominal harga seragam (dipilih pemilik 19 Des 2026, opsi B): "Rp" kecil biru superskrip, angka ISLPJS 800 tabular rata kanan; ukuran menyesuaikan lebar kolom === */
-.isl-page table.isl-t td.r{font:800 13px ISLPJS,Arial;font-variant-numeric:tabular-nums;text-align:right}
+.isl-page table.isl-t td.r{font:800 11px ISLPJS,Arial;font-variant-numeric:tabular-nums;text-align:right}
 .isl-page table.isl-t td.r .rp,.isl-page table.isl-t td.r em.rp{font:700 8px ISLPJS,Arial;font-style:normal;color:var(--bl) !important;margin-right:2px;vertical-align:5px;letter-spacing:.3px;opacity:1 !important}
-.isl-page .dp-p td.r{font-weight:800 !important}.isl-page .dp-n5 td.r{font-size:11.5px}.isl-page .dp-n6 td.r{font-size:10.5px}
-.isl-page .isl-kartu tfoot td.r{font-size:13px}
+.isl-page .dp-p td.r{font-weight:800 !important}
+.isl-page .isl-kartu tfoot td.r{font-size:11px}
 /* Catatan sub-baris Distribusi (19 Des): tidak menabrak garis, turun ke baris berikut dalam kolom yang sama */
 .dp-p tr.dp-cs td{white-space:normal !important}
 .dp-cn{display:flex;align-items:flex-start;white-space:normal;margin:0 0 2px;max-width:100%;line-height:1.3}
