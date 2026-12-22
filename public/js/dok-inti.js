@@ -569,6 +569,7 @@ table.isl-fl{margin-top:12px}
 /* === Gaya nominal harga seragam (dipilih pemilik 19 Des 2026, opsi B): "Rp" kecil biru superskrip, angka ISLPJS 800 tabular rata kanan; ukuran menyesuaikan lebar kolom === */
 .isl-page table.isl-t td.r{font:800 13px ISLPJS,Arial;font-variant-numeric:tabular-nums;text-align:right}
 .isl-page table.isl-t td.r .rp,.isl-page table.isl-t td.r em.rp{font:700 8px ISLPJS,Arial;font-style:normal;color:var(--bl) !important;margin-right:2px;vertical-align:5px;letter-spacing:.3px;opacity:1 !important}
+.isl-page.tema-b table.isl-t.isl-kartu.dp-tengah.dp-oB tbody tr td.r.r{text-align:center !important;padding-left:4px !important;padding-right:4px !important}
 .isl-page .dp-p td.r{font-weight:800 !important}.isl-page .dp-n5 td.r{font-size:11.5px}.isl-page .dp-n6 td.r{font-size:10.5px}
 .isl-page .isl-kartu tfoot td.r{font-size:13px}
 /* Catatan sub-baris Distribusi (19 Des): tidak menabrak garis, turun ke baris berikut dalam kolom yang sama */

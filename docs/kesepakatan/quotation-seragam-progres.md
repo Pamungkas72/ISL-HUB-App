@@ -71,3 +71,7 @@ Baca berkas ini lebih dulu; tidak perlu membaca riwayat chat. Keputusan lengkap 
 3. Setelah PDF cukup: terapkan ke app (dok + form seperti sesi ini). Form: gambar opsi dulu bila ada pilihan UX; pakai pola saklar/chip ringkas seperti Trailer.
 4. Setelah semua lini diseragamkan: prototipe 2 (alur pembuatan bertahap Customer → Layanan → Harga → Dokumen → Terbitkan) dan tabel CC di Quotation Project.
 5. Pelajaran: prototipe jangan didorong ke branch tiap perubahan kecil saat PR berjalan (CI mengulang; hook Stop memaksa push); simpan beberapa perubahan lalu push sekali. Nama kelas CSS baru jangan bentrok (`.pn` sudah dipakai ikon oranye; dipakai `.pnp`).
+
+## Distribusi: revisi lewat komentar (22 Des 2026)
+- Judul blok "Satu asal"/"Rute berpasangan"/"Tarif rute" dihapus; alamat pick up jadi chip sebaris dengan Jenis box dan Satuan; nominal rata tengah. Berlaku di prototipe dan aplikasi (PR #247, bersama perbaikan garis dan pita kop).
+- Terbuka: pilihan periode storage Gudang (harian/mingguan/bulanan) belum ada di aplikasi.

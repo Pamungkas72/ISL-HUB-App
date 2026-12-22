@@ -1486,7 +1486,6 @@ MESIN.trucking = {
       const FIT = [['tkbm', 'TKBM', 'TKBM', 'TKBM termasuk', 'TKBM included'], ['asuransi', 'Asuransi', 'Insurance', 'Asuransi termasuk', 'Insurance included']].map(([f, i1, e1, i2, e2]) => ({ f, i1, e1, i2, e2, n: rows.filter(r => r[f] === 'Termasuk').length }));
       const semua = FIT.filter(x => x.n === rows.length), sebagian = FIT.filter(x => x.n > 0 && x.n < rows.length);
       const judul = judulBlok(st, b), grup = sk === 'tetap' ? [...new Set(rows.map(r => r.asal || ''))].map(a => rows.filter(r => (r.asal || '') === a)) : [rows];
-      const PIT = { tetap: ['Satu asal, banyak tujuan', 'One origin, multiple destinations'], pasangan: ['Rute berpasangan', 'Paired routes'] }[sk] || ['Tarif rute', 'Route rates'];
       let no = 0;
       grup.forEach((g, gi) => {
         const asalG = sk === 'tetap' ? (g[0].asal || '') : '', baris = [], asalB = r => { const a = r.asal || '', p = sk === 'tetap' && /\((?:gudang|depo|pabrik|warehouse)\s+([^)]+)\)\s*$/i.exec(a); return p ? p[1] : a; };   /* "Jakarta (Gudang Marunda)" lengkap di pita, barisnya cukup "Marunda" */ let adaMD = false;
@@ -1497,8 +1496,8 @@ MESIN.trucking = {
           baris.push({ k: ((md.length ? 'dp-md ' : '') + (notes.length ? 'dp-ct' : '') + z).trim(), c: [{ dp: 'no', v: String(++no), ...rs }, md.length ? { dp: 'rt', fl: [...(sk && r.asal ? [asalB(r)] : []), r.tujuan || '—', ...md], flAsal: !!(sk && r.asal), ...(ls || !lay ? {} : { lay }) } : { dp: 'rt', v: r.tujuan || r.asal || '—', asal: sk && r.tujuan ? asalB(r) : '', ...(ls || !lay ? {} : { lay }) }, ...(ls ? [{ dp: 'sv', v: lay ? lay.v : '', ex: lay ? 1 : 0, ...rs }] : []), ...kelas.map(k => { const v = hargaSel((r.h || {})[k]); return { v, rp: true, a: 'r' + lg(k) + (v === '—' ? ' dp-ko' : ''), ...rs }; })] });
           if (notes.length) baris.push({ k: ('dp-cs' + z).trim(), c: [{ dp: 'nt', nt: notes }] });
         });
-        const info = [['Jenis box', 'Box type', judul, judul], ['Satuan', 'Unit', 'per ritase', 'per trip'], ...(gi === 0 && semua.length ? [['Termasuk', 'Included', semua.map(x => x.i1).join(' · '), semua.map(x => x.e1).join(' · ')]] : [])];
-        blok.push({ jenis: 'tabel', dp: true, headSendiri: true, alir: true, kelas: `isl-kartu isl-kartu--dp dp-p dp-n${kelas.length} dp-oB`, cap: judul, pit: PIT, pitSub: sk === 'tetap' ? (asalG ? ['Pick up ' + asalG, 'Pick up ' + asalG] : null) : sk === 'pasangan' ? (n => [`${g.length} pasang${n ? `, ${n} di antaranya multi drop` : ''}`, `${g.length} pair${g.length === 1 ? '' : 's'}${n ? `, ${n} with multi drop` : ''}`])(g.filter(r => dropTitik(r).length).length) : null, info, kolom, baris });
+        const info = [...(asalG ? [['Alamat pick up', 'Pick-up address', asalG, asalG]] : []), ['Jenis box', 'Box type', judul, judul], ['Satuan', 'Unit', 'per ritase', 'per trip'], ...(gi === 0 && semua.length ? [['Termasuk', 'Included', semua.map(x => x.i1).join(' · '), semua.map(x => x.e1).join(' · ')]] : [])];
+        blok.push({ jenis: 'tabel', dp: true, headSendiri: true, alir: true, kelas: `isl-kartu isl-kartu--dp dp-p dp-n${kelas.length} dp-oB dp-tengah`, cap: judul, info, kolom, baris });
         const fn = adaMD && fnMultiDrop(st.dropTarif); if (fn) blok.push(fn);
       });
     });

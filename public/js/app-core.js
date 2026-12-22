@@ -3401,8 +3401,8 @@ async function renderDok(m, aset, o = {}) {
       const buat = lanjut => {
         const kartuCC = kartu && /\bisl-kartu--cc\b/.test(bk.kelas || ''), wd = kol.map(k => Math.floor(lebar() * k.w / sum)), adaHead = !(kv || bk.noHeader) && !(kartu && !kartuCC && !bk.headSendiri && !/\bisl-kartu--dst\b/.test(bk.kelas || '') && body.querySelector('table.isl-kartu thead'));   /* kartu CC dan Distribusi: tiap kartu punya kepala sendiri (kolom berbeda per kartu) */
         const judulK = k => { const h = m.bahasa === 'en' && k.hEn ? k.hEn : k.h; return esc(kartu ? String(h).replace(/\s*\(Rp\)\s*$/i, '') : h); };
-        const en = m.bahasa === 'en', pl = x => en ? x[1] : x[0], cap = !bk.cap ? '' : bk.pit
-          ? `<caption><div class="q2-pita q2-pita--oranye dp-pita">${esc(pl(bk.pit))}${lanjut ? `<small>(${esc(L.lanjut.toLowerCase())})</small>` : bk.pitSub ? `<small>${esc(pl(bk.pitSub))}</small>` : ''}</div>${!lanjut && bk.info ? `<div class="q2-info dp-info">${bk.info.map(x => `<span>${esc(pl(x))} <b>${esc(en ? x[3] : x[2])}</b></span>`).join('')}</div>` : ''}</caption>`
+        const en = m.bahasa === 'en', pl = x => en ? x[1] : x[0], cap = !bk.cap ? '' : bk.dp && (bk.pit || bk.info)
+          ? ((pita, info) => pita || info ? `<caption>${pita}${info}</caption>` : '')(bk.pit ? `<div class="q2-pita q2-pita--oranye dp-pita">${esc(pl(bk.pit))}${lanjut ? `<small>(${esc(L.lanjut.toLowerCase())})</small>` : bk.pitSub ? `<small>${esc(pl(bk.pitSub))}</small>` : ''}</div>` : '', !lanjut && bk.info ? `<div class="q2-info dp-info">${bk.info.map(x => `<span>${esc(pl(x))} <b>${esc(en ? x[3] : x[2])}</b></span>`).join('')}</div>` : '')
           : bk.q2
           ? `<caption><div class="q2-sec">${bk.huruf ? `<i>${esc(bk.huruf)}</i>` : ''}<b>${esc(bk.cap)}</b>${bk.tag ? `<em class="su-tg su-tg--${esc(bk.tag[0])}">${esc(bk.tag[1])}</em>` : ''}${lanjut ? `<small>(${esc(L.lanjut.toLowerCase())})</small>` : (bk.sub ? `<small>${esc(bk.sub)}</small>` : '')}</div></caption>`
           : kartu
