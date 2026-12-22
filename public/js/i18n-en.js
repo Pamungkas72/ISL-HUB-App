@@ -4378,7 +4378,7 @@
     "per pengiriman dan per CBM": "per shipment and per CBM",
     "per ton atau CBM, mana yang lebih tinggi": "per ton or CBM, whichever is higher",
     "per ton / CBM kelebihan": "per ton / CBM above the minimum",
-    "handling utama + tambahan per KG": "main handling + additional per KG",
+    "handling utama + tambahan per kg": "main handling + additional per kg",
     "satu tarif, tidak per jalur": "one rate, not per lane",
     "satu harga, tidak per jalur": "one price, not per lane",
     "Green line": "Green line",
