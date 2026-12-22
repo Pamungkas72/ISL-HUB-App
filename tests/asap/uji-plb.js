@@ -51,6 +51,8 @@ const SKENARIO = {
   sebagian: { ...dasar, foto: foto(4), sak: { ...dasar.sak, b: 0, e: 0, f: 0, h: 0, ft: 0 } },
   // hanya blok A dan C (jadi A, B); semua butir bersaklar mati
   minim: { ...dasar, foto: [], sak: { b: 0, d: 0, e: 0, f: 0, g: 0, h: 0, ft: 0, ot: 0, mb: 0, md: 0, dp: 0, dg: 0, sab: 0 } },
+  // baris tambahan dua per blok
+  tambah: { ...dasar, foto: [], x: Object.fromEntries([...'abcdefgh'].map(k => [k, [1, 2].map(i => ({ n: `Extra ${k}${i}`, k: '', u: 'per trip', t: 111000 + i, u2: 'per trip', t2: 222000 + i }))])) },
   // data lama (mesin pilih): harga jual eksplisit dan satu harga dari modal
   lama: { pilih: { b0: { jual: 1100000 }, b6: { jual: 400000 }, b12: { modal: 250000 } }, mk: 20, info: { luas: '2500', masaBulan: '12' }, foto: [] }
 };
@@ -102,6 +104,11 @@ async function render(p, nama, bhs) {
   cek(hasil.sebagianid.butir === 6 && !/Minimum pemakaian storage|Deposit sewa|Tarif trucking|overtime|Lampiran: Foto/.test(t('sebagianid')), `sebagian: butir ${hasil.sebagianid.butir} (seharusnya 6) atau butir yang mati masih tampil`);
   // minim: hanya A dan C, tanpa DG
   cek(hasil.minimid.hur.join('') === 'AB' && hasil.minimid.butir === 6 && !/Barang berbahaya/.test(t('minimid')), `minim: huruf ${hasil.minimid.hur.join('')}, butir ${hasil.minimid.butir}`);
+  // tambah: semua baris tercetak (ID/EN) dan masuk rincian harga; tombol tambah/hapus dan validasi nama bekerja di tiap blok
+  cek([...'abcdefgh'].every(k => [1, 2].every(i => ['id', 'en'].every(b => t('tambah' + b).includes(`Extra ${k}${i}`)) && hasil.tambahid.baris.some(x => x.startsWith(`Extra ${k}${i}`)))), 'tambah: ada baris tambahan yang tidak tercetak');
+  const f = await p.evaluate(() => { const Q = window.__qt._Q, s = Q.edit.formLini.s, h = []; delete s.x; Object.assign(s.sak || (s.sak = {}), { b: 1, d: 1, e: 1, f: 1, g: 1, h: 1 }); window.__qt.gambar(); const klik = (a, x) => document.querySelector(`[data-fla="${a}"][data-flx="${x}"]`).click();
+    for (const k of 'abcdefgh') { klik('g-tambah', k); klik('g-tambah', k); const e = document.querySelector(`[data-fl="x.${k}.1.t"]`); e.value = '12000'; e.dispatchEvent(new Event('input', { bubbles: true })); const v = window.ISLFL.validasi(Q.edit).length; klik('g-hapus', k + '|0'); h.push([s.x[k].length, s.x[k][0].t, v].join()); s.x[k][0].n = 'X'; } return h; });
+  cek(f.every(x => x === '1,12000,1'), 'tambah: tombol tambah/hapus atau validasi nama salah: ' + f.join(' | '));
   // data lama bermigrasi: harga jual, harga dari modal, S&K tetap tampil
   cek(/1\.100\.000/.test(t('lamaid')) && /400\.000/.test(t('lamaid')) && hasil.lamaid.baris.length >= 3, 'lama: harga data lama tidak bermigrasi: ' + hasil.lamaid.baris.join('; '));
   cek(err.length === 0, 'galat konsol: ' + err.slice(0, 3).join(' | '));

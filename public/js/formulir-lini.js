@@ -1591,6 +1591,14 @@ const awalG = () => ({ ver: 2, tipe: 'cold', rak: 'rack', cool: false, hand: 'pa
   spek: { nama: '', alamat: '', kota: '' }, masa: '12 bulan', lembur: 350000, rp: 10, rl: 8, rt: 4, rpal: 40, rkont: 2, suhu: { ...G_SUHU },
   t: { cool: null, chill: null, frozen: null, room: null, rack: null, floor: null, hGab: null, hIn: null, hOut: null, label: null, wrap: null, pack: null, pick: null, kit: null }, foto: [] });
 /* draf lama (struktur varian) diganti struktur baru; spesifikasi dan foto dipertahankan */
+/* baris tambahan buatan user per blok; varian Cold dan Dry disimpan terpisah supaya tidak tercampur saat tipe diganti */
+const G_X = { cold: 'Storage', dry: 'Storage', hand: 'Handling', va: 'Value added' }, G_UT = 'per pallet / ton / CBM';
+const gX = (st, k) => { const x = st.x = st.x || {}; return x[k] = Array.isArray(x[k]) ? x[k] : []; };
+/* kartu baris tambahan (dipakai Gudang dan PLB): kol = [[label, kunci, jenis]]; jenis 'n' angka, array = pilihan, selain itu teks */
+const htmlTambahan = (st, k, kol, tombol) => gX(st, k).map((b, i) => `<div class="fl-item is-on"><div class="fl-item__h"><b class="fl-u" style="flex:1">Baris tambahan</b>${bisaEdit() ? `<button type="button" class="fl-x" data-fla="g-hapus" data-flx="${k}|${i}" aria-label="Hapus baris" title="Hapus baris">×</button>` : ''}</div>
+  <div class="fl-grid2">${kol.map(([nama, f, j]) => { const q = `x.${k}.${i}.${f}`; return `<label class="fl-f"><span>${esc(nama)}</span>${j === 'n' ? inpAngka(q, b[f], 'isi') : Array.isArray(j) ? pilihan(q, j, b[f]) : inpTeks(q, b[f])}</label>`; }).join('')}</div></div>`).join('') + (bisaEdit() ? `<div><button type="button" class="fl-tambah fl-tambah--kecil" data-fla="g-tambah" data-flx="${k}">${tombol}</button></div>` : '');
+const cekTambahan = xb => { const nama = b => String(b.n || '').trim(), tf = b => num(b.t) > 0 || num(b.t2) > 0; return { tanpaNama: xb.some(b => tf(b) && !nama(b)), tanpaTarif: xb.some(b => nama(b) && !tf(b)) }; };
+const gXkunci = st => [gCold(st) ? 'cold' : 'dry', 'hand', 'va'], gXisi = (st, k) => gX(st, k).filter(b => String(b.n || '').trim() && num(b.t) > 0);
 const pastikanG = st => { if (st.ver === 2) return st; const lama = { spek: st.spek, foto: st.foto || [] }; Object.keys(st).forEach(k => delete st[k]); Object.assign(st, awalG()); st.spek = { ...st.spek, nama: (lama.spek || {}).nama || '', alamat: (lama.spek || {}).alamat || '', kota: (lama.spek || {}).kota || '' }; st.foto = lama.foto; return st; };
 const gCold = st => st.tipe !== 'dry', gRoom = st => gCold(st) && !!st.room, gBun = st => gRoom(st) && !!st.bundel, gRoomT = st => gRoom(st) && num(st.t.room) > 0, gBunT = st => gRoomT(st) && !!st.bundel, gMinOn = st => !!st.minon;
 const gRmin = st => gMinOn(st) ? String(st.rmin || '3') : '1';
@@ -1628,6 +1636,7 @@ MESIN.gudang = {
     const sak = (k, nama) => chip('g-tog', k, !!st[k], `${nama}: ${st[k] ? 'Aktif' : 'Mati'}`);
     const tarif = (k, nama, ph) => `<label class="fl-kotak"><small>${esc(nama)}</small>${inpAngka(`t.${k}`, st.t[k], ph || 'isi')}</label>`;
     const baris = (judul, kids) => `<div class="fl-item is-on"><div class="fl-item__h"><b class="fl-u">${esc(judul)}</b></div><div class="fl-harga" style="grid-template-columns:repeat(${kids.length},minmax(0,1fr))">${kids.join('')}</div></div>`;
+    const tambahan = (k, tombol) => { const sto = k === 'cold' || k === 'dry'; return htmlTambahan(st, k, [[sto ? 'Nama varian ruang' : 'Nama layanan', 'n'], [k === 'cold' ? 'Suhu atau keterangan' : 'Keterangan', 'k'], sto ? ['Periode', 'p', ['Harian', 'Bulanan']] : ['Satuan', 'u'], ['Tarif (Rp)', 't', 'n']], tombol); };
     const suhu = k => `<label class="fl-f"><span>Suhu ${k === 'cool' ? 'Cool room' : k === 'chill' ? 'Chill room' : 'Frozen'}</span>${inpTeks(`suhu.${k}`, st.suhu[k], G_SUHU[k])}</label>`;
     return `<div class="fl-bagian">1. Gudang dan tipe</div>
       <div class="fl-grid2"><label class="fl-f"><span>Nama gudang</span>${inpTeks('spek.nama', sp.nama, 'Gudang Marunda')}</label><label class="fl-f"><span>Masa kontrak</span>${inpTeks('masa', st.masa, '12 bulan')}</label>
@@ -1636,7 +1645,7 @@ MESIN.gudang = {
       <div class="fl-mut" style="margin-top:8px">Tipe gudang</div>${pil('tipe', [['cold', 'Cold storage'], ['dry', 'Dry storage']])}
       ${cold ? `<div class="fl-baris-tombol">${sak('cool', 'Cool room')}${sak('room', 'Sewa 1 room')}</div>` : `<div class="fl-mut" style="margin-top:8px">Sistem rak</div>${pil('rak', [['rack', 'Racking'], ['floor', 'Non-racking (on floor)']])}`}
       <div class="fl-bagian">2. Tarif storage <span class="fl-opsi">satu tarif per varian, ditagih dari nilai tertinggi antara pallet, ton, dan CBM</span></div>
-      ${cold ? baris('Varian ruang', [...(st.cool ? [tarif('cool', 'Cool room / hari')] : []), tarif('chill', 'Chill room / hari'), tarif('frozen', 'Frozen / bulan')]) + `<div class="fl-grid2">${st.cool ? suhu('cool') : ''}${suhu('chill')}${suhu('frozen')}</div>` : baris(st.rak === 'floor' ? 'Non-racking (on floor)' : 'Racking', [tarif(st.rak === 'floor' ? 'floor' : 'rack', 'Tarif / hari')])}
+      ${cold ? baris('Varian ruang', [...(st.cool ? [tarif('cool', 'Cool room / hari')] : []), tarif('chill', 'Chill room / hari'), tarif('frozen', 'Frozen / bulan')]) + `<div class="fl-grid2">${st.cool ? suhu('cool') : ''}${suhu('chill')}${suhu('frozen')}</div>` : baris(st.rak === 'floor' ? 'Non-racking (on floor)' : 'Racking', [tarif(st.rak === 'floor' ? 'floor' : 'rack', 'Tarif / hari')])}${tambahan(cold ? 'cold' : 'dry', '+ Tambah varian ruang')}
       ${rm ? `<div class="fl-bagian fl-bagian--h"><span>Sewa 1 room (Frozen, per bulan)</span></div>${baris('Tarif sewa 1 room', [tarif('room', 'Tarif per room / bulan')])}
         <div class="fl-grid2"><label class="fl-f"><span>Panjang (m)</span>${inpAngka('rp', st.rp, '10')}</label><label class="fl-f"><span>Lebar (m)</span>${inpAngka('rl', st.rl, '8')}</label><label class="fl-f"><span>Tinggi (m)</span>${inpAngka('rt', st.rt, '4')}</label>
           <label class="fl-f"><span>Kapasitas (pallet)</span>${inpAngka('rpal', st.rpal, '40')}</label><label class="fl-f"><span>Kapasitas (kontainer 20 ft)</span>${inpAngka('rkont', st.rkont, '2')}</label></div>
@@ -1645,11 +1654,11 @@ MESIN.gudang = {
         ${st.dep ? `<div class="fl-mut">Nilai deposit</div>${pil('dm', [['min', 'Sesuai minimum masa'], ['1', '1 bulan'], ['2', '2 bulan'], ['bebas', 'Nominal bebas']])}${st.dm === 'bebas' ? `<div class="fl-grid2"><label class="fl-f"><span>Nominal deposit (Rp)</span>${inpAngka('depNom', st.depNom, '0')}</label></div>` : ''}<div class="fl-mut">Deposit: ${esc(gRp(gDep(st)))}</div>` : ''}` : ''}
       <div class="fl-bagian">3. Handling in dan out</div>
       <div class="fl-mut">Satuan handling</div>${pil('hand', [['pallet', 'Per pallet'], ['rton', 'Per revenue ton']])}<div class="fl-baris-tombol">${sak('pecah', 'Pisah in dan out')}</div>
-      ${st.pecah ? baris('Handling in dan out ditagih terpisah', [tarif('hIn', 'Handling in'), tarif('hOut', 'Handling out')]) : baris('Handling in dan out (satu tarif)', [tarif('hGab', 'Tarif gabungan')])}
+      ${st.pecah ? baris('Handling in dan out ditagih terpisah', [tarif('hIn', 'Handling in'), tarif('hOut', 'Handling out')]) : baris('Handling in dan out (satu tarif)', [tarif('hGab', 'Tarif gabungan')])}${tambahan('hand', '+ Tambah layanan handling')}
       <div class="fl-bagian">4. Value added</div>
       <div class="fl-mut">Satuan wrapping</div>${pil('wsat', Object.entries(G_WSAT).map(([k, v]) => [k, v[0]]))}<div class="fl-baris-tombol">${sak('kecil', 'Layanan paket kecil')}</div>
       ${baris('Labeling dan wrapping', [tarif('label', 'Labeling / pcs'), tarif('wrap', `Wrapping ${G_WSAT[st.wsat][0]}`)])}
-      ${st.kecil ? baris('Paket kecil', [tarif('pack', 'Packaging / paket'), tarif('pick', 'Pick & pack / order'), tarif('kit', 'Kitting / set')]) : ''}
+      ${st.kecil ? baris('Paket kecil', [tarif('pack', 'Packaging / paket'), tarif('pick', 'Pick & pack / order'), tarif('kit', 'Kitting / set')]) : ''}${tambahan('va', '+ Tambah layanan value added')}
       <div class="fl-bagian">5. Lampiran foto gudang <span class="fl-opsi">2 sampai 6 foto, judul bisa diubah; tanpa foto = tanpa lampiran</span></div>
       <div class="fl-galeri">${(st.foto || []).map((f, i) => `<figure><img src="${esc(f.src)}" alt="" loading="lazy"><figcaption>${inpTeks(`foto.${i}.judul`, f.judul, 'Judul foto')}${inpTeks(`foto.${i}.ket`, f.ket, 'Keterangan')}</figcaption>${ed ? `<button type="button" class="fl-x" data-fla="foto-hapus" data-flx="foto.${i}" aria-label="Hapus foto" title="Hapus foto">×</button>` : ''}</figure>`).join('')}</div>
       ${ed ? `<label class="fl-unggah"><input type="file" accept="image/*" multiple data-flfoto="foto"> + Tambah foto gudang</label>` : ''}<div class="fl-mut">${(st.foto || []).length ? `${st.foto.length} foto${st.foto.length > 6 ? ' (hanya 6 pertama yang dicetak)' : ''}.` : 'Belum ada foto.'}</div>`;
@@ -1658,6 +1667,8 @@ MESIN.gudang = {
     pastikanG(st);
     if (a === 'g-set') { const [k, v] = String(x).split('|'); st[k] = v; return true; }
     if (a === 'g-tog') { st[x] = !st[x]; return true; }
+    if (a === 'g-tambah' && G_X[x]) { gX(st, x).push(x === 'cold' || x === 'dry' ? { n: '', k: '', p: 'Harian', t: null } : { n: '', k: '', u: x === 'hand' && st.hand === 'rton' ? 'per revenue ton' : x === 'hand' ? 'per pallet' : 'per pcs', t: null }); return true; }
+    if (a === 'g-hapus') { const [k, i] = String(x).split('|'); if (G_X[k]) gX(st, k).splice(+i, 1); return true; }
     if (a === 'foto-hapus') { const i = +String(x).split('.').pop(); st.foto.splice(i, 1); return true; }
     return false;
   },
@@ -1670,6 +1681,7 @@ MESIN.gudang = {
     if (st.pecah) { p('Handling in', hs, st.t.hIn, 'Handling'); p('Handling out', hs, st.t.hOut, 'Handling'); } else p('Handling in & out', hs, st.t.hGab, 'Handling');
     p('Labeling', 'per pcs', st.t.label, 'Value added'); p('Wrapping', G_WSAT[st.wsat][0], st.t.wrap, 'Value added');
     if (st.kecil) { p('Packaging', 'per paket', st.t.pack, 'Value added'); p('Pick & pack', 'per order', st.t.pick, 'Value added'); p('Kitting / bundling', 'per set', st.t.kit, 'Value added'); }
+    gXkunci(st).forEach(k => gXisi(st, k).forEach(b => p(`${G_X[k] === 'Storage' ? 'Storage ' : ''}${b.n.trim()}`, b.p ? `${G_UT} · ${b.p.toLowerCase()}` : b.u, b.t, G_X[k])));
     return o;
   },
   dok(st) {
@@ -1677,25 +1689,28 @@ MESIN.gudang = {
     const nm = (v, sat, sat2) => ({ v, b: true, ...(sat ? { sat } : {}), ...(sat2 ? { sat2 } : {}) }), pr = (n, sat) => ({ v: hargaSel(n), rp: true, a: 'r', ...(sat && ada0(n) ? { sat } : {}) });
     const mt = { v: '—', kls: 'g-mt', a: 'r' };
     const ql = (...x) => ({ v: '', a: 'r', ql: x.map(([tx, w, en]) => ({ t: tx, w, en })) });
-    const UT = 'per pallet / ton / CBM', W3 = [280, 160, 246], K3 = (h) => [{ h, w: W3[0], a: 'l' }, { h: 'Satuan', w: W3[1], a: 'r' }, { h: 'Tarif', w: W3[2], a: 'r' }];
+    const UT = G_UT, xl = k => gXisi(st, k).map(b => ({ c: [nm(b.n.trim(), b.k), { v: b.u || '—', a: 'r' }, pr(b.t)] })), W3 = [280, 160, 246], K3 = (h) => [{ h, w: W3[0], a: 'l' }, { h: 'Satuan', w: W3[1], a: 'r' }, { h: 'Tarif', w: W3[2], a: 'r' }];
     const tab = (huruf, cap, sub, kolom, baris) => blok.push({ jenis: 'tabel', q2: true, kelas: 'isl-kartu isl-kartu--dep g-b', headSendiri: true, huruf, cap, sub, kolom, baris });
+    const xs = () => gXisi(st, cold ? 'cold' : 'dry').map(b => ({ c: [nm(b.n.trim(), b.k), { v: b.p, a: 'r' }, cold && b.p === 'Bulanan' ? ql(['Min. 1 bulan', 'biru', 'Min. 1 month']) : mt, pr(b.t, UT)] }));
     /* A. Storage */
     if (cold) {
       const rows = [...(st.cool ? [['Cool room', st.suhu.cool, 'Harian', mt, t.cool]] : []), ['Chill room', st.suhu.chill, 'Harian', mt, t.chill], ['Frozen', st.suhu.frozen, 'Bulanan', ql(['Min. 1 bulan', 'biru', 'Min. 1 month']), t.frozen]].filter(r => ada0(r[4]))
         .map(([n, s, p, m, tf]) => ({ c: [nm(n, s), { v: p, a: 'r' }, m, pr(tf, UT)] }));
+      rows.push(...xs());
       if (rm && ada0(t.room)) rows.push({ c: [nm('Frozen · sewa 1 room', st.suhu.frozen, `Luas ${fmt(num(st.rp) * num(st.rl))} m² · ±${fmt(num(st.rpal))} pallet`), { v: 'Bulanan', a: 'r' },
         ql(gMinOn(st) ? [`Min. ${gRmin(st)} bulan`, 'oranye', `Min. ${gRmin(st)} month${+gRmin(st) > 1 ? 's' : ''}`] : ['Tanpa minimum', 'oranye', 'No minimum'], ...(gBunT(st) ? [['Include handling', 'hijau', 'Include handling']] : [])), pr(t.room, 'per room / bulan')] });
       if (rows.length) tab('A', 'Storage', 'Penyimpanan berpendingin', [{ h: 'Varian ruang', w: 180, a: 'l' }, { h: 'Periode', w: 100, a: 'r' }, { h: 'Minimum sewa', w: 160, a: 'r' }, { h: 'Tarif', w: 246, a: 'r' }], rows);
-    } else if (ada0(t[st.rak === 'floor' ? 'floor' : 'rack'])) {
+    } else if (ada0(t[st.rak === 'floor' ? 'floor' : 'rack']) || xs().length) {
       const fl = st.rak === 'floor';
       tab('A', 'Storage', fl ? 'Penyimpanan kering · on floor (tanpa rak, lantai saja)' : 'Penyimpanan kering', [{ h: 'Varian ruang', w: 180, a: 'l' }, { h: 'Periode', w: 100, a: 'r' }, { h: 'Minimum sewa', w: 160, a: 'r' }, { h: 'Tarif (ukuran tertinggi)', hEn: 'Rate (highest measure)', w: 246, a: 'r' }],
-        [{ c: [fl ? nm('Non-racking', 'On floor, tanpa rak') : nm('Racking', 'Pallet di rak'), { v: 'Harian', a: 'r' }, mt, pr(t[fl ? 'floor' : 'rack'], UT)] }]);
+        [...(ada0(t[fl ? 'floor' : 'rack']) ? [{ c: [fl ? nm('Non-racking', 'On floor, tanpa rak') : nm('Racking', 'Pallet di rak'), { v: 'Harian', a: 'r' }, mt, pr(t[fl ? 'floor' : 'rack'], UT)] }] : []), ...xs()]);
     }
     /* B. Handling */
     const rt = st.hand === 'rton', hu = rt ? 'per revenue ton' : 'per pallet', hk = rt ? 'Revenue ton = nilai tertinggi antara tonase dan CBM' : '';
     const hb = [];
     if (st.pecah) { if (ada0(t.hIn)) hb.push({ c: [nm('Handling in', hk || 'Bongkar dan penataan'), { v: hu, a: 'r' }, pr(t.hIn)] }); if (ada0(t.hOut)) hb.push({ c: [nm('Handling out', hk || 'Pengambilan dan pemuatan'), { v: hu, a: 'r' }, pr(t.hOut)] }); }
     else if (ada0(t.hGab)) hb.push({ c: [nm('Handling in & out', hk || 'Bongkar, penataan, pengambilan, dan pemuatan'), { v: hu, a: 'r' }, pr(t.hGab)] });
+    hb.push(...xl('hand'));
     if (gBunT(st)) hb.push({ c: [nm('Handling in & out', 'Sewa 1 room Frozen'), { v: 'per room', a: 'r' }, { v: 'Include handling', kls: 'g-ink', a: 'r' }] });
     if (hb.length) tab('B', 'Handling', st.pecah ? 'Bongkar muat · in dan out ditagih terpisah' : 'Bongkar muat · in dan out satu tarif', K3('Layanan'), hb);
     /* C. Value added */
@@ -1703,8 +1718,9 @@ MESIN.gudang = {
     if (ada0(t.label)) vb.push({ c: [nm('Labeling', 'Termasuk stiker'), { v: 'per pcs', a: 'r' }, pr(t.label)] });
     if (ada0(t.wrap)) vb.push({ c: [nm('Wrapping', 'Stretch film'), { v: G_WSAT[st.wsat][0], a: 'r' }, pr(t.wrap)] });
     if (st.kecil) { if (ada0(t.pack)) vb.push({ c: [nm('Packaging', 'Dus, bubble wrap, dan lakban'), { v: 'per paket', a: 'r' }, pr(t.pack)] }); if (ada0(t.pick)) vb.push({ c: [nm('Pick & pack', 'Pengambilan dan pengemasan pesanan'), { v: 'per order', a: 'r' }, pr(t.pick)] }); if (ada0(t.kit)) vb.push({ c: [nm('Kitting / bundling', 'Penggabungan beberapa item'), { v: 'per set', a: 'r' }, pr(t.kit)] }); }
+    vb.push(...xl('va'));
     if (vb.length) tab('C', 'Value added', 'Layanan tambahan', K3('Layanan'), vb);
-    const info = cold ? [['Tipe gudang', 'Cold storage'], ['Varian', [...(st.cool ? ['Cool room'] : []), 'Chill room', 'Frozen'].join(' · ')], ['Masa kontrak', st.masa], ...(gDep(st) ? [['Deposit', gRp(gDep(st))]] : [])] : [['Tipe gudang', 'Dry storage'], ['Status', st.rak === 'floor' ? 'Non-racking (on floor)' : 'Racking'], ['Masa kontrak', st.masa]];
+    const info = cold ? [['Tipe gudang', 'Cold storage'], ['Varian', [...(st.cool ? ['Cool room'] : []), 'Chill room', 'Frozen', ...gXisi(st, 'cold').map(b => b.n.trim())].join(' · ')], ['Masa kontrak', st.masa], ...(gDep(st) ? [['Deposit', gRp(gDep(st))]] : [])] : [['Tipe gudang', 'Dry storage'], ['Status', st.rak === 'floor' ? 'Non-racking (on floor)' : 'Racking'], ['Masa kontrak', st.masa]];
     const f = gFotoAda(st);
     return { blok, info: info.filter(x => String(x[1] || '').trim()), infoChip: true, catatan: [], ...(f.length >= 2 ? { galLamp: { cap: 'Lampiran: Foto Gudang', sub: gAlamat(st), foto: f.map(x => ({ src: x.src, judul: x.judul || '', ket: x.ket || '' })) } } : {}) };
   },
@@ -1715,7 +1731,9 @@ MESIN.gudang = {
     if (!st.spek.nama) pk.push('Nama gudang belum diisi.'); if (!String(st.spek.alamat || '').trim()) pk.push('Alamat gudang belum diisi (muncul di S&K dan lampiran foto).');
     if (n === 1) pk.push('Lampiran foto butuh minimal 2 foto; dengan 1 foto, lampiran tidak dicetak.');
     if (gRoom(st) && st.dep && st.dm === 'bebas' && !(num(st.depNom) > 0)) pk.push('Nominal deposit belum diisi.');
-    return { galat: this.baris(st).length ? [] : ['Isi minimal satu tarif gudang.'], peringatan: pk };
+    const xb = cekTambahan(gXkunci(st).flatMap(k => gX(st, k)));
+    if (xb.tanpaTarif) pk.push('Ada baris tambahan tanpa tarif; baris itu tidak dicetak.');
+    return { galat: xb.tanpaNama ? ['Isi nama pada baris tambahan yang sudah bertarif.'] : this.baris(st).length ? [] : ['Isi minimal satu tarif gudang.'], peringatan: pk };
   }
 };
 LINI.gudang = { key: 'gudang', mesin: 'gudang', nama: 'Gudang (Cold dan Dry)', judul: 'Penawaran Jasa Pergudangan', ket: 'Satu template untuk Cold atau Dry: tarif storage per varian, handling, value added, sewa 1 room, S&K dinamis, lampiran foto.', katLini: 'gudang',
@@ -1754,7 +1772,9 @@ const pastikanP = st => {
   st.foto = (lama.foto || []).filter(f => f && f.src).map(f => ({ src: f.src, judul: f.judul || '', ket: f.ket || '' }));
   return st;
 };
-const plbAda = (st, d) => d.baris.some(r => plbKunci(r).some(k => num(st.t[k]) > 0));
+/* baris tambahan per blok; blok dua harga memakai t dan t2 (satuan u dan u2, blok Trucking tanpa satuan) */
+const plbX = (st, d) => gX(st, d.k).filter(b => String(b.n || '').trim() && (num(b.t) > 0 || num(b.t2) > 0));
+const plbAda = (st, d) => plbX(st, d).length > 0 || d.baris.some(r => plbKunci(r).some(k => num(st.t[k]) > 0));
 const plbPakai = st => PLB_BLOK.filter(d => (d.k === 'a' || d.k === 'c' || st.sak[d.k]) && plbAda(st, d));
 const plbAktif = (st, k) => plbPakai(st).some(d => d.k === k);
 const plbFoto = st => st.sak.ft ? (st.foto || []).filter(f => f && f.src).slice(0, 6) : [];
@@ -1794,7 +1814,7 @@ MESIN.plb = {
     const sak = (k, nama) => chip('p-tog', k, !!s[k], `${nama}: ${s[k] ? 'Aktif' : 'Mati'}`);
     const tarif = (k, nama) => `<label class="fl-kotak"><small>${esc(nama)}</small>${inpAngka(`t.${k}`, st.t[k], 'isi')}</label>`;
     const baris = (judul, kids) => `<div class="fl-item is-on"><div class="fl-item__h"><b class="fl-u">${esc(judul)}</b></div><div class="fl-harga" style="grid-template-columns:repeat(${kids.length},minmax(0,1fr))">${kids.join('')}</div></div>`;
-    const blok = d => `<div class="fl-bagian fl-bagian--h"><span>${esc(d.cap)}</span></div>` + d.baris.map(r => { const k = plbKunci(r); return k.length === 1 ? baris(r[1], [tarif(k[0], `Tarif ${r[3]}`)]) : baris(r[0], [tarif(k[0], d.kol[1] + (r[2][1] ? ` · ${r[2][1]}` : '')), tarif(k[1], d.kol[2] + (r[3][1] ? ` · ${r[3][1]}` : ''))]); }).join('');
+    const blok = d => `<div class="fl-bagian fl-bagian--h"><span>${esc(d.cap)}</span></div>` + d.baris.map(r => { const k = plbKunci(r); return k.length === 1 ? baris(r[1], [tarif(k[0], `Tarif ${r[3]}`)]) : baris(r[0], [tarif(k[0], d.kol[1] + (r[2][1] ? ` · ${r[2][1]}` : '')), tarif(k[1], d.kol[2] + (r[3][1] ? ` · ${r[3][1]}` : ''))]); }).join('') + htmlTambahan(st, d.k, [[d.k === 'f' ? 'Rute' : 'Nama layanan', 'n'], ['Keterangan', 'k'], ...(!d.kol ? [['Satuan', 'u'], ['Tarif (Rp)', 't', 'n']] : d.k === 'f' ? [['20 ft', 't', 'n'], ['40 ft', 't2', 'n']] : [[`Satuan ${d.kol[1].toLowerCase()}`, 'u'], [`Tarif ${d.kol[1].toLowerCase()}`, 't', 'n'], [`Satuan ${d.kol[2].toLowerCase()}`, 'u2'], [`Tarif ${d.kol[2].toLowerCase()}`, 't2', 'n']])], d.k === 'f' ? '+ Tambah rute' : '+ Tambah layanan');
     const e = plbAktif(st, 'e'), ft = st.foto || [];
     return `<div class="fl-bagian">1. Gudang PLB dan blok layanan</div>
       <div class="fl-grid2"><label class="fl-f"><span>Nama gudang PLB</span>${inpTeks('spek.nama', sp.nama, 'Gudang PLB Marunda')}</label><label class="fl-f"><span>Kota</span>${inpTeks('spek.kota', sp.kota, 'Jakarta Utara')}</label>
@@ -1816,6 +1836,9 @@ MESIN.plb = {
   aksi(a, x, st) {
     pastikanP(st);
     if (a === 'p-set') { const [k, v] = String(x).split('|'); st[k] = v; return true; }
+    const d = PLB_BLOK.find(b => b.k === String(x).split('|')[0]);
+    if (a === 'g-tambah' && d) { const c = d.baris[0]; gX(st, d.k).push(d.kol ? { n: '', k: d.k === 'f' ? 'per trip' : '', u: c[2][1] || '', t: null, u2: c[3][1] || '', t2: null } : { n: '', k: '', u: c[3], t: null }); return true; }
+    if (a === 'g-hapus' && d) { gX(st, d.k).splice(+String(x).split('|')[1], 1); return true; }
     if (a === 'p-tog') { st.sak[x] = st.sak[x] ? 0 : 1; return true; }
     if (a === 'foto-hapus') { const i = +String(x).split('.').pop(); st.foto.splice(i, 1); return true; }
     return false;
@@ -1824,6 +1847,7 @@ MESIN.plb = {
   baris(st) {
     pastikanP(st); const o = [];
     plbPakai(st).forEach(d => d.baris.forEach(r => { const k = plbKunci(r), n = k.length === 1 ? r[1] : r[0]; k.forEach((kk, i) => { if (num(st.t[kk]) > 0) o.push({ item: k.length === 1 ? n : `${n} · ${d.kol[i + 1]}`, satuan: k.length === 1 ? r[3] : r[i + 2][1] || '', jual: num(st.t[kk]), modal: 0, bagian: d.cap, liniKey: 'gudang_plb' }); }); }));
+    plbPakai(st).forEach(d => plbX(st, d).forEach(b => [[b.t, b.u], [b.t2, b.u2]].slice(0, d.kol ? 2 : 1).forEach(([v, u], i) => { if (num(v) > 0) o.push({ item: b.n.trim() + (d.kol ? ` · ${d.kol[i + 1]}` : ''), satuan: u || '', jual: num(v), modal: 0, bagian: d.cap, liniKey: 'gudang_plb' }); })));
     return o;
   },
   dok(st) {
@@ -1832,6 +1856,7 @@ MESIN.plb = {
     plbPakai(st).forEach((d, i) => {
       const dua = !!d.kol, w = dua ? [280, 199, 199] : [280, 160, 238];
       const rows = d.baris.filter(r => plbKunci(r).some(k => ada0(t[k]))).map(r => { const k = plbKunci(r); return { c: k.length === 1 ? [nm(r[1], r[2]), { v: r[3], a: 'r' }, pr(t[k[0]])] : [nm(r[0], r[1]), pr(t[k[0]], r[2][1]), pr(t[k[1]], r[3][1])] }; });
+      rows.push(...plbX(st, d).map(b => ({ c: dua ? [nm(b.n.trim(), b.k), pr(b.t, b.u), pr(b.t2, b.u2)] : [nm(b.n.trim(), b.k), { v: b.u || '—', a: 'r' }, pr(b.t)] })));
       blok.push({ jenis: 'tabel', q2: true, alir: true, kelas: `isl-kartu isl-kartu--dep g-b${dua ? ' g-2' : ''}`, headSendiri: true, huruf: String.fromCharCode(65 + i), cap: d.cap, sub: d.sub,
         kolom: (dua ? d.kol : ['Layanan', 'Satuan', 'Tarif']).map((h, j) => ({ h, w: w[j], a: j ? 'r' : 'l' })), baris: rows });
     });
@@ -1845,7 +1870,9 @@ MESIN.plb = {
     if (!String(st.spek.nama || '').trim()) pk.push('Nama gudang PLB belum diisi.'); if (!String(st.spek.alamat || '').trim()) pk.push('Alamat gudang PLB belum diisi (muncul di S&K dan lampiran foto).');
     if (n === 1 && st.sak.ft) pk.push('Lampiran foto butuh minimal 2 foto; dengan 1 foto, lampiran tidak dicetak.');
     if (plbAktif(st, 'e') && st.sak.dp && st.dm === 'nom' && !(num(st.depNom) > 0)) pk.push('Nominal deposit belum diisi.');
-    return { galat: this.baris(st).length ? [] : ['Isi minimal satu tarif gudang PLB.'], peringatan: pk };
+    const xb = cekTambahan(PLB_BLOK.filter(d => d.k === 'a' || d.k === 'c' || st.sak[d.k]).flatMap(d => gX(st, d.k)));
+    if (xb.tanpaTarif) pk.push('Ada baris tambahan tanpa tarif; baris itu tidak dicetak.');
+    return { galat: xb.tanpaNama ? ['Isi nama pada baris tambahan yang sudah bertarif.'] : this.baris(st).length ? [] : ['Isi minimal satu tarif gudang PLB.'], peringatan: pk };
   }
 };
 

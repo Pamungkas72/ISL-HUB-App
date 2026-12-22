@@ -48,3 +48,7 @@ Baca docs/kesepakatan/serah-terima-quotation-seragam.md lalu lanjutkan revisi pr
 - Cakupan: Depo, CC, Trailer, Distribusi, Sewa Unit (3 tipe), Gudang (cold, penuh, dry), PLB; ID dan EN. Dibandingkan per lembar dengan prototipe Artifact.
 - **Diperbaiki**: jarak judul blok ke tabel (PLB 5→4 lembar, Distribusi 3→2); gradasi kolom Tarif Gudang/PLB; Distribusi (titik alur multi drop, kolom Long hanya di blok yang memakai, kepala 6 kolom, asal pendek dari "(Gudang ...)", kalimat pembuka, S&K multi drop sesudah butir pembatalan); Trailer (perihal, catatan titik di luar paket); CC (tepi kanan terpotong 2 px, "per kg", kalimat pembuka); Sewa Unit (rata kanan uang jalan, jarak sel, warna harga); EN (perihal bawaan, nama layanan CC, satuan Depo).
 - **Belum di aplikasi**: opsi Gudang "Handling container 20/40 ft" (baru ada di prototipe). Artifact dan salinan repo saling tertinggal: Distribusi lebih baru di repo, Gudang dan FF lebih baru di Artifact.
+
+## Baris tambahan di semua lini (22 Des 2026, permintaan pemilik)
+- Semua lini kini bisa menambah baris layanan di tiap blok. Yang sebelumnya belum bisa: Gudang (Storage, Handling, Value added) dan Gudang PLB (8 blok). Disimpan di `st.x[<blok>]`; varian Cold dan Dry terpisah.
+- Baris bertarif tanpa nama menahan penerbitan; baris bernama tanpa tarif diberi peringatan dan tidak dicetak.
