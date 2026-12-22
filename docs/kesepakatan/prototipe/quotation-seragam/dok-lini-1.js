@@ -96,7 +96,7 @@
   let zi = 0;
   let SS = false; // sasis berat dipilih: semua tabel tarif mendapat kolom Sasis
   const ssC = (e, rs = 1) => SS ? `<td class="dp-ss"${rs > 1 ? ' rowspan="2"' : ''}>${e ? em(e) : '<span class="dp-sk">Skeleton</span>'}</td>` : '';
-  const ssH = () => SS ? '<th>Sasis</th>' : '', cgT = () => SS ? cg(34, 346, 100, 97, 97) : cg(34, 450, 95, 95);
+  const ssH = () => SS ? '<th>Sasis</th>' : '', cgT = () => SS ? cg(34, 312, 100, 114, 114) : cg(34, 412, 114, 114);
   const rA = (o, d, s, a, b, e) => { const n = zi++; return `<tr class="${n % 2 ? 'dp-z' : ''}"><td class="dp-nm"><span class="dp-no">${n + 1}</span></td><td class="dp-tj"><div class="dp-rt"><b class="dp-o">${o}</b><span class="dp-pn" aria-hidden="true"></span><b class="dp-d">${d}</b>${e && !SS ? em(e) : ''}</div>${s}</td>${ssC(e)}<td class="r dp-a">${r(a)}</td><td class="r dp-b">${r(b)}</td></tr>`; };
   const tD = (judul, ket, rows) => `<div class="q2-pita q2-pita--oranye dp-pita">${judul} <small>${ket}</small></div><table class="isl-t isl-kartu dp-p dp-n2 dp-oB${SS ? ' dp-ss-on' : ''}">${cgT()}<thead><tr><th class="dp-nh">No</th><th>Rute</th>${ssH()}<th class="r">20 FT</th><th class="r">40 FT</th></tr></thead><tbody>${rows}</tbody></table>`;
   const trailer = (st, ss, blok = 'ABC') => {
@@ -173,10 +173,10 @@
     ['Bandung', 'Bogor', 'Express', P(1250000, 0, 1650000, 0, 2600000, 3700000), []],
     ['Marunda', ['Bekasi', 'Cikarang', 'Karawang', 'Cibitung'], 'Reguler', P(1650000, 1900000, 2150000, 2470000, 3400000, 4800000), ['Include TKBM']],
     ['Karawang', 'Jakarta Timur', 'Reguler', P(700000, 0, 900000, 0, 1400000, 2000000), []]];
-  const dist1 = '<div class="q2-pita q2-pita--oranye dp-pita">Satu asal, banyak tujuan <small>Pick up Jakarta (Gudang Marunda)</small></div>' + dInfo('CDE, CDE Long, CDD, FUSO, TRONTON', 'Box, Lossbak, Bak')
+  const dist1 = dInfo('CDE, CDE Long, CDD, FUSO, TRONTON', 'Box, Lossbak, Bak').replace('<span>', '<span>Alamat pick up <b>Gudang Marunda, Jakarta</b></span><span>')
     + dpTab(D1, ['cde', 'cdeL', 'cdd', 'fuso', 'tr'], [226, 92, 92, 92, 92, 92], true);
   const K2 = ['cde', 'cdeL', 'cdd', 'cddL', 'fuso', 'tr'], W2 = [198, 81, 81, 81, 81, 81, 81];
-  const dist2 = '<div class="q2-pita q2-pita--oranye dp-pita">Rute berpasangan <small>5 pasang, 2 di antaranya multi drop</small></div>' + dInfo('CDE, CDE Long, CDD, CDD Long, FUSO, TRONTON', 'Box, Bak, Triway')
+  const dist2 = dInfo('CDE, CDE Long, CDD, CDD Long, FUSO, TRONTON', 'Box, Bak, Triway')
     + dpTab(D2.slice(0, 2), K2, W2, false);
   const dist2b = dpTab(D2.slice(2), K2, W2, false, 2)
     + '<div class="dp-fn">Titik drop di luar paket: Rp 150.000 per titik tambahan.</div>';

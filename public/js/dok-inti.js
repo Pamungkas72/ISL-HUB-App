@@ -334,8 +334,8 @@ table.isl-fl{margin-top:12px}
 /* Kop B: alamat ringkas 2 baris (teks maks 290 px, bebas dari pita diagonal) + pita 7 layanan ISL di bawah garis */
 .isl-page .isl-kopA.kb{height:82px;min-height:82px;max-height:82px}.isl-page .isl-kopA.kb .lg{height:66px}.isl-page .isl-kopA.kb .ki{max-width:290px}
 .q2-ad{font-size:9px;line-height:1.45;color:#4a5866}.q2-ad span{white-space:nowrap}.q2-ad .al{white-space:normal}.q2-ad em{font-style:normal;color:#1E8FC0;margin:0 4px}
-.isl-page .isl-kopA-garis.kb,.isl-page.d1 .isl-kopA-garis.kb,.isl-page.d2 .isl-kopA-garis.kb{margin:9px 0 7px}.isl-page .isl-kopA-garis.kb.tp{margin-bottom:14px}
-.q2-pl{display:flex;justify-content:space-between;align-items:center;gap:7px;margin:0 0 12px;padding:4px 12px;border-radius:999px;background:#F3F8FD;border:1px solid #dde6ef;font:700 8.6px ISLPJS,Arial;color:#0E5A82;letter-spacing:.3px;white-space:nowrap}
+.isl-page .isl-kopA-garis.kb,.isl-page.d1 .isl-kopA-garis.kb,.isl-page.d2 .isl-kopA-garis.kb{margin-top:9px;margin-bottom:7px}.isl-page .isl-kopA-garis.kb.tp{margin-bottom:14px}
+.q2-pl{display:flex;justify-content:space-between;align-items:center;gap:7px;margin:0 0 12px;padding:2px 0;font:700 8.6px ISLPJS,Arial;color:#0E5A82;letter-spacing:.3px;white-space:nowrap}
 .q2-pl span,.q2-pl i{flex:none}.q2-pl i{width:4px;height:4px;border-radius:50%;background:#F89000}
 /* Kop lanjutan B: logo 44 px + garis pemisah + nama perusahaan di kiri, nomor dan customer di kanan */
 .isl-kop2.k2b{height:62px;min-height:62px;max-height:62px;gap:10px}.isl-kop2.k2b .lg2{height:44px}
