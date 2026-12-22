@@ -7,7 +7,7 @@ const R = path.join(__dirname, '..', '..', '..', '..', 'public') + path.sep;
   const [, , lini, isi, out, en] = process.argv; const fn = fs.readFileSync(isi, 'utf8');
   const browser = await chromium.launch(); const p = await browser.newPage({ viewport: { width: 900, height: 1200 } });
   const err = []; p.on('pageerror', e => err.push(e.message));
-  await p.setContent(`<!doctype html><meta charset=utf-8><style>${['style', 'master-rate', 'app', 'tambahan'].map(f => fs.readFileSync(R + 'css/' + f + '.css', 'utf8')).join('')}</style><div id="sinkron-banner"></div><nav id="app-nav"></nav><div id="cu-root" class="hidden"></div><div id="qt-root"></div><div id="mr-layer"></div><div id="lp-root" class="hidden"></div><div id="lr-root" class="hidden"></div><div id="toasts"></div>`);
+  await p.setContent(`<!doctype html><meta charset=utf-8><style>${[...fs.readFileSync(R + 'app.html', 'utf8').matchAll(/href="css\/([\w-]+)\.css/g)].map(x => x[1]).map(f => fs.readFileSync(R + 'css/' + f + '.css', 'utf8')).join('')}</style><div id="sinkron-banner"></div><nav id="app-nav"></nav><div id="cu-root" class="hidden"></div><div id="qt-root"></div><div id="mr-layer"></div><div id="lp-root" class="hidden"></div><div id="lr-root" class="hidden"></div><div id="toasts"></div>`);
   await p.evaluate(() => {
     const profil = { uid: 'u', email: 'm@isl.test', peran: 'master', status: 'aktif', sembunyi: {} };
     window.__ISL_PROFIL = profil; window.__islSimpanProfil = async () => {};

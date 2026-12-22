@@ -16,7 +16,7 @@
 .ct-t b { font-size: 12.5px; font-weight: 500; color: var(--mr-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ct-chev { color: var(--mr-muted); font-size: 18px; transition: transform 0.15s; }
 .ct-baris.on .ct-chev { transform: rotate(90deg); }
-.ct-b { display: grid; padding: 6px 14px 14px; gap: 10px; }
+div.ct-b { display: grid; padding: 6px 14px 14px; gap: 10px; }
 .ct-baris.lipat:not(.on) .ct-b { display: none; }
 .ct-baris.lipat .ct-h { padding-bottom: 12px; }
 .ct-baris.lipat.on .ct-h { padding-bottom: 4px; }
@@ -47,7 +47,7 @@
 .mr-panel__kaki.ct-bilah { justify-content: space-between; }
 .mr-panel__kaki.ct-bilah > .mr-btn, .mr-panel__kaki.ct-bilah > .mr-btn--utama { flex: 0 0 auto; order: 0; }
 @media (min-width: 761px) {
-  .ct-b { grid-template-columns: 1fr 1fr; }
+  div.ct-b { grid-template-columns: 1fr 1fr; }
   .ct-b > * { grid-column: 1 / -1; }
   .ct-b > label.ct-lab { grid-column: auto; }
 }

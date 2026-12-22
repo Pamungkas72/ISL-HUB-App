@@ -1635,7 +1635,8 @@ const aksiB = (a, x, st) => {
 const htmlNtUn = (st, isi) => { const beda = isi.some(([j, k]) => (st[j] || {})[k] !== undefined); st.nt = st.nt || {}; st.un = st.un || {};
   return `<details class="fl-ntun" ${beda ? 'open' : ''}><summary>Ubah ${isi.every(x => x[0] === 'nt') ? 'catatan' : 'catatan dan satuan'}</summary><div class="fl-grid2">${isi.map(([j, k, nama, baku]) => `<label class="fl-f"><span>${esc(nama)}</span>${inpTeks(`${j}.${k}`, st[j][k] ?? baku)}</label>`).join('')}</div></details>`; };
 /* desain B (keputusan pemilik 22 Des 2026): catatan di bawah nama pindah ke kolom Catatan; tabel tanpa catatan tetap tanpa kolom itu */
-const kolCatatan = (kolom, baris, w) => !baris.some(x => x.c[0].sat || x.c[0].sat2) ? { kolom, baris } : { ct: true,
+/* sel nama ber-`suhu` (varian cold): suhu dan luas room tetap di bawah nama, tidak masuk kolom Catatan (permintaan pemilik 22 Des) */
+const kolCatatan = (kolom, baris, w) => !baris.some(x => !x.c[0].suhu && (x.c[0].sat || x.c[0].sat2)) ? { kolom, baris } : { ct: true,
   kolom: [{ ...kolom[0], w: w[0] }, { h: 'Catatan', w: w[1], a: 'l' }, ...kolom.slice(1).map((k, i) => ({ ...k, w: w[i + 2] }))],
   baris: baris.map(x => { const { sat, sat2, ...nm } = x.c[0]; return { ...x, c: [nm, { v: sat || sat2 || '', kls: 'ct-b', ...(sat && sat2 ? { sat2 } : {}) }, ...x.c.slice(1)] }; }) };
 /* periode tarif storage per varian (komentar pemilik 22 Des 2026): bisa Harian, Mingguan, atau Bulanan; belum diubah = bawaan */
@@ -1743,13 +1744,14 @@ MESIN.gudang = {
     const UT = G_UT, xl = k => gXisi(st, k).map(b => ({ c: [nm(b.n.trim(), b.k), { v: b.u || '—', a: 'r' }, pr(b.t)] })), W3 = [280, 160, 246], K3 = (h) => [{ h, w: W3[0], a: 'l' }, { h: 'Satuan', w: W3[1], a: 'r' }, { h: 'Tarif', w: W3[2], a: 'r' }];
     const tab = (huruf, cap, sub, kolom, baris) => { const { ct, ...k } = kolCatatan(kolom, baris, kolom.length > 3 ? [122, 146, 86, 148, 182] : [166, 188, 152, 172]); blok.push({ jenis: 'tabel', q2: true, alir: true, kelas: `isl-kartu isl-kartu--dep g-b${ct ? ' g-ct' : ''}`, headSendiri: true, huruf, cap, sub, ...k }); };
     const pm = k => [gPer(st, k), gPer(st, k) === 'Bulanan' ? ql(['Min. 1 bulan', 'biru', 'Min. 1 month']) : mt];
-    const xs = () => gXisi(st, cold ? 'cold' : 'dry').map(b => ({ c: [nm(b.n.trim(), b.k), { v: b.p, a: 'r' }, cold && b.p === 'Bulanan' ? ql(['Min. 1 bulan', 'biru', 'Min. 1 month']) : mt, pr(b.t, UT)] }));
+    const sh = (v, sat, sat2) => ({ ...nm(v, sat, sat2), suhu: true });   /* cold: keterangan = suhu, tampil di bawah nama varian */
+    const xs = () => gXisi(st, cold ? 'cold' : 'dry').map(b => ({ c: [(cold ? sh : nm)(b.n.trim(), b.k), { v: b.p, a: 'r' }, cold && b.p === 'Bulanan' ? ql(['Min. 1 bulan', 'biru', 'Min. 1 month']) : mt, pr(b.t, UT)] }));
     /* A. Storage */
     if (cold) {
       const rows = [...(st.cool ? [[N('cool'), st.suhu.cool, ...pm('cool'), t.cool]] : []), [N('chill'), st.suhu.chill, ...pm('chill'), t.chill], [N('frozen'), st.suhu.frozen, ...pm('frozen'), t.frozen]].filter(r => ada0(r[4]))
-        .map(([n, s, p, m, tf]) => ({ c: [nm(n, s), { v: p, a: 'r' }, m, pr(tf, UT)] }));
+        .map(([n, s, p, m, tf]) => ({ c: [sh(n, s), { v: p, a: 'r' }, m, pr(tf, UT)] }));
       rows.push(...xs());
-      if (rm && ada0(t.room)) rows.push({ c: [nm(N('room'), st.suhu.frozen, `Luas ${fmt(num(st.rp) * num(st.rl))} m² · ±${fmt(num(st.rpal))} pallet`), { v: 'Bulanan', a: 'r' },
+      if (rm && ada0(t.room)) rows.push({ c: [sh(N('room'), st.suhu.frozen, `Luas ${fmt(num(st.rp) * num(st.rl))} m² · ±${fmt(num(st.rpal))} pallet`), { v: 'Bulanan', a: 'r' },
         ql(gMinOn(st) ? [`Min. ${gRmin(st)} bulan`, 'oranye', `Min. ${gRmin(st)} month${+gRmin(st) > 1 ? 's' : ''}`] : ['Tanpa minimum', 'oranye', 'No minimum'], ...(gBunT(st) ? [['Include handling', 'hijau', 'Include handling']] : [])), pr(t.room, 'per room / bulan')] });
       if (rows.length) tab('A', 'Storage', 'Penyimpanan berpendingin', [{ h: 'Varian ruang', w: 180, a: 'l' }, { h: 'Periode', w: 100, a: 'r' }, { h: 'Minimum sewa', w: 160, a: 'r' }, { h: 'Tarif', w: 246, a: 'r' }], rows);
     } else if (ada0(t[st.rak === 'floor' ? 'floor' : 'rack']) || xs().length) {
