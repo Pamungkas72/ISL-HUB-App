@@ -39,7 +39,7 @@ const R = path.join(__dirname, '..', '..', 'public') + path.sep;
       const pg = h.pages[0], pr = pg.getBoundingClientRect(), g = pg.querySelector('.isl-kopA-garis').getBoundingClientRect(), kop = pg.querySelector('.isl-kopA').getBoundingClientRect(), lg = pg.querySelector('.isl-kopA .lg').getBoundingClientRect(), ki = pg.querySelector('.ki');
       const o = { garis: +(g.top - pr.top).toFixed(1), kopH: +kop.height.toFixed(1), logoH: +lg.height.toFixed(1), skala: ki.style.transform || '-', halaman: h.n };
       let l2 = null; if (h.pages[1]) { const k2 = h.pages[1].querySelector('.isl-kop2').getBoundingClientRect(); l2 = +(k2.bottom - h.pages[1].getBoundingClientRect().top).toFixed(1); }
-      o.garis2 = l2; o.tg = pg.querySelector('.isl-kopA .tg') ? pg.querySelector('.isl-kopA .tg').textContent : ''; o.tgLanjut = h.pages[1] && h.pages[1].querySelector('.isl-kop2 small') ? h.pages[1].querySelector('.isl-kop2 small').textContent : null; h.host.remove(); return o;
+      o.garis2 = l2; o.kanan = Math.round(pr.right - g.right); const pl = pg.querySelector('.q2-pl'), cs = pl && getComputedStyle(pl); o.gelembung = !!cs && (cs.backgroundColor !== 'rgba(0, 0, 0, 0)' || parseFloat(cs.borderTopWidth) > 0); o.tg = pg.querySelector('.isl-kopA .tg') ? pg.querySelector('.isl-kopA .tg').textContent : ''; o.tgLanjut = h.pages[1] && h.pages[1].querySelector('.isl-kop2 small') ? h.pages[1].querySelector('.isl-kop2 small').textContent : null; h.host.remove(); return o;
     }, { m: model, kv, d });
     hasil.push({ kop: nm, d, ...r });
   }
@@ -54,6 +54,7 @@ const R = path.join(__dirname, '..', '..', 'public') + path.sep;
   if (g2.size > 1) salah.push('posisi garis halaman lanjutan berubah-ubah: ' + [...g2].join(', '));
   hasil.forEach(x => { if (x.kopH !== 82 || x.logoH !== 66) salah.push(`ukuran kop berubah (${x.kop}, d${x.d}): tinggi ${x.kopH}, logo ${x.logoH}`); });
   hasil.forEach(x => { if (x.tg !== 'Integrated Logistics Services') salah.push(`tagline kop ISL tidak terkunci (${x.kop}, d${x.d}): "${x.tg}"`); });
+  hasil.forEach(x => { if (x.kanan !== 0) salah.push(`garis kop tidak sampai tepi kanan kertas (${x.kop}, d${x.d}): sisa ${x.kanan}px`); if (x.gelembung) salah.push(`pita layanan berlatar/bergaris (${x.kop}, d${x.d})`); });
   if (err.length) salah.push('galat halaman: ' + err.join(' | '));
   console.log(salah.length ? 'GAGAL kop:\n- ' + salah.join('\n- ') : 'Kop terkunci: garis tetap di posisi yang sama pada semua kerapatan dan isi deskripsi.');
   process.exit(salah.length ? 1 : 0);

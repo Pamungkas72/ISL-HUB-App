@@ -173,10 +173,10 @@
     ['Bandung', 'Bogor', 'Express', P(1250000, 0, 1650000, 0, 2600000, 3700000), []],
     ['Marunda', ['Bekasi', 'Cikarang', 'Karawang', 'Cibitung'], 'Reguler', P(1650000, 1900000, 2150000, 2470000, 3400000, 4800000), ['Include TKBM']],
     ['Karawang', 'Jakarta Timur', 'Reguler', P(700000, 0, 900000, 0, 1400000, 2000000), []]];
-  const dist1 = '<div class="q2-pita q2-pita--oranye dp-pita">Satu asal, banyak tujuan <small>Pick up Jakarta (Gudang Marunda)</small></div>' + dInfo('CDE, CDE Long, CDD, FUSO, TRONTON', 'Box, Lossbak, Bak')
+  const dist1 = dInfo('CDE, CDE Long, CDD, FUSO, TRONTON', 'Box, Lossbak, Bak').replace('<span>', '<span>Alamat pick up <b>Gudang Marunda, Jakarta</b></span><span>')
     + dpTab(D1, ['cde', 'cdeL', 'cdd', 'fuso', 'tr'], [226, 92, 92, 92, 92, 92], true);
   const K2 = ['cde', 'cdeL', 'cdd', 'cddL', 'fuso', 'tr'], W2 = [198, 81, 81, 81, 81, 81, 81];
-  const dist2 = '<div class="q2-pita q2-pita--oranye dp-pita">Rute berpasangan <small>5 pasang, 2 di antaranya multi drop</small></div>' + dInfo('CDE, CDE Long, CDD, CDD Long, FUSO, TRONTON', 'Box, Bak, Triway')
+  const dist2 = dInfo('CDE, CDE Long, CDD, CDD Long, FUSO, TRONTON', 'Box, Bak, Triway')
     + dpTab(D2.slice(0, 2), K2, W2, false);
   const dist2b = dpTab(D2.slice(2), K2, W2, false, 2)
     + '<div class="dp-fn">Titik drop di luar paket: Rp 150.000 per titik tambahan.</div>';

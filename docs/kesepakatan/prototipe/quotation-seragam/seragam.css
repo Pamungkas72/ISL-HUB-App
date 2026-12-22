@@ -69,7 +69,7 @@
 .isl-page .isl-kopA .ki{max-width:290px}
 .q2-ad{font-size:9px;line-height:1.45;color:#4a5866}.q2-ad span{white-space:nowrap}.q2-ad em{font-style:normal;color:#1E8FC0;margin:0 4px}
 .isl-page .isl-kopA-garis{margin:9px 0 7px}
-.q2-pl{display:flex;justify-content:space-between;align-items:center;margin:0 0 12px;padding:4px 12px;border-radius:999px;background:#F3F8FD;border:1px solid #dde6ef;font:700 8.6px ISLPJS,Arial;color:#0E5A82;letter-spacing:.3px;white-space:nowrap}
+.q2-pl{display:flex;justify-content:space-between;align-items:center;margin:0 0 12px;padding:2px 0;font:700 8.6px ISLPJS,Arial;color:#0E5A82;letter-spacing:.3px;white-space:nowrap}
 .q2-pl i{width:4px;height:4px;border-radius:50%;background:#F89000}
 
 /* Kontak marketing penerbit di kaki tiap halaman (13 Des 2026) */
@@ -368,3 +368,6 @@ html,body,.isl-page{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .isl-page.tema-b table.isl-t.isl-kartu.g-b.g-b.g-ct.g-2 tbody tr:not(.g-grp) td:nth-child(3){background:linear-gradient(90deg,#EEF5FB,#DCEBF8) !important}
 .isl-page.tema-b table.isl-t.isl-kartu.g-b.g-b.g-ct.g-2 tbody tr:not(.g-grp) td:nth-child(4):last-child{background:linear-gradient(90deg,#DCEBF8,#C4E0F4) !important}
 .isl-page.tema-b table.isl-t.isl-kartu.g-b.g-b.g-3 tbody tr:not(.g-grp) td:nth-child(4):not(:last-child){background:linear-gradient(90deg,#EEF5FB,#DCEBF8) !important}
+
+/* Distribusi: nominal rata tengah kolom (komentar pemilik 22 Des) */
+.isl-page.tema-b table.isl-t.isl-kartu.dp-p.dp-oB tbody tr td.r.r{text-align:center !important;padding-left:4px !important;padding-right:4px !important}
