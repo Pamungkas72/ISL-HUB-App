@@ -6195,7 +6195,7 @@ const DOK_EN = new Map(Object.entries({
 /* Gudang (20 Des 2026): teks tabel dan S&K dinamis; ditambahkan hanya bila belum ada di kamus di atas */
 Object.entries({
   'Varian ruang': 'Room variant', 'Catatan': 'Remarks', 'Tarif handling container 20/40 ft berlaku per satu kegiatan (in atau out).': 'The 20/40 ft container handling rate applies per single activity (in or out).', 'Minimum sewa': 'Minimum rental', 'Tarif': 'Rate', 'Tarif (ukuran tertinggi)': 'Rate (highest measure)', 'Periode': 'Period', 'Layanan': 'Services', 'Satuan': 'Unit',
-  'per pallet / ton / CBM': 'per pallet / ton / CBM', 'per room / bulan': 'per room / month', 'per room': 'per room', 'Harian': 'Daily', 'Bulanan': 'Monthly', 'Include handling': 'Include handling',
+  'per pallet / ton / CBM': 'per pallet / ton / CBM', 'per room / bulan': 'per room / month', 'per room': 'per room', 'Varian dengan satuan per room dikenakan tarif penuh per periode, berapa pun isinya.': 'Variants priced per room are charged the full period rate regardless of the contents.', 'Harian': 'Daily', 'Bulanan': 'Monthly', 'Include handling': 'Include handling',
   'Frozen · sewa 1 room': 'Frozen · 1-room rental', 'Penyimpanan berpendingin': 'Temperature-controlled storage', 'Penyimpanan kering': 'Dry storage', 'Penyimpanan kering · on floor (tanpa rak, lantai saja)': 'Dry storage · on floor (no racks, floor only)',
   'Bongkar muat · in dan out ditagih terpisah': 'Loading and unloading · in and out charged separately', 'Bongkar muat · in dan out satu tarif': 'Loading and unloading · single in and out rate',
   'Bongkar dan penataan': 'Unloading and put-away', 'Pengambilan dan pemuatan': 'Picking and loading', 'Bongkar, penataan, pengambilan, dan pemuatan': 'Unloading, put-away, picking, and loading',
@@ -6265,6 +6265,7 @@ Object.entries({
   "Tarif": "Rate"
 }).forEach(([a, b]) => { if (!DOK_EN.has(a)) DOK_EN.set(a, b); });
 const DOK_EN_POLA = [
+  [/^Storage ditagih per room sesuai periode ((?:harian|mingguan|bulanan)(?:, (?:mingguan|bulanan))*): tarif penuh per periode, berapa pun isinya\.$/, (m, p) => `Storage is charged per room, per ${p.split(', ').map(x => ({ harian: 'daily', mingguan: 'weekly', bulanan: 'monthly' })[x]).join(' or ')} period: the full period rate applies regardless of the contents.`],
   [/^Lokasi gudang: (.+)\.$/, 'Warehouse location: $1.'], [/^Min\. (\d+) bulan$/, (m, n) => `Min. ${n} month${+n > 1 ? 's' : ''}`], [/^Luas (\S+) m² · ±(\S+) pallet$/, 'Area $1 m² · ±$2 pallet'],
   [/^Kendaraan yang tiba di luar jam operasional, atau mendekati jam akhir operasional sehingga bongkar muat berlangsung melewati pukul 17:00 \(Senin – Jumat\) atau 12:00 \(Sabtu\), dikenakan biaya lembur (Rp [\d.]+) per jam\.$/, 'Vehicles arriving outside operating hours, or close to closing time so that loading and unloading runs past 17:00 (Monday – Friday) or 12:00 (Saturday), are charged an overtime fee of $1 per hour.'],
   [/^Sewa 1 room dikenakan tarif penuh per bulan, berapa pun isinya\. Spesifikasi ruang: (\S+) × (\S+) × (\S+) m \(panjang × lebar × tinggi\), luas (\S+) m², kapasitas ±(\S+) pallet atau ±(\S+) kontainer 20 ft\.$/, 'A 1-room rental is charged the full monthly rate regardless of the contents. Room specification: $1 × $2 × $3 m (length × width × height), area $4 m², capacity ±$5 pallets or ±$6 20 ft containers.'],
