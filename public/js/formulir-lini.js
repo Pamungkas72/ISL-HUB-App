@@ -1647,6 +1647,10 @@ const gSuhuRingkas = v => { const s = String(v || '').trim(), m = G_RE.exec(s); 
 const G_PER = ['Harian', 'Mingguan', 'Bulanan'], G_PSAT = { Harian: 'hari', Mingguan: 'minggu', Bulanan: 'bulan' };
 const gPer = (st, k) => { const v = (st.per || {})[k]; return G_PER.includes(v) ? v : k === 'frozen' ? 'Bulanan' : 'Harian'; };
 /* periode yang benar-benar dipakai baris bertarif (belum ada tarif: semua varian yang tampil) */
+/* satuan storage per varian: nilai tertinggi pallet/ton/CBM (bawaan) atau sewa per room */
+const G_SAT = [G_UT, 'per room'], gSatS = v => v === 'per room' ? v : G_UT, gSat = (st, k) => gSatS((st.un || {})[k]);
+/* satuan baris storage yang bertarif, untuk kalimat S&K */
+const gSatPakai = st => [...(gCold(st) ? [...(st.cool ? ['cool'] : []), 'chill', 'frozen'] : [st.rak === 'floor' ? 'floor' : 'rack']).filter(k => !hpsB(st, k) && num(st.t[k]) > 0).map(k => gSat(st, k)), ...gXisi(st, gCold(st) ? 'cold' : 'dry').map(b => gSatS(b.u))];
 const gPerPakai = st => { const ks = gCold(st) ? [...(st.cool ? ['cool'] : []), 'chill', 'frozen'].filter(k => !hpsB(st, k)) : [st.rak === 'floor' ? 'floor' : 'rack'], isi = ks.filter(k => num(st.t[k]) > 0), x = gXisi(st, gCold(st) ? 'cold' : 'dry').map(b => b.p), a = new Set([...(isi.length || x.length ? isi : ks).map(k => gPer(st, k)), ...x]); return G_PER.filter(p => a.has(p)); };
 const gXkunci = st => [gCold(st) ? 'cold' : 'dry', 'hand', 'va'], gXisi = (st, k) => gX(st, k).filter(b => String(b.n || '').trim() && num(b.t) > 0);
 const pastikanG = st => { if (st.ver === 2) return st; const lama = { spek: st.spek, foto: st.foto || [] }; Object.keys(st).forEach(k => delete st[k]); Object.assign(st, awalG()); st.spek = { ...st.spek, nama: (lama.spek || {}).nama || '', alamat: (lama.spek || {}).alamat || '', kota: (lama.spek || {}).kota || '' }; st.foto = lama.foto; return st; };
@@ -1671,7 +1675,12 @@ const gSk = st => {
   if (cold) L.push('Suhu ruang dijaga sesuai rentang tertera; gangguan di luar kendali (listrik PLN, force majeure) diinformasikan segera.');
   if (st.hand === 'rton') L.push('Handling per revenue ton dihitung dari nilai tertinggi antara tonase dan CBM' + (st.pecah ? '.' : '; tarif handling sudah mencakup in dan out.')); else if (!st.pecah) L.push('Tarif handling sudah mencakup in dan out.');
   if (st.kont && (num(st.t.h20) > 0 || num(st.t.h40) > 0)) L.push('Tarif handling container 20/40 ft berlaku per satu kegiatan (in atau out).');
-  L.push('Storage ditagih dari nilai aktual tertinggi di lapangan antara jumlah pallet, berat (ton), atau volume (CBM), dikalikan tarif varian ruang, sesuai periode ' + gPerPakai(st).join(', ').toLowerCase() + (rm ? ', atau sewa 1 room.' : '.'));
+  const su = gSatPakai(st), perR = su.includes('per room'), per = gPerPakai(st).join(', ').toLowerCase();
+  if (perR && su.every(x => x === 'per room')) L.push(`Storage ditagih per room sesuai periode ${per}: tarif penuh per periode, berapa pun isinya.`);
+  else {
+    L.push('Storage ditagih dari nilai aktual tertinggi di lapangan antara jumlah pallet, berat (ton), atau volume (CBM), dikalikan tarif varian ruang, sesuai periode ' + per + (rm ? ', atau sewa 1 room.' : '.'));
+    if (perR) L.push('Varian dengan satuan per room dikenakan tarif penuh per periode, berapa pun isinya.');
+  }
   if (rm) L.push(`Sewa 1 room dikenakan tarif penuh per bulan, berapa pun isinya. Spesifikasi ruang: ${fmt(num(st.rp))} × ${fmt(num(st.rl))} × ${fmt(num(st.rt))} m (panjang × lebar × tinggi), luas ${fmt(num(st.rp) * num(st.rl))} m², kapasitas ±${fmt(num(st.rpal))} pallet atau ±${fmt(num(st.rkont))} kontainer 20 ft.`);
   const mins = [...(gPerPakai(st).includes('Bulanan') ? ['tarif bulanan 1 bulan'] : []), ...(rm && gMinOn(st) ? [`sewa 1 room ${bun ? 'dengan harga bundling (storage termasuk handling in dan out) ' : ''}${gBulan(gRmin(st))}`] : [])];
   if (cold) { if (mins.length) L.push('Minimum masa pemakaian: ' + mins.join('; ') + '. Pemakaian kurang dari minimum tetap ditagih sebesar minimum.'); L.push(...gSkDep(st)); }
@@ -1688,7 +1697,7 @@ MESIN.gudang = {
     const pil = (k, opsi) => `<div class="fl-baris-tombol">${opsi.map(([v, n]) => chip('g-set', `${k}|${v}`, String(st[k]) === String(v), n)).join('')}</div>`;
     const sak = (k, nama) => chip('g-tog', k, !!st[k], `${nama}: ${st[k] ? 'Aktif' : 'Mati'}`);
     const tarif = (k, nama, ph) => `<label class="fl-kotak"><small>${esc(nama)}</small>${inpAngka(`t.${k}`, st.t[k], ph || '0')}</label>`;
-    const tambahan = (k, tombol) => { const sto = k === 'cold' || k === 'dry'; return htmlTambahan(st, k, [[sto ? 'Nama varian ruang' : 'Nama layanan', 'n'], [k === 'cold' ? 'Suhu' : 'Keterangan', 'k'], ...(k === 'cold' ? [['Catatan', 'c']] : []), sto ? ['Periode', 'p', G_PER] : ['Satuan', 'u'], ['Tarif (Rp)', 't', 'n']], tombol); };
+    const tambahan = (k, tombol) => { const sto = k === 'cold' || k === 'dry'; return htmlTambahan(st, k, [[sto ? 'Nama varian ruang' : 'Nama layanan', 'n'], ...(sto ? [['Satuan', 'u', G_SAT]] : []), [k === 'cold' ? 'Suhu' : 'Keterangan', 'k'], ...(k === 'cold' ? [['Catatan', 'c']] : []), sto ? ['Periode', 'p', G_PER] : ['Satuan', 'u'], ['Tarif (Rp)', 't', 'n']], tombol); };
     const per = k => `<label class="fl-f"><span>Periode tarif</span>${pilihan(`per.${k}`, G_PER, gPer(st, k))}</label>`;
     const suhu = k => `<label class="fl-f"><span>Suhu</span>${inpTeks(`suhu.${k}`, st.suhu[k], G_SUHU[k])}</label>`;
     /* satu kartu per layanan: nama bisa diganti, × menghapus */
@@ -1700,8 +1709,8 @@ MESIN.gudang = {
         <label class="fl-f"><span>Biaya lembur per jam (Rp)</span>${inpAngka('lembur', st.lembur, '350.000')}</label></div>
       <div class="fl-mut" style="margin-top:8px">Tipe gudang</div>${pil('tipe', [['cold', 'Cold storage'], ['dry', 'Dry storage']])}
       ${cold ? `<div class="fl-baris-tombol">${sak('cool', 'Cool room')}${sak('room', 'Sewa 1 room')}</div>` : `<div class="fl-mut" style="margin-top:8px">Sistem rak</div>${pil('rak', [['rack', 'Racking'], ['floor', 'Non-racking (on floor)']])}`}
-      <div class="fl-bagian">2. Tarif storage <span class="fl-opsi">satu tarif per varian, ditagih dari nilai tertinggi antara pallet, ton, dan CBM</span></div>
-      ${sk.map(k => brs(k, `<div class="fl-grid2">${cold ? suhu(k) : ''}${per(k)}<label class="fl-f"><span>Tarif / ${G_PSAT[gPer(st, k)]}</span>${inpAngka(`t.${k}`, st.t[k])}</label></div>`, htmlNtUn(st, cold ? [['nt', k, 'Catatan', '']] : nu(k)))).join('')}${pulih(sk)}${tambahan(cold ? 'cold' : 'dry', '+ Tambah varian ruang')}
+      <div class="fl-bagian">2. Tarif storage <span class="fl-opsi">satu tarif per varian, satuannya bisa per pallet / ton / CBM (nilai tertinggi) atau per room</span></div>
+      ${sk.map(k => brs(k, `<div class="fl-grid2">${cold ? suhu(k) : ''}${per(k)}<label class="fl-f"><span>Satuan</span>${pilihan(`un.${k}`, G_SAT, gSat(st, k))}</label><label class="fl-f"><span>Tarif / ${G_PSAT[gPer(st, k)]}</span>${inpAngka(`t.${k}`, st.t[k])}</label></div>`, htmlNtUn(st, cold ? [['nt', k, 'Catatan', '']] : nu(k)))).join('')}${pulih(sk)}${tambahan(cold ? 'cold' : 'dry', '+ Tambah varian ruang')}
       ${rm ? `<div class="fl-bagian fl-bagian--h"><span>Sewa 1 room (Frozen, per bulan)</span></div><div class="fl-item is-on">${(st.nm = st.nm || {}, '')}<div class="fl-item__h">${inpTeks('nm.room', st.nm.room ?? G_NM.room, 'Nama layanan', 'class="fl-u" aria-label="Nama layanan"')}${ed ? '<button type="button" class="fl-x" data-fla="g-tog" data-flx="room" aria-label="Hapus layanan" title="Hapus layanan">×</button>' : ''}</div><div class="fl-harga fl-harga--satu">${tarif('room', 'Tarif per room / bulan')}</div>${htmlNtUn(st, [['nt', 'room', 'Catatan', gLuas(st)]])}</div>
         <div class="fl-grid2"><label class="fl-f"><span>Panjang (m)</span>${inpAngka('rp', st.rp, '10')}</label><label class="fl-f"><span>Lebar (m)</span>${inpAngka('rl', st.rl, '8')}</label><label class="fl-f"><span>Tinggi (m)</span>${inpAngka('rt', st.rt, '4')}</label>
           <label class="fl-f"><span>Kapasitas (pallet)</span>${inpAngka('rpal', st.rpal, '40')}</label><label class="fl-f"><span>Kapasitas (kontainer 20 ft)</span>${inpAngka('rkont', st.rkont, '2')}</label></div>
@@ -1730,7 +1739,7 @@ MESIN.gudang = {
   ubah() { return false; },
   baris(st) {
     pastikanG(st); const lk = this.liniKey(st), o = [], p = (item, satuan, jual, bagian) => { if (num(jual) > 0) o.push({ item, satuan, jual: num(jual), modal: 0, bagian, liniKey: lk }); };
-    const N = k => nmB(st, k, G_NM[k]), sP = k => `per pallet / ton / CBM · ${gPer(st, k).toLowerCase()}`;
+    const N = k => nmB(st, k, G_NM[k]), sP = k => `${gSat(st, k)} · ${gPer(st, k).toLowerCase()}`;
     if (gCold(st)) { if (st.cool) p(`Storage ${N('cool')}`, sP('cool'), st.t.cool, 'Storage'); p(`Storage ${N('chill')}`, sP('chill'), st.t.chill, 'Storage'); p(`Storage ${N('frozen')}`, sP('frozen'), st.t.frozen, 'Storage'); if (gRoom(st)) p(nmB(st, 'room', 'Sewa 1 room Frozen'), 'per room · bulanan', st.t.room, 'Storage'); }
     else p(`Storage ${N(st.rak === 'floor' ? 'floor' : 'rack')}`, sP(st.rak === 'floor' ? 'floor' : 'rack'), st.t[st.rak === 'floor' ? 'floor' : 'rack'], 'Storage');
     const hs = st.hand === 'rton' ? 'per revenue ton' : 'per pallet';
@@ -1738,7 +1747,7 @@ MESIN.gudang = {
     if (st.kont) ['h20', 'h40'].forEach(k => p(N(k), unB(st, k, G_UN[k]), st.t[k], 'Handling'));
     p(N('label'), unB(st, 'label', G_UN.label), st.t.label, 'Value added'); p(N('wrap'), G_WSAT[st.wsat][0], st.t.wrap, 'Value added');
     if (st.kecil) { p(N('pack'), unB(st, 'pack', G_UN.pack), st.t.pack, 'Value added'); p(N('pick'), unB(st, 'pick', G_UN.pick), st.t.pick, 'Value added'); p(N('kit'), unB(st, 'kit', G_UN.kit), st.t.kit, 'Value added'); }
-    gXkunci(st).forEach(k => gXisi(st, k).forEach(b => p(`${G_X[k] === 'Storage' ? 'Storage ' : ''}${b.n.trim()}`, b.p ? `${G_UT} · ${b.p.toLowerCase()}` : b.u, b.t, G_X[k])));
+    gXkunci(st).forEach(k => gXisi(st, k).forEach(b => p(`${G_X[k] === 'Storage' ? 'Storage ' : ''}${b.n.trim()}`, b.p ? `${gSatS(b.u)} · ${b.p.toLowerCase()}` : b.u, b.t, G_X[k])));
     return o;
   },
   dok(st) {
@@ -1746,23 +1755,23 @@ MESIN.gudang = {
     const nm = (v, sat, sat2) => ({ v, b: true, ...(sat ? { sat } : {}), ...(sat2 ? { sat2 } : {}) }), pr = (n, sat) => ({ v: hargaSel(n), rp: true, a: 'r', ...(sat && ada0(n) ? { sat } : {}) });
     const N = k => nmB(st, k, G_NM[k]), mt = { v: '—', kls: 'g-mt', a: 'r' };
     const ql = (...x) => ({ v: '', a: 'r', ql: x.map(([tx, w, en]) => ({ t: tx, w, en })) });
-    const UT = G_UT, xl = k => gXisi(st, k).map(b => ({ c: [nm(b.n.trim(), b.k), { v: b.u || '—', a: 'r' }, pr(b.t)] })), W3 = [280, 160, 246], K3 = (h) => [{ h, w: W3[0], a: 'l' }, { h: 'Satuan', w: W3[1], a: 'r' }, { h: 'Tarif', w: W3[2], a: 'r' }];
+    const xl = k => gXisi(st, k).map(b => ({ c: [nm(b.n.trim(), b.k), { v: b.u || '—', a: 'r' }, pr(b.t)] })), W3 = [280, 160, 246], K3 = (h) => [{ h, w: W3[0], a: 'l' }, { h: 'Satuan', w: W3[1], a: 'r' }, { h: 'Tarif', w: W3[2], a: 'r' }];
     const tab = (huruf, cap, sub, kolom, baris) => { const { ct, ...k } = kolCatatan(kolom, baris, kolom.length > 3 ? [122, 146, 86, 148, 182] : [166, 188, 152, 172]); blok.push({ jenis: 'tabel', q2: true, alir: true, kelas: `isl-kartu isl-kartu--dep g-b${ct ? ' g-ct' : ''}`, headSendiri: true, huruf, cap, sub, ...k }); };
     const pm = k => [gPer(st, k), gPer(st, k) === 'Bulanan' ? ql(['Min. 1 bulan', 'biru', 'Min. 1 month']) : mt];
     const sh = (v, sat, sat2) => ({ ...nm(v, gSuhuRingkas(sat), sat2), suhu: true });   /* cold: keterangan = suhu, tampil di bawah nama varian */
-    const xs = () => gXisi(st, cold ? 'cold' : 'dry').map(b => ({ c: [(cold ? sh : nm)(b.n.trim(), b.k, cold ? String(b.c || '').trim() : ''), { v: b.p, a: 'r' }, cold && b.p === 'Bulanan' ? ql(['Min. 1 bulan', 'biru', 'Min. 1 month']) : mt, pr(b.t, UT)] }));
+    const xs = () => gXisi(st, cold ? 'cold' : 'dry').map(b => ({ c: [(cold ? sh : nm)(b.n.trim(), b.k, cold ? String(b.c || '').trim() : ''), { v: b.p, a: 'r' }, cold && b.p === 'Bulanan' ? ql(['Min. 1 bulan', 'biru', 'Min. 1 month']) : mt, pr(b.t, gSatS(b.u))] }));
     /* A. Storage */
     if (cold) {
       const rows = [...(st.cool ? [[N('cool'), st.suhu.cool, ...pm('cool'), t.cool, 'cool']] : []), [N('chill'), st.suhu.chill, ...pm('chill'), t.chill, 'chill'], [N('frozen'), st.suhu.frozen, ...pm('frozen'), t.frozen, 'frozen']].filter(r => ada0(r[4]))
-        .map(([n, s, p, m, tf, k]) => ({ c: [sh(n, s, ntB(st, k)), { v: p, a: 'r' }, m, pr(tf, UT)] }));
+        .map(([n, s, p, m, tf, k]) => ({ c: [sh(n, s, ntB(st, k)), { v: p, a: 'r' }, m, pr(tf, gSat(st, k))] }));
       rows.push(...xs());
       if (rm && ada0(t.room)) rows.push({ c: [sh(N('room'), st.suhu.frozen, ntB(st, 'room', gLuas(st))), { v: 'Bulanan', a: 'r' },
         ql(gMinOn(st) ? [`Min. ${gRmin(st)} bulan`, 'oranye', `Min. ${gRmin(st)} month${+gRmin(st) > 1 ? 's' : ''}`] : ['Tanpa minimum', 'oranye', 'No minimum'], ...(gBunT(st) ? [['Include handling', 'hijau', 'Include handling']] : [])), pr(t.room, 'per room / bulan')] });
       if (rows.length) tab('A', 'Storage', 'Penyimpanan berpendingin', [{ h: 'Varian ruang', w: 180, a: 'l' }, { h: 'Periode', w: 100, a: 'r' }, { h: 'Minimum sewa', w: 160, a: 'r' }, { h: 'Tarif', w: 246, a: 'r' }], rows);
     } else if (ada0(t[st.rak === 'floor' ? 'floor' : 'rack']) || xs().length) {
       const fl = st.rak === 'floor';
-      tab('A', 'Storage', fl ? 'Penyimpanan kering · on floor (tanpa rak, lantai saja)' : 'Penyimpanan kering', [{ h: 'Varian ruang', w: 180, a: 'l' }, { h: 'Periode', w: 100, a: 'r' }, { h: 'Minimum sewa', w: 160, a: 'r' }, { h: 'Tarif (ukuran tertinggi)', hEn: 'Rate (highest measure)', w: 246, a: 'r' }],
-        [...(ada0(t[fl ? 'floor' : 'rack']) ? [{ c: [fl ? nm(N('floor'), ntB(st, 'floor', G_NT.floor)) : nm(N('rack'), ntB(st, 'rack', G_NT.rack)), { v: gPer(st, fl ? 'floor' : 'rack'), a: 'r' }, mt, pr(t[fl ? 'floor' : 'rack'], UT)] }] : []), ...xs()]);
+      tab('A', 'Storage', fl ? 'Penyimpanan kering · on floor (tanpa rak, lantai saja)' : 'Penyimpanan kering', [{ h: 'Varian ruang', w: 180, a: 'l' }, { h: 'Periode', w: 100, a: 'r' }, { h: 'Minimum sewa', w: 160, a: 'r' }, gSatPakai(st).includes('per room') ? { h: 'Tarif', w: 246, a: 'r' } : { h: 'Tarif (ukuran tertinggi)', hEn: 'Rate (highest measure)', w: 246, a: 'r' }],
+        [...(ada0(t[fl ? 'floor' : 'rack']) ? [{ c: [fl ? nm(N('floor'), ntB(st, 'floor', G_NT.floor)) : nm(N('rack'), ntB(st, 'rack', G_NT.rack)), { v: gPer(st, fl ? 'floor' : 'rack'), a: 'r' }, mt, pr(t[fl ? 'floor' : 'rack'], gSat(st, fl ? 'floor' : 'rack'))] }] : []), ...xs()]);
     }
     /* B. Handling */
     const rt = st.hand === 'rton', hu = rt ? 'per revenue ton' : 'per pallet', hn = k => ntB(st, k, gNtH(st, k));
