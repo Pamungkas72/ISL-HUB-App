@@ -58,3 +58,8 @@ Baca ini lebih dulu; jangan baca ulang riwayat chat. Konteks umum: `serah-terima
 ```
 Baca docs/kesepakatan/serah-terima-gudang-quotation.md lalu lanjutkan revisi prototipe quotation seragam: lini PLB. Tangani komentar Artifact 4b667b1d-b0a7-4fe1-85f7-a07bfb77d90c yang masuk, ikuti cara kerja di berkas itu.
 ```
+
+## Revisi 23 Des 2026: satuan storage
+- Tiap varian storage punya isian **Satuan**: `per pallet / ton / CBM` atau `per room`.
+- Bawaan mengikuti periode: **Bulanan = per room**, Harian dan Mingguan = per pallet / ton / CBM. Bisa diganti per baris. Handling tidak berubah.
+- Berlaku juga untuk quotation tersimpan yang belum pernah diisi satuannya. S&K menambah butir khusus per room.

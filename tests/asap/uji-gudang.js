@@ -75,6 +75,10 @@ async function render(p, nama, bhs) {
     if (folder) { await p.setViewportSize({ width: 900, height: 1200 }); const hal = await p.$$('.uji-hal'); for (let i = 0; i < hal.length; i++) await hal[i].screenshot({ path: `${folder}/gudang-${k}-${b}-${i + 1}.png` }); }
   }
   const t = x => hasil[x].teks;
+  // satuan storage: bulanan (bawaan Frozen) per room, harian per pallet / ton / CBM, bisa diganti per baris
+  cek(/per room \/ bulan/.test(t('kecilid')) && /per pallet \/ ton \/ CBM/.test(t('kecilid')) && /Storage bersatuan per room/.test(t('kecilid')), 'satuan: per room bulanan atau per pallet harian tidak tampil');
+  const ganti = await p.evaluate(() => { const E = window.__qt._Q.edit, st = E.formLini.s; Object.assign(st, { un: { chill: 'per room', frozen: 'per pallet / ton / CBM' }, per: { chill: 'Bulanan' } }); return window.ISLFL.validasi(E).length === 0 && JSON.stringify(window.__qt._R.bangunModel(E, null)); });
+  cek(ganti, 'satuan: model gagal setelah satuan diganti');
   // penuh: semua fitur tampil
   cek(/Cool room/.test(t('penuhid')) && /Frozen · sewa 1 room/.test(t('penuhid')) && /MIN\. 6 BULAN/i.test(t('penuhid')) && /Include handling/.test(t('penuhid')), 'penuh: baris Cool room, sewa 1 room, chip minimum, atau Include handling tidak tampil');
   cek(/Handling out/.test(t('penuhid')) && /per revenue ton/.test(t('penuhid')) && /per karton/.test(t('penuhid')) && /Kitting/.test(t('penuhid')), 'penuh: handling pisah, revenue ton, wrapping karton, atau paket kecil tidak tampil');
