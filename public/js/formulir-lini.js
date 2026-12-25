@@ -1503,7 +1503,7 @@ MESIN.trucking = {
       const judul = judulBlok(st, b), grup = sk === 'tetap' ? [...new Set(rows.map(r => r.asal || ''))].map(a => rows.filter(r => (r.asal || '') === a)) : [rows];
       let no = 0;
       grup.forEach((g, gi) => {
-        const satu = sk === 'tetap' ? !!g[0].asal : !!(g[0].asal && g.every(r => r.asal === g[0].asal) && sk !== 'pasangan'), pasang = !satu && g.some(r => r.asal && r.tujuan);
+        const satu = sk === 'tetap' && !!g[0].asal, pasang = sk === 'pasangan' && g.some(r => r.asal && r.tujuan);   /* draf lama tanpa skema tidak menampilkan asal */
         const baris = [], bawah = [], rute = [];
         g.forEach((r, i) => {
           const md = dropTitik(r), titik = [r.tujuan || r.asal || '—', ...md], via = titik.slice(0, -1);

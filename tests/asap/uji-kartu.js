@@ -220,31 +220,29 @@ const renderRt = (p, m) => p.evaluate(async m => {
   }, { b: bahasa, skema, tkbm, asuransi, tipe });
   const dstUkur = m => p.evaluate(async m => {
     const h = await window.__qt._renderDok(m, window.__qt._aset(), { watermark: '', densitas: 0 }); await window.__qt._tungguGambar(h.host);
-    const ts = [...h.host.querySelectorAll('table.isl-t.isl-fl')], t = ts[0], tx = x => x.textContent.trim();
-    const o = t ? { kelas: t.className, n: ts.length, pita: ts.map(x => (x.querySelector('.q2-pita') ? tx(x.querySelector('.q2-pita').firstChild) : '')).filter(Boolean), sub: ts.map(x => tx((x.querySelector('.q2-pita small') || { textContent: '' }))), info: [...t.querySelectorAll('.q2-info span')].map(tx), alamat: ts.map(x => tx(x.querySelector('.q2-info span') || { textContent: '' })), rata: t.querySelector('tbody td.r') && getComputedStyle(t.querySelector('tbody td.r')).textAlign, th: [...t.querySelectorAll('thead th')].map(x => x.firstChild.textContent), thLong: [...t.querySelectorAll('thead th.dp-lg')].map(tx),
-      chip: ts.flatMap(x => [...x.querySelectorAll('td .q2-l, td .dp-ex')].map(tx)), cat: ts.flatMap(x => [...x.querySelectorAll('.dp-cn')].map(c => tx(c.lastChild))), no: ts.flatMap(x => [...x.querySelectorAll('td.dp-nm')].map(tx)),
-      tujuan: ts.flatMap(x => [...x.querySelectorAll('td.dp-tj .dp-rt')].map(r => [...r.querySelectorAll('b')].map(tx).join(' → '))) } : null;
+    const ts = [...h.host.querySelectorAll('table.isl-t.isl-fl')], tx = x => x.textContent.trim(), semua = q => ts.flatMap(t => [...t.querySelectorAll(q)]);
+    const o = ts.length ? { kelas: ts[0].className, pita: ts.filter(t => t.querySelector('.q2-pita')).length, n: ts.length, judul: ts.map(t => (t.querySelector('.dz-kj') ? tx(t.querySelector('.dz-kj')) : '')), info: ts.map(t => (t.querySelector('.dz-ki') ? tx(t.querySelector('.dz-ki')) : '')), th: [...ts[0].querySelectorAll('thead th')].map(x => x.firstChild.textContent.trim()),
+      no: semua('td.dp-nm').map(tx), ex: semua('.dz-ex').length, cat: semua('.dz-nt').map(tx), asal: semua('.dz-rt .dz-o').map(tx), tujuan: semua('td.dz-rt').map(c => tx(c.querySelector('b:not(.dz-o)'))) } : null;
     h.host.remove(); return o;
   }, m);
   const dst = await dstModel('id', 'tetap', ['Termasuk', '', 'Termasuk']), dId = await dstUkur(dst);
-  cek(dId && /isl-kartu--dp\b/.test(dId.kelas) && /dp-oB/.test(dId.kelas) && !/isl-trl|rapat/.test(dId.kelas), 'distribusi: kartu baru harus berkelas isl-kartu--dp berkotak (dp-oB): ' + (dId && dId.kelas));
-  cek(dId && dId.th.join('|') === 'No|Rute|Layanan|CDE|CDD' && dId.pita.length === 0 && /^Alamat pick up .*Marunda/.test(dId.info[0]) && dId.info[1] === 'Jenis box Box Reefer' && dId.info[2] === 'Satuan per ritase' && dId.rata === 'center', 'distribusi: kolom No, Rute, Layanan (unit <= 3), chip info tanpa judul blok, nominal rata tengah: ' + JSON.stringify(dId && [dId.th, dId.pita, dId.info, dId.rata]));
-  cek(dId && dId.n === 2 && /Marunda/.test(dId.alamat[0]) && /Cikarang/.test(dId.alamat[1]) && dId.no.join() === '1,2,3', 'distribusi: satu tabel per pick up (chip Alamat pick up), nomor lanjut antar tabel: ' + JSON.stringify(dId && [dId.n, dId.alamat, dId.no]));
-  cek(dId && dId.chip.join() === 'Express' && dId.cat.join() === 'Termasuk tol,TKBM termasuk,TKBM termasuk', 'distribusi: TKBM sebagian baris: catatan sub-baris hanya pada baris yang termasuk: ' + JSON.stringify(dId && [dId.chip, dId.cat]));
+  cek(dId && dId.th.join('|') === 'No|Destinasi|CDE|CDD' && /^Origin/.test(dId.judul[0]) && /Marunda/.test(dId.judul[0]) && /^Box Reefer · per ritase/.test(dId.info[0]), 'distribusi: judul origin di atas tabel, kolom No, Destinasi, unit: ' + JSON.stringify(dId && [dId.th, dId.judul, dId.info]));
+  cek(dId && dId.n === 2 && /Cikarang/.test(dId.judul[1]) && dId.no.join() === '1,2,3', 'distribusi: satu tabel per origin, nomor lanjut antar tabel: ' + JSON.stringify(dId && [dId.n, dId.judul, dId.no]));
+  cek(dId && dId.ex === 1 && dId.cat.join() === 'Termasuk tol · TKBM termasuk,TKBM termasuk', 'distribusi: TKBM sebagian baris: catatan hanya pada baris yang termasuk: ' + JSON.stringify(dId && [dId.ex, dId.cat]));
   const dSemua = await dstUkur(await dstModel('id', 'tetap', ['Termasuk', 'Termasuk', 'Termasuk'], ['', 'Termasuk', '']));
-  cek(dSemua && /^Alamat pick up /.test(dSemua.info[0]) && dSemua.info.slice(1).join('|') === 'Jenis box Box Reefer|Satuan per ritase|Termasuk TKBM' && dSemua.cat.join() === 'Termasuk tol,Asuransi termasuk', 'distribusi: TKBM semua baris = satu chip info; asuransi hanya satu baris = catatan di baris itu: ' + JSON.stringify(dSemua && [dSemua.info, dSemua.cat]));
+  cek(dSemua && /· TKBM termasuk$/.test(dSemua.info[0]) && dSemua.cat.join() === 'Termasuk tol,Asuransi termasuk', 'distribusi: TKBM semua baris = sekali di judul; asuransi satu baris = catatan baris itu: ' + JSON.stringify(dSemua && [dSemua.info, dSemua.cat]));
   const dKosong = await dstUkur(await dstModel('id', '', ['', '', '']));
-  cek(dKosong && dKosong.n === 1 && dKosong.pita.length === 0 && dKosong.info.length === 2 && dKosong.tujuan.join() === 'Cikarang,Bogor,Karawang', 'distribusi: draf lama (tanpa skema, TKBM, asuransi) tidak menampilkan pick up atau label: ' + JSON.stringify(dKosong));
+  cek(dKosong && dKosong.n === 1 && /Destinasi$/.test(dKosong.judul[0]) && !dKosong.asal.length && dKosong.tujuan.join() === 'Cikarang,Bogor,Karawang', 'distribusi: draf lama (tanpa skema) tidak menampilkan asal: ' + JSON.stringify(dKosong));
   const dPas = await dstUkur(await dstModel('id', 'pasangan', ['', '', '']));
-  cek(dPas && dPas.pita.length === 0 && dPas.info[0] === 'Jenis box Box Reefer' && dPas.tujuan.join() === 'Jakarta (Gudang Marunda) → Cikarang,Jakarta (Gudang Marunda) → Bogor,Bekasi (Gudang Cikarang) → Karawang', 'distribusi: rute berpasangan "asal → tujuan": ' + JSON.stringify(dPas));
+  cek(dPas && /Origin → destinasi$/.test(dPas.judul[0]) && dPas.th[1] === 'Rute' && dPas.asal.join() === 'Jakarta (Gudang Marunda),Jakarta (Gudang Marunda),Bekasi (Gudang Cikarang)' && dPas.tujuan.join() === 'Cikarang,Bogor,Karawang', 'distribusi: rute berpasangan "asal → tujuan": ' + JSON.stringify(dPas));
   const dLong = await dstUkur(await dstModel('id', 'tetap', ['', '', ''], ['', '', ''], { 'CDE Long': true }));
-  cek(dLong && dLong.th.join('|') === 'No|Rute|Layanan|CDE|CDE LONG|CDD' && dLong.thLong.join() === 'CDE LONG', 'distribusi: varian long yang dicentang menjadi kolom bertanda dp-lg: ' + JSON.stringify(dLong && [dLong.th, dLong.thLong]));
+  cek(dLong && dLong.th.join('|') === 'No|Destinasi|CDE|CDE LONG|CDD', 'distribusi: varian long yang dicentang menjadi kolom: ' + JSON.stringify(dLong && dLong.th));
   const dLongKosong = await dstUkur(await dstModel('id', 'tetap', ['', '', ''], ['', '', ''], { 'CDD Long': true }));
-  cek(dLongKosong && dLongKosong.th.join('|') === 'No|Rute|Layanan|CDE|CDD|CDD LONG', 'distribusi: kelas yang dicentang sendiri (CDD Long) tetap tampil di PDF walau belum ada harga; kelas bawaan kosong tersembunyi: ' + JSON.stringify(dLongKosong && dLongKosong.th));
+  cek(dLongKosong && dLongKosong.th.join('|') === 'No|Destinasi|CDE|CDD|CDD LONG', 'distribusi: kelas yang dicentang sendiri (CDD Long) tetap tampil di PDF walau belum ada harga; kelas bawaan kosong tersembunyi: ' + JSON.stringify(dLongKosong && dLongKosong.th));
   const dLepas = await dstUkur(await dstModel('id', 'tetap', ['', '', ''], ['', '', ''], { CDE: false }));
-  cek(dLepas && dLepas.th.join('|') === 'No|Rute|Layanan|CDD', 'distribusi: kelas yang dicentang lepas (CDE) hilang dari PDF: ' + JSON.stringify(dLepas && dLepas.th));
+  cek(dLepas && dLepas.th.join('|') === 'No|Destinasi|CDD', 'distribusi: kelas yang dicentang lepas (CDE) hilang dari PDF: ' + JSON.stringify(dLepas && dLepas.th));
   const dEn = await dstUkur(await dstModel('en', 'tetap', ['Termasuk', 'Termasuk', 'Termasuk'], ['', 'Termasuk', '']));
-  cek(dEn && dEn.th.slice(0, 3).join('|') === 'No|Route|Service' && /^Pick-up address /.test(dEn.info[0]) && dEn.info.slice(1).join('|') === 'Box type Box Reefer|Unit per trip|Included TKBM' && dEn.chip.join() === 'Express' && dEn.cat.join() === 'Termasuk tol,Insurance included' && dEn.pita.length === 0, 'distribusi English: kolom, layanan, TKBM, asuransi, dan pita harus English: ' + JSON.stringify(dEn && [dEn.th, dEn.chip, dEn.info, dEn.cat, dEn.pita]));
+  cek(dEn && dEn.th.slice(0, 2).join('|') === 'No|Destination' && /^Origin/.test(dEn.judul[0]) && /^Box Reefer · per trip · TKBM included$/.test(dEn.info[0]) && dEn.ex === 1 && dEn.cat.join() === 'Termasuk tol,Insurance included', 'distribusi English: kolom, TKBM, asuransi, dan judul harus English: ' + JSON.stringify(dEn));
   /* dokumen English penuh: tidak boleh ada kata Indonesia (isian bebas user seperti nama rute dan keterangan tidak dihitung) */
   const teksEn = await p.evaluate(async m => { const h = await window.__qt._renderDok(m, window.__qt._aset(), { watermark: '', densitas: 0 }); await window.__qt._tungguGambar(h.host); const t = h.host.textContent; h.host.remove(); return t; }, await dstModel('en', 'tetap', ['Termasuk', 'Termasuk', 'Termasuk'], ['', 'Termasuk', '']));
   const ID_KATA = /\b(yang|dan|atau|untuk|dengan|tarif|biaya|layanan|keterangan|satuan|syarat|ketentuan|dikenakan|sudah|belum|tidak|harga|sesuai|penawaran|dari|pada|hari|wajib|termasuk|asuransi|kendaraan|pembayaran|keterlambatan|waktu|tunggu|pembatalan|kerusakan|perubahan)\b/gi;
@@ -278,7 +276,7 @@ const renderRt = (p, m) => p.evaluate(async m => {
   cek(kodeInfo.lamaHasil.th.includes('Kode projek') && kodeInfo.lamaHasil.sel.includes('Line-A'), 'Kode projek: dokumen lama yang sudah memuat kolom tetap terbaca: ' + JSON.stringify(kodeInfo.lamaHasil));
   const dLama = JSON.parse(JSON.stringify(dst)); dLama.fl.blok = [{ jenis: 'tabel', kelas: 'isl-trl', cap: 'Tipe Reefer', sub: 'CDE', kolom: [{ h: 'No', w: 10, a: 'c' }, { h: 'Rute', w: 70, a: 'l' }, { h: 'CDE', w: 20, a: 'c' }], baris: [{ c: ['1', 'Cikarang', '450.000'] }] }];
   const dL = await dstUkur(dLama);
-  cek(dL && /isl-trl/.test(dL.kelas) && dL.th.join('|') === 'No|Rute|CDE' && dL.pita.length === 0, 'distribusi: dokumen terbit lama (isl-trl) harus tetap dirender dengan susunan lama: ' + JSON.stringify(dL));
+  cek(dL && /isl-trl/.test(dL.kelas) && dL.th.join('|') === 'No|Rute|CDE' && dL.pita === 0, 'distribusi: dokumen terbit lama (isl-trl) harus tetap dirender dengan susunan lama: ' + JSON.stringify(dL));
 
   cek(err.length === 0, 'galat halaman: ' + err.join(' | '));
   // Sewa Unit 20 Des 2026: tabel A berkotak (kolom per tipe), tabel B uang jalan hanya tipe operasional, S&K bernomor sesuai prototipe

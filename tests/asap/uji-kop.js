@@ -1,4 +1,4 @@
-// Uji kop surat terkunci (kop B, 14 Des 2026: tinggi 82 px, logo 66 px): posisi garis di bawah logo dan deskripsi kop harus SAMA untuk semua kerapatan tata letak (d0/d1/d2) dan semua isi deskripsi kop (alamat panjang, web, NPWP, kosong).
+// Uji kop surat terkunci (kop B 14 Des 2026, dirapatkan 25 Des 2026: tinggi 72 px, logo 66 px): posisi garis di bawah logo dan deskripsi kop harus SAMA untuk semua kerapatan tata letak (d0/d1/d2) dan semua isi deskripsi kop (alamat panjang, web, NPWP, kosong).
 // Berjalan lokal: NODE_PATH=<folder node_modules berisi playwright> node tests/asap/uji-kop.js
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -52,7 +52,7 @@ const R = path.join(__dirname, '..', '..', 'public') + path.sep;
   if (lama.lpc !== 'Customs Clearance and Freight Forwarding') salah.push('kop LPCL harus tetap memakai isian kop.tagline: ' + lama.lpc);
   if (garis.size !== 1) salah.push('posisi garis halaman 1 berubah-ubah: ' + [...garis].join(', '));
   if (g2.size > 1) salah.push('posisi garis halaman lanjutan berubah-ubah: ' + [...g2].join(', '));
-  hasil.forEach(x => { if (x.kopH !== 82 || x.logoH !== 66) salah.push(`ukuran kop berubah (${x.kop}, d${x.d}): tinggi ${x.kopH}, logo ${x.logoH}`); });
+  hasil.forEach(x => { if (x.kopH !== 72 || x.logoH !== 66) salah.push(`ukuran kop berubah (${x.kop}, d${x.d}): tinggi ${x.kopH}, logo ${x.logoH}`); });
   hasil.forEach(x => { if (x.tg !== 'Integrated Logistics Services') salah.push(`tagline kop ISL tidak terkunci (${x.kop}, d${x.d}): "${x.tg}"`); });
   hasil.forEach(x => { if (x.kanan !== 0) salah.push(`garis kop tidak sampai tepi kanan kertas (${x.kop}, d${x.d}): sisa ${x.kanan}px`); if (x.gelembung) salah.push(`pita layanan berlatar/bergaris (${x.kop}, d${x.d})`); });
   if (err.length) salah.push('galat halaman: ' + err.join(' | '));
