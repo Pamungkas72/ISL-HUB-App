@@ -29,3 +29,8 @@ Baca ini lebih dulu. Menggantikan prototipe tulis tangan (`prototipe/quotation-s
 | "kecuali yang ditandai di tabel" (TKBM) | hanya bila ada baris bertanda TKBM |
 
 Keputusan owner 25 Des 2026: CDD Long masuk kelompok tarif CDE/CDD (bersama Blind Van).
+
+### Catatan per rute Distribusi (pilihan owner 25 Des 2026, belum di aplikasi)
+- Sampai 3 jenis unit: catatan di samping nama rute.
+- Lebih dari 3 jenis unit: nomor kecil di rute, isi catatan bernomor di bawah tabel (opsi A).
+- Express tetap lencana di samping tujuan. Kolom "Catatan" terpisah ditolak.

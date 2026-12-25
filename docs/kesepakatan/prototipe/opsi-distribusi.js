@@ -156,14 +156,16 @@ host.querySelectorAll('.isl-ti > span:not(.n)').forEach(s => { let x = s.textCon
   if (!R.some(r => /TKBM/.test(r.n || ''))) x = x.replace(', kecuali yang ditandai di tabel', '');
   if (x !== s.textContent) s.textContent = x; });`; });
 
-/* 25 Des 2026: unit sampai 3 jenis = kolom Catatan (Express, TKBM, lainnya); lebih dari itu tetap di bawah nama rute. */
+/* 25 Des 2026 (pilihan owner): unit sampai 3 jenis = catatan di samping rute; lebih dari itu = nomor, isinya di bawah tabel. */
 module.exports.filter(o => /^v[1-6]$/.test(o.id)).forEach(o => { o.ubah += `
-if (U.length <= 3 && R.some(x => x.ex || x.n)) { const W = 'width:170px;min-width:170px;max-width:170px;text-align:left;padding-left:8px';
-  const th = document.createElement('th'); th.textContent = 'Catatan'; th.style.cssText = W; const hr = t.tHead.rows[0]; hr.insertBefore(th, hr.cells[2]); jd.querySelector('th').colSpan += 1;
-  R.forEach((x, i) => { const tr = t.tBodies[0].rows[i], nm = tr.cells[1], td = tr.insertCell(2), ex = nm.querySelector('.k-ex'), d = nm.querySelector('.k-n');
-    td.style.cssText = W + ';font-size:10.5px;font-weight:600;color:#5b6b80'; if (ex) { ex.style.marginLeft = '0'; td.appendChild(ex); }
-    if (!x.n) return; if (d) { d.textContent = d.textContent.replace(x.n, '').replace(/\\s*·\\s*$/, ''); if (!d.textContent.trim()) d.remove(); }
-    const c = document.createElement('span'); c.textContent = x.n; c.style.cssText = 'display:inline-block;vertical-align:middle' + (ex ? ';margin-left:6px' : ''); td.appendChild(c); }); }`; });
+{ const bawah = [], sempit = U.length > 3;
+R.forEach((x, i) => { if (!x.n) return; const nm = t.tBodies[0].rows[i].cells[1], d = nm.querySelector('.k-n');
+  if (d) { d.textContent = d.textContent.replace(x.n, '').replace(/\\s*·\\s*$/, ''); if (!d.textContent.trim()) d.remove(); }
+  const c = document.createElement('span'); c.textContent = sempit ? bawah.push(x.n) : x.n;
+  c.style.cssText = sempit ? 'display:inline-block;margin-left:4px;vertical-align:top;font:800 9px ISLPJS,Arial;color:#F89000' : 'display:inline-block;margin-left:8px;font-size:10.5px;font-weight:600;color:#5b6b80;vertical-align:middle';
+  const v = nm.querySelector('.k-n'); if (sempit) { const b = [...nm.querySelectorAll('b')].pop(); b ? b.after(c) : nm.insertBefore(c, v); } else nm.insertBefore(c, v); });
+if (bawah.length) { const f = document.createElement('div'); f.style.cssText = 'font-size:10px;line-height:1.7;color:#44556b;margin-top:6px';
+  f.innerHTML = bawah.map((v, k) => '<div><b style="color:#F89000">' + (k + 1) + '</b>&nbsp; ' + v + '</div>').join(''); bk.after(f); } }`; });
 
 /* 25 Des 2026: rute berpasangan, panah sejajar: lebar origin = origin terpanjang (maks 170px; lebih panjang menjorok). */
 module.exports.filter(o => /^v[1-6]$/.test(o.id)).forEach(o => { o.ubah += `
@@ -172,28 +174,3 @@ if (!satu && U.length <= 3) { const asal = [...t.tBodies[0].rows].map(tr => { co
     const s = document.createElement('span'); s.style.cssText = 'display:inline-block;white-space:nowrap'; s.textContent = u.previousSibling.textContent.trim(); u.previousSibling.replaceWith(s); return s; }).filter(Boolean);
   const skala = t.getBoundingClientRect().width / t.offsetWidth || 1, L = asal.map(s => s.getBoundingClientRect().width / skala), W = Math.ceil(Math.max(0, ...L.filter(w => w <= 170)));
   asal.forEach(s => { s.style.minWidth = W + 'px'; }); }`; });
-
-/* 25 Des 2026: 3 opsi penempatan catatan per rute (kolom Catatan ditolak). */
-const CAT = {
-v7: ['Opsi A: nomor catatan di bawah tabel', `
-const bawah = [];
-R.forEach((x, i) => { if (!x.n) return; const nm = t.tBodies[0].rows[i].cells[1], d = nm.querySelector('.k-n'); if (d) d.remove();
-  const u = document.createElement('span'); u.textContent = bawah.push(x.n); u.style.cssText = 'display:inline-block;margin-left:4px;vertical-align:top;font:800 9px ISLPJS,Arial;color:#F89000'; (nm.querySelector('b:last-of-type') || nm).after(u); });
-const f = document.createElement('div'); f.style.cssText = 'font-size:10px;line-height:1.7;color:#44556b;margin-top:6px';
-f.innerHTML = bawah.map((v, k) => '<div><b style="color:#F89000">' + (k + 1) + '</b>&nbsp; ' + v + '</div>').join(''); bk.after(f);`],
-v8: ['Opsi B: baris catatan di bawah rutenya', `
-const brs = [...t.tBodies[0].rows];
-brs.forEach((tr, i) => { const x = R[i]; [...tr.cells].forEach(c => { c.style.setProperty('background', i % 2 ? '#DDEEF9' : '#fff', 'important'); });
-  if (!x.n) return; const d = tr.cells[1].querySelector('.k-n'); if (d) d.remove();
-  const n = document.createElement('tr'), a = n.insertCell(), b = n.insertCell(); b.colSpan = U.length + 1; b.textContent = '↳ ' + x.n;
-  [a, b].forEach(c => { c.style.setProperty('background', i % 2 ? '#DDEEF9' : '#fff', 'important'); c.style.setProperty('border', '0', 'important'); c.style.setProperty('padding-top', '0', 'important'); });
-  b.style.cssText += ';font-size:10.5px;font-weight:600;color:#5b6b80;text-align:left'; [...tr.cells].forEach(c => { c.style.setProperty('border-bottom', '0', 'important'); c.style.setProperty('padding-bottom', '2px', 'important'); }); tr.after(n); });`],
-v9: ['Opsi C: label kecil di bawah nama rute', `
-R.forEach((x, i) => { if (!x.n && !x.ex) return; const nm = t.tBodies[0].rows[i].cells[1], d = nm.querySelector('.k-n'), ex = nm.querySelector('.k-ex'); if (d) d.remove();
-  const w = document.createElement('div'); w.style.cssText = 'display:flex;flex-wrap:wrap;gap:3px;margin-top:3px';
-  if (ex) { ex.style.marginLeft = '0'; w.appendChild(ex); }
-  (x.n ? x.n.split(' · ') : []).forEach(v => { const c = document.createElement('span'); c.textContent = v; c.style.cssText = 'font-size:8.5px;font-weight:700;line-height:12px;padding:1px 6px;border-radius:7px;border:1px solid #9CCBE6;color:#0E5A82;background:#fff'; w.appendChild(c); });
-  nm.appendChild(w); });`]
-};
-const dasar = module.exports.find(o => o.id === 'v6');
-Object.entries(CAT).forEach(([id, [nama, kode]]) => module.exports.push({ ...dasar, id, nama, ubah: dasar.ubah + '\n{' + kode + '}' }));
