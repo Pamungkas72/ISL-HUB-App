@@ -91,3 +91,27 @@ module.exports.push(
   gaya('z3', 'Pola 3: multi drop (banyak titik)', Z, ['CDE', 'CDD'], [r(C, ['Bekasi', 'Cibitung'], ['800.000', '1.050.000']), r(C, ['Semarang', 'Tegal', 'Pekalongan'], ['2.900.000', '3.600.000'], { n: 'TKBM termasuk' }), r(C, ['Bogor', 'Sukabumi', 'Cianjur', 'Bandung'], ['1.850.000', '2.350.000']), r(C, ['Cirebon', 'Tegal', 'Pekalongan', 'Semarang', 'Kudus', 'Surabaya'], ['5.400.000', '6.900.000'], { ex: 1 })]),
   gaya('z4', 'Pola 4: banyak jenis unit', Z + Z6, ['Blind Van', 'CDE', 'CDD', 'CDD Long', 'Fuso', 'Tronton'], [r(C, 'Bogor', ['450.000', '650.000', '850.000', '1.050.000', '1.600.000', '2.200.000']), r(C, 'Bandung', ['850.000', '1.250.000', '1.600.000', '1.900.000', '2.800.000', '3.700.000'], { ex: 1 }), r(C, ['Semarang', 'Tegal', 'Pekalongan'], ['', '2.900.000', '3.600.000', '4.200.000', '5.900.000', '7.800.000'], { n: 'TKBM termasuk' })])
 );
+
+/* 25 Des 2026: blok pick up dan judul kolom disatukan, tanpa chip; tiga varian H1-H3. */
+function kepala(v, t, U, satu, asal, pin) {
+  const n = U.length, judul = '<span class="kj">' + (v === 2 ? '' : pin) + '<span><small>' + (satu ? 'Pick up dari' : 'Rute') + '</small><b>' + (satu ? asal : 'Pick up → tujuan') + '</b></span></span>', info = 'Box Dry · per ritase';
+  const unit = U.map(u => '<th class="p">' + u + '</th>').join(''), tuj = satu ? 'Tujuan' : 'Rute';
+  t.tHead.innerHTML = v === 3
+    ? '<tr class="a"><th colspan="2" rowspan="2" class="jd">' + judul + '</th><th colspan="' + n + '" class="grp">' + info + '</th></tr><tr class="b3">' + unit + '</tr>'
+    : '<tr class="a"><th colspan="' + (n + 2) + '">' + '<span class="kb">' + judul + '<span class="ki">' + info + '</span></span></th></tr><tr class="b"><th class="c">No</th><th>' + tuj + '</th>' + unit + '</tr>';
+  const s = document.createElement('style'), G = 'linear-gradient(90deg,#1E8FC0,#4FB0DE)', K = '.tt.tt thead ';
+  s.textContent = K + 'th{border:0;letter-spacing:.8px}' + K + '.kj{display:flex;align-items:center;gap:9px;text-transform:none}' + K + '.kj small{display:block;font:700 8px ISLPJS,Arial;letter-spacing:1.3px;text-transform:uppercase;line-height:1.3}' + K + '.kj b{display:block;font:800 15px ISLPJS,Arial;letter-spacing:0;line-height:1.3}' + K + '.kj svg{width:19px;height:19px}' + K + '.kb{display:flex;align-items:center;justify-content:space-between}' + K + '.ki{font:700 10px ISLPJS,Arial;letter-spacing:.3px;text-transform:none}.tt{margin-top:0 !important}'
+    + '.tt.tt{table-layout:auto;margin-top:0}.tt.tt th:first-child{width:auto}.tt.tt tbody td:first-child{width:34px}.tt.tt tbody td:nth-child(2){width:100%}.tt.tt tbody td.p{min-width:104px}' + (v === 1 ? K + 'tr{background:' + G + '}' + K + 'th{background:transparent;color:#fff}' + K + 'tr.a th{background:#1E8FC0;padding:8px 14px 7px;border-radius:9px 9px 0 0;border-bottom:1px solid #7FC3E4}' + K + 'tr.b th{background:#1E8FC0;padding-top:6px;padding-bottom:6px;border-bottom:3px solid #F89000}'
+    : v === 2 ? K + 'tr.a th{background:#fff;color:#0E5A82;padding:2px 0 7px}' + K + '.kj{border-left:5px solid #F89000;padding-left:10px}' + K + '.kj small{color:#1E8FC0}' + K + '.ki{color:#5B6B80}' + K + 'tr.b th{background:#1E8FC0;color:#fff;padding-top:7px;padding-bottom:7px}' + K + 'tr.b th:first-child{border-radius:8px 0 0 0}' + K + 'tr.b th:last-child{border-radius:0 8px 0 0}'
+    : K + 'th{background:#1E8FC0;color:#fff}' + K + 'th.jd{padding:8px 14px;border-radius:9px 0 0 0;border-bottom:3px solid #F89000}' + K + 'th.grp{background:#0E5A82;text-align:center;font:700 10px ISLPJS,Arial;padding:5px;border-radius:0 9px 0 0;text-transform:none}' + K + 'tr.b3 th{padding-top:5px;padding-bottom:5px;border-bottom:3px solid #F89000}');
+  t.parentNode.appendChild(s);
+  const tinggi = e => e.getBoundingClientRect().height, rs = t.tHead.rows, atas = v === 2 ? tinggi(rs[0]) : 0, t2 = v === 2 ? tinggi(rs[1]) : tinggi(t.tHead);
+  t.style.background = G + ' left ' + atas + 'px / 100% ' + t2 + 'px no-repeat'; t.style.borderRadius = '9px 9px 0 0';
+  s.textContent += K + 'tr{background:transparent}' + (v === 2 ? K + 'tr.b th' : K + 'th:not(.grp)') + '{background:transparent !important}';
+}
+const R1 = ['Bogor', 'Bandung', 'Cirebon', 'Sukabumi', 'Tasikmalaya', 'Purwakarta', 'Serang', 'Cilegon'].map((t, i) => r(C, t, [['650.000', '850.000'], ['1.250.000', '1.600.000'], ['1.900.000', '2.400.000'], ['1.100.000', '1.400.000'], ['2.100.000', '2.700.000'], ['750.000', '950.000'], ['900.000', '1.150.000'], ['1.050.000', '1.350.000']][i], i === 1 ? { ex: 1 } : {}));
+['Varian 1: satu blok biru', 'Varian 2: judul polos, kolom biru', 'Varian 3: kepala bertingkat'].forEach((nama, i) => {
+  const o = gaya('h' + (i + 1), nama, Z, ['CDE', 'CDD'], R1);
+  o.ubah = o.ubah.replace('d.replaceChildren(h, t); tb.replaceWith(d);', () => 'd.replaceChildren(t); tb.replaceWith(d); (' + kepala + ')(' + (i + 1) + ", t, U, satu, R[0].a, PIN.replace('stroke=\"#fff\"', 'stroke=\"' + (" + (i + 1) + " === 2 ? '#F89000' : '#fff') + '\"'));");
+  module.exports.push(o);
+});
