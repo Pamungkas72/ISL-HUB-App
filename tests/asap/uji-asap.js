@@ -115,7 +115,7 @@ async function ujiPeran(browser, peran) {
   cek(tr.teks.some(t => /denda maksimal 2% per bulan dari nilai outstanding/.test(t)), `[${peran}] trailer tanpa butir denda: ${JSON.stringify(tr.teks)}`);
   cek(!tr.mati.some(t => /biaya administrasi sebesar/.test(t)), `[${peran}] denda nonaktif tetap tampil di trailer`);
   cek(tr.waktu === 0 && !tr.teks.some(t => /waktu tunggu|waiting time/i.test(t)), `[${peran}] butir waktu tunggu bongkar harus sudah dihapus dari S&K trailer: ${tr.waktu}`);
-  cek(tr.teks.some(t => /H-1/.test(t)) && tr.teks.some(t => /Biaya inap: 50% untuk 24 jam pertama/.test(t)) && tr.teks.some(t => /Pembatalan order pada hari pelaksanaan[^.]*100% dari tarif/.test(t)), `[${peran}] S&K trailer tanpa butir operasional dari surat penawaran customer: ${JSON.stringify(tr.teks)}`);
+  cek(tr.teks.some(t => /H-1/.test(t)) && tr.teks.some(t => /Biaya inap: 50% untuk 24 jam pertama/.test(t)) && tr.teks.some(t => /Pembatalan pada hari H[^.]*100% bila armada sudah tiba/.test(t)), `[${peran}] S&K trailer tanpa butir operasional dari surat penawaran customer: ${JSON.stringify(tr.teks)}`);
   cek(!tr.teks.some(t => /(^|[^0-9])4 jam|Kepala Engkel|at cost|fee administrasi/.test(t)), `[${peran}] S&K trailer masih memuat butir lama yang bentrok: ${JSON.stringify(tr.teks)}`);
   // lini yang sudah dihapus master dari daftar Template lini tidak boleh ditawarkan saat membuat quotation
   const sb = await p.evaluate(async () => {

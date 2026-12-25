@@ -36,7 +36,7 @@ const R = path.join(__dirname, '..', '..', 'public') + path.sep;
       d.host.remove(); return { tebal, teks, m };
     };
     const ubahID = l => {
-      const i = l.findIndex(t => /^Pembatalan order pada hari pelaksanaan/.test(t.teks)); l[i].teks = l[i].teks.replace('100% dari tarif', '**100% dari tarif**');
+      const i = l.findIndex(t => /^Pembatalan pada hari H/.test(t.teks)); l[i].teks = l[i].teks.replace('100% bila', '**100% bila**');
       const j = l.findIndex(t => /^Order armada/.test(t.teks)); l[j].teks = l[j].teks.replace('H-1', '**H-1**').replace('paling lambat', '**paling lambat**');
       const k = l.findIndex(t => /^Harga dapat berubah/.test(t.teks)); l[k].teks = '**Harga dapat berubah** jika ada perubahan tarif vendor, BBM, atau kebijakan pemerintah.'; l[k].en = 'Prices may change if there are changes in **vendor rates**, fuel prices, or government policy.';
     };
@@ -60,7 +60,7 @@ const R = path.join(__dirname, '..', '..', 'public') + path.sep;
   });
   const salah = [], cek = (k, m) => { if (!k) salah.push(m); };
   cek(h.unit.buang === 'a b c d e' && JSON.stringify(h.unit.span) === '["b","d e"]' && h.unit.html === 'x &lt; <b>y</b> &amp; z' && h.unit.bagian === 'a |*b| c', 'fungsi dasar tebal salah: ' + JSON.stringify(h.unit));
-  cek(h.id.tebal.includes('100% dari tarif') && h.id.tebal.includes('H-1') && h.id.tebal.includes('paling lambat') && h.id.tebal.includes('Harga dapat berubah'), 'dokumen Indonesia tanpa <b> untuk bagian tebal: ' + JSON.stringify(h.id.tebal));
+  cek(h.id.tebal.includes('100% bila') && h.id.tebal.includes('H-1') && h.id.tebal.includes('paling lambat') && h.id.tebal.includes('Harga dapat berubah'), 'dokumen Indonesia tanpa <b> untuk bagian tebal: ' + JSON.stringify(h.id.tebal));
   cek(!h.en.tampil, 'dokumen English masih menampilkan ** mentah');
   cek(h.en.tebal.some(t => /100%/.test(t)) && h.en.tebal.some(t => /D-1|H-1/.test(t)) && h.en.tebal.includes('vendor rates'), 'dokumen English tanpa <b> yang sepadan: ' + JSON.stringify(h.en.tebal));
   cek(h.ui.tombol > 0 && h.ui.satu === 'Pembayaran **30** hari kerja.' && h.ui.dua === 'Pembayaran 30 hari kerja.' && /^\*\*Pembayaran 30 hari kerja\.\*\*$/.test(h.ui.tiga), 'tombol B/Ctrl+B tidak bekerja: ' + JSON.stringify(h.ui));

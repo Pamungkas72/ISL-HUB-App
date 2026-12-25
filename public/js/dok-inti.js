@@ -346,7 +346,7 @@ table.isl-fl{margin-top:12px}
 .isl-page table.isl-t.dz tbody td:last-child{border-right:1px solid rgba(30,143,192,.28) !important}.isl-page table.isl-t.dz tbody tr:last-child td{border-bottom:1px solid rgba(30,143,192,.28) !important}
 .isl-page table.isl-t.dz tbody tr:last-child td:first-child{border-radius:0 0 0 12px}.isl-page table.isl-t.dz tbody tr:last-child td:last-child{border-radius:0 0 12px 0}
 .dz .dp-no{font:800 13px ISLPJS,Arial;color:#10233F}.dz td .rp{font:700 8.5px ISLPJS,Arial;font-style:normal;color:#2B7BBF;margin-right:3px;vertical-align:3px}.dz-rapat td .rp{font-size:7px;margin-right:1px}
-.dz-rt b{font-weight:800}.dz-rt .dz-o{display:inline-block;white-space:nowrap}.dz-rt u{display:inline-block;text-decoration:none;color:#F89000;padding:0 6px}
+.dz-lb{display:inline-block;margin-left:8px;padding:0 7px;border:1px solid #1E8FC0;border-radius:99px;font:800 7.5px/13px ISLPJS,Arial;letter-spacing:.6px;text-transform:uppercase;color:#0E5A82;background:#fff;vertical-align:2px}.dz-rt b{font-weight:800}.dz-rt .dz-o{display:inline-block;white-space:nowrap}.dz-rt u{display:inline-block;text-decoration:none;color:#F89000;padding:0 6px}
 .dz-ex{display:inline-block;font:800 7.5px ISLPJS,Arial;letter-spacing:.6px;color:#fff;background:#F2994A;border-radius:20px;padding:2px 7px;margin-left:8px;vertical-align:middle}
 .dz-nt{display:inline-block;margin-left:8px;font:600 10.5px ISLPJS,Arial;color:#5b6b80;vertical-align:middle}.dz-sup{font:800 9px ISLPJS,Arial;color:#F89000;margin-left:4px;vertical-align:top;top:0}.dz-via{font:500 10px/1.4 ISLInt,Arial;color:#6b7c93}
 .dzn{font-size:10px;line-height:1.7;color:#44556b;margin:0 0 6px}.dzn b{color:#F89000;margin-right:7px}.dzn-r{font-size:9.5px}
