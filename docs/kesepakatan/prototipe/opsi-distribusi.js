@@ -138,3 +138,19 @@ const rinci = [];
 R.forEach((x, i) => { if (x.t.length < 2) return; const td = t.tBodies[0].rows[i].cells[1];
   td.innerHTML = '<b>' + (satu ? '' : x.a + panah) + x.t[x.t.length - 1] + '</b>' + (x.ex ? '<span class="k-ex">EXPRESS</span>' : '') + '<div class="k-n">via ' + (x.t.length > 6 ? (x.t.length - 1) + ' titik (rute ' + 'ABCDE'[rinci.push(x.t.join(' → ')) - 1] + ')' : x.t.slice(0, -1).join(', ')) + (x.n ? (n > 3 ? '<br>' : ' · ') + x.n : '') + '</div>'; });
 rinci.forEach((v, k) => { const f = document.createElement('div'); f.style.cssText = 'font-size:9.5px;color:#44556b;margin-top:5px'; f.innerHTML = '<b>Rute ' + 'ABCDE'[k] + '</b> (urutan kirim): ' + v; (bk.parentNode).insertBefore(f, bk.nextSibling); });`; });
+
+/* 25 Des 2026: biaya titik drop cukup di S&K (hemat ruang); ketentuan multi drop hanya muncul bila ada multi drop. */
+module.exports.filter(o => /^v[1-5]$/.test(o.id)).forEach(o => { o.ubah += `
+const daun = re => [...host.querySelectorAll('*')].filter(e => re.test(e.textContent) && ![...e.children].some(c => re.test(c.textContent)));
+daun(/Titik drop di luar paket/).forEach(e => e.remove());
+if (!R.some(x => x.t.length > 1)) { daun(/Multi drop dihitung/).forEach(e => e.closest('.isl-ti').remove()); host.querySelectorAll('.isl-ti .n').forEach((n, i) => { n.textContent = (i + 1) + '.'; }); }`; });
+
+/* 25 Des 2026: butir bawaan mengikuti isi penawaran (jenis unit yang dikutip, tanda TKBM). */
+module.exports.filter(o => /^v[1-5]$/.test(o.id)).forEach(o => { o.ubah += `
+const gabung = a => a.length < 3 ? a.join(' dan ') : a.slice(0, -1).join(', ') + ', dan ' + a[a.length - 1];
+const kecil = ['CDE', 'CDD', 'CDD Long', 'Blind Van'].filter(u => U.includes(u)), besar = ['Fuso', 'Tronton'].filter(u => U.includes(u));
+const RE = /(Rp[\\d.]+(?: per 24 jam)?) untuk kendaraan jenis CDE, CDD, dan Blind Van, serta (Rp[\\d.]+(?: per 24 jam)?) untuk kendaraan jenis Fuso dan Tronton/;
+host.querySelectorAll('.isl-ti > span:not(.n)').forEach(s => { let x = s.textContent;
+  x = x.replace(RE, (m, a, b) => [[a, kecil], [b, besar]].filter(p => p[1].length).map(p => p[0] + ' untuk kendaraan jenis ' + gabung(p[1])).join(', serta '));
+  if (!R.some(r => /TKBM/.test(r.n || ''))) x = x.replace(', kecuali yang ditandai di tabel', '');
+  if (x !== s.textContent) s.textContent = x; });`; });
