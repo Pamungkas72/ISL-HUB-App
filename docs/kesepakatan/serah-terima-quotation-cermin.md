@@ -34,3 +34,4 @@ Keputusan owner 25 Des 2026: CDD Long masuk kelompok tarif CDE/CDD (bersama Blin
 - Sampai 3 jenis unit: catatan di samping nama rute.
 - Lebih dari 3 jenis unit: nomor kecil di rute, isi catatan bernomor di bawah tabel (opsi A).
 - Express tetap lencana di samping tujuan. Kolom "Catatan" terpisah ditolak.
+- **Express tidak berlaku untuk rute multi drop** (aturan owner 25 Des 2026): hanya rute berpasangan atau satu kota destinasi. Saat diterapkan, form aplikasi juga harus mencegahnya.
