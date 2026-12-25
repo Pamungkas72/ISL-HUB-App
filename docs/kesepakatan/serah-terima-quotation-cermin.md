@@ -17,4 +17,4 @@ Baca ini lebih dulu. Menggantikan prototipe tulis tangan (`prototipe/quotation-s
 
 ## Aturan 25 Des 2026
 - Cermin = gambar tiap lembar dari jalur PDF aplikasi; hanya yang sesuai aplikasi. Perbarui: `publish_files` (index.html + img/*).
-- Permintaan desain ulang: 3 opsi di **kanvas** (Design), jangan di cermin. Distribusi: opsi B dipilih, menunggu warna kepala (B1/B2/B3 di kanvas 1e310536-1c0e-4e68-b2ee-1d29f65c4680). PR jangan digabung sampai pemilik menyatakan cermin fix; setelah itu aplikasi harus sama dengan cermin.
+- Permintaan desain ulang: 3 opsi di **kanvas** (Design), jangan di cermin. Distribusi: opsi B + kepala B1 (biru gradasi) dipilih; susunan tabel (K1-K3, kanvas 1e310536-1c0e-4e68-b2ee-1d29f65c4680) sedang direvisi, belum diterapkan ke aplikasi. PR jangan digabung sampai pemilik menyatakan cermin fix; setelah itu aplikasi harus sama dengan cermin.
