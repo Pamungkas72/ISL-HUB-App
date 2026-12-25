@@ -161,3 +161,10 @@ if (U.length <= 3) R.forEach((x, i) => { if (!x.n) return; const td = t.tBodies[
   if (d) { d.textContent = d.textContent.replace(x.n, '').replace(/\\s*·\\s*$/, ''); if (!d.textContent.trim()) d.remove(); }
   const s = document.createElement('span'); s.textContent = x.n; s.style.cssText = 'display:inline-block;margin-left:8px;font-size:10.5px;font-weight:600;color:#5b6b80;white-space:nowrap';
   td.insertBefore(s, td.querySelector('.k-n')); });`; });
+
+/* 25 Des 2026: rute berpasangan, panah sejajar: lebar origin = origin terpanjang (maks 170px; lebih panjang menjorok). */
+module.exports.filter(o => /^v[1-5]$/.test(o.id)).forEach(o => { o.ubah += `
+if (!satu) { const asal = [...t.tBodies[0].rows].map(tr => { const u = tr.cells[1].querySelector('u'); if (!u || !u.previousSibling) return null;
+    const s = document.createElement('span'); s.style.cssText = 'display:inline-block;white-space:nowrap'; s.textContent = u.previousSibling.textContent.trim(); u.previousSibling.replaceWith(s); return s; }).filter(Boolean);
+  const skala = t.getBoundingClientRect().width / t.offsetWidth || 1, L = asal.map(s => s.getBoundingClientRect().width / skala), W = Math.ceil(Math.max(0, ...L.filter(w => w <= 170)));
+  asal.forEach(s => { s.style.minWidth = W + 'px'; }); }`; });
