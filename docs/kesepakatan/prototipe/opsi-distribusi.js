@@ -130,3 +130,8 @@ const jd = document.createElement('table'); jd.className = 'tt'; jd.appendChild(
 const bk = document.createElement('div'); bk.className = 'bk'; t.before(jd, bk); bk.appendChild(t);
 const cs = document.createElement('style'); cs.textContent = '.bk{border:2px solid #1E8FC0;border-radius:12px;overflow:hidden}.tt.tt tbody tr:last-child td{border-bottom:0}.bk .tt.tt th:first-child,.bk .tt.tt td:first-child{padding-left:10px}'; bk.parentNode.appendChild(cs);
 t.style.borderRadius = '0'; t.style.background = 'linear-gradient(90deg,#1E8FC0,#4FB0DE) left top / 100% ' + t.tHead.getBoundingClientRect().height + 'px no-repeat';`; });
+
+/* 25 Des 2026: multi drop = kota akhir sebagai destinasi, titik lain di baris kecil "via" (tidak menumpuk). */
+module.exports.filter(o => /^v[1-4]$/.test(o.id)).forEach(o => { o.ubah += `
+R.forEach((x, i) => { if (x.t.length < 2) return; const td = t.tBodies[0].rows[i].cells[1];
+  td.innerHTML = '<b>' + (satu ? '' : x.a + panah) + x.t[x.t.length - 1] + '</b>' + (x.ex ? '<span class="k-ex">EXPRESS</span>' : '') + '<div class="k-n">via ' + x.t.slice(0, -1).join(', ') + (x.n ? (n > 3 ? '<br>' : ' · ') + x.n : '') + '</div>'; });`; });
