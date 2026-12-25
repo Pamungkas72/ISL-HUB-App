@@ -2059,7 +2059,7 @@ const SYARAT_TRAILER_BAWAAN = [
   'Order armada paling lambat H-1 sebelum jadwal pengiriman.',
   'Biaya tunggu bongkar ditagih per kasus, setelah dikonfirmasi terlebih dahulu.',
   'Biaya inap: 50% untuk 24 jam pertama, lalu 100% untuk setiap 24 jam berikutnya.',
-  'Pembatalan order pada hari pelaksanaan (hari H) dikenakan biaya sebesar 100% dari tarif bila armada sudah tiba di lokasi, atau 50% dari tarif bila armada masih di depo atau dalam perjalanan. Apabila pembatalan atau gagal muat disebabkan oleh pemilik barang, biaya sebesar 100% dari tarif dibebankan kepada pemilik barang.',
+  'Pembatalan pada hari H dikenakan biaya 50% dari tarif bila armada masih di depo atau dalam perjalanan, dan 100% bila armada sudah tiba di lokasi. Bila pembatalan atau gagal muat disebabkan oleh pemilik barang, biaya yang dikenakan 100% dari tarif.',
   'Kerusakan dan keamanan barang selama perjalanan menjadi tanggung jawab PT Indo Sukses Logistik.',
   'Harga dapat berubah jika ada perubahan tarif vendor, BBM, atau kebijakan pemerintah.',
   'Invoice pihak ketiga/reimbursement wajib dibayar paling lambat 7 hari kerja sejak dokumen diterima lengkap. Keterlambatan pembayaran dikenakan denda maksimal 2% per bulan dari nilai outstanding invoice.',
@@ -2071,7 +2071,7 @@ const SYARAT_TRAILER_EN = [
   'Fleet orders must be placed no later than D-1 before the delivery schedule.',
   'Unloading waiting charges are billed case by case, after prior confirmation.',
   'Overnight charge: 50% for the first 24 hours, then 100% for every following 24 hours.',
-  'Order cancellation on the day of execution (D-day) is charged 100% of the rate if the truck has arrived at the location, or 50% of the rate if the truck is still at the depot or on its way. If the cancellation or failed loading is caused by the cargo owner, a charge of 100% of the rate is borne by the cargo owner.',
+  'Cancellation on D-day is charged 50% of the rate if the truck is still at the depot or on the way, and 100% if the truck has arrived at the location. If the cancellation or failed loading is caused by the cargo owner, the charge is 100% of the rate.',
   'Damage to and security of the cargo during transit are the responsibility of PT Indo Sukses Logistik.',
   'Prices may change if there are changes in vendor rates, fuel prices, or government policy.',
   'Third-party/reimbursement invoices must be paid no later than 7 working days after the complete documents are received. Late payment is subject to a penalty of up to 2% per month of the outstanding invoice amount.',
@@ -2080,6 +2080,7 @@ const SYARAT_TRAILER_EN = [
 ];
 /* Butir S&K bawaan Trailer versi lama (sebelum 4 Nov 2026) yang diganti: dipakai migrasi satu kali untuk S&K yang sudah tersimpan. Butir yang sudah disunting pengguna tidak cocok dan tetap dipertahankan. */
 const TRAILER_LAMA = [
+  'Pembatalan order pada hari pelaksanaan (hari H) dikenakan biaya sebesar 100% dari tarif bila armada sudah tiba di lokasi, atau 50% dari tarif bila armada masih di depo atau dalam perjalanan. Apabila pembatalan atau gagal muat disebabkan oleh pemilik barang, biaya sebesar 100% dari tarif dibebankan kepada pemilik barang.',
   'Satuan tarif per trip, berlaku untuk trailer yang membawa kontainer, curah, atau kargo lainnya.', 'Biaya depo dan biaya terkait (depo empty, LOLO, terminal fee, dan sejenisnya) ditagihkan at cost sesuai realisasi.',
   'Jika biaya depo dibayarkan di muka oleh PT Indo Sukses Logistik, dikenakan fee administrasi sesuai kesepakatan.', 'Kepala Engkel atau Tronton dicantumkan di kolom Keterangan dan tidak mengubah tarif kecuali disebutkan lain.',
   'Surat jalan (DO, POD) disediakan oleh PT Indo Sukses Logistik.', 'Waktu tunggu lebih dari 4 jam dikenakan biaya tambahan.', 'Waktu tunggu (waiting time) lebih dari 4 jam dikenakan biaya tambahan.',
@@ -2087,14 +2088,14 @@ const TRAILER_LAMA = [
   'Pembayaran hanya melalui Bank Mandiri Akun No. 120.00.1117384.1 atas nama PT. INDO SUKSES LOGISTIK.',
   'Waktu tunggu bongkar maksimal 12 jam, dihitung sejak kedatangan armada dengan jam mulai paling awal pukul 08.00 WIB. Armada yang tiba setelah pukul 18.00 WIB tidak dihitung waktu tunggu pada hari tersebut, kecuali atas permintaan customer, maka waktu tunggu dihitung sejak waktu kedatangan armada. Kelebihan waktu tunggu dikenakan biaya Rp 700.000.',
 ];
-/* 5 Nov 2026: S&K Trailer tersimpan diganti dengan bawaan baru (surat penawaran customer + TOP/reimbursement). Hanya butir bawaan yang belum diubah dibuang; butir sunting atau buatan pengguna dipertahankan. Dijalankan sekali per versi (PENG.syaratTrailerVer; v2 = teks pemilik 15 Des 2026, v3 = prototipe 19 Des 2026). */
+/* 5 Nov 2026: S&K Trailer tersimpan diganti dengan bawaan baru (surat penawaran customer + TOP/reimbursement). Hanya butir bawaan yang belum diubah dibuang; butir sunting atau buatan pengguna dipertahankan. Dijalankan sekali per versi (PENG.syaratTrailerVer; v2 = teks pemilik 15 Des 2026, v3 = prototipe 19 Des 2026, v4 = butir pembatalan diringkas 25 Des 2026). */
 function pastikanSyaratTrailer() {
-  if (PENG.syaratTrailerVer >= 3) return;
+  if (PENG.syaratTrailerVer >= 4) return;
   const idDari = t => String((t.teks && t.teks.id) || ''), lama = new Set([...TRAILER_LAMA, ...TRAILER_V1, ...TRAILER_V2, ...SYARAT_TRAILER_BAWAAN, ...SYARAT_TRAILER_BAWAAN.map(tx => tx.replace('{topLini}', '14'))].map(norm));
   PENG.tnc = PENG.tnc.filter(t => !(t.kat === 'trucking_trailer' && lama.has(norm(idDari(t)))));
   const ada = new Set(PENG.tnc.filter(t => t.kat === 'trucking_trailer').map(t => norm(idDari(t))));
   SYARAT_TRAILER_BAWAAN.forEach((tx, i) => { if (!ada.has(norm(tx))) PENG.tnc.push({ id: 'trB' + (i + 1), kat: 'trucking_trailer', kategori: /pembayaran|reimbursement|Keterlambatan|transfer bank/i.test(tx) ? 'pembayaran' : /^Pembatalan/.test(tx) ? 'pembatalan' : /^Informasi order/.test(tx) ? 'order' : 'lainnya', teks: { id: tx, en: SYARAT_TRAILER_EN[i] || '' }, aktif: true }); });
-  PENG.syaratTrailerVer = 3;
+  PENG.syaratTrailerVer = 4;
 }
 /* 24 Nov 2026: S&K cold storage (kat warehouse_frozen) mengikuti contoh penawaran pemilik (FL.TNC_LINI, 13 butir). Sekali untuk data tersimpan: butir bawaan lama yang belum disunting diganti; butir sunting atau buatan pengguna dipertahankan dan tetap bisa diubah di Pengaturan dokumen. */
 const COLD_LAMA = ['Tarif storage dihitung sesuai jumlah pallet, ton, revenue ton, atau CBM yang tercatat saat barang masuk gudang.', 'Handling in dan handling out dihitung per revenue ton atau per CBM sesuai realisasi barang.', 'Tarif stripping dari kontainer berlaku khusus untuk gudang ini dan terpisah dari tarif depo.', 'Gudang pendingin disewa per chamber, per pallet, atau per m² sesuai perjanjian. Suhu dijaga sesuai klasifikasi gudang.', 'Layanan tambahan (mis. repacking) dihitung sesuai kesepakatan dan ditagihkan terpisah.'];
@@ -3432,7 +3433,7 @@ async function renderDok(m, aset, o = {}) {
       const asalW = () => { if (lebarAsal !== null) return lebarAsal; const g = document.createElement('canvas').getContext('2d'); g.font = '800 13px ISLPJS, Arial'; return (lebarAsal = Math.ceil(Math.max(0, ...bk.baris.map(r => (r.c && r.c[1] && r.c[1].o) ? g.measureText(r.c[1].o).width : 0).filter(w => w <= 170)))); };
       const dzSel = o => {
         const en = m.bahasa === 'en', rapat = /\bdz-rapat\b/.test(bk.kelas || ''), asal = !o.o ? '' : rapat ? `<b>${esc(o.o)}</b><br>` : `<b class="dz-o" style="min-width:${asalW()}px">${esc(o.o)}</b><u>→</u>`;
-        return `<td class="dz-rt">${asal}<b>${esc(o.d)}</b>${o.sup ? `<sup class="dz-sup">${o.sup}</sup>` : ''}${o.ex ? '<span class="dz-ex">EXPRESS</span>' : ''}${o.nt ? `<span class="dz-nt">${esc(en ? o.ntEn : o.nt)}</span>` : ''}${o.via ? `<div class="dz-via">${esc(en ? o.viaEn : o.via)}</div>` : ''}</td>`;
+        return `<td class="dz-rt">${asal}<b>${esc(o.d)}</b>${(o.lb || []).map(x => `<span class="dz-lb">${esc(x)}</span>`).join('')}${o.sup ? `<sup class="dz-sup">${o.sup}</sup>` : ''}${o.ex ? '<span class="dz-ex">EXPRESS</span>' : ''}${o.nt ? `<span class="dz-nt">${esc(en ? o.ntEn : o.nt)}</span>` : ''}${o.via ? `<div class="dz-via">${esc(en ? o.viaEn : o.via)}</div>` : ''}</td>`;
       };
       const dpLay = o => o.ex ? `<b class="dp-ex">${esc(o.v)}</b>` : `<span class="q2-l${o.biru ? ' q2-l--biru' : ''}">${esc(m.bahasa === 'en' && o.vEn ? o.vEn : o.v)}</span>`;
       /* sel tabel Distribusi: No, rute asal → tujuan (lencana layanan di bawahnya bila ada), layanan, dan catatan sub-baris */
@@ -6092,6 +6093,7 @@ const TERJEMAH_TAMBAHAN = [
   ['Biaya inap dikenakan sebesar Rp1.000.000 per 24 jam untuk kendaraan jenis CDE, CDD, dan Blind Van, serta Rp1.500.000 per 24 jam untuk kendaraan jenis Fuso dan Tronton, dihitung sejak mulai aktivitas gudang pukul 08.00-17.00 WIB; kedatangan di luar jam tersebut belum dihitung.', 'Overnight stay is charged Rp1,000,000 per 24 hours for CDE, CDD, and Blind Van vehicles, and Rp1,500,000 per 24 hours for Fuso and Tronton vehicles, counted from the start of warehouse activity at 08:00-17:00 WIB; arrivals outside these hours are not yet counted.'],
   ['Waktu tunggu bongkar lebih dari 12 jam namun kurang dari 24 jam dikenakan biaya minimum sebesar Rp700.000 untuk kendaraan jenis CDE, CDD, dan Blind Van, serta Rp1.000.000 untuk kendaraan jenis Fuso dan Tronton; waktu tunggu 24 jam atau lebih dihitung sebagai biaya inap.', 'Unloading waiting time of more than 12 hours but less than 24 hours is charged a minimum fee of Rp700,000 for CDE, CDD, and Blind Van vehicles, and Rp1,000,000 for Fuso and Tronton vehicles; waiting time of 24 hours or more is charged as overnight stay.'],
   ['Order armada paling lambat H-1 sebelum jadwal pengiriman.', 'Fleet orders must be placed no later than D-1 before the delivery schedule.'],
+  ['Pembatalan pada hari H dikenakan biaya 50% dari tarif bila armada masih di depo atau dalam perjalanan, dan 100% bila armada sudah tiba di lokasi. Bila pembatalan atau gagal muat disebabkan oleh pemilik barang, biaya yang dikenakan 100% dari tarif.', 'Cancellation on D-day is charged 50% of the rate if the truck is still at the depot or on the way, and 100% if the truck has arrived at the location. If the cancellation or failed loading is caused by the cargo owner, the charge is 100% of the rate.'],
   ['Pembatalan order pada hari pelaksanaan (hari H) dikenakan biaya sebesar 100% dari tarif bila armada sudah tiba di lokasi, atau 50% dari tarif bila armada masih di depo atau dalam perjalanan. Apabila pembatalan atau gagal muat disebabkan oleh pemilik barang, biaya sebesar 100% dari tarif dibebankan kepada pemilik barang.', 'Order cancellation on the day of execution (D-day) is charged 100% of the rate if the truck has arrived at the location, or 50% of the rate if the truck is still at the depot or on its way. If the cancellation or failed loading is caused by the cargo owner, a charge of 100% of the rate is borne by the cargo owner.'],
   ['Invoice pihak ketiga/reimbursement wajib dibayar paling lambat 7 hari kerja sejak dokumen diterima lengkap. Keterlambatan pembayaran dikenakan denda maksimal 2% per bulan dari nilai outstanding invoice.', 'Third-party/reimbursement invoices must be paid no later than 7 working days after the complete documents are received. Late payment is subject to a penalty of up to 2% per month of the outstanding invoice amount.'],
   ['Kerusakan dan keamanan barang selama pengiriman menjadi tanggung jawab PT Indo Sukses Logistik.', 'Damage to and security of the goods during delivery are the responsibility of PT Indo Sukses Logistik.'],
