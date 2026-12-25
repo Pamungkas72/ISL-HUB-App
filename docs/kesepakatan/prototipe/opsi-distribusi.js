@@ -128,7 +128,7 @@ const w = document.createTreeWalker(host, NodeFilter.SHOW_TEXT); let x; while ((
 module.exports.filter(o => /^v[1-4]$/.test(o.id)).forEach(o => { o.ubah += `
 const jd = document.createElement('table'); jd.className = 'tt'; jd.appendChild(document.createElement('thead')).appendChild(t.tHead.rows[0]);
 const bk = document.createElement('div'); bk.className = 'bk'; t.before(jd, bk); bk.appendChild(t);
-const cs = document.createElement('style'); cs.textContent = '.bk{border:2px solid #1E8FC0;border-radius:12px;overflow:hidden}.tt.tt tbody tr:last-child td{border-bottom:0}.bk .tt.tt th:first-child,.bk .tt.tt td:first-child{padding-left:10px}'; bk.parentNode.appendChild(cs);
+const cs = document.createElement('style'); cs.textContent = '.bk{border:1px solid rgba(30,143,192,.28);border-radius:12px;overflow:hidden}.tt.tt tbody tr:last-child td{border-bottom:0}.bk .tt.tt th:first-child,.bk .tt.tt td:first-child{padding-left:10px}'; bk.parentNode.appendChild(cs);
 t.style.borderRadius = '0'; t.style.background = 'linear-gradient(90deg,#1E8FC0,#4FB0DE) left top / 100% ' + t.tHead.getBoundingClientRect().height + 'px no-repeat';`; });
 
 /* 25 Des 2026: multi drop = kota akhir sebagai destinasi, titik lain di baris kecil "via" (tidak menumpuk). */
