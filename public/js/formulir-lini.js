@@ -512,7 +512,7 @@ LINI.depo = {
 /* multi drop (opsional): r.drop = titik drop sesudah tujuan; tarif titik di luar paket = isian per quotation (dropTarif), tanpa angka bawaan */
 const dropTitik = r => (Array.isArray(r && r.drop) ? r.drop : []).map(x => String(x || '').trim()).filter(Boolean);
 const rpDrop = (v, bhs) => 'Rp ' + Math.round(v).toLocaleString(bhs === 'en' ? 'en-US' : 'id-ID');
-const skMultiDrop = tarif => { const t = num(tarif) > 0 ? tarif : 0; return { teks: `Harga rute sudah mencakup titik pertama (tujuan). Multi drop dihitung mulai titik ke-2: ${t ? `${rpDrop(t)} per titik tambahan` : 'biaya tambahan sesuai kesepakatan'}.`, en: `The route price covers the first point (destination). Multi drop is charged from the 2nd point: ${t ? `${rpDrop(t, 'en')} per additional point` : 'an additional fee as agreed'}.` }; };
+const skMultiDrop = (tarif, polos) => { const t = num(tarif) > 0 ? tarif : 0; return { teks: `Harga rute sudah mencakup titik pertama${polos ? '' : ' (tujuan)'}. Multi drop dihitung mulai titik ke-2: ${t ? `${rpDrop(t)} per titik tambahan` : 'biaya tambahan sesuai kesepakatan'}.`, en: `The route price covers the first point${polos ? '' : ' (destination)'}. Multi drop is charged from the 2nd point: ${t ? `${rpDrop(t, 'en')} per additional point` : 'an additional fee as agreed'}.` }; };
 const fnMultiDrop = tarif => num(tarif) > 0 ? { jenis: 'fn', teks: `Titik drop di luar paket: ${rpDrop(tarif)} per titik tambahan.`, teksEn: `Drop points beyond the package: ${rpDrop(tarif, 'en')} per additional point.` } : null;
 const hargaSel = v => (ada(num(v)) && num(v) > 0) ? angkaDok(num(v)) : '—';
 
@@ -1413,7 +1413,7 @@ MESIN.trucking = {
     const mins = !minDstAktif() || !String(r.tujuan || '').trim() ? '' : !adaMin ? '<div class="fl-mut">Belum ada tarif vendor di Master Rate untuk tujuan ini.</div>' : kls.map(k => { const id = `dst~${K}~${sel}~${k}`, i = minDstInfo(r, k); if (!i || !ada(i.min)) return ''; return `<div class="fl-dsb__mr"><span>${esc(k)}</span>${this.hMin(r, k, id)}</div>${UI.minBuka === id ? `<div class="fl-dst__pm">${panelMin({ liniKey: 'distribusi_kecil' }, minDstSpek(r, k), id, i)}</div>` : ''}`; }).join('');
     return `<aside class="fl-dsb__ins"><div class="fl-dsb__ins-h"><b>${esc(r.tujuan || 'Baris ' + (sel + 1))}</b><span class="fl-mut">Baris dipilih</span></div>
       ${skm === 'pasangan' ? `<label class="fl-f"><span>Asal</span>${inpTeks(`${P}.asal`, r.asal, 'Asal, mis. Jakarta', 'list="fl-dl-asal"')}</label>` : ''}
-      <div class="fl-dsb__seg"><button type="button" class="${r.service !== 'Express' ? 'is-on' : ''}" data-fla="dstSvc" data-flx="${esc(P)}|Reguler">Reguler</button><button type="button" class="ex ${r.service === 'Express' ? 'is-on' : ''}" data-fla="dstSvc" data-flx="${esc(P)}|Express">Express</button></div>
+      <div class="fl-dsb__seg"><button type="button" class="${r.service !== 'Express' ? 'is-on' : ''}" data-fla="dstSvc" data-flx="${esc(P)}|Reguler">Reguler</button><button type="button" class="ex ${r.service === 'Express' ? 'is-on' : ''}" data-fla="dstSvc" data-flx="${esc(P)}|Express"${(r.drop || []).length ? ' disabled title="Express tidak tersedia untuk multi drop"' : ''}>Express</button></div>
       ${sw(`${P}.tkbm`, r.tkbm === 'Termasuk', 'TKBM termasuk')}${sw(`${P}.asuransi`, r.asuransi === 'Termasuk', 'Asuransi termasuk')}
       <label class="fl-f"><span>Keterangan</span>${inpTeks(`${P}.ket`, r.ket, 'Keterangan (opsional)')}</label>
       ${(Array.isArray(r.drop) ? r.drop : []).map((t, n) => `<div class="fl-lok__k"><label class="fl-lok__nm"><span>Titik drop ${n + 2}</span>${inpTeks(`${P}.drop.${n}`, t, 'Kota titik drop')}</label>${edit ? `<button type="button" class="fl-x" data-fla="dropHapus" data-flx="${esc(K)}.${sel}.${n}" aria-label="Hapus titik drop" title="Hapus titik drop">×</button>` : ''}</div>`).join('')}
@@ -1461,7 +1461,7 @@ MESIN.trucking = {
     if (a === 'dsbSkema') { const b = st.bodies[UI.bodyAktif]; if (b) { b.skema = x === 'polos' ? '' : x; if (b.skema === 'tetap' && b.rows && b.rows.length) { const v = b.rows[0].asal || ''; b.rows.forEach(r => { r.asal = v; }); } } UI.dsbPanel = null; return true; }
     if (a === 'dropTambah' || a === 'dropHapus') {
       const [k, i, n] = String(x).split('.'), r = ((st.bodies[k] || {}).rows || [])[+i]; if (!r) return false;
-      const dr = Array.isArray(r.drop) ? r.drop.slice() : []; if (a === 'dropTambah') dr.push(''); else dr.splice(+n, 1);
+      const dr = Array.isArray(r.drop) ? r.drop.slice() : []; if (a === 'dropTambah') { dr.push(''); r.service = 'Reguler'; } else dr.splice(+n, 1);
       r.drop = dr; return true;
     }
     if (a === 'dstTg') { setPath(st, x, getPath(st, x) === 'Termasuk' ? '' : 'Termasuk'); return true; }
@@ -1489,39 +1489,59 @@ MESIN.trucking = {
     return out;
   },
   dok(st) {
-    /* Desain Distribusi 18 Des 2026: tabel berkotak (No, Rute asal → tujuan, Layanan, harga per unit). Layanan jadi kolom sendiri bila unit <= 3, selain itu lencana di bawah rute. Catatan, TKBM, dan asuransi jadi sub-baris. Multi drop, kolom paket, dan jenis box ganda belum ada di data. */
+    /* Desain Distribusi 25 Des 2026 (kanvas disetujui owner): judul origin/rute, tabel zebra berbingkai; unit <= 3 = catatan di samping rute, lebih = bernomor di bawah tabel. */
     const blok = [], berisi = (b, k) => (st.bodies[b.key].rows || []).some(r => num((r.h || {})[k]) > 0);
     this.aktif(st).forEach(b => {
       const sk = st.bodies[b.key].skema || '', semuaRows = st.bodies[b.key].rows || [];
-      /* kelas Long yang hanya berharga di blok lain juga disembunyikan di blok ini (prototipe). */
       /* kelas yang dicentang menentukan kolom PDF. Kelas bawaan yang tidak berisi satu harga pun disembunyikan, kecuali pemilik mencentangnya sendiri (tampil kosong "—"). */
       const kelas = b.kelas.filter(k => kelasOn(st, k) && (berisi(b, k) || (st.tipe && st.tipe[k] === true && !(/ long$/i.test(k) && this.aktif(st).some(x => berisi(x, k))))));
       const rows = semuaRows.filter(r => kelas.some(k => num((r.h || {})[k]) > 0)); if (!rows.length || !kelas.length) return;
-      const ls = kelas.length <= 3 && rows.some(r => r.service === 'Express'), hg = kelas.length <= 2 ? 140 : kelas.length === 3 ? 112 : Math.floor((674 - 34 - ({ 6: 154, 7: 146 }[kelas.length] || 190)) / kelas.length), lg = k => / long$/i.test(k) ? ' dp-lg' : '';
-      const kolom = [{ h: 'No', w: 34, a: 'c dp-nh' }, { h: 'Rute', hEn: 'Route', w: ls ? 674 - 34 - 76 - hg * kelas.length : 674 - 34 - hg * kelas.length, a: 'l' }, ...(ls ? [{ h: 'Layanan', hEn: 'Service', w: 76, a: 'c' }] : []), ...kelas.map(k => ({ h: k.toUpperCase(), w: hg, a: 'r' + lg(k) }))];
-      /* TKBM dan asuransi: harga FOT, tidak termasuk kecuali ditandai. Bila SEMUA baris di blok termasuk, cukup satu chip info; bila hanya sebagian, hanya baris itu yang diberi catatan. */
-      const FIT = [['tkbm', 'TKBM', 'TKBM', 'TKBM termasuk', 'TKBM included'], ['asuransi', 'Asuransi', 'Insurance', 'Asuransi termasuk', 'Insurance included']].map(([f, i1, e1, i2, e2]) => ({ f, i1, e1, i2, e2, n: rows.filter(r => r[f] === 'Termasuk').length }));
+      const n = kelas.length, rapat = n > 3, hg = rapat ? Math.floor((674 - 34 - 150) / n) : 132;
+      /* TKBM dan asuransi: bila SEMUA baris termasuk cukup disebut di judul; bila sebagian, jadi catatan barisnya */
+      const FIT = [['tkbm', 'TKBM termasuk', 'TKBM included'], ['asuransi', 'Asuransi termasuk', 'Insurance included']].map(([f, i1, e1]) => ({ f, i1, e1, n: rows.filter(r => r[f] === 'Termasuk').length }));
       const semua = FIT.filter(x => x.n === rows.length), sebagian = FIT.filter(x => x.n > 0 && x.n < rows.length);
       const judul = judulBlok(st, b), grup = sk === 'tetap' ? [...new Set(rows.map(r => r.asal || ''))].map(a => rows.filter(r => (r.asal || '') === a)) : [rows];
       let no = 0;
       grup.forEach((g, gi) => {
-        const asalG = sk === 'tetap' ? (g[0].asal || '') : '', baris = [], asalB = r => { const a = r.asal || '', p = sk === 'tetap' && /\((?:gudang|depo|pabrik|warehouse)\s+([^)]+)\)\s*$/i.exec(a); return p ? p[1] : a; };   /* "Jakarta (Gudang Marunda)" lengkap di pita, barisnya cukup "Marunda" */ let adaMD = false;
+        const satu = sk === 'tetap' ? !!g[0].asal : !!(g[0].asal && g.every(r => r.asal === g[0].asal) && sk !== 'pasangan'), pasang = !satu && g.some(r => r.asal && r.tujuan);
+        const baris = [], bawah = [], rute = [];
         g.forEach((r, i) => {
-          const notes = [...(r.ket ? [r.ket] : []), ...sebagian.filter(x => r[x.f] === 'Termasuk').map(x => ({ v: x.i2, vEn: x.e2 }))];
-          const lay = r.service === 'Express' ? { v: 'Express', ex: 1 } : null, z = i % 2 ? ' dp-z' : '', rs = notes.length ? { rs: 2 } : {}; /* hanya Express yang tampil; sel harga/layanan setinggi dua baris agar garis tidak terputus */
-          const md = dropTitik(r); if (md.length) adaMD = true;
-          baris.push({ k: ((md.length ? 'dp-md ' : '') + (notes.length ? 'dp-ct' : '') + z).trim(), c: [{ dp: 'no', v: String(++no), ...rs }, md.length ? { dp: 'rt', fl: [...(sk && r.asal ? [asalB(r)] : []), r.tujuan || '—', ...md], flAsal: !!(sk && r.asal), ...(ls || !lay ? {} : { lay }) } : { dp: 'rt', v: r.tujuan || r.asal || '—', asal: sk && r.tujuan ? asalB(r) : '', ...(ls || !lay ? {} : { lay }) }, ...(ls ? [{ dp: 'sv', v: lay ? lay.v : '', ex: lay ? 1 : 0, ...rs }] : []), ...kelas.map(k => { const v = hargaSel((r.h || {})[k]); return { v, rp: true, a: 'r' + lg(k) + (v === '—' ? ' dp-ko' : ''), ...rs }; })] });
-          if (notes.length) baris.push({ k: ('dp-cs' + z).trim(), c: [{ dp: 'nt', nt: notes }] });
+          const md = dropTitik(r), titik = [r.tujuan || r.asal || '—', ...md], via = titik.slice(0, -1);
+          const ct = [...(r.ket ? [[r.ket, r.ket]] : []), ...sebagian.filter(x => r[x.f] === 'Termasuk').map(x => [x.i1, x.e1])];
+          const note = ct.map(x => x[0]).join(' · '), noteEn = ct.map(x => x[1]).join(' · ');
+          const sel = { dp: 'dz', o: pasang && r.tujuan ? r.asal || '' : '', d: titik[titik.length - 1] };
+          if (md.length) { if (via.length > 6) { const h = 'ABCDEFGHIJ'[rute.length] || String(rute.length + 1); rute.push({ h, v: [...(sel.o ? [sel.o] : []), ...titik].join(' → ') }); sel.via = `via ${via.length} titik (rute ${h})`; sel.viaEn = `via ${via.length} points (route ${h})`; } else sel.via = sel.viaEn = 'via ' + via.join(', '); }
+          else if (r.service === 'Express') sel.ex = 1;   /* multi drop tidak ada layanan Express (aturan owner) */
+          if (note) { if (rapat) { bawah.push({ t: note, tEn: noteEn }); sel.sup = bawah.length; } else { sel.nt = note; sel.ntEn = noteEn; } }
+          baris.push({ k: i % 2 ? 'dz-z' : '', c: [{ dp: 'no', v: String(++no) }, sel, ...kelas.map(k => { const v = hargaSel((r.h || {})[k]); return { v, rp: true, a: 'r' }; })] });
         });
+        const kolom = [{ h: 'No', w: 34, a: 'c' }, { h: pasang ? 'Rute' : 'Destinasi', hEn: pasang ? 'Route' : 'Destination', w: 674 - 34 - hg * n, a: 'l' }, ...kelas.map(k => ({ h: k.toUpperCase(), w: hg, a: 'r' }))];
+        const info = [judul, 'per ritase', ...(gi === 0 ? semua.map(x => x.i1) : [])].join(' · '), infoEn = [judul, 'per trip', ...(gi === 0 ? semua.map(x => x.e1) : [])].join(' · ');
+        const dz = satu ? { l: 'Origin', lEn: 'Origin', v: g[0].asal, vEn: g[0].asal } : pasang ? { l: 'Rute', lEn: 'Route', v: 'Origin → destinasi', vEn: 'Origin → destination' } : { l: 'Rute', lEn: 'Route', v: 'Destinasi', vEn: 'Destination' };
         /* objek, bukan array di dalam array: Firestore menolaknya sehingga quotation gagal terbit */
-        const info = [...(asalG ? [{ l: 'Alamat pick up', lEn: 'Pick-up address', v: asalG, vEn: asalG }] : []), { l: 'Jenis box', lEn: 'Box type', v: judul, vEn: judul }, { l: 'Satuan', lEn: 'Unit', v: 'per ritase', vEn: 'per trip' }, ...(gi === 0 && semua.length ? [{ l: 'Termasuk', lEn: 'Included', v: semua.map(x => x.i1).join(' · '), vEn: semua.map(x => x.e1).join(' · ') }] : [])];
-        blok.push({ jenis: 'tabel', dp: true, headSendiri: true, alir: true, kelas: `isl-kartu isl-kartu--dp dp-p dp-n${kelas.length} dp-oB dp-tengah`, cap: judul, info, kolom, baris });
-        const fn = adaMD && fnMultiDrop(st.dropTarif); if (fn) blok.push(fn);
+        blok.push({ jenis: 'tabel', dp: true, dz: { ...dz, i: info, iEn: infoEn }, headSendiri: true, alir: true, kelas: `dz dz-n${n}${rapat ? ' dz-rapat' : ''}`, cap: judul, kolom, baris });
+        if (bawah.length || rute.length) blok.push({ jenis: 'dzn', baris: bawah, rute });
       });
     });
-    return { blok, catatan: [] };   /* satuan sudah ada di chip info tiap blok */
+    return { blok, catatan: [] };   /* satuan sudah ada di judul tiap tabel */
   },
-  tnc(st) { const sk = skTipeMaster('distribusi_kecil'), md = this.aktif(st).some(b => (st.bodies[b.key].rows || []).some(r => dropTitik(r).length)); return [...this.aktif(st).filter(b => !b.salinan).map(b => ({ judul: `Syarat dan ketentuan tipe ${b.nama}`, items: satuDua(sk[b.key]) })), ...(md ? [{ judul: 'Syarat dan ketentuan multi drop', items: [{ ...skMultiDrop(st.dropTarif), stlh: /^(pembatalan|batal)/i }] }] : [])].filter(g => g.items.length); },
+  tnc(st) { const sk = skTipeMaster('distribusi_kecil'), md = this.aktif(st).some(b => (st.bodies[b.key].rows || []).some(r => dropTitik(r).length)); return [...this.aktif(st).filter(b => !b.salinan).map(b => ({ judul: `Syarat dan ketentuan tipe ${b.nama}`, items: satuDua(sk[b.key]) })), ...(md ? [{ judul: 'Syarat dan ketentuan multi drop', items: [{ ...skMultiDrop(st.dropTarif, true), stlh: /^(pembatalan|batal)/i }] }] : [])].filter(g => g.items.length); },
+  /* butir pembatalan/inap/waktu tunggu hanya menyebut unit yang dikutip; "ditandai di tabel" hanya bila ada tandanya (owner 25 Des 2026) */
+  saringSk(st) {
+    if (!st || !st.bodies) return null;
+    const rows = [], U = new Set();
+    this.aktif(st).forEach(b => (st.bodies[b.key].rows || []).forEach(r => b.kelas.filter(k => kelasOn(st, k) && num((r.h || {})[k]) > 0).forEach(k => { U.add(k.toUpperCase()); rows.push(r); })));
+    if (!U.size) return null;
+    const pilih = daftar => daftar.filter(k => U.has(k.toUpperCase())), kecil = pilih(['CDE', 'CDE Long', 'CDD', 'CDD Long', 'Blind Van']), besar = pilih(['Fuso', 'Tronton']);
+    const gabung = (a, dan) => a.length < 3 ? a.join(` ${dan} `) : `${a.slice(0, -1).join(', ')}, ${dan} ${a[a.length - 1]}`;
+    const tanda = rows.some(r => r.tkbm === 'Termasuk' || r.asuransi === 'Termasuk' || /tkbm/i.test(r.ket || ''));
+    const dua = (teks, re, isi, sambung) => teks.replace(re, (m, a, b) => { const p = [[a, kecil], [b, besar]].filter(x => x[1].length); return p.length ? p.map(isi).join(sambung) : m; });
+    return teks => {
+      let x = dua(teks, /(Rp[\d.]+(?: per 24 jam)?) untuk kendaraan jenis CDE, CDD, dan Blind Van, serta (Rp[\d.]+(?: per 24 jam)?) untuk kendaraan jenis Fuso dan Tronton/, ([v, u]) => `${v} untuk kendaraan jenis ${gabung(u, 'dan')}`, ', serta ');
+      x = dua(x, /(Rp[\d,]+(?: per 24 hours)?) for CDE, CDD, and Blind Van vehicles, and (Rp[\d,]+(?: per 24 hours)?) for Fuso and Tronton vehicles/, ([v, u]) => `${v} for ${gabung(u, 'and')} vehicles`, ', and ');
+      return tanda ? x : x.replace(', kecuali yang ditandai di tabel', '').replace(', unless marked in the table', '');
+    };
+  },
   cek(st) {
     const sk = skTipeMaster('distribusi_kecil'), g = [], a = this.aktif(st);
     if (!a.length) g.push('Centang minimal satu tipe body.');
@@ -2228,7 +2248,7 @@ function dokBlokX(st, tpl = []) {
   const tb = tpl.filter(b => b.jenis === 'tabel'), pita = tpl.filter(b => b.jenis === 'rt' || b.jenis === 'mx'), hs = [...tb.map(hurufDok), ...pita.flatMap(b => (b.baris || []).filter(r => r.p && r.h).map(r => String(r.h).trim()[0]))].filter(Boolean), pakaiH = hs.length > 0;
   let n = pakaiH ? Math.max(...hs.map(h => h.charCodeAt(0) - 64)) : 0;
   const kt = tb.map(b => b.kelas || '').find(k => /\bisl-kartu\b/.test(k)) || '', kelasT = (tb[0] && tb[0].kelas) || '';
-  const gaya = /--dst|--dp\b/.test(kt) ? { kelas: 'isl-kartu isl-kartu--dst' } : (/--cc/.test(kt) || pita.length) ? { kelas: 'isl-kartu isl-kartu--cc' } : /--dep/.test(kt) ? { kelas: 'isl-kartu isl-kartu--dep', q2: true, headSendiri: true } : null;
+  const gaya = /--dst|--dp\b/.test(kt) || /\bdz\b/.test(kelasT) ? { kelas: 'isl-kartu isl-kartu--dst' } : (/--cc/.test(kt) || pita.length) ? { kelas: 'isl-kartu isl-kartu--cc' } : /--dep/.test(kt) ? { kelas: 'isl-kartu isl-kartu--dep', q2: true, headSendiri: true } : null;
   return blokXAda(st).map(b => ({ b, rows: (b.rows || []).filter(barisXValid) })).filter(x => x.rows.length).map(({ b, rows }) => {
     const judul = String(b.judul || 'Layanan tambahan').trim(), h = pakaiH ? String.fromCharCode(65 + (n++ % 26)) : '', qty = r => fmt(ada(num(r.qty)) ? num(r.qty) : 1);
     if (gaya) return { jenis: 'tabel', ...gaya, ...(h ? { huruf: h } : {}), cap: pakaiH ? tanpaHuruf(judul) : judul, kolom: [{ h: 'Layanan', hEn: 'Service', w: 58, a: 'l' }, { h: 'Qty', w: 12, a: 'c' }, { h: 'Tarif (Rp)', hEn: 'Rate (Rp)', w: 30, a: 'r' }],
@@ -2414,6 +2434,7 @@ FL.dok = (q) => {
 };
 /* syarat tambahan: S&K tipe body/buntut/varian dari master, ketentuan dinamis. FF: menggantikan seluruh S&K. */
 FL.rincianDok = f => { const cfg = cfgDari(f); return cfg && cfg.rincianDok ? cfg.rincianDok(f.s) : null; };
+FL.tncSaring = q => { const cfg = cfgDari(q && q.formLini); return (cfg && panggil(cfg, 'saringSk', q.formLini.s)) || null; };
 FL.tncTambahan = q => { const cfg = cfgDari(q && q.formLini); if (!cfg) return []; return panggil(cfg, 'tnc', q.formLini.s) || []; };
 FL.tncGanti = q => { const cfg = cfgDari(q && q.formLini); if (!cfg) return null; const M = mesinDari(cfg); return M && M.tncGanti ? M.tncGanti(q.formLini.s, cfg) : null; };
 FL.validasi = q => { const cfg = cfgDari(q && q.formLini); if (!cfg) return []; return cekGabung(cfg, q.formLini.s).galat || []; };

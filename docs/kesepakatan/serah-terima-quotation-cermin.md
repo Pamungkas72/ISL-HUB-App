@@ -17,9 +17,9 @@ Baca ini lebih dulu. Menggantikan prototipe tulis tangan (`prototipe/quotation-s
 
 ## Aturan 25 Des 2026
 - Usulan S&K Distribusi nomor 2 (baru di kanvas, belum di aplikasi): "Barang wajib diasuransikan. Bila lewat kami, sertakan dokumen nilai barang; premi mengikuti asuransi." Kolom: Origin / Destinasi (EN: Destination).
-- Usulan kop rapat (menunggu persetujuan, belum di aplikasi): padding atas lembar 18 px, kotak kop 72 px, pita kanan atas berakhir di y=99. Contoh di `opsi-distribusi.js` (gaya T1-T3). Bila disetujui, berlaku untuk semua quotation.
+- Kop rapat (disetujui, diterapkan): padding atas lembar 18 px, kotak kop 72 px, pita kanan atas berakhir di y=99; berlaku semua quotation.
 - Cermin = gambar tiap lembar dari jalur PDF aplikasi; hanya yang sesuai aplikasi. Perbarui: `publish_files` (index.html + img/*).
-- Permintaan desain ulang: 3 opsi di **kanvas** (Design), jangan di cermin. Distribusi: opsi B + kepala B1 (biru gradasi) dipilih; tabel dirombak, Zebra + kepala Varian 2 (judul polos, kolom biru) dipilih; 4 pola rute (V1-V4 di opsi-distribusi.js, kanvas 1e310536-1c0e-4e68-b2ee-1d29f65c4680) menunggu koreksi pemilik, belum diterapkan ke aplikasi, belum diterapkan ke aplikasi. PR jangan digabung sampai pemilik menyatakan cermin fix; setelah itu aplikasi harus sama dengan cermin.
+- Permintaan desain ulang: 3 opsi di **kanvas** (Design), jangan di cermin. Distribusi: opsi B + kepala B1 (biru gradasi) dipilih; tabel dirombak, Zebra + kepala Varian 2 (judul polos, kolom biru) dipilih; 6 pola disetujui (kanvas 1e310536-1c0e-4e68-b2ee-1d29f65c4680) dan diterapkan 25 Des 2026.
 
 ### Ketentuan bawaan Distribusi mengikuti isi penawaran (usulan 25 Des 2026, belum di aplikasi)
 | Butir | Muncul/berubah jika |
@@ -30,7 +30,7 @@ Baca ini lebih dulu. Menggantikan prototipe tulis tangan (`prototipe/quotation-s
 
 Keputusan owner 25 Des 2026: CDD Long masuk kelompok tarif CDE/CDD (bersama Blind Van).
 
-### Catatan per rute Distribusi (pilihan owner 25 Des 2026, belum di aplikasi)
+### Catatan per rute Distribusi (pilihan owner 25 Des 2026, diterapkan)
 - Sampai 3 jenis unit: catatan di samping nama rute.
 - Lebih dari 3 jenis unit: nomor kecil di rute, isi catatan bernomor di bawah tabel (opsi A).
 - Express tetap lencana di samping tujuan. Kolom "Catatan" terpisah ditolak.
@@ -39,3 +39,8 @@ Keputusan owner 25 Des 2026: CDD Long masuk kelompok tarif CDE/CDD (bersama Blin
 - **Biaya inap** (owner 25 Des 2026): CDE/CDD Rp1.000.000, Fuso/Tronton Rp1.500.000 per 24 jam. 
 - **Waktu tunggu bongkar** (owner 25 Des 2026): CDE/CDD **Rp500.000** (dulu Rp700.000), Fuso/Tronton Rp1.000.000.
 - **Pembatalan, inap, waktu tunggu hanya menyebut jenis unit yang dikutip** (owner 25 Des 2026, menggantikan "selalu lengkap"); semua jenis dikutip = semua disebut.
+
+## Diterapkan ke aplikasi (25 Des 2026)
+- Tabel Distribusi (`formulir-lini.js` dok, CSS `.dz` di `dok-inti.js`), saringan S&K per unit (`saringSk`), S&K bawaan versi 6, kop rapat semua quotation tema-b, Express mati untuk multi drop.
+- CDE Long ikut kelompok CDE/CDD. Butir multi drop Distribusi tidak lagi menyebut "(tujuan)" karena tujuan yang ditampilkan = titik terakhir.
+- Word (.docx) belum ikut kop rapat (tata letak sendiri).

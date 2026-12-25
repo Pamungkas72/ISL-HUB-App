@@ -159,7 +159,7 @@ async function siapkan(browser, peran, pengaturan) {
     cek(r.d.length === 11 && /^Harga per unit per ritase \(FOT\)/.test(r.d[0]) && /^Pembayaran dilakukan melalui transfer ke: Bank Mandiri/.test(r.d[10]), 'migrasi Distribusi ' + tag + ': template harus diganti 11 butir bawaan: ' + JSON.stringify(r.d.map(x => x.slice(0, 40))));
     cek(!r.d.some(t => /reimbursement|invoice pihak ketiga|Tarif per ritase\.|Toleransi waktu tunggu bongkar\/muat/i.test(t)), 'migrasi Distribusi ' + tag + ': butir lama (reimbursement, tarif per ritase, toleransi 6 jam) harus hilang');
     cek(r.d.some(t => /denda bulanan maksimal \{dendaBulan\}%/.test(t)) && r.d.some(t => /^Ketentuan pembayaran: biaya layanan dibayarkan \{topLayanan\} hari/.test(t)), 'migrasi Distribusi ' + tag + ': termin dan denda harus ada');
-    cek(r.cc === 1 && r.ver === 5, 'migrasi Distribusi ' + tag + ': lini lain tidak tersentuh dan versi 5 diset: ' + JSON.stringify([r.cc, r.ver]));
+    cek(r.cc === 1 && r.ver === 6, 'migrasi Distribusi ' + tag + ': lini lain tidak tersentuh dan versi 6 diset: ' + JSON.stringify([r.cc, r.ver]));
     cek(r.tampil.some(t => /30 hari setelah invoice/.test(t)) && r.tampil.some(t => /denda bulanan maksimal 2%/.test(t)), 'migrasi Distribusi ' + tag + ': hasil S&K Indonesia salah: ' + JSON.stringify(r.tampil.map(x => x.slice(0, 50))));
     cek(r.en.length === 11 && r.en.some(t => /Order cancellation/.test(t)) && r.en.some(t => /up to 2% of the outstanding/.test(t)) && !r.en.some(t => /\b(dan|yang|untuk|dikenakan)\b/i.test(t)), 'migrasi Distribusi ' + tag + ': S&K English harus 11 butir tanpa kata Indonesia: ' + JSON.stringify(r.en.map(x => x.slice(0, 50))));
     cek(err.length === 0, 'galat konsol (2b): ' + err.join(' | '));
@@ -183,7 +183,7 @@ async function siapkan(browser, peran, pengaturan) {
       const lama3 = { tnc: ['Service Express sudah termasuk biaya tol. Service Reguler belum termasuk biaya tol.', 'Estimasi pengiriman Reguler 1 sampai 3 hari, tergantung jarak.'].map((t, i) => ({ id: 'ds' + (i + 1), kat: 'distribusi_kecil', kategori: 'lainnya', teks: { id: t, en: 'x' }, aktif: true })), syaratSampelVer: 8, syaratDistVer: 3 };
       const { p, err } = await siapkan(browser, 'master', lama3);
       const d = await p.evaluate(() => ({ t: window.__qt._R.PENG.tnc.filter(t => t.kat === 'distribusi_kecil').map(t => t.teks.id), v: window.__qt._R.PENG.syaratDistVer }));
-      cek(d.t.length === 11 && d.v === 5 && !d.t.some(t => /tol|1 sampai 3 hari/i.test(t)) && d.t.some(t => /minimum sebesar Rp700\.000/.test(t)), 'Distribusi versi 3 masih bawaan lama: diganti S&K baru 11 butir tanpa tol/estimasi: ' + JSON.stringify(d));
+      cek(d.t.length === 11 && d.v === 6 && !d.t.some(t => /tol|1 sampai 3 hari/i.test(t)) && d.t.some(t => /minimum sebesar Rp500\.000/.test(t)), 'Distribusi versi 3 masih bawaan lama: diganti S&K baru 11 butir tanpa tol/estimasi: ' + JSON.stringify(d));
       cek(err.length === 0, 'galat konsol (2c-baru): ' + err.join(' | ')); await p.close();
     }
     // versi 4: butir harga bawaan yang panjang diringkas, hasil sunting pengguna tetap

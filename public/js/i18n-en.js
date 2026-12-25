@@ -568,6 +568,7 @@
     "Tarif titik drop mulai titik ke-2 (Rp per titik, semua rute)": "Fee per drop point from the 2nd point (Rp per point, all routes)",
     "Tarif titik drop mulai titik ke-2 (Rp per titik tambahan, tampil di S&K)": "Fee per drop point from the 2nd point (Rp per additional point, shown in T&C)",
     "Multi drop: tambah titik sesudah tujuan, harga tetap satu paket per rute": "Multi drop: add a point after the destination; the price stays one package per route",
+    "Express tidak tersedia untuk multi drop": "Express is not available for multi drop",
     "Nomor DO": "DO number",
     "Nomor surat jalan": "Delivery note number",
     "Nomor sistem": "System number",
