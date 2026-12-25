@@ -123,3 +123,10 @@ module.exports.filter(o => /^z[1-4]$/.test(o.id)).forEach(z => module.exports.pu
 const SK2 = 'Barang wajib diasuransikan. Bila lewat kami, sertakan dokumen nilai barang; premi mengikuti asuransi.';
 module.exports.filter(o => /^v[1-4]$/.test(o.id)).forEach(o => { o.ubah += `
 const w = document.createTreeWalker(host, NodeFilter.SHOW_TEXT); let x; while ((x = w.nextNode())) if (x.data.includes('Pemilik barang wajib mengasuransikan')) x.data = ${JSON.stringify(SK2)};`; });
+
+/* 25 Des 2026: sudut membulat, garis bingkai menyambung dari judul kolom ke garis bawah. */
+module.exports.filter(o => /^v[1-4]$/.test(o.id)).forEach(o => { o.ubah += `
+const jd = document.createElement('table'); jd.className = 'tt'; jd.appendChild(document.createElement('thead')).appendChild(t.tHead.rows[0]);
+const bk = document.createElement('div'); bk.className = 'bk'; t.before(jd, bk); bk.appendChild(t);
+const cs = document.createElement('style'); cs.textContent = '.bk{border:2px solid #1E8FC0;border-radius:12px;overflow:hidden}.tt.tt tbody tr:last-child td{border-bottom:0}.bk .tt.tt th:first-child,.bk .tt.tt td:first-child{padding-left:10px}'; bk.parentNode.appendChild(cs);
+t.style.borderRadius = '0'; t.style.background = 'linear-gradient(90deg,#1E8FC0,#4FB0DE) left top / 100% ' + t.tHead.getBoundingClientRect().height + 'px no-repeat';`; });
