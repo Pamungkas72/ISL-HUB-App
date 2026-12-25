@@ -154,3 +154,10 @@ host.querySelectorAll('.isl-ti > span:not(.n)').forEach(s => { let x = s.textCon
   x = x.replace(RE, (m, a, b) => [[a, kecil], [b, besar]].filter(p => p[1].length).map(p => p[0] + ' untuk kendaraan jenis ' + gabung(p[1])).join(', serta '));
   if (!R.some(r => /TKBM/.test(r.n || ''))) x = x.replace(', kecuali yang ditandai di tabel', '');
   if (x !== s.textContent) s.textContent = x; });`; });
+
+/* 25 Des 2026: catatan baris (TKBM) di samping destinasi bila kolom unit sedikit; di bawah bila banyak. */
+module.exports.filter(o => /^v[1-5]$/.test(o.id)).forEach(o => { o.ubah += `
+if (U.length <= 3) R.forEach((x, i) => { if (!x.n) return; const td = t.tBodies[0].rows[i].cells[1], d = td.querySelector('.k-n');
+  if (d) { d.textContent = d.textContent.replace(x.n, '').replace(/\\s*·\\s*$/, ''); if (!d.textContent.trim()) d.remove(); }
+  const s = document.createElement('span'); s.textContent = x.n; s.style.cssText = 'display:inline-block;margin-left:8px;font-size:10.5px;font-weight:600;color:#5b6b80;white-space:nowrap';
+  td.insertBefore(s, td.querySelector('.k-n')); });`; });
