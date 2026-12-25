@@ -117,36 +117,37 @@ const R1 = ['Bogor', 'Bandung', 'Cirebon', 'Sukabumi', 'Tasikmalaya', 'Purwakart
 });
 
 module.exports.push(gaya('z5', 'Pola 5: multi drop 3, 4, dan 8 titik', Z + Z6, ['Blind Van', 'CDE', 'CDD', 'CDD Long', 'Fuso', 'Tronton'], [r(C, ['Semarang', 'Tegal', 'Pekalongan'], ['', '2.900.000', '3.600.000', '4.200.000', '5.900.000', '7.800.000']), r(C, ['Bogor', 'Sukabumi', 'Cianjur', 'Bandung'], ['1.100.000', '1.850.000', '2.350.000', '2.700.000', '3.900.000', '5.100.000']), r(C, ['Bekasi', 'Karawang', 'Cirebon', 'Tegal', 'Pekalongan', 'Semarang', 'Kudus', 'Surabaya'], ['', '', '6.900.000', '7.800.000', '10.500.000', '13.900.000'])]));
+module.exports.push(gaya('z6', 'Catatan per rute', Z + Z6, ['Blind Van', 'CDE', 'CDD', 'CDD Long', 'Fuso', 'Tronton'], [r(C, 'Bogor', ['450.000', '650.000', '850.000', '1.050.000', '1.600.000', '2.200.000']), r('Karawang', 'Bandung', ['850.000', '1.150.000', '1.500.000', '1.800.000', '2.700.000', '3.600.000'], { ex: 1 }), r('Tangerang', 'Serang', ['550.000', '800.000', '1.050.000', '1.250.000', '1.900.000', '2.500.000'], { n: 'TKBM termasuk' }), r('Cibitung', 'Semarang', ['', '2.600.000', '3.300.000', '3.900.000', '5.600.000', '7.400.000'], { n: 'TKBM dan tol termasuk · muat malam, konfirmasi H-1' })]));
 /* 25 Des 2026: Varian 2 terpilih; empat pola rute memakainya (V2-1..4). */
-module.exports.filter(o => /^z[1-5]$/.test(o.id)).forEach(z => module.exports.push({ ...z, id: 'v' + z.id[1], ubah: z.ubah.replace('d.replaceChildren(h, t); tb.replaceWith(d);', () => 'd.replaceChildren(t); tb.replaceWith(d); (' + kepala + ")(2, t, U, satu, R[0].a, '');") }));
+module.exports.filter(o => /^z[1-6]$/.test(o.id)).forEach(z => module.exports.push({ ...z, id: 'v' + z.id[1], ubah: z.ubah.replace('d.replaceChildren(h, t); tb.replaceWith(d);', () => 'd.replaceChildren(t); tb.replaceWith(d); (' + kepala + ")(2, t, U, satu, R[0].a, '');") }));
 
 /* 25 Des 2026: ketentuan nomor 2 diringkas (usulan, belum di aplikasi). */
 const SK2 = 'Barang wajib diasuransikan. Bila lewat kami, sertakan dokumen nilai barang; premi mengikuti asuransi.';
-module.exports.filter(o => /^v[1-5]$/.test(o.id)).forEach(o => { o.ubah += `
+module.exports.filter(o => /^v[1-6]$/.test(o.id)).forEach(o => { o.ubah += `
 const w = document.createTreeWalker(host, NodeFilter.SHOW_TEXT); let x; while ((x = w.nextNode())) if (x.data.includes('Pemilik barang wajib mengasuransikan')) x.data = ${JSON.stringify(SK2)};`; });
 
 /* 25 Des 2026: sudut membulat, garis bingkai menyambung dari judul kolom ke garis bawah. */
-module.exports.filter(o => /^v[1-5]$/.test(o.id)).forEach(o => { o.ubah += `
+module.exports.filter(o => /^v[1-6]$/.test(o.id)).forEach(o => { o.ubah += `
 const jd = document.createElement('table'); jd.className = 'tt'; jd.appendChild(document.createElement('thead')).appendChild(t.tHead.rows[0]);
 const bk = document.createElement('div'); bk.className = 'bk'; t.before(jd, bk); bk.appendChild(t);
 const cs = document.createElement('style'); cs.textContent = '.bk{border:1px solid rgba(30,143,192,.28);border-radius:12px;overflow:hidden}.tt.tt tbody tr:last-child td{border-bottom:0}.bk .tt.tt th:first-child,.bk .tt.tt td:first-child{padding-left:10px}'; bk.parentNode.appendChild(cs);
 t.style.borderRadius = '0'; t.style.background = 'linear-gradient(90deg,#1E8FC0,#4FB0DE) left top / 100% ' + t.tHead.getBoundingClientRect().height + 'px no-repeat';`; });
 
 /* 25 Des 2026: multi drop = kota akhir sebagai destinasi, titik lain di baris kecil "via" (tidak menumpuk). */
-module.exports.filter(o => /^v[1-5]$/.test(o.id)).forEach(o => { o.ubah += `
+module.exports.filter(o => /^v[1-6]$/.test(o.id)).forEach(o => { o.ubah += `
 const rinci = [];
 R.forEach((x, i) => { if (x.t.length < 2) return; const td = t.tBodies[0].rows[i].cells[1];
   td.innerHTML = '<b>' + (satu ? '' : x.a + panah) + x.t[x.t.length - 1] + '</b>' + (x.ex ? '<span class="k-ex">EXPRESS</span>' : '') + '<div class="k-n">via ' + (x.t.length > 6 ? (x.t.length - 1) + ' titik (rute ' + 'ABCDE'[rinci.push(x.t.join(' → ')) - 1] + ')' : x.t.slice(0, -1).join(', ')) + (x.n ? (n > 3 ? '<br>' : ' · ') + x.n : '') + '</div>'; });
 rinci.forEach((v, k) => { const f = document.createElement('div'); f.style.cssText = 'font-size:9.5px;color:#44556b;margin-top:5px'; f.innerHTML = '<b>Rute ' + 'ABCDE'[k] + '</b> (urutan kirim): ' + v; (bk.parentNode).insertBefore(f, bk.nextSibling); });`; });
 
 /* 25 Des 2026: biaya titik drop cukup di S&K (hemat ruang); ketentuan multi drop hanya muncul bila ada multi drop. */
-module.exports.filter(o => /^v[1-5]$/.test(o.id)).forEach(o => { o.ubah += `
+module.exports.filter(o => /^v[1-6]$/.test(o.id)).forEach(o => { o.ubah += `
 const daun = re => [...host.querySelectorAll('*')].filter(e => re.test(e.textContent) && ![...e.children].some(c => re.test(c.textContent)));
 daun(/Titik drop di luar paket/).forEach(e => e.remove());
 if (!R.some(x => x.t.length > 1)) { daun(/Multi drop dihitung/).forEach(e => e.closest('.isl-ti').remove()); host.querySelectorAll('.isl-ti .n').forEach((n, i) => { n.textContent = (i + 1) + '.'; }); }`; });
 
 /* 25 Des 2026: butir bawaan mengikuti isi penawaran (jenis unit yang dikutip, tanda TKBM). */
-module.exports.filter(o => /^v[1-5]$/.test(o.id)).forEach(o => { o.ubah += `
+module.exports.filter(o => /^v[1-6]$/.test(o.id)).forEach(o => { o.ubah += `
 const gabung = a => a.length < 3 ? a.join(' dan ') : a.slice(0, -1).join(', ') + ', dan ' + a[a.length - 1];
 const kecil = ['CDE', 'CDD', 'CDD Long', 'Blind Van'].filter(u => U.includes(u)), besar = ['Fuso', 'Tronton'].filter(u => U.includes(u));
 const RE = /(Rp[\\d.]+(?: per 24 jam)?) untuk kendaraan jenis CDE, CDD, dan Blind Van, serta (Rp[\\d.]+(?: per 24 jam)?) untuk kendaraan jenis Fuso dan Tronton/;
@@ -156,7 +157,7 @@ host.querySelectorAll('.isl-ti > span:not(.n)').forEach(s => { let x = s.textCon
   if (x !== s.textContent) s.textContent = x; });`; });
 
 /* 25 Des 2026: unit sampai 3 jenis = kolom Catatan (Express, TKBM, lainnya); lebih dari itu tetap di bawah nama rute. */
-module.exports.filter(o => /^v[1-5]$/.test(o.id)).forEach(o => { o.ubah += `
+module.exports.filter(o => /^v[1-6]$/.test(o.id)).forEach(o => { o.ubah += `
 if (U.length <= 3 && R.some(x => x.ex || x.n)) { const W = 'width:170px;min-width:170px;max-width:170px;text-align:left;padding-left:8px';
   const th = document.createElement('th'); th.textContent = 'Catatan'; th.style.cssText = W; const hr = t.tHead.rows[0]; hr.insertBefore(th, hr.cells[2]); jd.querySelector('th').colSpan += 1;
   R.forEach((x, i) => { const tr = t.tBodies[0].rows[i], nm = tr.cells[1], td = tr.insertCell(2), ex = nm.querySelector('.k-ex'), d = nm.querySelector('.k-n');
@@ -165,8 +166,34 @@ if (U.length <= 3 && R.some(x => x.ex || x.n)) { const W = 'width:170px;min-widt
     const c = document.createElement('span'); c.textContent = x.n; c.style.cssText = 'display:inline-block;vertical-align:middle' + (ex ? ';margin-left:6px' : ''); td.appendChild(c); }); }`; });
 
 /* 25 Des 2026: rute berpasangan, panah sejajar: lebar origin = origin terpanjang (maks 170px; lebih panjang menjorok). */
-module.exports.filter(o => /^v[1-5]$/.test(o.id)).forEach(o => { o.ubah += `
-if (!satu) { const asal = [...t.tBodies[0].rows].map(tr => { const u = tr.cells[1].querySelector('u'); if (!u || !u.previousSibling) return null;
+module.exports.filter(o => /^v[1-6]$/.test(o.id)).forEach(o => { o.ubah += `
+if (!satu && U.length > 3) [...t.tBodies[0].rows].forEach(tr => { const u = tr.cells[1].querySelector('u'); if (u) u.before(document.createElement('br')); });
+if (!satu && U.length <= 3) { const asal = [...t.tBodies[0].rows].map(tr => { const u = tr.cells[1].querySelector('u'); if (!u || !u.previousSibling) return null;
     const s = document.createElement('span'); s.style.cssText = 'display:inline-block;white-space:nowrap'; s.textContent = u.previousSibling.textContent.trim(); u.previousSibling.replaceWith(s); return s; }).filter(Boolean);
   const skala = t.getBoundingClientRect().width / t.offsetWidth || 1, L = asal.map(s => s.getBoundingClientRect().width / skala), W = Math.ceil(Math.max(0, ...L.filter(w => w <= 170)));
   asal.forEach(s => { s.style.minWidth = W + 'px'; }); }`; });
+
+/* 25 Des 2026: 3 opsi penempatan catatan per rute (kolom Catatan ditolak). */
+const CAT = {
+v7: ['Opsi A: nomor catatan di bawah tabel', `
+const bawah = [];
+R.forEach((x, i) => { if (!x.n) return; const nm = t.tBodies[0].rows[i].cells[1], d = nm.querySelector('.k-n'); if (d) d.remove();
+  const u = document.createElement('span'); u.textContent = bawah.push(x.n); u.style.cssText = 'display:inline-block;margin-left:4px;vertical-align:top;font:800 9px ISLPJS,Arial;color:#F89000'; (nm.querySelector('b:last-of-type') || nm).after(u); });
+const f = document.createElement('div'); f.style.cssText = 'font-size:10px;line-height:1.7;color:#44556b;margin-top:6px';
+f.innerHTML = bawah.map((v, k) => '<div><b style="color:#F89000">' + (k + 1) + '</b>&nbsp; ' + v + '</div>').join(''); bk.after(f);`],
+v8: ['Opsi B: baris catatan di bawah rutenya', `
+const brs = [...t.tBodies[0].rows];
+brs.forEach((tr, i) => { const x = R[i]; [...tr.cells].forEach(c => { c.style.setProperty('background', i % 2 ? '#DDEEF9' : '#fff', 'important'); });
+  if (!x.n) return; const d = tr.cells[1].querySelector('.k-n'); if (d) d.remove();
+  const n = document.createElement('tr'), a = n.insertCell(), b = n.insertCell(); b.colSpan = U.length + 1; b.textContent = '↳ ' + x.n;
+  [a, b].forEach(c => { c.style.setProperty('background', i % 2 ? '#DDEEF9' : '#fff', 'important'); c.style.setProperty('border', '0', 'important'); c.style.setProperty('padding-top', '0', 'important'); });
+  b.style.cssText += ';font-size:10.5px;font-weight:600;color:#5b6b80;text-align:left'; [...tr.cells].forEach(c => { c.style.setProperty('border-bottom', '0', 'important'); c.style.setProperty('padding-bottom', '2px', 'important'); }); tr.after(n); });`],
+v9: ['Opsi C: label kecil di bawah nama rute', `
+R.forEach((x, i) => { if (!x.n && !x.ex) return; const nm = t.tBodies[0].rows[i].cells[1], d = nm.querySelector('.k-n'), ex = nm.querySelector('.k-ex'); if (d) d.remove();
+  const w = document.createElement('div'); w.style.cssText = 'display:flex;flex-wrap:wrap;gap:3px;margin-top:3px';
+  if (ex) { ex.style.marginLeft = '0'; w.appendChild(ex); }
+  (x.n ? x.n.split(' · ') : []).forEach(v => { const c = document.createElement('span'); c.textContent = v; c.style.cssText = 'font-size:8.5px;font-weight:700;line-height:12px;padding:1px 6px;border-radius:7px;border:1px solid #9CCBE6;color:#0E5A82;background:#fff'; w.appendChild(c); });
+  nm.appendChild(w); });`]
+};
+const dasar = module.exports.find(o => o.id === 'v6');
+Object.entries(CAT).forEach(([id, [nama, kode]]) => module.exports.push({ ...dasar, id, nama, ubah: dasar.ubah + '\n{' + kode + '}' }));
