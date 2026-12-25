@@ -1,6 +1,6 @@
 /* Legal: kontrak berjalan dan MOM. Warna memakai variabel tema (terang dan gelap); kertas PDF (.mm-* di .isl-page) tetap putih. */
 #lg-root { display: flex; flex-direction: column; gap: 12px; }
-.lg { display: flex; flex-direction: column; gap: 12px; }
+#lg-root .lg { display: flex; flex-direction: column; gap: 12px; }  /* dibatasi: kelas lg juga dipakai sel tarif dokumen quotation */
 .lg-cari-w { position: relative; }
 .lg-cari-w i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); display: inline-flex; pointer-events: none; }
 .lg-cari-w .lg-cari { width: 100%; height: 44px; padding-left: 38px; border-radius: 10px; }

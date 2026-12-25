@@ -2130,8 +2130,9 @@ const SYARAT_DISTRIBUSI_LAMA18 = [
   KLAUSUL_DENDA_MAKS,
   'Pembayaran dilakukan melalui transfer ke: Bank Mandiri, Account No. 120-001117384-1, a.n PT Indo Sukses Logistik.',
 ];
+const KLAUSUL_HARGA_DIST = 'Harga per unit per ritase (FOT), belum termasuk pajak, asuransi, dan TKBM, kecuali yang ditandai di tabel.';
 const SYARAT_DISTRIBUSI_BAWAAN = [
-  'Harga di atas merupakan harga per unit per ritase (FOT) dan belum termasuk pajak, asuransi, serta biaya TKBM, kecuali pada rute yang ditandai termasuk TKBM atau termasuk asuransi di tabel.',
+  KLAUSUL_HARGA_DIST,
   'Pemilik barang wajib mengasuransikan barangnya sebelum pengiriman. Bila asuransi melalui kami (termasuk dalam harga), customer wajib menyerahkan dokumen nilai barang; premi sesuai perusahaan asuransi atau pihak ketiga.',
   'Informasi order wajib disampaikan paling lambat H-1 sebelum jadwal pengiriman.',
   'Pembatalan order di hari H dikenakan biaya sebesar Rp500.000 untuk kendaraan jenis CDE, CDD, dan Blind Van, serta Rp1.500.000 untuk kendaraan jenis Fuso dan Tronton.',
@@ -2144,7 +2145,7 @@ const SYARAT_DISTRIBUSI_BAWAAN = [
   'Pembayaran dilakukan melalui transfer ke: Bank Mandiri, Account No. 120-001117384-1, a.n PT Indo Sukses Logistik.',
 ];
 const SYARAT_DISTRIBUSI_EN = [
-  'Prices above are per unit per trip (FOT) and exclude taxes, insurance, and TKBM (loading/unloading labor) fees, except for routes marked as including TKBM or insurance in the table.',
+  'Prices are per unit per trip (FOT), excluding tax, insurance, and TKBM, unless marked in the table.',
   'The goods owner must insure the goods before shipment. If insurance is arranged through us (included in the price), the customer must provide the cargo value documents; the premium follows the insurance company or third party.',
   'Order information must be submitted no later than D-1 before the scheduled delivery.',
   'Order cancellation on the day of delivery (D-day) is charged Rp500,000 for CDE, CDD, and Blind Van vehicles, and Rp1,500,000 for Fuso and Tronton vehicles.',
@@ -2259,7 +2260,7 @@ function migrasiSyaratDepoTanpaReimb() {
 function pastikanSyaratDistribusi(dariDb) {
   const c = SYARAT_SENDIRI.distribusi_kecil, iTop = c.syarat.indexOf(TERMIN_DIST), buat = () => c.syarat.map((tx, i) => ({ id: c.awalan + (i + 1), kat: 'distribusi_kecil', kategori: i >= iTop ? 'pembayaran' : 'lainnya', teks: { id: tx, en: c.en[i] || '' }, aktif: true }));
   if (!dariDb) { if (!PENG.tnc.some(t => t.kat === 'distribusi_kecil')) PENG.tnc.push(...buat()); return; }
-  if (PENG.syaratDistVer >= 4) return;
+  if (PENG.syaratDistVer >= 5) return;
   if (!(PENG.syaratDistVer >= 2)) PENG.tnc = PENG.tnc.filter(t => t.kat !== 'distribusi_kecil').concat(buat());
   else {
     /* versi 2 tersimpan: kalimat denda diperbarui (denda bulanan, mengikuti TOP layanan) hanya bila belum diubah pengguna */
@@ -2269,7 +2270,9 @@ function pastikanSyaratDistribusi(dariDb) {
     const lama = new Set(SYARAT_DISTRIBUSI_LAMA18.map(norm)), dk = PENG.tnc.filter(t => t.kat === 'distribusi_kecil');
     if (dk.length && dk.every(t => lama.has(norm((t.teks && t.teks.id) || '')))) PENG.tnc = PENG.tnc.filter(t => t.kat !== 'distribusi_kecil').concat(buat());
   }
-  PENG.syaratDistVer = 4;
+  /* 25 Des 2026: butir harga diringkas; hanya teks bawaan lama yang belum disunting diganti */
+  PENG.tnc.forEach(t => { if (t.kat === 'distribusi_kecil' && t.teks && norm(t.teks.id) === norm(SYARAT_DISTRIBUSI_LAMA18[0])) t.teks = { id: KLAUSUL_HARGA_DIST, en: c.en[0] }; });
+  PENG.syaratDistVer = 5;
 }
 function pastikanSyaratCC(dariDb = false) {
   if (!Array.isArray(PENG.tnc)) PENG.tnc = [];

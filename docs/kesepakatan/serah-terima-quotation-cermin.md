@@ -14,3 +14,7 @@ Baca ini lebih dulu. Menggantikan prototipe tulis tangan (`prototipe/quotation-s
 - Sewa Unit: "Rp" turun ke baris sendiri di kolom tarif.
 - Freight Forwarding (belum diseragamkan): tarif Rupiah berlabel "USD", Jumlah tidak mengalikan Qty.
 - Distribusi: chip layanan "EXPRESS" terpotong dua baris.
+
+## Aturan 25 Des 2026
+- Cermin = gambar tiap lembar dari jalur PDF aplikasi; hanya yang sesuai aplikasi. Perbarui: `publish_files` (index.html + img/*).
+- Permintaan desain ulang: 3 opsi di **kanvas** (Design), jangan di cermin. Distribusi: opsi B dipilih, menunggu warna kepala (B1/B2/B3 di kanvas 1e310536-1c0e-4e68-b2ee-1d29f65c4680). PR jangan digabung sampai pemilik menyatakan cermin fix; setelah itu aplikasi harus sama dengan cermin.

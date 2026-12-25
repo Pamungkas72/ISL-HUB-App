@@ -474,7 +474,8 @@ table.isl-fl{margin-top:12px}
 .dp-no{display:inline-block;font:800 11px ISLPJS,Arial;color:var(--nv)}
 .dp-p td.dp-nm{text-align:center;vertical-align:middle;width:34px}
 .isl-page.tema-b table.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr td.dp-nm{padding-left:2px !important;padding-right:2px !important;background:#F3F8FC !important}
-.isl-page.tema-b table.dp-oB:not(.isl-mx):not(.isl-kisi){border-top:1px solid #B9C7D8 !important;border-left:1px solid #B9C7D8 !important}
+.isl-page.tema-b table.dp-oB:not(.isl-mx):not(.isl-kisi) thead th{border-top:1px solid #B9C7D8 !important}.isl-page.tema-b table.dp-oB:not(.isl-mx):not(.isl-kisi) thead th:first-child,.isl-page.tema-b table.dp-oB:not(.isl-mx):not(.isl-kisi) tbody tr:not(.dp-cs) td:first-child{border-left:1px solid #B9C7D8 !important}
+.isl-page.tema-b table.isl-t.isl-kartu.dp-p:not(.isl-mx):not(.isl-kisi) thead th.c{padding-left:2px !important;padding-right:2px !important}
 .isl-page.tema-b table.dp-oB:not(.isl-mx):not(.isl-kisi) th,.isl-page.tema-b table.dp-oB:not(.isl-mx):not(.isl-kisi) tbody tr td{border-right:1px solid #B9C7D8 !important;border-bottom:1px solid #B9C7D8 !important}
 .isl-page.tema-b table.dp-oB:not(.isl-mx):not(.isl-kisi) tbody tr.dp-ct td{border-bottom:1px dashed #D5DEE9 !important}
 .dp-p td.dp-sv{text-align:center;vertical-align:middle}
@@ -551,8 +552,10 @@ table.isl-fl{margin-top:12px}
 .isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) thead th{color:#000 !important;font-weight:800 !important}
 .isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) :is(th,td){border-left:0 !important;border-right:0 !important}
 /* Tabel tarif sewa: kotak penuh bergaris kolom dan baris, sama dengan tabel Uang jalan per rute (komentar 20 Des) */
-.isl-page.tema-b table.isl-t.isl-kartu.su-t.dp-oB:not(.isl-mx):not(.isl-kisi){border:0 !important;border-top:1px solid #B9C7D8 !important;border-left:1px solid #B9C7D8 !important;border-radius:0 !important;overflow:visible}
+.isl-page.tema-b table.isl-t.isl-kartu.su-t.dp-oB:not(.isl-mx):not(.isl-kisi){border:0 !important;border-radius:0 !important;overflow:visible}
 .isl-page.tema-b table.isl-t.isl-kartu.su-t.dp-oB:not(.isl-mx):not(.isl-kisi) thead th,.isl-page.tema-b table.isl-t.isl-kartu.su-t.dp-oB:not(.isl-mx):not(.isl-kisi) tbody tr td,.isl-page.tema-b table.isl-t.isl-kartu.su-t.dp-oB:not(.isl-mx):not(.isl-kisi) tbody tr:last-child td{border:0 !important;border-right:1px solid #B9C7D8 !important;border-bottom:1px solid #B9C7D8 !important}
+/* garis atas dan kiri di sel, bukan di tabel: html2canvas ikut membingkai judul bila garisnya di tabel */
+.isl-page.tema-b table.isl-t.isl-kartu.su-t.dp-oB:not(.isl-mx):not(.isl-kisi) thead th{border-top:1px solid #B9C7D8 !important}.isl-page.tema-b table.isl-t.isl-kartu.su-t.dp-oB:not(.isl-mx):not(.isl-kisi) thead th:first-child,.isl-page.tema-b table.isl-t.isl-kartu.su-t.dp-oB:not(.isl-mx):not(.isl-kisi) tbody tr td:first-child{border-left:1px solid #B9C7D8 !important}.isl-page.tema-b table.isl-t.isl-kartu.su-t.dp-oB:not(.isl-mx):not(.isl-kisi) tbody td.r{white-space:nowrap}
 /* Judul kolom tabel tarif sewa: rata tengah tepat (padding kecil simetris, tanpa teks keluar sel) */
 .isl-page.tema-b table.isl-t.isl-kartu.su-t.dp-oB:not(.isl-mx):not(.isl-kisi) thead th{padding-left:3px !important;padding-right:3px !important;text-align:center !important;white-space:nowrap}
 /* Nilai kolom No, Tahun, Ton, CBM rata tengah (komentar 20 Des) */
@@ -561,7 +564,7 @@ table.isl-fl{margin-top:12px}
 .q2-kp .l,.q2-kp .u .l{font-family:ISLPJS,Arial !important;font-weight:900 !important;font-size:9.6px !important;letter-spacing:1px !important;color:#000 !important;-webkit-text-stroke:.25px #000}
 .q2-kp .al{font-weight:700 !important}
 /* Distribusi (19 Des): Express teks polos; kolom harga setinggi dua baris agar garis tabel tidak terputus oleh catatan */
-.dp-ex{font:800 10px ISLPJS,Arial;color:#000;letter-spacing:.3px;text-transform:uppercase}
+.dp-ex{font:800 10px ISLPJS,Arial;color:#000;letter-spacing:.3px;text-transform:uppercase;white-space:nowrap}.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr td.dp-sv{padding-left:2px !important;padding-right:2px !important}
 .dp-lay{margin-top:2px}
 .isl-page.tema-b table.isl-t.isl-kartu.dp-p.dp-oB:not(.isl-mx):not(.isl-kisi) tbody tr.dp-ct td.r,.isl-page.tema-b table.isl-t.isl-kartu.dp-p.dp-oB:not(.isl-mx):not(.isl-kisi) tbody tr.dp-ct td.dp-sv{border-bottom:1px solid #B9C7D8 !important;vertical-align:middle;padding-bottom:7px !important}
 .isl-page.tema-b table.isl-t.isl-kartu.dp-p:not(.isl-mx):not(.isl-kisi) tbody tr.dp-cs:not(.dp-z) td{background:#F3F8FD !important}
@@ -636,7 +639,8 @@ const kopLanjutHtml = (logo, ent, b, s) => `<div class="isl-kop2 k2b"><img class
 /* Kepala dan pita kop: teks yang tidak muat mengecil bertahap (batas 8,6 px), sisanya dipotong "…" (line-clamp); huruf pita dikecilkan bila browser memperbesar teks */
 const pasKop = akar => {
   akar.querySelectorAll('.q2-fit').forEach(e => { let z = parseFloat(getComputedStyle(e).fontSize); while (e.scrollHeight > e.clientHeight + 1 && z > 8.6) { z -= 0.3; e.style.fontSize = z + 'px'; } });
-  akar.querySelectorAll('.q2-pl').forEach(e => { let z = parseFloat(getComputedStyle(e).fontSize); while (e.scrollWidth > e.clientWidth + 1 && z > 5) { z -= 0.2; e.style.fontSize = z + 'px'; } });
+  /* browser yang memperbesar teks atau punya batas huruf minimum: bila mengecilkan belum cukup, pita diskalakan agar tidak pernah melewati margin kanan */
+  akar.querySelectorAll('.q2-pl').forEach(e => { e.style.width = e.style.transform = ''; let z = parseFloat(getComputedStyle(e).fontSize); while (e.scrollWidth > e.clientWidth + 1 && z > 5) { z -= 0.2; e.style.fontSize = z + 'px'; } const w = e.clientWidth, s = e.scrollWidth; if (w && s > w + 1) { e.style.width = s + 'px'; e.style.transform = `scale(${w / s})`; e.style.transformOrigin = '0 50%'; } });
 };
 /* Nominal tidak boleh keluar kolom/garis: turun 0,5 px per langkah (min 7,5 px). Quotation: satu ukuran untuk SEMUA nominal di dokumen (seragam, 22 Des 2026), sel teks (satuan, chip) tidak ikut mengecilkan nominal; dokumen lain: per tabel. Dijalankan setelah font siap, sebelum tangkapan/cetak. */
 function muatNominal(host) {

@@ -1,4 +1,5 @@
-// Prototipe "cermin": lembar A4 dirender oleh kode aplikasi (renderDok) lalu disusun jadi halaman yang bisa dikomentari.
+// Prototipe "cermin": tiap lembar A4 = gambar dari jalur PDF aplikasi (renderDokFit + html2canvas), jadi sama di semua perangkat.
+// Area bening di atas gambar (kop, tabel, S&K, dst.) menjadi jangkar komentar. Cermin hanya berisi yang sesuai aplikasi; usulan desain ditaruh di kanvas (CERMIN_OPSI=<berkas> untuk memotretnya).
 // Pakai: NODE_PATH=/opt/node22/lib/node_modules node buat-cermin.js <folderKeluaran> [tanggal YYYY-MM-DD]
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path'); const cp = require('child_process');
 const R = path.join(__dirname, '..', '..', '..', '..', 'public') + path.sep;
@@ -46,12 +47,15 @@ const FOTO = n => Array.from({ length: n }, (_, i) => { const c = document.creat
     window.__ISL_DATA = { customers: [{ id: 'c1', nama: 'PT Sinar Makmur Abadi', status: 'aktif', kontak: [], legalitas: [], alamat: 'Jl. Raya Cakung Cilincing No. 12, Jakarta Utara' }], rates: [], paket: [], orders: [], counters: [], layanan: [], quotations: [], templates: [], riwayat: [], pengaturan: null };
   }, TGL);
   await p.addScriptTag({ content: fs.readFileSync(R + 'vendor/docx.iife.js', 'utf8') });
-  for (const f of ['js/harga-standar.js', 'js/logo.js', 'js/formulir-lini.js', 'js/sales.js', 'js/dok-inti.js', 'js/app-core.js']) await p.addScriptTag({ content: fs.readFileSync(R + f, 'utf8') });
+  for (const f of ['vendor/html2canvas.min.js', 'js/harga-standar.js', 'js/logo.js', 'js/formulir-lini.js', 'js/sales.js', 'js/dok-inti.js', 'js/app-core.js']) await p.addScriptTag({ content: fs.readFileSync(R + f, 'utf8') });
   await p.waitForTimeout(500);
 
+  const OPSI = process.env.CERMIN_OPSI ? require(path.resolve(process.env.CERMIN_OPSI)) : [];  /* hanya untuk memotret usulan desain (kanvas); cermin yang diterbitkan tanpa ini */
+  const daftar = ISI.flatMap(x => [x, ...OPSI.filter(o => o.dari === x[0]).map(o => [o.id, o.nama, x[2], x[3], o])]);
+  fs.mkdirSync(path.join(OUT, 'img'), { recursive: true });
   const hasil = [];
-  for (const [id, nama, lini, isi] of ISI) for (const bhs of ['id', 'en']) {
-    const r = await p.evaluate(async ({ lini, isi, pra, bhs, tgl }) => {
+  for (const [id, nama, lini, isi, opsi] of daftar) for (const bhs of opsi ? ['id'] : ['id', 'en']) {
+    const r = await p.evaluate(async ({ lini, isi, pra, bhs, tgl, opsi }) => {
       window.__qt._Q.edit = null; window.__qt.baru('c1'); const e = window.__qt._Q.edit;
       /* FF mengambil tarif dari quotation disetujui; contoh riwayat ditiru hanya untuk FF */
       const asli = window.__qt._jualSetujui; let n = 0; if (lini === 'freight_forwarding') window.__qt._jualSetujui = () => 750000 + (n++ % 9) * 250000;
@@ -59,37 +63,47 @@ const FOTO = n => Array.from({ length: n }, (_, i) => { const c = document.creat
       Object.assign(e, { customerNama: 'PT Sinar Makmur Abadi', customerId: 'c1', picNama: 'Budi Santoso', berlakuSampai: tgl.slice(0, 4) + '-12-31' });
       if (bhs === 'en') e.bahasa = 'en';
       new Function('e', 's', pra + isi)(e, e.formLini && e.formLini.s); if (lini) window.ISLFL.sinkron(e);
-      const h = await window.__qt._renderDok(window.__qt._R.bangunModel(e, window.__islCU.S.customers[0]), window.__qt._aset(), { watermark: '', densitas: 0 });
+      const h = await window.__qt._renderFit(window.__qt._R.bangunModel(e, window.__islCU.S.customers[0]), window.__qt._aset(), { watermark: '' });
       await window.ISLDokInti.tungguGambar(h.host);
-      const out = { induk: h.pages[0].parentElement.className, halaman: h.pages.map(x => x.outerHTML) }; h.host.remove(); window.__qt._jualSetujui = asli; return out;
-    }, { lini, isi, pra: PRA, bhs, tgl: TGL });
-    hasil.push({ id, nama, bhs, ...r }); console.log(id, bhs, r.halaman.length, 'lembar');
+      if (opsi) new Function('host', opsi)(h.host);
+      const AREA = [['.isl-kopA,.isl-kop2', 'Kop surat'], ['.q2-pl', 'Pita layanan'], ['.isl-hd', 'Judul surat'], ['.q2-kp', 'Kepala surat'], ['.q2-info:not(.dp-info)', 'Chip info'], ['table,.op-blok', 'Tabel'], ['.isl-flcat,.terb,.isl-fn', 'Catatan'], ['.isl-tnc,.isl-sk', 'Syarat dan ketentuan'], ['.isl-ttd', 'Tanda tangan'], ['.isl-glamp', 'Lampiran foto'], ['.isl-foot', 'Kaki halaman']];
+      const lembar = [];
+      for (const pg of h.pages) {
+        const dasar = pg.getBoundingClientRect(), area = [];
+        AREA.forEach(([sel, label]) => pg.querySelectorAll(sel).forEach(el => { const k = el.getBoundingClientRect(); if (k.height > 4) area.push({ label, x: (k.left - dasar.left) / 794, y: (k.top - dasar.top) / 1123, w: k.width / 794, h: k.height / 1123 }); }));
+        const luap = (b => b ? b.scrollHeight - b.clientHeight : 0)(pg.querySelector('.isl-body'));
+        const cv = await window.html2canvas(pg, { scale: 2, backgroundColor: '#ffffff', logging: false, useCORS: true, windowWidth: 794, scrollX: 0, scrollY: 0 });
+        lembar.push({ img: cv.toDataURL('image/jpeg', 0.9), area, luap });
+      }
+      h.host.remove(); window.__qt._jualSetujui = asli; return lembar;
+    }, { lini, isi, pra: PRA, bhs, tgl: TGL, opsi: opsi ? opsi.ubah : '' });
+    r.forEach((l, i) => { l.file = `img/${id}-${bhs}-${i + 1}.jpg`; fs.writeFileSync(path.join(OUT, l.file), Buffer.from(l.img.split(',')[1], 'base64')); if (l.luap > 2) console.log('PERIKSA luapan', id, bhs, i + 1, l.luap); });
+    hasil.push({ id, nama, bhs, lembar: r }); console.log(id, bhs, r.length, 'lembar');
   }
-  const cssDok = await p.evaluate(() => [...document.querySelectorAll('style')].map(s => s.textContent).join('\n'));
   await browser.close();
   if (err.length) throw new Error('Galat JS: ' + err.join(' | '));
 
-  /* gambar data: dipindah ke berkas agar index.html ringan */
-  fs.mkdirSync(path.join(OUT, 'img'), { recursive: true }); const img = new Map();
-  const pindah = html => html.replace(/ crossorigin="anonymous"/g, '').replace(/data:image\/(png|jpeg|webp|gif);base64,([A-Za-z0-9+/=]+)/g, (_, t, b) => { if (!img.has(b)) { const n = `img/${img.size + 1}.${t === 'jpeg' ? 'jpg' : t}`; fs.writeFileSync(path.join(OUT, n), Buffer.from(b, 'base64')); img.set(b, n); } return img.get(b); });
-  const lini = [...new Map(hasil.map(h => [h.id, h.nama]))];
-  const isiHtml = hasil.map(h => `<section class="cm-dok" id="d-${h.id}-${h.bhs}" hidden><div class="${h.induk}">${h.halaman.map((x, i) => `<div class="cm-lbr" data-hal="${i + 1}">${pindah(x)}</div>`).join('')}</div></section>`).join('\n');
+  const lini = [...new Map(hasil.map(h => [h.id, h.nama]))], pc = v => (v * 100).toFixed(2) + '%';
+  const isiHtml = hasil.map(h => `<section class="cm-dok" id="d-${h.id}-${h.bhs}" hidden>${h.lembar.map((l, i) => `<figure class="cm-lbr"><img loading="lazy" src="${l.file}" alt="${h.nama} lembar ${i + 1}">${l.area.map((a, j) => `<div class="cm-area" id="${h.id}-${h.bhs}-${i + 1}-${j + 1}" data-nama="${a.label}" title="${a.label}" style="left:${pc(a.x)};top:${pc(a.y)};width:${pc(a.w)};height:${pc(a.h)}"><span>${h.nama} · lembar ${i + 1} · ${a.label}</span></div>`).join('')}</figure>`).join('')}</section>`).join('\n');
   let ver = ''; try { ver = cp.execFileSync('git', ['rev-parse', '--short', 'origin/main'], { cwd: __dirname }).toString().trim(); } catch (e) { /* tanpa git */ }
-  fs.writeFileSync(path.join(OUT, 'dok.css'), cssDok);
   fs.writeFileSync(path.join(OUT, 'index.html'), `<!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8"><title>Cermin PDF quotation ISL</title>
 <meta name="claude:search" content="Lembar A4 quotation semua lini bisnis, sama dengan hasil aplikasi, untuk dikomentari satu per satu. Pilih lini dan bahasa, lalu beri komentar pada bagian yang ingin diubah.">
-<meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="dok.css">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-html,body{margin:0;padding:0;background:#5b6675!important;min-height:100%;height:auto!important}
-html{overflow:auto!important}body{overflow:visible!important}
-.cm-bar{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 10px;background:#0f1b2d;color:#fff;font:600 13px/1.3 ISLInt,system-ui,sans-serif}
+body{margin:0;background:#5b6675;font-family:system-ui,sans-serif}
+.cm-bar{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 10px;background:#0f1b2d;color:#fff;font:600 13px/1.3 system-ui,sans-serif}
 .cm-bar select,.cm-bar button{font:inherit;border:1px solid #47566e;border-radius:8px;background:#1b2a42;color:#fff;padding:7px 10px;min-height:36px}
+.cm-bar select{max-width:100%}
 .cm-bar button[aria-pressed="true"]{background:#f59e0b;border-color:#f59e0b;color:#111}
+.cm-bar button:disabled{opacity:.4}
 .cm-bar .cm-v{margin-left:auto;font-weight:400;font-size:11px;opacity:.75}
 .cm-dok[hidden]{display:none}
-.cm-lbr{width:794px;margin:14px auto;box-shadow:0 6px 24px rgba(0,0,0,.35);background:#fff}
-.cm-lbr .isl-page{margin:0}
+.cm-lbr{position:relative;width:min(794px,calc(100% - 12px));margin:14px auto;box-shadow:0 6px 24px rgba(0,0,0,.35);background:#fff}
+.cm-lbr img{display:block;width:100%;height:auto;aspect-ratio:794/1123}
+.cm-area{position:absolute;border-radius:4px}
+.cm-area:hover{outline:2px dashed #f59e0b}
+.cm-area span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 </style></head><body>
 <nav class="cm-bar" data-no-i18n><select id="cm-lini" aria-label="Lini bisnis">${lini.map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select>
 <button type="button" id="cm-prev" aria-label="Lini sebelumnya">‹</button><button type="button" id="cm-next" aria-label="Lini berikutnya">›</button>
@@ -101,16 +115,16 @@ ${isiHtml}
 (() => {
   const sel = document.getElementById('cm-lini'), tbl = [...document.querySelectorAll('[data-bhs]')];
   let bhs = 'id';
-  const skala = () => document.querySelectorAll('.cm-lbr').forEach(x => { x.style.zoom = Math.min(1, (document.documentElement.clientWidth - 12) / 794); });
-  const tampil = () => { document.querySelectorAll('.cm-dok').forEach(d => { d.hidden = d.id !== 'd-' + sel.value + '-' + bhs; }); tbl.forEach(b => b.setAttribute('aria-pressed', b.dataset.bhs === bhs)); history.replaceState(null, '', '#' + sel.value + '-' + bhs); };
+  const ada = b => !!document.getElementById('d-' + sel.value + '-' + b);
+  const tampil = () => { const b = ada(bhs) ? bhs : 'id'; document.querySelectorAll('.cm-dok').forEach(d => { d.hidden = d.id !== 'd-' + sel.value + '-' + b; }); tbl.forEach(t => { t.setAttribute('aria-pressed', t.dataset.bhs === b); t.disabled = !ada(t.dataset.bhs); }); history.replaceState(null, '', '#' + sel.value + '-' + b); };
   const dariHash = () => { const m = location.hash.slice(1).match(/^(.*)-(id|en)$/); if (m && [...sel.options].some(o => o.value === m[1])) { sel.value = m[1]; bhs = m[2]; } tampil(); };
   const geser = d => { sel.selectedIndex = (sel.selectedIndex + d + sel.options.length) % sel.options.length; tampil(); scrollTo(0, 0); };
   sel.addEventListener('change', () => { tampil(); scrollTo(0, 0); });
   document.getElementById('cm-prev').addEventListener('click', () => geser(-1)); document.getElementById('cm-next').addEventListener('click', () => geser(1));
   tbl.forEach(b => b.addEventListener('click', () => { bhs = b.dataset.bhs; tampil(); }));
-  addEventListener('resize', skala); addEventListener('hashchange', dariHash); skala(); dariHash();
+  addEventListener('hashchange', dariHash); dariHash();
 })();
 </script></body></html>
 `);
-  console.log('selesai:', OUT, 'gambar', img.size);
+  console.log('selesai:', OUT, 'lembar', hasil.reduce((n, h) => n + h.lembar.length, 0));
 })();

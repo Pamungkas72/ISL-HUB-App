@@ -1539,6 +1539,7 @@
     "Harga dan pajak": "Price and tax",
     "Harga dan status": "Price and status",
     "Harga di atas belum termasuk PPN.": "The prices above exclude VAT.",
+    "Harga per unit per ritase (FOT), belum termasuk pajak, asuransi, dan TKBM, kecuali yang ditandai di tabel.": "Prices are per unit per trip (FOT), excluding tax, insurance, and TKBM, unless marked in the table.",
     "Harga di atas merupakan harga per unit per ritase (FOT) dan belum termasuk pajak, asuransi, serta biaya TKBM, kecuali pada rute yang ditandai termasuk TKBM atau termasuk asuransi di tabel.": "The prices above are per unit per trip (FOT) and exclude tax, insurance, and TKBM costs, except for routes marked as including TKBM or insurance in the table.",
     "Pemilik barang wajib mengasuransikan barangnya sebelum pengiriman. Bila asuransi melalui kami (termasuk dalam harga), customer wajib menyerahkan dokumen nilai barang; premi sesuai perusahaan asuransi atau pihak ketiga.": "The goods owner must insure the goods before shipment. If insurance is arranged through us (included in the price), the customer must provide the cargo value documents; the premium follows the insurance company or third party.",
     "Informasi order wajib disampaikan paling lambat H-1 sebelum jadwal pengiriman.": "Order information must be submitted no later than D-1 before the scheduled delivery.",
