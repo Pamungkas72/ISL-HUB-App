@@ -169,7 +169,8 @@ if (bawah.length) { const f = document.createElement('div'); f.style.cssText = '
 
 /* 25 Des 2026: rute berpasangan, panah sejajar: lebar origin = origin terpanjang (maks 170px; lebih panjang menjorok). */
 module.exports.filter(o => /^v[1-6]$/.test(o.id)).forEach(o => { o.ubah += `
-if (!satu && U.length > 3) [...t.tBodies[0].rows].forEach(tr => { const u = tr.cells[1].querySelector('u'); if (u) u.before(document.createElement('br')); });
+if (!satu && U.length > 3) [...t.tBodies[0].rows].forEach(tr => { const u = tr.cells[1].querySelector('u'); if (!u) return; const b = u.nextSibling; if (b) { if (b.nodeType === 3) b.textContent = b.textContent.replace(/^\\s+/, ''); else b.style.marginLeft = '0'; }
+  if (u.previousSibling && u.previousSibling.nodeType === 3) u.previousSibling.textContent = u.previousSibling.textContent.trimEnd(); u.replaceWith(document.createElement('br')); });
 if (!satu && U.length <= 3) { const asal = [...t.tBodies[0].rows].map(tr => { const u = tr.cells[1].querySelector('u'); if (!u || !u.previousSibling) return null;
     const s = document.createElement('span'); s.style.cssText = 'display:inline-block;white-space:nowrap'; s.textContent = u.previousSibling.textContent.trim(); u.previousSibling.replaceWith(s); return s; }).filter(Boolean);
   const skala = t.getBoundingClientRect().width / t.offsetWidth || 1, L = asal.map(s => s.getBoundingClientRect().width / skala), W = Math.ceil(Math.max(0, ...L.filter(w => w <= 170)));
