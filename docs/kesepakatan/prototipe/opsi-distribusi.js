@@ -116,22 +116,25 @@ const R1 = ['Bogor', 'Bandung', 'Cirebon', 'Sukabumi', 'Tasikmalaya', 'Purwakart
   module.exports.push(o);
 });
 
+module.exports.push(gaya('z5', 'Pola 5: multi drop 3, 4, dan 8 titik', Z + Z6, ['Blind Van', 'CDE', 'CDD', 'CDD Long', 'Fuso', 'Tronton'], [r(C, ['Semarang', 'Tegal', 'Pekalongan'], ['', '2.900.000', '3.600.000', '4.200.000', '5.900.000', '7.800.000']), r(C, ['Bogor', 'Sukabumi', 'Cianjur', 'Bandung'], ['1.100.000', '1.850.000', '2.350.000', '2.700.000', '3.900.000', '5.100.000']), r(C, ['Bekasi', 'Karawang', 'Cirebon', 'Tegal', 'Pekalongan', 'Semarang', 'Kudus', 'Surabaya'], ['', '', '6.900.000', '7.800.000', '10.500.000', '13.900.000'])]));
 /* 25 Des 2026: Varian 2 terpilih; empat pola rute memakainya (V2-1..4). */
-module.exports.filter(o => /^z[1-4]$/.test(o.id)).forEach(z => module.exports.push({ ...z, id: 'v' + z.id[1], ubah: z.ubah.replace('d.replaceChildren(h, t); tb.replaceWith(d);', () => 'd.replaceChildren(t); tb.replaceWith(d); (' + kepala + ")(2, t, U, satu, R[0].a, '');") }));
+module.exports.filter(o => /^z[1-5]$/.test(o.id)).forEach(z => module.exports.push({ ...z, id: 'v' + z.id[1], ubah: z.ubah.replace('d.replaceChildren(h, t); tb.replaceWith(d);', () => 'd.replaceChildren(t); tb.replaceWith(d); (' + kepala + ")(2, t, U, satu, R[0].a, '');") }));
 
 /* 25 Des 2026: ketentuan nomor 2 diringkas (usulan, belum di aplikasi). */
 const SK2 = 'Barang wajib diasuransikan. Bila lewat kami, sertakan dokumen nilai barang; premi mengikuti asuransi.';
-module.exports.filter(o => /^v[1-4]$/.test(o.id)).forEach(o => { o.ubah += `
+module.exports.filter(o => /^v[1-5]$/.test(o.id)).forEach(o => { o.ubah += `
 const w = document.createTreeWalker(host, NodeFilter.SHOW_TEXT); let x; while ((x = w.nextNode())) if (x.data.includes('Pemilik barang wajib mengasuransikan')) x.data = ${JSON.stringify(SK2)};`; });
 
 /* 25 Des 2026: sudut membulat, garis bingkai menyambung dari judul kolom ke garis bawah. */
-module.exports.filter(o => /^v[1-4]$/.test(o.id)).forEach(o => { o.ubah += `
+module.exports.filter(o => /^v[1-5]$/.test(o.id)).forEach(o => { o.ubah += `
 const jd = document.createElement('table'); jd.className = 'tt'; jd.appendChild(document.createElement('thead')).appendChild(t.tHead.rows[0]);
 const bk = document.createElement('div'); bk.className = 'bk'; t.before(jd, bk); bk.appendChild(t);
 const cs = document.createElement('style'); cs.textContent = '.bk{border:1px solid rgba(30,143,192,.28);border-radius:12px;overflow:hidden}.tt.tt tbody tr:last-child td{border-bottom:0}.bk .tt.tt th:first-child,.bk .tt.tt td:first-child{padding-left:10px}'; bk.parentNode.appendChild(cs);
 t.style.borderRadius = '0'; t.style.background = 'linear-gradient(90deg,#1E8FC0,#4FB0DE) left top / 100% ' + t.tHead.getBoundingClientRect().height + 'px no-repeat';`; });
 
 /* 25 Des 2026: multi drop = kota akhir sebagai destinasi, titik lain di baris kecil "via" (tidak menumpuk). */
-module.exports.filter(o => /^v[1-4]$/.test(o.id)).forEach(o => { o.ubah += `
+module.exports.filter(o => /^v[1-5]$/.test(o.id)).forEach(o => { o.ubah += `
+const rinci = [];
 R.forEach((x, i) => { if (x.t.length < 2) return; const td = t.tBodies[0].rows[i].cells[1];
-  td.innerHTML = '<b>' + (satu ? '' : x.a + panah) + x.t[x.t.length - 1] + '</b>' + (x.ex ? '<span class="k-ex">EXPRESS</span>' : '') + '<div class="k-n">via ' + x.t.slice(0, -1).join(', ') + (x.n ? (n > 3 ? '<br>' : ' · ') + x.n : '') + '</div>'; });`; });
+  td.innerHTML = '<b>' + (satu ? '' : x.a + panah) + x.t[x.t.length - 1] + '</b>' + (x.ex ? '<span class="k-ex">EXPRESS</span>' : '') + '<div class="k-n">via ' + (x.t.length > 6 ? (x.t.length - 1) + ' titik (rute ' + 'ABCDE'[rinci.push(x.t.join(' → ')) - 1] + ')' : x.t.slice(0, -1).join(', ')) + (x.n ? (n > 3 ? '<br>' : ' · ') + x.n : '') + '</div>'; });
+rinci.forEach((v, k) => { const f = document.createElement('div'); f.style.cssText = 'font-size:9.5px;color:#44556b;margin-top:5px'; f.innerHTML = '<b>Rute ' + 'ABCDE'[k] + '</b> (urutan kirim): ' + v; (bk.parentNode).insertBefore(f, bk.nextSibling); });`; });
