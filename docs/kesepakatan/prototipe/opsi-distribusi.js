@@ -118,3 +118,8 @@ const R1 = ['Bogor', 'Bandung', 'Cirebon', 'Sukabumi', 'Tasikmalaya', 'Purwakart
 
 /* 25 Des 2026: Varian 2 terpilih; empat pola rute memakainya (V2-1..4). */
 module.exports.filter(o => /^z[1-4]$/.test(o.id)).forEach(z => module.exports.push({ ...z, id: 'v' + z.id[1], ubah: z.ubah.replace('d.replaceChildren(h, t); tb.replaceWith(d);', () => 'd.replaceChildren(t); tb.replaceWith(d); (' + kepala + ")(2, t, U, satu, R[0].a, '');") }));
+
+/* 25 Des 2026: ketentuan nomor 2 diringkas (usulan, belum di aplikasi). */
+const SK2 = 'Barang wajib diasuransikan. Bila lewat kami, sertakan dokumen nilai barang; premi mengikuti asuransi.';
+module.exports.filter(o => /^v[1-4]$/.test(o.id)).forEach(o => { o.ubah += `
+const w = document.createTreeWalker(host, NodeFilter.SHOW_TEXT); let x; while ((x = w.nextNode())) if (x.data.includes('Pemilik barang wajib mengasuransikan')) x.data = ${JSON.stringify(SK2)};`; });

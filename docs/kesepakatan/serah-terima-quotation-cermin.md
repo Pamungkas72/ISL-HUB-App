@@ -16,6 +16,7 @@ Baca ini lebih dulu. Menggantikan prototipe tulis tangan (`prototipe/quotation-s
 - Distribusi: chip layanan "EXPRESS" terpotong dua baris.
 
 ## Aturan 25 Des 2026
+- Usulan S&K Distribusi nomor 2 (baru di kanvas, belum di aplikasi): "Barang wajib diasuransikan. Bila lewat kami, sertakan dokumen nilai barang; premi mengikuti asuransi." Kolom: Origin / Destinasi (EN: Destination).
 - Usulan kop rapat (menunggu persetujuan, belum di aplikasi): padding atas lembar 18 px, kotak kop 72 px, pita kanan atas berakhir di y=99. Contoh di `opsi-distribusi.js` (gaya T1-T3). Bila disetujui, berlaku untuk semua quotation.
 - Cermin = gambar tiap lembar dari jalur PDF aplikasi; hanya yang sesuai aplikasi. Perbarui: `publish_files` (index.html + img/*).
 - Permintaan desain ulang: 3 opsi di **kanvas** (Design), jangan di cermin. Distribusi: opsi B + kepala B1 (biru gradasi) dipilih; tabel dirombak, Zebra + kepala Varian 2 (judul polos, kolom biru) dipilih; 4 pola rute (V1-V4 di opsi-distribusi.js, kanvas 1e310536-1c0e-4e68-b2ee-1d29f65c4680) menunggu koreksi pemilik, belum diterapkan ke aplikasi, belum diterapkan ke aplikasi. PR jangan digabung sampai pemilik menyatakan cermin fix; setelah itu aplikasi harus sama dengan cermin.
