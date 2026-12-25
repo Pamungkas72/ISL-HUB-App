@@ -35,3 +35,4 @@ Keputusan owner 25 Des 2026: CDD Long masuk kelompok tarif CDE/CDD (bersama Blin
 - Lebih dari 3 jenis unit: nomor kecil di rute, isi catatan bernomor di bawah tabel (opsi A).
 - Express tetap lencana di samping tujuan. Kolom "Catatan" terpisah ditolak.
 - **Express tidak berlaku untuk rute multi drop** (aturan owner 25 Des 2026): hanya rute berpasangan atau satu kota destinasi. Saat diterapkan, form aplikasi juga harus mencegahnya.
+- **Pembatalan hari H** (owner 25 Des 2026): CDE/CDD Rp500.000, Fuso/Tronton **Rp1.000.000** (dulu Rp1.500.000). Butir ini selalu menyebut kedua kelompok; butir inap dan waktu tunggu tetap mengikuti unit yang dikutip. Ubah juga teks bawaan ID dan EN di `app-core.js` saat diterapkan.
