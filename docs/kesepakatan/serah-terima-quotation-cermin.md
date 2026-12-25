@@ -28,4 +28,4 @@ Baca ini lebih dulu. Menggantikan prototipe tulis tangan (`prototipe/quotation-s
 | Pembatalan, inap, waktu tunggu | hanya menyebut jenis unit yang dikutip; kelompok tanpa unit hilang beserta nominalnya |
 | "kecuali yang ditandai di tabel" (TKBM) | hanya bila ada baris bertanda TKBM |
 
-Belum pasti: CDD Long dimasukkan ke kelompok CDE/CDD/Blind Van (teks bawaan tidak menyebutnya).
+Keputusan owner 25 Des 2026: CDD Long masuk kelompok tarif CDE/CDD (bersama Blind Van).
