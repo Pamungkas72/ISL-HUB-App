@@ -155,12 +155,14 @@ host.querySelectorAll('.isl-ti > span:not(.n)').forEach(s => { let x = s.textCon
   if (!R.some(r => /TKBM/.test(r.n || ''))) x = x.replace(', kecuali yang ditandai di tabel', '');
   if (x !== s.textContent) s.textContent = x; });`; });
 
-/* 25 Des 2026: catatan baris (TKBM) di samping destinasi bila kolom unit sedikit; di bawah bila banyak. */
+/* 25 Des 2026: unit sampai 3 jenis = kolom Catatan (Express, TKBM, lainnya); lebih dari itu tetap di bawah nama rute. */
 module.exports.filter(o => /^v[1-5]$/.test(o.id)).forEach(o => { o.ubah += `
-if (U.length <= 3) R.forEach((x, i) => { if (!x.n) return; const td = t.tBodies[0].rows[i].cells[1], d = td.querySelector('.k-n');
-  if (d) { d.textContent = d.textContent.replace(x.n, '').replace(/\\s*·\\s*$/, ''); if (!d.textContent.trim()) d.remove(); }
-  const s = document.createElement('span'); s.textContent = x.n; s.style.cssText = 'display:inline-block;margin-left:8px;font-size:10.5px;font-weight:600;color:#5b6b80;white-space:nowrap';
-  td.insertBefore(s, td.querySelector('.k-n')); });`; });
+if (U.length <= 3 && R.some(x => x.ex || x.n)) { const W = 'width:170px;min-width:170px;max-width:170px;text-align:left;padding-left:8px';
+  const th = document.createElement('th'); th.textContent = 'Catatan'; th.style.cssText = W; const hr = t.tHead.rows[0]; hr.insertBefore(th, hr.cells[2]); jd.querySelector('th').colSpan += 1;
+  R.forEach((x, i) => { const tr = t.tBodies[0].rows[i], nm = tr.cells[1], td = tr.insertCell(2), ex = nm.querySelector('.k-ex'), d = nm.querySelector('.k-n');
+    td.style.cssText = W + ';font-size:10.5px;font-weight:600;color:#5b6b80'; if (ex) { ex.style.marginLeft = '0'; td.appendChild(ex); }
+    if (!x.n) return; if (d) { d.textContent = d.textContent.replace(x.n, '').replace(/\\s*·\\s*$/, ''); if (!d.textContent.trim()) d.remove(); }
+    const c = document.createElement('span'); c.textContent = x.n; c.style.cssText = 'display:inline-block;vertical-align:middle' + (ex ? ';margin-left:6px' : ''); td.appendChild(c); }); }`; });
 
 /* 25 Des 2026: rute berpasangan, panah sejajar: lebar origin = origin terpanjang (maks 170px; lebih panjang menjorok). */
 module.exports.filter(o => /^v[1-5]$/.test(o.id)).forEach(o => { o.ubah += `
