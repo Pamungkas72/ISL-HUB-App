@@ -73,7 +73,7 @@ const FOTO = n => Array.from({ length: n }, (_, i) => { const c = document.creat
   fs.mkdirSync(path.join(OUT, 'img'), { recursive: true }); const img = new Map();
   const pindah = html => html.replace(/ crossorigin="anonymous"/g, '').replace(/data:image\/(png|jpeg|webp|gif);base64,([A-Za-z0-9+/=]+)/g, (_, t, b) => { if (!img.has(b)) { const n = `img/${img.size + 1}.${t === 'jpeg' ? 'jpg' : t}`; fs.writeFileSync(path.join(OUT, n), Buffer.from(b, 'base64')); img.set(b, n); } return img.get(b); });
   const lini = [...new Map(hasil.map(h => [h.id, h.nama]))];
-  const isiHtml = hasil.map(h => `<section class="cm-dok" id="${h.id}-${h.bhs}" hidden><div class="${h.induk}">${h.halaman.map((x, i) => `<div class="cm-lbr" data-hal="${i + 1}">${pindah(x)}</div>`).join('')}</div></section>`).join('\n');
+  const isiHtml = hasil.map(h => `<section class="cm-dok" id="d-${h.id}-${h.bhs}" hidden><div class="${h.induk}">${h.halaman.map((x, i) => `<div class="cm-lbr" data-hal="${i + 1}">${pindah(x)}</div>`).join('')}</div></section>`).join('\n');
   let ver = ''; try { ver = cp.execFileSync('git', ['rev-parse', '--short', 'origin/main'], { cwd: __dirname }).toString().trim(); } catch (e) { /* tanpa git */ }
   fs.writeFileSync(path.join(OUT, 'dok.css'), cssDok);
   fs.writeFileSync(path.join(OUT, 'index.html'), `<!DOCTYPE html>
@@ -81,7 +81,8 @@ const FOTO = n => Array.from({ length: n }, (_, i) => { const c = document.creat
 <meta name="claude:search" content="Lembar A4 quotation semua lini bisnis, sama dengan hasil aplikasi, untuk dikomentari satu per satu. Pilih lini dan bahasa, lalu beri komentar pada bagian yang ingin diubah.">
 <meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="dok.css">
 <style>
-html,body{margin:0;padding:0;background:#5b6675!important;min-height:100%;overflow:auto!important;height:auto!important}
+html,body{margin:0;padding:0;background:#5b6675!important;min-height:100%;height:auto!important}
+html{overflow:auto!important}body{overflow:visible!important}
 .cm-bar{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 10px;background:#0f1b2d;color:#fff;font:600 13px/1.3 ISLInt,system-ui,sans-serif}
 .cm-bar select,.cm-bar button{font:inherit;border:1px solid #47566e;border-radius:8px;background:#1b2a42;color:#fff;padding:7px 10px;min-height:36px}
 .cm-bar button[aria-pressed="true"]{background:#f59e0b;border-color:#f59e0b;color:#111}
@@ -101,7 +102,7 @@ ${isiHtml}
   const sel = document.getElementById('cm-lini'), tbl = [...document.querySelectorAll('[data-bhs]')];
   let bhs = 'id';
   const skala = () => document.querySelectorAll('.cm-lbr').forEach(x => { x.style.zoom = Math.min(1, (document.documentElement.clientWidth - 12) / 794); });
-  const tampil = () => { document.querySelectorAll('.cm-dok').forEach(d => { d.hidden = d.id !== sel.value + '-' + bhs; }); tbl.forEach(b => b.setAttribute('aria-pressed', b.dataset.bhs === bhs)); history.replaceState(null, '', '#' + sel.value + '-' + bhs); };
+  const tampil = () => { document.querySelectorAll('.cm-dok').forEach(d => { d.hidden = d.id !== 'd-' + sel.value + '-' + bhs; }); tbl.forEach(b => b.setAttribute('aria-pressed', b.dataset.bhs === bhs)); history.replaceState(null, '', '#' + sel.value + '-' + bhs); };
   const dariHash = () => { const m = location.hash.slice(1).match(/^(.*)-(id|en)$/); if (m && [...sel.options].some(o => o.value === m[1])) { sel.value = m[1]; bhs = m[2]; } tampil(); };
   const geser = d => { sel.selectedIndex = (sel.selectedIndex + d + sel.options.length) % sel.options.length; tampil(); scrollTo(0, 0); };
   sel.addEventListener('change', () => { tampil(); scrollTo(0, 0); });

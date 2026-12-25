@@ -13,3 +13,4 @@ Baca ini lebih dulu. Menggantikan prototipe tulis tangan (`prototipe/quotation-s
 ## Terlihat saat dibuat (belum diperbaiki, menunggu komentar pemilik)
 - Sewa Unit: "Rp" turun ke baris sendiri di kolom tarif.
 - Freight Forwarding (belum diseragamkan): tarif Rupiah berlabel "USD", Jumlah tidak mengalikan Qty.
+- Distribusi: chip layanan "EXPRESS" terpotong dua baris.
