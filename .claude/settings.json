@@ -3,6 +3,21 @@
   "env": {
     "ANTHROPIC_DEFAULT_OPUS_MODEL": "claude-opus-5-5",
     "ANTHROPIC_DEFAULT_SONNET_MODEL": "claude-sonnet-5-5",
-    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "claude-haiku-5-5"
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "claude-haiku-5-5",
+    "PONYTAIL_SUBAGENT_MATCHER": "^(general-purpose|penulis-tes|claude)$"
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ \"$CLAUDE_CODE_REMOTE\" = \"true\" ] || exit 0; d=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}\"; mkdir -p \"$d\" && touch \"$d/.ponytail-statusline-nudged\"; claude plugin marketplace add DietrichGebert/ponytail@4b36f09c2754e7663f93afe1ee8b79b684e59356 --scope user >&2 && claude plugin install ponytail@ponytail --scope user >&2",
+            "timeout": 120
+          }
+        ]
+      }
+    ]
   }
 }
