@@ -94,8 +94,8 @@ module.exports.push(
 
 /* 25 Des 2026: blok pick up dan judul kolom disatukan, tanpa chip; tiga varian H1-H3. */
 function kepala(v, t, U, satu, asal, pin) {
-  const n = U.length, judul = '<span class="kj">' + (v === 2 ? '' : pin) + '<span><small>' + (satu ? 'Pick up dari' : 'Rute') + '</small><b>' + (satu ? asal : 'Pick up → tujuan') + '</b></span></span>', info = 'Box Dry · per ritase';
-  const unit = U.map(u => '<th class="p">' + u + '</th>').join(''), tuj = satu ? 'Tujuan' : 'Rute';
+  const n = U.length, judul = '<span class="kj">' + (v === 2 ? '' : pin) + '<span><small>' + (satu ? 'Origin' : 'Rute') + '</small><b>' + (satu ? asal : 'Origin → destinasi') + '</b></span></span>', info = 'Box Dry · per ritase';
+  const unit = U.map(u => '<th class="p">' + u + '</th>').join(''), tuj = satu ? 'Destinasi' : 'Rute';
   t.tHead.innerHTML = v === 3
     ? '<tr class="a"><th colspan="2" rowspan="2" class="jd">' + judul + '</th><th colspan="' + n + '" class="grp">' + info + '</th></tr><tr class="b3">' + unit + '</tr>'
     : '<tr class="a"><th colspan="' + (n + 2) + '">' + '<span class="kb">' + judul + '<span class="ki">' + info + '</span></span></th></tr><tr class="b"><th class="c">No</th><th>' + tuj + '</th>' + unit + '</tr>';
