@@ -2600,6 +2600,8 @@
     "Wajib. Penawaran Trailer tidak bisa diterbitkan kalau sasis yang dipakai belum punya S&K.": "Required. A Trailer offer cannot be issued if the chassis type used has no T&C yet.",
     "Wajib. Penawaran Trucking Distribusi tidak bisa diterbitkan kalau tipe body yang dipakai belum punya S&K.": "Required. A Trucking Distribution offer cannot be issued if the body type used has no T&C yet.",
     "Waktu tunggu": "Waiting time",
+    "Harga per unit per ritase (FOT), belum termasuk pajak, asuransi, dan TKBM.": "Prices are per unit per trip (FOT), excluding tax, insurance, and TKBM.",
+    "Barang wajib diasuransikan. Bila lewat kami, sertakan dokumen nilai barang; premi mengikuti asuransi.": "Goods must be insured. If arranged through us, provide the cargo value documents; the premium follows the insurer.",
     "Waktu tunggu bongkar maksimal": "Maximum unloading waiting time",
     "Biaya inap dikenakan sebesar": "Overnight stay is charged",
     "untuk kendaraan jenis Fuso dan Tronton, dihitung sejak mulai aktivitas gudang pukul 08.00-": "for Fuso and Tronton vehicles, counted from the start of warehouse activity at 08:00-",
@@ -4914,6 +4916,7 @@
     [/^Wrapping per (pallet|karton|pcs)$/, function (m) { return "Wrapping per " + (m[1] === "karton" ? "carton" : m[1]); }], [/^Deposit: (Rp .+)$/, "Deposit: $1"],
     [/^(\d+) foto( \(hanya 6 pertama yang dicetak\))?\.$/, function (m, n, x) { return n + " photos" + (x ? " (only the first 6 are printed)" : "") + "."; }],
     [/^Titik drop (\d+)$/, "Drop point $1"],
+    [/^untuk kendaraan jenis ((?:(?:CDE|CDD|CDE Long|CDD Long|Blind Van|Fuso|Tronton)(?:, dan |, | dan )?)+)(\.|, serta|; waktu tunggu|, dihitung sejak mulai aktivitas gudang pukul 08\.00-)$/, function (m) { var t = { '.': ' vehicles.', ', serta': ' vehicles, and', '; waktu tunggu': ' vehicles; waiting time of' }; return 'for ' + m[1].replace(/\bdan\b/g, 'and') + (t[m[2]] || ' vehicles, counted from the start of warehouse activity at 08:00-'); }],
     /*POLA-AKHIR*/
   ];
   window.ISLBahasa._mulai({ k: k, p: p });
