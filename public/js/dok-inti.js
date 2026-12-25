@@ -332,7 +332,7 @@ table.isl-fl{margin-top:12px}
 .isl-page.d1 .isl-kartu--dst tbody tr.bag td{padding-top:3px;padding-bottom:3px}.isl-page.d2 .isl-kartu--dst tbody tr.bag td{padding-top:2px;padding-bottom:2px;border-top-width:5px}
 /* ---- Tabel Distribusi (25 Des 2026): judul origin/rute, zebra, bingkai biru tipis membulat ---- */
 .isl-page table.isl-t.dz{width:100%;table-layout:fixed;border-collapse:separate !important;border-spacing:0;margin:2px 0 6px}
-.dz caption{caption-side:top;padding:0;text-align:left}.dz-k{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 7px}
+.isl-page table.isl-t.dz{border-radius:0 !important;overflow:visible !important}.dz caption{caption-side:top;padding:0;text-align:left}.dz-k{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 7px}
 .dz-kj{background:linear-gradient(#F89000,#F89000) left top/5px 100% no-repeat;padding-left:15px;text-align:left}.dz-kj small{display:block;font:700 8px/1.3 ISLPJS,Arial;letter-spacing:1.3px;text-transform:uppercase;color:#1E8FC0}.dz-kj b{display:block;font:800 15px/1.3 ISLPJS,Arial;color:#0E5A82}.dz-ki{font:700 10px ISLPJS,Arial;color:#5B6B80;letter-spacing:.3px}
 .isl-page table.isl-t.dz thead th{border:0 !important;color:#fff !important;font:800 13.5px/16px ISLPJS,Arial !important;text-transform:uppercase;letter-spacing:.5px;white-space:nowrap;text-align:left;padding:6px 10px !important;vertical-align:middle}
 .isl-page table.isl-t.dz thead th.r{text-align:right !important}.isl-page table.isl-t.dz thead th.c{text-align:center !important;padding-left:2px !important;padding-right:2px !important}
