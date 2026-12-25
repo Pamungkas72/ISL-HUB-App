@@ -156,8 +156,8 @@ const gabung = a => a.length < 3 ? a.join(' dan ') : a.slice(0, -1).join(', ') +
 const kecil = ['CDE', 'CDD', 'CDD Long', 'Blind Van'].filter(u => U.includes(u)), besar = ['Fuso', 'Tronton'].filter(u => U.includes(u));
 const RE = /(Rp[\\d.]+(?: per 24 jam)?) untuk kendaraan jenis CDE, CDD, dan Blind Van, serta (Rp[\\d.]+(?: per 24 jam)?) untuk kendaraan jenis Fuso dan Tronton/;
 host.querySelectorAll('.isl-ti > span:not(.n)').forEach(s => { let x = s.textContent;
-  const batal = /^Pembatalan/.test(x), lengkap = batal || /^Biaya inap/.test(x); // pembatalan dan inap selalu lengkap dua kelompok (owner 25 Des 2026)
-  x = x.replace(RE, (m, a, b) => [[a, lengkap ? ['CDE', 'CDD', 'CDD Long', 'Blind Van'].filter(u => u !== 'CDD Long' || U.includes(u)) : kecil], [batal ? 'Rp1.000.000' : b, lengkap ? ['Fuso', 'Tronton'] : besar]].filter(p => p[1].length).map(p => p[0] + ' untuk kendaraan jenis ' + gabung(p[1])).join(', serta '));
+  const batal = /^Pembatalan/.test(x), tunggu = /^Waktu tunggu/.test(x), lengkap = batal || tunggu || /^Biaya inap/.test(x); // pembatalan, inap, waktu tunggu selalu lengkap dua kelompok (owner 25 Des 2026)
+  x = x.replace(RE, (m, a, b) => [[tunggu ? 'Rp500.000' : a, lengkap ? ['CDE', 'CDD', 'CDD Long', 'Blind Van'].filter(u => u !== 'CDD Long' || U.includes(u)) : kecil], [batal ? 'Rp1.000.000' : b, lengkap ? ['Fuso', 'Tronton'] : besar]].filter(p => p[1].length).map(p => p[0] + ' untuk kendaraan jenis ' + gabung(p[1])).join(', serta '));
   if (!R.some(r => /TKBM/.test(r.n || ''))) x = x.replace(', kecuali yang ditandai di tabel', '');
   if (x !== s.textContent) s.textContent = x; });`; });
 
