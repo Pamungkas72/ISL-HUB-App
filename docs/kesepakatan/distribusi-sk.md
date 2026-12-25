@@ -2,7 +2,7 @@
 
 Angka [..] bisa diisi di UI per customer; bawaan: batal 500rb/1,5jt, tunggu 700rb/1jt, inap 1jt/1,5jt (kecil/besar), multi drop 150rb per titik, denda 2%.
 
-1. Harga FOT per unit per ritase, belum termasuk pajak, asuransi, TKBM.
+1. Harga per unit per ritase (FOT), belum termasuk pajak, asuransi, dan TKBM, kecuali yang ditandai di tabel. (diringkas 25 Des 2026)
 2. Pemilik barang wajib mengasuransikan barangnya. Bila asuransi lewat kami (harga termasuk asuransi): wajib serahkan dokumen nilai barang; premi sesuai perusahaan asuransi/pihak ketiga.
 3. Order paling lambat H-1 sebelum jadwal pengiriman.
 4. Batal hari H: [kecil: CDE, CDD, Blind Van] / [besar: Fuso, Tronton].

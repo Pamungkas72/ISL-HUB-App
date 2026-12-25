@@ -568,6 +568,7 @@
     "Tarif titik drop mulai titik ke-2 (Rp per titik, semua rute)": "Fee per drop point from the 2nd point (Rp per point, all routes)",
     "Tarif titik drop mulai titik ke-2 (Rp per titik tambahan, tampil di S&K)": "Fee per drop point from the 2nd point (Rp per additional point, shown in T&C)",
     "Multi drop: tambah titik sesudah tujuan, harga tetap satu paket per rute": "Multi drop: add a point after the destination; the price stays one package per route",
+    "Express tidak tersedia untuk multi drop": "Express is not available for multi drop",
     "Nomor DO": "DO number",
     "Nomor surat jalan": "Delivery note number",
     "Nomor sistem": "System number",
@@ -1539,6 +1540,7 @@
     "Harga dan pajak": "Price and tax",
     "Harga dan status": "Price and status",
     "Harga di atas belum termasuk PPN.": "The prices above exclude VAT.",
+    "Harga per unit per ritase (FOT), belum termasuk pajak, asuransi, dan TKBM, kecuali yang ditandai di tabel.": "Prices are per unit per trip (FOT), excluding tax, insurance, and TKBM, unless marked in the table.",
     "Harga di atas merupakan harga per unit per ritase (FOT) dan belum termasuk pajak, asuransi, serta biaya TKBM, kecuali pada rute yang ditandai termasuk TKBM atau termasuk asuransi di tabel.": "The prices above are per unit per trip (FOT) and exclude tax, insurance, and TKBM costs, except for routes marked as including TKBM or insurance in the table.",
     "Pemilik barang wajib mengasuransikan barangnya sebelum pengiriman. Bila asuransi melalui kami (termasuk dalam harga), customer wajib menyerahkan dokumen nilai barang; premi sesuai perusahaan asuransi atau pihak ketiga.": "The goods owner must insure the goods before shipment. If insurance is arranged through us (included in the price), the customer must provide the cargo value documents; the premium follows the insurance company or third party.",
     "Informasi order wajib disampaikan paling lambat H-1 sebelum jadwal pengiriman.": "Order information must be submitted no later than D-1 before the scheduled delivery.",
@@ -2598,6 +2600,8 @@
     "Wajib. Penawaran Trailer tidak bisa diterbitkan kalau sasis yang dipakai belum punya S&K.": "Required. A Trailer offer cannot be issued if the chassis type used has no T&C yet.",
     "Wajib. Penawaran Trucking Distribusi tidak bisa diterbitkan kalau tipe body yang dipakai belum punya S&K.": "Required. A Trucking Distribution offer cannot be issued if the body type used has no T&C yet.",
     "Waktu tunggu": "Waiting time",
+    "Harga per unit per ritase (FOT), belum termasuk pajak, asuransi, dan TKBM.": "Prices are per unit per trip (FOT), excluding tax, insurance, and TKBM.",
+    "Barang wajib diasuransikan. Bila lewat kami, sertakan dokumen nilai barang; premi mengikuti asuransi.": "Goods must be insured. If arranged through us, provide the cargo value documents; the premium follows the insurer.",
     "Waktu tunggu bongkar maksimal": "Maximum unloading waiting time",
     "Biaya inap dikenakan sebesar": "Overnight stay is charged",
     "untuk kendaraan jenis Fuso dan Tronton, dihitung sejak mulai aktivitas gudang pukul 08.00-": "for Fuso and Tronton vehicles, counted from the start of warehouse activity at 08:00-",
@@ -4912,6 +4916,7 @@
     [/^Wrapping per (pallet|karton|pcs)$/, function (m) { return "Wrapping per " + (m[1] === "karton" ? "carton" : m[1]); }], [/^Deposit: (Rp .+)$/, "Deposit: $1"],
     [/^(\d+) foto( \(hanya 6 pertama yang dicetak\))?\.$/, function (m, n, x) { return n + " photos" + (x ? " (only the first 6 are printed)" : "") + "."; }],
     [/^Titik drop (\d+)$/, "Drop point $1"],
+    [/^untuk kendaraan jenis ((?:(?:CDE|CDD|CDE Long|CDD Long|Blind Van|Fuso|Tronton)(?:, dan |, | dan )?)+)(\.|, serta|; waktu tunggu|, dihitung sejak mulai aktivitas gudang pukul 08\.00-)$/, function (m) { var t = { '.': ' vehicles.', ', serta': ' vehicles, and', '; waktu tunggu': ' vehicles; waiting time of' }; return 'for ' + m[1].replace(/\bdan\b/g, 'and') + (t[m[2]] || ' vehicles, counted from the start of warehouse activity at 08:00-'); }],
     /*POLA-AKHIR*/
   ];
   window.ISLBahasa._mulai({ k: k, p: p });
