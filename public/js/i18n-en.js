@@ -5,6 +5,17 @@
   var k = Object.create(null);
   Object.assign(k, {
 /*K-MULAI*/
+    /* K-CC */
+    "Template": "Template",
+    "Pelabuhan": "Port",
+    "Bandara": "Airport",
+    "Bagian di tabel dan PDF": "Sections in table and PDF",
+    "Tarif tambahan": "Additional rates",
+    "Kontainer ke-2 dst. 20 ft": "2nd container onwards, 20 ft",
+    "Kontainer ke-2 dst. 40 ft": "2nd container onwards, 40 ft",
+    "LCL, per ton / CBM": "LCL, per ton / CBM",
+    "Airport, per kg": "Airport, per kg",
+    "Kosongkan bila tidak ditawarkan.": "Leave empty if not offered.",
     /* K-GUDANG */
     "Gudang (Cold dan Dry)": "Warehouse (Cold and Dry)",
     "Satu template untuk Cold atau Dry: tarif storage per varian, handling, value added, sewa 1 room, S&K dinamis, lampiran foto.": "One template for Cold or Dry: storage rate per variant, handling, value added, 1-room rental, dynamic terms, photo appendix.",
@@ -4923,6 +4934,7 @@
     [/^(\d+) foto( \(hanya 6 pertama yang dicetak\))?\.$/, function (m, n, x) { return n + " photos" + (x ? " (only the first 6 are printed)" : "") + "."; }],
     [/^Titik drop (\d+)$/, "Drop point $1"],
     [/^untuk kendaraan jenis ((?:(?:CDE|CDD|CDE Long|CDD Long|Blind Van|Fuso|Tronton)(?:, dan |, | dan )?)+)(\.|, serta|; waktu tunggu|, dihitung sejak mulai aktivitas gudang pukul 08\.00-)$/, function (m) { var t = { '.': ' vehicles.', ', serta': ' vehicles, and', '; waktu tunggu': ' vehicles; waiting time of' }; return 'for ' + m[1].replace(/\bdan\b/g, 'and') + (t[m[2]] || ' vehicles, counted from the start of warehouse activity at 08:00-'); }],
+    [/^(PIB|PEB), per item di atas (\d+)$/, "$1, per item above $2"],
     /*POLA-AKHIR*/
   ];
   window.ISLBahasa._mulai({ k: k, p: p });

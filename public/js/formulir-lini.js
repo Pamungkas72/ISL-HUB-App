@@ -881,7 +881,8 @@ MESIN.pilih = {
     /* blok disembunyikan berlaku ke kelompok tampil, bukan grup asal, agar form dan PDF sama */
     const grupCek = l => (cfg.kelompokUi && !tpl) ? this.grupEf(cfg, st, l) : l.grup;
     const hps = new Set(Object.keys((st && st.hps) || {}).flatMap(k => k.split(',')));
-    return st && (st.off || hps.size) ? out.filter(l => !(st.off && st.off[grupCek(l)]) && !hps.has(l.key)) : out;
+    const sisa = st && (st.off || hps.size) ? out.filter(l => !(st.off && st.off[grupCek(l)]) && !hps.has(l.key)) : out;
+    return cfg.saring && st ? sisa.filter(l => cfg.saring(st, l)) : sisa;
   },
   teksBatas(st, s) { return String(s).replace('{PIB}', st.info.batasPib || '15').replace('{CBM}', st.info.batasCbm || '8').replace('{KG}', st.info.batasKg || '50'); },
   nama(cfg, st, l) { return this.teksBatas(st, l.n); },
@@ -896,7 +897,7 @@ MESIN.pilih = {
   refJual(cfg, st, l) {
     if (!cfg.refJual || l.teks) return null;
     const r = cfg.refJual(this.nama(cfg, st, l)); if (!ada(r)) return null;
-    if (l.baku) { const g = this.grupEf(cfg, st, l); if (!this.items(cfg, st).some(x => !x.baku && st.pilih[x.key] && this.grupEf(cfg, st, x) === g)) return null; }
+    if (l.baku) { const g = this.grupEf(cfg, st, l); if (!this.items(cfg, st).some(x => !x.baku && st.pilih[x.key] && this.grupEf(cfg, st, x) === g) || (cfg.indukAda && !cfg.indukAda(st, l))) return null; }
     return r;
   },
   /* layanan terpilih yang harga jualnya belum diisi dan akan memakai harga referensi (untuk pop-up peringatan) */
@@ -919,7 +920,7 @@ MESIN.pilih = {
   },
   html(st, cfg, e) {
     const int = lihatInt(); let h = cfg.htmlAtas ? cfg.htmlAtas(st) : '';
-    const items = this.items(cfg, st);
+    const items = cfg.tampilForm ? this.items(cfg, st).filter(l => cfg.tampilForm(st, l)) : this.items(cfg, st);
     /* kelompok CC tampil seluruh daftar contoh (urutan sama dengan tabel); nomor mengikuti kelompok yang berharga, sama dengan tabel */
     const grupTampil = cfg.kelompokUi ? CC_KELOMPOK_UI : this.grupAktif(cfg);
     const bernomor = cfg.kelompokUi ? CC_KELOMPOK_UI.filter(g => items.some(l => this.grupEf(cfg, st, l) === g && (this.jual(cfg, st, l) > 0 || l.teks))) : [];
@@ -981,11 +982,12 @@ MESIN.pilih = {
     [[A, 0], [B, 1]].forEach(([ls, i]) => ls.forEach(l => { const k = kunci(l); if (!peta.has(k)) peta.set(k, [[], []]); peta.get(k)[i].push(l); }));
     const urut = ['p20', 'p40', 'p', 't20', 't40', 't'], ks = [...peta.keys()].sort((a, b) => { const ia = urut.indexOf(a), ib = urut.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });
     let baris = ''; ks.forEach(k => { const [a, b] = peta.get(k); for (let i = 0; i < Math.max(a.length, b.length); i++) { const l = a[i] || b[i];
-      baris += `<div class="fl-mx__r"><div class="fl-mx__nm">${this.mxNama(cfg, st, l, lab, [a[i], b[i]].filter(Boolean).map(z => z.key), jenis === 'fcl' && !l.custom ? ks.filter(z => z[0] === k[0] && z[1] !== ':').flatMap(z => peta.get(z)).map(z => z[i]).filter(Boolean).map(z => z.key) : undefined)}</div><div class="fl-mx__j fl-mx__j--g"><span class="fl-mx__lb">Green line</span>${this.mxSel(cfg, st, a[i])}</div><div class="fl-mx__j fl-mx__j--r"><span class="fl-mx__lb">Red line</span>${this.mxSel(cfg, st, b[i])}</div></div>`; } });
+      baris += `<div class="fl-mx__r"><div class="fl-mx__nm">${this.mxNama(cfg, st, l, lab, [a[i], b[i]].filter(Boolean).map(z => z.key), jenis === 'fcl' && !l.custom ? ks.filter(z => z[0] === k[0] && z[1] !== ':').flatMap(z => peta.get(z)).map(z => z[i]).filter(Boolean).map(z => z.key) : undefined)}</div><div class="fl-mx__j fl-mx__j--g"><span class="fl-mx__lb">${(st.info || {}).arah === 'ekspor' ? 'Tarif' : 'Green line'}</span>${this.mxSel(cfg, st, a[i])}</div><div class="fl-mx__j fl-mx__j--r"><span class="fl-mx__lb">Red line</span>${this.mxSel(cfg, st, b[i])}</div></div>`; } });
     if (!baris) return '';
     const off = g => !!(st.off && st.off[g]);
-    return `<section class="fl-mx fl-mx--${jenis}"><div class="fl-pita fl-pita--${jenis}"><i aria-hidden="true">${IKON_PITA[ik]}</i><b>${esc(judul)}</b><small class="fl-pita__s">${esc(sub)}</small></div>
-      <div class="fl-mx__hd"><span></span><span class="g">Green line${off(gHijau) ? '' : tombolHapusBlok(gHijau, this)}</span><span class="r">Red line${off(gMerah) ? '' : tombolHapusBlok(gMerah, this)}</span></div>${baris}</section>`;
+    const eks = (st.info || {}).arah === 'ekspor';
+    return `<section class="fl-mx fl-mx--${jenis}${eks ? ' fl-mx--satu' : ''}"><div class="fl-pita fl-pita--${jenis}"><i aria-hidden="true">${IKON_PITA[ik]}</i><b>${esc(judul)}</b><small class="fl-pita__s">${esc(sub)}</small></div>
+      <div class="fl-mx__hd"><span></span><span class="g">${eks ? 'Tarif' : 'Green line'}${off(gHijau) ? '' : tombolHapusBlok(gHijau, this)}</span><span class="r">Red line${off(gMerah) ? '' : tombolHapusBlok(gMerah, this)}</span></div>${baris}</section>`;
   },
   htmlCC(st, cfg, g, items) {
     const G = CC_GRUP, tampil = k => !(st.off && st.off[G[k]]);
@@ -1007,9 +1009,10 @@ MESIN.pilih = {
     if (a === 'cc-hapus') { const i = String(x).indexOf('|'); (st.hps = st.hps || {})[x.slice(0, i)] = x.slice(i + 1); return true; }
     if (a === 'cc-pulih') { if (st.hps) delete st.hps[x]; return true; }
     if (a === 'pilih') { if (st.pilih[x]) delete st.pilih[x]; else st.pilih[x] = {}; return true; } return false; },
-  ubah(path, st) { const m = /^pilih\.([^.]+)\.(modal|mk)$/.exec(path); if (m && st.pilih[m[1]]) delete st.pilih[m[1]].jual; if (path === 'mk') Object.values(st.pilih).forEach(c => { delete c.mk; delete c.jual; }); },
+  ubah(path, st, cfg) { const j = /^pilih\.([^.]+)\.jual$/.exec(path); if (j && cfg && cfg.kosongNol && !ada((st.pilih[j[1]] || {}).jual) && cfg.kosongNol(st, j[1])) st.pilih[j[1]].jual = 0;   /* kosong = tidak ditawarkan */
+    const m = /^pilih\.([^.]+)\.(modal|mk)$/.exec(path); if (m && st.pilih[m[1]]) delete st.pilih[m[1]].jual; if (path === 'mk') Object.values(st.pilih).forEach(c => { delete c.mk; delete c.jual; }); },
   hapusKatalog(st, cfg, id) { delete st.pilih[id]; },
-  dipilih(cfg, st) { return this.items(cfg, st).filter(l => l.baku ? (Number(this.jual(cfg, st, l)) > 0) : !!st.pilih[l.key]); },
+  dipilih(cfg, st) { return this.items(cfg, st).filter(l => l.baku ? (Number(this.jual(cfg, st, l)) > 0 && (!cfg.indukAda || cfg.indukAda(st, l))) : !!st.pilih[l.key]); },
   labelBlok(cfg, g) { return this.grupAktif(cfg).includes(g) ? this.labelGrupTampil(cfg, g) : null; },
   baris(st, cfg) { return this.dipilih(cfg, st).map(l => ({ l, j: this.jual(cfg, st, l) })).filter(x => ada(x.j) && x.j > 0).map(({ l, j }) => ({ item: this.namaTampil(cfg, st, l), satuan: this.satuan(cfg, st, l), jual: j, modal: this.modal(cfg, st, l), desk: l.berlaku || '', bagian: l.grup === TPL_GRUP ? '' : tanpaHuruf(l.grup) })); },
   cek(st, cfg) { return { galat: this.baris(st, cfg).length ? [] : ['Pilih layanan dan isi harga jual minimal satu.'], peringatan: [] }; }
@@ -1078,103 +1081,112 @@ function refJualCC(nama) {
   if (/booking|submit si/.test(n)) return 150000;
   return null;
 }
+/* jenis baris CC dari nama: jalur (g/r), ukuran (fcl20/40, lcl, air, pib), tambahan atau utama */
+const jenisCC = nama => {
+  const n = String(nama || '').toLowerCase(), tambah = /tambah|additional|extra/.test(n), jalur = /\bgreen\b/.test(n) ? 'g' : /\bred\b/.test(n) ? 'r' : '';
+  const kind = /pib|peb/.test(n) ? 'pib' : /kgs?\b|airport/.test(n) ? 'air' : /\blcl\b|\bcbm\b|\bm3\b/.test(n) ? 'lcl' : !jalur ? '' : /(^|\D)20\s*(ft|'|feet)?(\D|$)/.test(n) ? 'fcl20' : /(^|\D)40\s*(ft|'|feet)?(\D|$)/.test(n) ? 'fcl40' : /kontainer|container/.test(n) ? 'fcl' : '';
+  return { tambah, jalur, kind };
+};
+const CC_JUDUL = 'Penawaran Tarif Customs Clearance';
 const ccGrupDari = nama => { const n = String(nama || ''), hit = CC_POLA.find(([re]) => re.test(n)); return hit ? CC_GRUP[hit[1]] : CC_GRUP.lain; };
 
 LINI.customs_clearance = {
   key: 'customs_clearance', mesin: 'pilih', liniKey: 'customs_clearance', kelompokUi: true, kelompokUiGrup: CC_KELOMPOK_UI_SET, nama: 'Customs Clearance', judul: 'Penawaran Tarif Customs Clearance',
   ket: 'Dokumen, laut, udara, at cost. Biaya operasional internal sebagai dasar margin. Kontrak, Rupiah.',
   labelModal: 'Biaya operasional (internal)', adaBerlaku: true, adaTeks: true,
-  infoAwal: { port: 'Tanjung Priok, Jakarta', batasPib: 15, batasCbm: 8, batasKg: 50 },
+  infoAwal: { arah: 'impor', port: 'Tanjung Priok, Jakarta', bandara: 'Soekarno-Hatta (CGK)', batasPib: 15, batasCbm: 8, batasKg: 50 },
   refJual: refJualCC,
   grup: [...CC_CONTOH, CC_GRUP.lain],
   grupLain: CC_GRUP.lain,
   saranJual: true,
   labelGrup: g => CC_KELOMPOK_UI_SET.has(g) ? g : CC_GRUP.lain,
-  urut: ['Green line 20ft', 'Green line, kontainer tambahan', 'Green line 40ft', 'Green line LCL, di bawah {CBM} CBM', 'Green line LCL, tambahan per CBM', 'Red line 20ft', 'Red line, kontainer tambahan', 'Red line 40ft', 'Red line LCL, di bawah {CBM} CBM', 'Red line LCL, tambahan per CBM', 'Green line, {KG} KG pertama', 'Airport Handling – Green Line, tambahan per KG', 'Red line, {KG} KG pertama', 'Airport Handling – Red Line, tambahan per KG', 'Fumigasi', 'Extra Moving Fumigasi', 'PIB/PEB, di bawah {PIB} item', 'PIB/PEB, tambahan per item', 'Karantina hewan/tumbuhan', 'COO elektronik', 'COO konversional', 'Pick Up / Delivery Document', 'Extend Eksport', 'Booking Kapal', 'Fee Administrasi'],
+  urut: ['Green line 20ft', 'Green line, kontainer tambahan', 'Green line 40ft', 'Green line LCL, di bawah {CBM} CBM', 'Green line LCL, tambahan per CBM', 'Red line 20ft', 'Red line, kontainer tambahan', 'Red line 40ft', 'Green line 20ft, kontainer tambahan', 'Green line 40ft, kontainer tambahan', 'Red line 20ft, kontainer tambahan', 'Red line 40ft, kontainer tambahan', 'Red line LCL, di bawah {CBM} CBM', 'Red line LCL, tambahan per CBM', 'Green line, {KG} KG pertama', 'Airport Handling – Green Line, tambahan per KG', 'Red line, {KG} KG pertama', 'Airport Handling – Red Line, tambahan per KG', 'Fumigasi', 'Extra Moving Fumigasi', 'PIB/PEB, di bawah {PIB} item', 'PIB/PEB, tambahan per item', 'Karantina hewan/tumbuhan', 'COO elektronik', 'COO konversional', 'Pick Up / Delivery Document', 'Extend Eksport', 'Booking Kapal', 'Fee Administrasi'],
   layanan: [
-    [CC_GRUP.pib, 'PIB/PEB, di bawah {PIB} item', 'Impor & ekspor', 'per dokumen'], [CC_GRUP.pib, 'PIB/PEB, tambahan per item', 'Impor & ekspor', 'per item'], [CC_GRUP.lain, 'Adm doc charge', 'Impor & ekspor', 'per dokumen'], [CC_GRUP.lain, 'Document handling', 'Impor & ekspor', 'per set'], [CC_GRUP.cooe, 'COO elektronik', 'Impor & ekspor', 'per dokumen'], [CC_GRUP.cook, 'COO konversional', 'Impor & ekspor', 'per dokumen'],
-    [CC_GRUP.gl, 'Green line 20ft', 'Impor & ekspor', 'per kontainer'], [CC_GRUP.gl, 'Green line 40ft', 'Impor & ekspor', 'per kontainer'], [CC_GRUP.gl, 'Green line, kontainer tambahan', 'Impor & ekspor', 'per kontainer'], [CC_GRUP.gl, 'Green line LCL, di bawah {CBM} CBM', 'Impor & ekspor', 'per shipment'], [CC_GRUP.gl, 'Green line LCL, tambahan per CBM', 'Impor & ekspor', 'per CBM'],
-    [CC_GRUP.gr, 'Red line 20ft', 'Impor', 'per kontainer'], [CC_GRUP.gr, 'Red line 40ft', 'Impor', 'per kontainer'], [CC_GRUP.gr, 'Red line, kontainer tambahan', 'Impor', 'per kontainer'], [CC_GRUP.gr, 'Red line LCL, di bawah {CBM} CBM', 'Impor', 'per shipment'], [CC_GRUP.gr, 'Red line LCL, tambahan per CBM', 'Impor', 'per CBM'],
+    [CC_GRUP.pib, 'PIB/PEB, di bawah {PIB} item', 'Impor & ekspor', 'per dokumen'], [CC_GRUP.pib, 'PIB/PEB, tambahan per item', 'Impor & ekspor', 'per item', null, true], [CC_GRUP.lain, 'Adm doc charge', 'Impor & ekspor', 'per dokumen'], [CC_GRUP.lain, 'Document handling', 'Impor & ekspor', 'per set'], [CC_GRUP.cooe, 'COO elektronik', 'Impor & ekspor', 'per dokumen'], [CC_GRUP.cook, 'COO konversional', 'Impor & ekspor', 'per dokumen'],
+    [CC_GRUP.gl, 'Green line 20ft', 'Impor & ekspor', 'per kontainer'], [CC_GRUP.gl, 'Green line 40ft', 'Impor & ekspor', 'per kontainer'], [CC_GRUP.gl, 'Green line, kontainer tambahan', 'Impor & ekspor', 'per kontainer'], [CC_GRUP.gl, 'Green line LCL, di bawah {CBM} CBM', 'Impor & ekspor', 'per shipment'], [CC_GRUP.gl, 'Green line LCL, tambahan per CBM', 'Impor & ekspor', 'per CBM', null, true],
+    [CC_GRUP.gr, 'Red line 20ft', 'Impor', 'per kontainer'], [CC_GRUP.gr, 'Red line 40ft', 'Impor', 'per kontainer'], [CC_GRUP.gr, 'Red line, kontainer tambahan', 'Impor', 'per kontainer'], [CC_GRUP.gr, 'Red line LCL, di bawah {CBM} CBM', 'Impor', 'per shipment'], [CC_GRUP.gr, 'Red line LCL, tambahan per CBM', 'Impor', 'per CBM', null, true],
     [CC_GRUP.lain, 'BPOM (jasa)', 'Impor', 'per kontainer'], [CC_GRUP.lain, 'SSM quarantine', 'Impor & ekspor', 'per kontainer'], [CC_GRUP.lain, 'Sticker DG', 'Ekspor', 'per barang'], [CC_GRUP.lain, 'Syahbandar', 'Ekspor', 'per kontainer'],
     [CC_GRUP.gag, 'Green line, {KG} KG pertama', 'Impor & ekspor', 'per {KG} KG'], [CC_GRUP.gag, 'Airport Handling – Green Line, tambahan per KG', 'Impor & ekspor', 'per KG', null, true], [CC_GRUP.gar, 'Red line, {KG} KG pertama', 'Impor', 'per {KG} KG'], [CC_GRUP.gar, 'Airport Handling – Red Line, tambahan per KG', 'Impor', 'per KG', null, true],
     [CC_GRUP.lain, 'Lift on, lift off, storage', 'Impor & ekspor', 'per kontainer', 'At cost'], [CC_GRUP.lain, 'Marine insurance premium', 'Impor & ekspor', 'invoice value', 'Jika diperlukan, at cost'], [CC_GRUP.lain, 'Lainnya', 'Impor & ekspor', 'kasus per kasus', 'At cost'],
-    [CC_GRUP.fum, 'Fumigasi', 'Impor & ekspor', 'per container'], [CC_GRUP.fumx, 'Extra Moving Fumigasi', 'Impor & ekspor', 'per container'], [CC_GRUP.kar, 'Karantina hewan/tumbuhan', 'Impor & ekspor', 'per container'], [CC_GRUP.pick, 'Pick Up / Delivery Document', 'Impor & ekspor', 'per delivery'], [CC_GRUP.ext, 'Extend Eksport', 'Ekspor', 'per shipment'], [CC_GRUP.book, 'Booking Kapal', 'Impor & ekspor', 'per shipment'], [CC_GRUP.fee, 'Fee Administrasi', 'Impor & ekspor', 'per invoice']
+    [CC_GRUP.fum, 'Fumigasi', 'Impor & ekspor', 'per container'], [CC_GRUP.fumx, 'Extra Moving Fumigasi', 'Impor & ekspor', 'per container'], [CC_GRUP.kar, 'Karantina hewan/tumbuhan', 'Impor & ekspor', 'per container'], [CC_GRUP.pick, 'Pick Up / Delivery Document', 'Impor & ekspor', 'per delivery'], [CC_GRUP.ext, 'Extend Eksport', 'Ekspor', 'per shipment'], [CC_GRUP.book, 'Booking Kapal', 'Impor & ekspor', 'per shipment'], [CC_GRUP.fee, 'Fee Administrasi', 'Impor & ekspor', 'per invoice'],
+    [CC_GRUP.gl, 'Green line 20ft, kontainer tambahan', 'Impor & ekspor', 'per kontainer', null, true], [CC_GRUP.gl, 'Green line 40ft, kontainer tambahan', 'Impor & ekspor', 'per kontainer', null, true], [CC_GRUP.gr, 'Red line 20ft, kontainer tambahan', 'Impor', 'per kontainer', null, true], [CC_GRUP.gr, 'Red line 40ft, kontainer tambahan', 'Impor', 'per kontainer', null, true]
   ].map(([grup, n, berlaku, satuan, teks, baku]) => ({ grup, n, berlaku, satuan, teks: teks || null, modal: null, baku: baku || false })),
+  judulArah: (st, j) => [CC_JUDUL, CC_JUDUL + ' Impor', CC_JUDUL + ' Ekspor', ''].includes(String(j || '').trim()) ? CC_JUDUL + ((st.info || {}).arah === 'ekspor' ? ' Ekspor' : ' Impor') : j,
+  /* Ekspor tanpa jalur merah dan layanan khusus impor; Impor tanpa layanan khusus ekspor */
+  saring(st, l) { return (st.info || {}).arah === 'ekspor' ? !(/^impor$/i.test(l.berlaku) || /\bred\b/i.test(l.n)) : !/^ekspor$/i.test(l.berlaku); },
+  /* tambahan per ukuran ikut hanya bila baris utamanya dipilih, dan digantikan tambahan lama (tanpa ukuran) yang masih dipilih di draf */
+  indukAda(st, l) {
+    const a = jenisCC(P.nama(this, st, l)); if (!a.tambah || !a.kind) return true;
+    const pil = P.items(this, st).filter(x => !x.baku && st.pilih[x.key]).map(x => jenisCC(P.nama(this, st, x)));
+    if (/^fcl\d/.test(a.kind) && pil.some(x => x.tambah && x.jalur === a.jalur && x.kind === 'fcl')) return false;
+    return pil.some(x => !x.tambah && x.kind === a.kind && x.jalur === a.jalur);
+  },
+  tampilForm(st, l) { const a = jenisCC(P.nama(this, st, l)); return !(a.tambah && a.kind && (l.baku || (a.kind === 'fcl' && !st.pilih[l.key]))); },
+  kosongNol(st, key) { const l = P.items(this, st).find(x => x.key === key); return !!(l && l.baku && jenisCC(P.nama(this, st, l)).tambah); },
   htmlAtas(st) {
-    return `<div class="fl-grid2"><label class="fl-f"><span>Port berlaku</span>${inpTeks('info.port', st.info.port, 'Tanjung Priok, Jakarta', 'list="fl-dl-port"')}${datalist('fl-dl-port', ['Tanjung Priok, Jakarta', 'Patimban, Subang', 'Tanjung Perak, Surabaya'])}</label><label class="fl-f"><span>Batas LCL (CBM)</span>${inpAngka('info.batasCbm', st.info.batasCbm, '8')}</label><label class="fl-f"><span>Batas Airport (KG)</span>${inpAngka('info.batasKg', st.info.batasKg, '50')}</label><label class="fl-f"><span>Batas PIB (jumlah item)</span>${inpAngka('info.batasPib', st.info.batasPib, '10')}</label></div>`;
+    const eks = st.info.arah === 'ekspor', dis = bisaEdit() ? '' : ' disabled', off = k => !!(st.off && st.off[CC_GRUP[k]]);
+    const chip = (a, x, on, t) => `<button type="button" class="fl-chipbtn" aria-pressed="${on}" data-fla="${a}" data-flx="${x}"${dis}>${t}</button>`;
+    const items = P.items(this, st).map(l => ({ l, ...jenisCC(P.nama(this, st, l)) })).filter(x => x.tambah && x.l.baku);
+    const sel = (kind, jalur) => items.filter(x => x.kind === kind && x.jalur === jalur).map(({ l }) => {
+      const c = st.pilih[l.key] || {}, ref = refJualCC(P.nama(this, st, l)), nol = c.jual === 0;
+      return `<label class="fl-kotak"><small>${eks || !jalur ? 'Tarif' : jalur === 'g' ? 'Green line' : 'Red line'}</small>${inpAngka(`pilih.${l.key}.jual`, c.jual > 0 ? c.jual : null, nol ? '-' : ref ? fmt(ref) : 'isi', ref && !nol ? 'data-ghost="1"' : '')}</label>`; }).join('');
+    const baris = [['fcl20', 'Kontainer ke-2 dst. 20 ft'], ['fcl40', 'Kontainer ke-2 dst. 40 ft'], ['lcl', 'LCL, per ton / CBM'], ['air', 'Airport, per kg'], ['pib', `PIB, per item di atas ${st.info.batasPib || 15}`]]
+      .map(([k, t]) => { const isi = k === 'pib' ? sel(k, '') : sel(k, 'g') + sel(k, 'r'); return isi ? `<div class="cc-tamb__r"><b>${esc(eks && k === 'pib' ? t.replace('PIB', 'PEB') : t)}</b>${isi}</div>` : ''; }).join('');
+    return `<div class="fl-kartu cc-atur"><div class="fl-sub-h">Template</div><div class="fl-dsb__opt">${chip('cc-arah', 'impor', !eks, 'Impor')}${chip('cc-arah', 'ekspor', eks, 'Ekspor')}</div></div>
+    <div class="fl-grid2"><label class="fl-f"><span>Pelabuhan</span>${inpTeks('info.port', st.info.port, 'Tanjung Priok, Jakarta', 'list="fl-dl-port"')}${datalist('fl-dl-port', ['Tanjung Priok, Jakarta', 'Patimban, Subang', 'Tanjung Perak, Surabaya'])}</label><label class="fl-f"><span>Bandara</span>${inpTeks('info.bandara', st.info.bandara ?? 'Soekarno-Hatta (CGK)', 'Soekarno-Hatta (CGK)', 'list="fl-dl-bdr"')}${datalist('fl-dl-bdr', ['Soekarno-Hatta (CGK)', 'Juanda (SUB)', 'Kertajati (KJT)'])}</label><label class="fl-f"><span>Batas LCL (CBM)</span>${inpAngka('info.batasCbm', st.info.batasCbm, '8')}</label><label class="fl-f"><span>Batas Airport (KG)</span>${inpAngka('info.batasKg', st.info.batasKg, '50')}</label><label class="fl-f"><span>Batas PIB (jumlah item)</span>${inpAngka('info.batasPib', st.info.batasPib, '15')}</label></div>
+    <div class="fl-kartu cc-atur"><div class="fl-sub-h">Bagian di tabel dan PDF</div><div class="fl-dsb__opt">${chip('cc-bagian', 'laut', !(off('gl') && off('gr')), 'Pelabuhan')}${chip('cc-bagian', 'udara', !(off('gag') && off('gar')), 'Bandara')}</div></div>
+    ${baris ? `<div class="fl-kartu cc-atur cc-tamb"><div class="fl-sub-h">Tarif tambahan</div>${baris}<div class="fl-mut">Kosongkan bila tidak ditawarkan.</div></div>` : ''}`;
   },
   baris(st) { return P.baris(st, this); },
   dok(st) {
-    /* Desain 3: dikelompokkan per jalur (GREEN LINE / RED LINE), lalu PIB/PEB dan Layanan Tambahan */
-    const items = P.dipilih(this, st);
-    const nm  = l => P.nama(this, st, l);
-    const hr  = l => { const j = P.jual(this, st, l); return j > 0 ? angkaDok(j) : (l.teks || ''); };
-    const ok  = l => { const j = P.jual(this, st, l); return j > 0 || l.teks; };
-    /* grp: pakai l.grup langsung jika bukan item template (TPL_GRUP) dan bukan 'lain',
-       sehingga item airport ("Green line, 50 KG pertama") tidak salah masuk ke grup gl */
-    const grp = l => {
-      const ov = (st.kelompokCC || {})[l.key]; if (ov) return ov;
-      if (l.grup && l.grup !== 'tpl-template' && l.grup !== CC_GRUP.lain) return l.grup;
-      return ccGrupDari(nm(l));
-    };
-    const its = (...ks) => ks.flatMap(k => items.filter(l => grp(l) === CC_GRUP[k]).filter(ok));
-    /* nama blok yang diubah di formulir (ikon pensil) menggantikan judul blok yang sepadan; tanpa perubahan, judul bawaan dipakai */
-    const namaB = k => namaBlokCC(st, CC_GRUP[k]);
-    const capB = (k, asal, asalEn) => { const n = namaB(k); return n ? { cap: n, hEn: n } : (asalEn ? { cap: asal, hEn: asalEn } : { cap: asal }); };
-
-    const ub = l => P.namaGanti(st, l);
-    const reAdd = /tambahan|additional/i, re20 = /\b20/i, re40 = /\b40/i, reLcl = /\blcl\b/i;
-    const tm = gk => (st.off && st.off[CC_GRUP[gk]]) ? [] : ((st.tambahanCC || {})[gk] || []);
-    const sat = l => P.satuan(this, st, l);
-    /* nama tanpa kata jalur dan ukuran (jalur sudah jadi kolom): "Green line, kontainer tambahan" -> "kontainer tambahan" */
-    const polos = l => nm(l).replace(/\b(green|red)\s*line\b/gi, '').replace(/,?\s*(20|40)\s*ft\b/gi, '').replace(/\s*[–—-]\s*,/g, ',').replace(/^[\s,–—-]+|[\s,–—-]+$/g, '').replace(/\s{2,}/g, ' ');
+    /* Desain disepakati (docs/kesepakatan/quotation-customs-clearance.md): tabel layanan per jalur + tabel dokumen; tambahan jadi baris kecil di bawah harga */
+    const eks = st.info.arah === 'ekspor', items = P.dipilih(this, st);
+    const nm = l => P.nama(this, st, l), ub = l => P.namaGanti(st, l), sat = l => P.satuan(this, st, l), J = l => jenisCC(nm(l));
+    const hr = l => { const j = P.jual(this, st, l); return j > 0 ? angkaDok(j) : (l.teks || ''); };
+    const grp = l => (st.kelompokCC || {})[l.key] || (l.grup && l.grup !== 'tpl-template' && l.grup !== CC_GRUP.lain ? l.grup : ccGrupDari(nm(l)));
+    const its = k => items.filter(l => grp(l) === CC_GRUP[k] && hr(l));
+    const tm = k => ((st.off && st.off[CC_GRUP[k]]) ? [] : ((st.tambahanCC || {})[k] || [])).map(x => ({ n: x.nama, s: x.satuan, v: x.harga > 0 ? angkaDok(x.harga) : '' }));
     const angka = x => { const m = /(\d+(?:[.,]\d+)?)/.exec(x); return m ? m[1] : ''; };
-    /* Matriks Green/Red (14 Des 2026, docs/kesepakatan/quotation-seragam.md): pita Laut FCL, Laut LCL, Udara, PIB/PEB; baris "tp": f = 20/40 ft per jalur, g = satu harga per jalur, a = satu harga selebar penuh */
-    const zip2 = (A, B, buat) => { const o = []; for (let i = 0; i < Math.max(A.length, B.length); i++) o.push(buat(A[i], B[i])); return o; };
-    const pisah = list => ({ main: list.filter(l => !reAdd.test(nm(l))), add: list.filter(l => reAdd.test(nm(l))) });
-    /* FCL: pasangkan 20 ft dan 40 ft per jalur; hasil [{ n, s, v: [20, 40] }] urut utama, tambahan */
-    const fclJalur = list => {
-      const { main, add } = pisah(list), mk = (ls, peran) => { const m20 = ls.filter(l => re20.test(nm(l))), m40 = ls.filter(l => re40.test(nm(l))), any = ls.filter(l => !re20.test(nm(l)) && !re40.test(nm(l))), o = [];
-        for (let i = 0; i < Math.max(m20.length, m40.length); i++) { const a = m20[i], b = m40[i], l = a || b; o.push({ l, v: [a ? hr(a) : null, b ? hr(b) : null] }); }
-        any.forEach(l => o.push({ l, v: [hr(l), hr(l)] })); return o.map(x => ({ ...x, peran })); };
-      return { main: mk(main, 'm'), add: mk(add, 'a') };
+    const rp = v => /^[\d.,]+$/.test(v) ? 'Rp ' + v : v;
+    const lanes = eks ? ['gl'] : ['gl', 'gr'], udara = eks ? ['gag'] : ['gag', 'gar'], dipakai = new Set();
+    /* satu jenis layanan = satu baris; tarif tambahannya menempel di kolom jalurnya */
+    const baris1 = (gks, kind, nama, ket, plus, ukr = '') => {
+      const u = gks.map(k => its(k).filter(l => !J(l).tambah && J(l).kind === kind));
+      const t = gks.map(k => its(k).find(l => J(l).tambah && J(l).kind === kind) || (ukr ? its(k).find(l => J(l).tambah && J(l).kind === 'fcl') : null));
+      return Array.from({ length: Math.max(0, ...u.map(x => x.length)) }, (_, i) => {
+        const l = u.map(x => x[i]).find(Boolean); u.forEach(x => x[i] && dipakai.add(x[i]));
+        return { n: ub(l) ? ub(l) + ukr : nama, s: ket(l), c: gks.map((k, j) => { const a = u[j][i], tb = !i && a && t[j]; if (tb) dipakai.add(tb); return { v: a ? hr(a) : '', sat: tb ? plus(rp(hr(tb))) : undefined }; }) };
+      });
     };
-    const fclRows = () => {
-      const G = fclJalur(its('gl').filter(l => !reLcl.test(nm(l)))), R = fclJalur(its('gr').filter(l => !reLcl.test(nm(l)))), rows = [];
-      const susun = (A, B, add) => zip2(A, B, (a, b) => { const l = (a || b).l, v = [...(a ? a.v : [null, null]), ...(b ? b.v : [null, null])], p = polos(l);
-        return add ? { tp: 'f', n: ub(l) ? ub(l) : !p || /^kontainer tambahan$/i.test(p) ? 'Tambahan kontainer' : p, s: sat(l) === 'per kontainer' ? 'per kontainer berikutnya' : sat(l), v } : { tp: 'f', n: ub(l) || p || 'Customs clearance', s: sat(l) === 'per kontainer' ? 'per kontainer pertama' : sat(l), v }; });
-      rows.push(...susun(G.main, R.main, false), ...susun(G.add, R.add, true));
-      tm('gl').forEach(it => rows.push({ tp: 'g', n: it.nama, s: it.satuan, v: [it.harga > 0 ? angkaDok(it.harga) : null, null] })); tm('gr').forEach(it => rows.push({ tp: 'g', n: it.nama, s: it.satuan, v: [null, it.harga > 0 ? angkaDok(it.harga) : null] }));
-      return rows;
+    const sisa = gks => gks.flatMap((k, j) => its(k).filter(l => !dipakai.has(l)).map(l => ({ n: ub(l) || nm(l), s: sat(l), c: gks.map((_, z) => ({ v: z === j ? hr(l) : '' })) })));
+    const manual = gks => gks.flatMap((k, j) => tm(k).map(x => ({ n: x.n, s: x.s, c: gks.map((_, z) => ({ v: z === j ? x.v : '' })) })));
+    const laut = [...baris1(lanes, 'fcl20', 'Customs clearance 20 ft', () => 'per kontainer', v => `ke-2 dst. ${v}`, ' 20 ft'), ...baris1(lanes, 'fcl40', 'Customs clearance 40 ft', () => 'per kontainer', v => `ke-2 dst. ${v}`, ' 40 ft'),
+      ...baris1(lanes, 'lcl', 'LCL handling', l => `minimum ${/di bawah/i.test(nm(l)) ? angka(nm(l)) : st.info.batasCbm || 8} ton / CBM (mana lebih tinggi)`, v => `+ ${v} / ton·CBM`)];
+    laut.push(...sisa(lanes), ...manual(lanes));
+    const air = baris1(udara, 'air', 'Airport handling', l => `${/pertama/i.test(nm(l)) ? angka(nm(l)) : st.info.batasKg || 50} kg pertama`, v => `+ ${v} / kg`);
+    air.push(...sisa(udara), ...manual(udara));
+    const pib = its('pib'), tb = pib.find(l => J(l).tambah), N = st.info.batasPib || 15, utama = pib.filter(l => !J(l).tambah);
+    const dok = utama.map((l, i) => ({ n: ub(l) || (eks ? 'PEB' : 'PIB'), s: `di bawah ${N} item`, c: [{ v: hr(l), sat: !i && tb ? `+ ${rp(hr(tb))} / item di atas ${N}` : undefined }] }));
+    if (tb && !utama.length) dok.push({ n: ub(tb) || nm(tb), s: `per item di atas ${N}`, c: [{ v: hr(tb) }] });
+    const gk = ['cooe', 'cook', 'kar', 'pick', 'ext', 'book', 'fee', 'fum', 'fumx', 'lain'];
+    dok.push(...tm('pib').map(x => ({ n: x.n, s: x.s, c: [{ v: x.v }] })), ...gk.flatMap(k => its(k)).map(l => ({ n: ub(l) || nm(l), s: sat(l), c: [{ v: hr(l) }] })), ...gk.flatMap(k => tm(k)).map(x => ({ n: x.n, s: x.s, c: [{ v: x.v }] })));
+    const tabel = (judul, judulEn, i, iEn, kepala, rows) => {
+      const w = kepala.length === 2 ? 150 : 210;
+      return { jenis: 'tabel', dp: true, headSendiri: true, alir: true, kelas: `dz dz-n${kepala.length} dz-cc`, cap: judul, dz: { l: '', lEn: '', v: judul, vEn: judulEn, i, iEn },
+        kolom: [{ h: 'No', hEn: 'No.', w: 34, a: 'c' }, { h: 'Layanan', hEn: 'Service', w: 640 - w * kepala.length, a: 'l' }, ...kepala.map(([h, hEn, a]) => ({ h, hEn, w, a }))],
+        baris: rows.map((x, k) => ({ k: k % 2 ? 'dz-z' : '', c: [{ dp: 'no', v: String(k + 1) }, { dp: 'dz', tr: 1, o: '', d: x.n, lb: [], nt: x.s, ntEn: x.s }, ...x.c.map(c => ({ v: c.v || '—', rp: /^[\d.,]+$/.test(c.v), a: 'r', sat: c.sat }))] })) };
     };
-    /* LCL dan Udara: satu harga per jalur (hijau, merah); utama lalu tambahan */
-    const duaJalur = (gl, gr, utama, tambahan, manual) => {
-      const A = pisah(gl), B = pisah(gr), rows = [];
-      const gabung = (a, b, add) => { const l = a || b; return { tp: 'g', ...(add ? tambahan(l) : utama(l)), v: [a ? hr(a) : null, b ? hr(b) : null] }; };
-      zip2(A.main, B.main, (a, b) => gabung(a, b, false)).forEach(r => rows.push(r)); zip2(A.add, B.add, (a, b) => gabung(a, b, true)).forEach(r => rows.push(r));
-      manual.forEach(([gk, i]) => tm(gk).forEach(it => rows.push({ tp: 'g', n: it.nama, s: it.satuan, v: i ? [null, it.harga > 0 ? angkaDok(it.harga) : null] : [it.harga > 0 ? angkaDok(it.harga) : null, null] })));
-      return rows;
-    };
-    const lclRows = () => duaJalur(its('gl').filter(l => reLcl.test(nm(l))), its('gr').filter(l => reLcl.test(nm(l))),
-      l => ({ n: ub(l) || 'LCL handling', s: /di bawah/i.test(nm(l)) ? `minimum ${angka(nm(l))} ton / CBM (mana lebih tinggi)` : sat(l) }), l => ({ n: ub(l) || 'Tambahan LCL', s: 'per ton / CBM kelebihan' }), []);
-    const batasKg = (l0 => l0 ? angka(nm(l0)) : '')([...its('gag'), ...its('gar')].find(l => /pertama/i.test(nm(l))));   /* prototipe: "50 kg pertama", "per kg setelah 50 kg" */
-    const udaraRows = () => duaJalur(its('gag'), its('gar'),
-      l => ({ n: ub(l) || 'Airport handling', s: /pertama/i.test(nm(l)) ? `${angka(nm(l))} kg pertama` : sat(l) }), l => ({ n: ub(l) || 'Tambahan handling', s: batasKg && /^per\s*kg$/i.test(sat(l)) ? `per kg setelah ${batasKg} kg` : sat(l) }), [['gag', 0], ['gar', 1]]);
-    const pibRows = () => { const it = its('pib'), r = it.map(l => reAdd.test(nm(l)) ? { tp: 'a', n: ub(l) || 'Tambahan item', s: `per item di atas ${st.info.batasPib || 15} item`, v: [hr(l)] } : { tp: 'a', n: ub(l) || 'PIB / PEB', s: `kurang dari ${st.info.batasPib || 15} item`, v: [hr(l)] });
-      tm('pib').forEach(x => r.push({ tp: 'a', n: x.nama, s: x.satuan, v: [x.harga > 0 ? angkaDok(x.harga) : null] })); return r; };
-    const lainRows = () => { const gk = ['cooe', 'cook', 'kar', 'pick', 'ext', 'book', 'fee', 'fum', 'fumx'];
-      return [...its(...gk, 'lain').map(l => ({ tp: 'a', n: ub(l) || nm(l), s: sat(l), v: [hr(l)] })), ...[...gk.flatMap(k => tm(k)), ...tm('lain')].map(x => ({ tp: 'a', n: x.nama, s: x.satuan, v: [x.harga > 0 ? angkaDok(x.harga) : null] }))]; };
-    const pita = (ik, t, s, w, rows, uk) => rows.length ? [{ p: ik, t, s, w }, ...(uk ? [{ uk: ['20 ft', '40 ft', '20 ft', '40 ft'] }] : []), ...rows] : [];
-    const cPib = capB('pib', 'Kepabeanan PIB / PEB'), cLain = capB('lain', 'Dokumen & layanan lain');
-    const baris = [...pita('laut', 'Tarif laut FCL', 'per kontainer', 'b1', fclRows(), true), ...pita('laut', 'Tarif laut LCL', 'per ton atau CBM, mana yang lebih tinggi', 'b2', lclRows()),
-      ...pita('udara', 'Tarif udara', 'handling utama + tambahan per kg', 'b3', udaraRows()), ...pita('pib', cPib.cap, namaB('pib') ? '' : 'satu tarif, tidak per jalur', 'b4', pibRows())];
-    const bawah = pita('dok', cLain.cap, namaB('lain') ? '' : 'satu harga, tidak per jalur', 'b5', lainRows());
-    /* sel pojok: chip pelabuhan (kapal) dan bandara CGK (pesawat); "Tanjung X" disingkat "Tj. X" */
-    const pel = String(st.info.port || 'Tanjung Priok').split(',')[0].trim().replace(/^Tanjung\s+/i, 'Tj. ');
-    const blok = [];
-    if (baris.length) blok.push({ jenis: 'mx', kepala: true, port: pel, baris });
-    if (bawah.length) blok.push({ jenis: 'mx', kepala: false, baris: bawah });
-    return { blok, info: [], catatan: [] };
+    const blok = [], atas = [...laut, ...air];
+    if (atas.length) {
+      /* jalur tanpa harga sama sekali tidak ikut jadi kolom */
+      const isi = lanes.map((_, j) => atas.some(r => r.c[j].v)), kol = (eks ? [['Tarif', 'Rate', 'r']] : [['Green line', 'Green line', 'r cc-g'], ['Red line', 'Red line', 'r cc-r']]).filter((_, j) => isi[j]);
+      atas.forEach(r => { r.c = r.c.filter((_, j) => isi[j]); });
+      const pel = String(st.info.port || 'Tanjung Priok').split(',')[0].trim().replace(/^Tanjung\s+/i, 'Tj. '), bdr = String(st.info.bandara || 'Soekarno-Hatta (CGK)'), ud = (/\(([^)]+)\)/.exec(bdr) || [0, bdr])[1];
+      const tmp = [laut.length ? pel : '', air.length ? ud : ''].filter(Boolean);
+      if (kol.length) blok.push(tabel(`Customs clearance ${eks ? 'ekspor' : 'impor'} · ${tmp.join(' dan ')}`, `${eks ? 'Export' : 'Import'} customs clearance · ${tmp.join(' and ')}`, eks ? '' : 'per jalur', eks ? '' : 'per lane', kol, atas));
+    }
+    if (dok.length) { const n = namaBlokCC(st, CC_GRUP.lain); blok.push(tabel(n || 'Dokumen dan layanan lain', n || 'Documents and other services', '', '', [['Tarif', 'Rate', 'r']], dok)); }
+    return { blok, info: [], catatan: [], skUtuh: true };
   },
   formTambah(st, cfg, g) {
     const gk = CC_GRUP_KEY[g];
@@ -1210,6 +1222,8 @@ LINI.customs_clearance = {
     if (a === 'blok-ubah') { UI.ubahBlok = String(x); setTimeout(() => { const i = document.querySelector('[data-flblok]'); if (i) { i.focus(); i.select(); } }, 0); return true; }
     if (a === 'blok-selesai') { UI.ubahBlok = null; return true; }
     if (a === 'blok-reset') { const k = CC_GRUP_KEY[String(x)]; if (st.namaBlokCC && k) delete st.namaBlokCC[k]; UI.ubahBlok = null; return true; }
+    if (a === 'cc-arah') { st.info.arah = String(x); return true; }
+    if (a === 'cc-bagian') { const ks = x === 'udara' ? ['gag', 'gar'] : ['gl', 'gr'], mati = ks.every(k => st.off && st.off[CC_GRUP[k]]); st.off = st.off || {}; ks.forEach(k => { if (mati) delete st.off[CC_GRUP[k]]; else st.off[CC_GRUP[k]] = true; }); return true; }
     if (a === 'cc-tb-buka') { UI.ccTambah = String(x); return true; }
     if (a === 'cc-tb-tutup') { UI.ccTambah = null; return true; }
     if (a === 'cc-tb-hapus') {
@@ -2396,6 +2410,7 @@ FL.terapkanAwal = (e, key) => {
 /* isi formulir -> baris quotation (dipakai untuk total, margin, rate disetujui, laporan, Word) */
 FL.sinkron = e => {
   const cfg = cfgDari(e && e.formLini); if (!cfg) return;
+  if (cfg.judulArah) e.judul = cfg.judulArah(e.formLini.s, e.judul);
   const lk = FL.liniKey(e.formLini), nm = (C().namaLini ? C().namaLini(lk) : '') || cfg.nama;
   const rows = [...(panggil(cfg, 'baris', e.formLini.s) || []), ...(cfg.mesin === 'ff' ? [] : barisBlokX(e.formLini.s))];
   e.baris = rows.map((r, i) => {
@@ -2443,7 +2458,7 @@ FL.dok = (q) => {
   /* aturan tata letak untuk SEMUA lini: blok tabel/kv tanpa baris dibuang, dan pita jalur hanya dipakai bila tepat di atas sebuah tabel yang berisi */
   const ada2 = b => (b.jenis === 'tabel' || b.jenis === 'kv' || b.jenis === 'chip') ? (b.baris || []).length > 0 : true;
   const bersih = (d.blok || []).filter(ada2).filter((b, i, a) => b.jenis !== 'jalur' || (a[i + 1] && a[i + 1].jenis === 'tabel'));
-  return { blok: bersih.map(b => b.jenis === 'kv' ? { ...b, baris: kv(b.baris) } : b), info: kv(d.info), catatan: d.catatan || [], ...(d.lampiran && d.lampiran.length ? { lampiran: d.lampiran } : {}), ...(d.infoChip ? { infoChip: true } : {}), ...(d.galLamp ? { galLamp: d.galLamp } : {}) };
+  return { blok: bersih.map(b => b.jenis === 'kv' ? { ...b, baris: kv(b.baris) } : b), info: kv(d.info), catatan: d.catatan || [], ...(d.lampiran && d.lampiran.length ? { lampiran: d.lampiran } : {}), ...(d.infoChip ? { infoChip: true } : {}), ...(d.galLamp ? { galLamp: d.galLamp } : {}), ...(d.skUtuh ? { skUtuh: true } : {}) };
 };
 /* syarat tambahan: S&K tipe body/buntut/varian dari master, ketentuan dinamis. FF: menggantikan seluruh S&K. */
 FL.rincianDok = f => { const cfg = cfgDari(f); return cfg && cfg.rincianDok ? cfg.rincianDok(f.s) : null; };

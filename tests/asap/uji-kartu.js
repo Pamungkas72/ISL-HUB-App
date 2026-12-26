@@ -173,25 +173,25 @@ const renderRt = (p, m) => p.evaluate(async m => {
       baris: tb.reduce((a, t) => a + t.querySelectorAll('tbody tr').length, 0) };
     h.host.remove(); return r;
   }, m);
-  // CC baru (14 Des 2026): satu matriks Green/Red (pita Laut FCL, Laut LCL, Udara, PIB/PEB) + tabel "Dokumen & layanan lain" satu harga tanpa kepala Green/Red
-  const lihatMx = m => p.evaluate(async m => {
+  // CC (26 Des 2026): tabel layanan per jalur + tabel dokumen; tarif tambahan jadi baris kecil di bawah harga
+  const lihatDz = m => p.evaluate(async m => {
     const h = await window.__qt._renderDok(m, window.__qt._aset(), { watermark: '', densitas: 0 }); await window.__qt._tungguGambar(h.host);
-    const tb = h.pages.flatMap(pg => [...pg.querySelectorAll('table.q2-mx')]);
-    const r = { n: tb.length, thead: tb.map(t => t.querySelectorAll('thead').length), kepala: tb.filter(t => t.querySelector('thead')).map(t => [...t.querySelectorAll('thead th')].map(x => x.textContent.trim())),
-      pita: tb.flatMap(t => [...t.querySelectorAll('tr.bd')].map(x => x.querySelector('b').textContent)), warna: tb.flatMap(t => [...t.querySelectorAll('tr.bd')].map(x => (x.className.match(/b\d/) || [])[0])),
-      rp: tb.every(t => [...t.querySelectorAll('tbody td.r')].every(td => td.classList.contains('x') || !!td.querySelector('.rp'))), sat: tb.every(t => [...t.querySelectorAll('tbody tr:not(.bd):not(.uk)')].every(tr => !!tr.querySelector('td:first-child .isl-sat'))),
-      baris: tb.reduce((a, t) => a + t.querySelectorAll('tbody tr:not(.bd):not(.uk)').length, 0), lama: h.pages.some(pg => pg.querySelector('.isl-jalur, table.isl-kartu--cc')), uk: tb.flatMap(t => [...t.querySelectorAll('tr.uk')].map(x => x.textContent.trim().replace(/\s+/g, ' '))) };
+    const tb = h.pages.flatMap(pg => [...pg.querySelectorAll('table.dz-cc')]);
+    const r = { n: tb.length, kepala: tb.map(t => [...t.querySelectorAll('thead th')].map(x => x.textContent.trim())), cap: tb.map(t => t.querySelector('caption b').textContent),
+      baris: tb.map(t => t.querySelectorAll('tbody tr').length), sub: tb.flatMap(t => [...t.querySelectorAll('tbody small.isl-sat')].map(x => x.textContent.replace(/\s+/g, ' ').trim())), lama: h.pages.some(pg => pg.querySelector('table.q2-mx')) };
     h.host.remove(); return r;
   }, m);
-  const BARIS_CC = 23, cc = await ccModel('id'), kc = await lihatMx(cc);
-  cek(kc.n === 2 && kc.thead.join() === '1,0' && !kc.lama, 'CC: harus ada dua tabel q2-mx (matriks berkepala + dokumen tanpa kepala): ' + JSON.stringify(kc));
-  cek(kc.kepala[0].length === 3 && /Tj\. Priok/.test(kc.kepala[0][0]) && /CGK/.test(kc.kepala[0][0]) && kc.kepala[0][1] === 'Green line' && kc.kepala[0][2] === 'Red line', 'CC: kepala matriks harus chip Tj. Priok + CGK, Green line, Red line: ' + JSON.stringify(kc.kepala));
-  cek(kc.pita.join('|') === 'Tarif laut FCL|Tarif laut LCL|Tarif udara|Kepabeanan PIB / PEB|Dokumen & layanan lain' && kc.warna.join() === 'b1,b2,b3,b4,b5', 'CC: urutan pita salah: ' + JSON.stringify([kc.pita, kc.warna]));
-  cek(kc.rp && kc.sat, 'CC: sel harga harus berawalan Rp dan satuan kecil di bawah nama layanan: rp=' + kc.rp + ' sat=' + kc.sat);
-  cek(kc.uk.length === 1 && kc.uk[0] === 'Layanan20 ft40 ft20 ft40 ft', 'CC: judul kolom 20/40 ft hanya di pita FCL: ' + JSON.stringify(kc.uk));
-  cek(kc.baris === BARIS_CC, 'CC: 31 layanan terpilih harus jadi ' + BARIS_CC + ' baris matriks, dapat ' + kc.baris);
-  const kEn = await lihatMx(await ccModel('en'));
-  cek(kEn.pita.join('|') === 'Sea rates, FCL|Sea rates, LCL|Air rates|Customs PIB / PEB|Other documents & services' && kEn.kepala[0][1] === 'Green line', 'CC English: pita dan kepala harus berbahasa Inggris: ' + JSON.stringify([kEn.pita, kEn.kepala]));
+  const cc = await ccModel('id'), kc = await lihatDz(cc);
+  cek(kc.n >= 2 && !kc.lama && kc.kepala[0].join('|') === 'No|Layanan|Green line|Red line' && kc.kepala.slice(1).every(k => k.join('|') === 'No|Layanan|Tarif'), 'CC: tabel layanan (Green/Red) lalu tabel dokumen (Tarif; boleh bersambung halaman): ' + JSON.stringify([kc.n, kc.kepala]));
+  cek(/impor · Tj\. Priok dan CGK/.test(kc.cap[0]) && kc.cap[1] === 'Dokumen dan layanan lain', 'CC: judul tabel salah: ' + JSON.stringify(kc.cap));
+  cek(kc.baris[0] === 4 && kc.sub.some(x => /^ke-2 dst\./.test(x)) && kc.sub.some(x => /\/ item di atas 15$/.test(x)), 'CC: 4 baris layanan (20 ft, 40 ft, LCL, airport) dengan tarif tambahan di bawah harga: ' + JSON.stringify([kc.baris, kc.sub]));
+  const kEn = await lihatDz(await ccModel('en'));
+  cek(/^Import customs clearance/.test(kEn.cap[0]) && kEn.kepala[1].join('|') === 'No.|Service|Rate' && kEn.sub.some(x => /^2nd onwards/.test(x)), 'CC English: judul, kepala, dan tarif tambahan harus English: ' + JSON.stringify([kEn.cap, kEn.kepala, kEn.sub]));
+  // matriks CC yang sudah terbit (blok mx) tetap digambar dengan gaya lamanya
+  const mxLama = JSON.parse(JSON.stringify(cc));
+  mxLama.fl.blok = [{ jenis: 'mx', kepala: true, port: 'Tj. Priok', baris: [{ p: 'laut', t: 'Tarif laut FCL', s: 'per kontainer', w: 'b1' }, { tp: 'g', n: 'LCL handling', s: 'per shipment', v: ['800.000', '1.500.000'] }] }];
+  const lm = await lihatDz(mxLama);
+  cek(lm.n === 0 && lm.lama, 'CC lama: matriks terbit harus tetap tergambar: ' + JSON.stringify(lm));
   // dokumen CC terbit lama (kelas isl-d3, pita polos) tetap memakai gaya lama
   const ccLama = JSON.parse(JSON.stringify(cc));
   ccLama.fl.blok = [{ jenis: 'jalur', warna: 'hijau', teks: 'GREEN LINE — Jalur Hijau' }, { jenis: 'tabel', kelas: 'isl-d3 isl-d3--fcl', kolom: [{ h: 'FCL — Full Container Load', w: 48, a: 'l' }, { h: '20 FT', w: 26, a: 'r' }, { h: '40 FT', w: 26, a: 'r' }], baris: [{ c: [{ v: 'Green line', b: true }, { v: '350.000', sat: 'per kontainer' }, { v: '—' }] }] },
