@@ -4970,7 +4970,7 @@
     [/^Titik drop (\d+)$/, "Drop point $1"],
     [/^untuk kendaraan jenis ((?:(?:CDE|CDD|CDE Long|CDD Long|Blind Van|Fuso|Tronton)(?:, dan |, | dan )?)+)(\.|, serta|; waktu tunggu|, dihitung sejak mulai aktivitas gudang pukul 08\.00-)$/, function (m) { var t = { '.': ' vehicles.', ', serta': ' vehicles, and', '; waktu tunggu': ' vehicles; waiting time of' }; return 'for ' + m[1].replace(/\bdan\b/g, 'and') + (t[m[2]] || ' vehicles, counted from the start of warehouse activity at 08:00-'); }],
     [/^(PIB|PEB), per item di atas (\d+)$/, "$1, per item above $2"],
-    [/^Tarif per (.+) \/ (hari|minggu|bulan|tahun)$/, function (m, u, p) { return "Rate per " + u + " / " + { hari: "day", minggu: "week", bulan: "month", tahun: "year" }[p]; }],
+    [/^Tarif per (.+) \/ (hari|minggu|bulan|tahun)$/, function (m) { return "Rate per " + m[1] + " / " + { hari: "day", minggu: "week", bulan: "month", tahun: "year" }[m[2]]; }],
     /*POLA-AKHIR*/
   ];
   window.ISLBahasa._mulai({ k: k, p: p });
