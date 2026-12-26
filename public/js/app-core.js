@@ -1939,7 +1939,7 @@ const KLAUSUL_DENDA = 'Keterlambatan pembayaran akan dikenakan biaya administras
 const hapusPoinB = t => String(t || '').replace(/\nb\. [^\n]*/, '');
 /* klausul pembayaran pihak ketiga dan kalimat denda ikut hilang bila denda reimbursement nonaktif */
 /* teks syarat dalam bahasa Inggris: pakai terjemahan contoh bila butir masih sama, selain itu terjemahan otomatis */
-const isKlausulDenda = t => ['Keterlambatan pembayaran akan dikenakan biaya administrasi', 'Apabila melewati batas waktu tersebut', 'Pembayaran untuk invoice pihak ketiga atau reimbursement'].some(p => tebalBuang(t).startsWith(p));
+const isKlausulDenda = t => ['Keterlambatan pembayaran akan dikenakan biaya administrasi', 'Biaya pihak ketiga (reimbursement) diganti', 'Keterlambatan penggantian biaya pihak ketiga', 'Apabila melewati batas waktu tersebut', 'Pembayaran untuk invoice pihak ketiga atau reimbursement'].some(p => tebalBuang(t).startsWith(p));
 /* Depo tidak punya aturan reimbursement pihak ketiga: hanya TOP layanan dan denda keterlambatan atas nilai invoice tagihan (persen per bulan).
    Parameternya berdiri sendiri ({dendaBulan}) supaya tidak bentrok dengan denda pihak ketiga Customs Clearance/Trailer bila satu quotation memuat dua lini. */
 const KLAUSUL_DENDA_BULAN = 'Keterlambatan pembayaran dikenakan denda sebesar {dendaBulan}% per bulan dari nilai invoice tagihan.';
@@ -1949,7 +1949,29 @@ const adaReimbursement = t => /\{topPihak\}/.test(String(t || '')) || isKlausulD
 const SYARAT_DEPO_LAMA_TERMIN = 'Ketentuan pembayaran:\na. untuk biaya layanan, {topLayanan} hari setelah invoice dan bukti kegiatan diterima;\nb. penggantian biaya (reimbursement), {topPihak} hari kerja (tidak termasuk hari Sabtu, Minggu, dan hari libur nasional).';
 const TERMIN_DEPO = 'Ketentuan pembayaran: biaya layanan dibayarkan {topLayanan} hari setelah invoice dan bukti kegiatan diterima.';
 const TERMIN_DEPO_EN = 'Payment terms: service fees are payable {topLayanan} days after the invoice and proof of service are received.';
+/* Customs Clearance (26 Des 2026): cci = khusus Impor, cce = khusus Ekspor, ccu/ccb = keduanya; kode di id dipakai memilah butir per template */
 const SYARAT_CC_BAWAAN = [
+  'Harga belum termasuk bea masuk, PPN impor, PPh impor, dan pungutan negara lainnya; dibayar langsung oleh customer.',
+  'Biaya dari otoritas dan pihak ketiga ditagih cost-to-cost sesuai kuitansi resmi, termasuk namun tidak terbatas pada: biaya kapal, DO/liner charge, dokumentasi (DOC), pengemasan, demurrage dan detention, jaminan kontainer, storage pelabuhan/TPS, lift on/lift off, pembersihan kontainer, layanan mekanik, CFS/gudang LCL, behandle dan pemeriksaan fisik, lembur, dan biaya tambahan lainnya.',
+  'Nota pembetulan (SPTNP), denda, dan sanksi atas penetapan bea cukai menjadi tanggung jawab customer.',
+  'Dokumen lengkap diterima paling lambat 3 hari kerja sebelum kapal atau pesawat tiba; biaya akibat keterlambatan ditanggung customer.',
+  'Harga sudah termasuk pengurusan dokumen ekspor di CY serta pemeriksaan dan pemuatan kontainer kosong di depo.',
+  'Harga belum termasuk bea keluar dan pungutan ekspor bila barang dikenakan.',
+  'Biaya dari otoritas dan pihak ketiga ditagih cost-to-cost sesuai kuitansi resmi, termasuk namun tidak terbatas pada: biaya kapal, THC, DO, dokumentasi (DOC), pengemasan, lift on/lift off, storage, demurrage dan detention, pembersihan, layanan mekanik, VGM, segel, CFS/gudang LCL, lembur, dan biaya tambahan lainnya.',
+  'Barang dan dokumen siap sebelum closing time; biaya roll over atau keterlambatan akibat customer ditanggung customer.',
+  'Kebenaran dokumen dan data barang (invoice, packing list, B/L atau AWB, HS code) menjadi tanggung jawab customer.',
+  'Perizinan larangan dan pembatasan (lartas) disiapkan customer, kecuali disepakati diurus kami dengan biaya terpisah.',
+  'Waktu penyelesaian mengikuti proses bea cukai dan instansi terkait; keterlambatan di luar kendali kami bukan tanggung jawab kami.',
+  'Harga belum termasuk pengangkutan truk serta pajak atas jasa (PPN, pajak potong).',
+  'Harga dapat berubah bila ada perubahan tarif vendor, BBM, atau kebijakan pemerintah.',
+  'Biaya layanan dibayar paling lambat {topLayanan} hari setelah invoice diterima.',
+  'Biaya pihak ketiga (reimbursement) diganti paling lambat {topPihak} hari kerja (di luar Sabtu, Minggu, dan libur nasional) setelah dokumen tagihan diterima lengkap dan dikonfirmasi.',
+  'Keterlambatan penggantian biaya pihak ketiga dikenakan biaya administrasi {dendaPihak}% dari nilai tagihan tersebut.',
+  'Pembayaran hanya melalui transfer ke Bank Mandiri, No. Rekening 120.00.1117384.1, atas nama PT. Indo Sukses Logistik.',
+];
+const SYARAT_CC_ID = ["cci1", "cci2", "cci3", "cci4", "cce1", "cce2", "cce3", "cce4", "ccu1", "ccu2", "ccu3", "ccu4", "ccu5", "ccb1", "ccb2", "ccb3", "ccb4"];
+/* bawaan sebelum 26 Des 2026: dipakai migrasi agar hanya template yang belum disunting yang diganti */
+const SYARAT_CC_LAMA = [
   'Harga sudah termasuk biaya pengurusan dokumen ekspor di CY (Container Yard).',
   'Harga sudah termasuk pemeriksaan dan pemuatan kontainer kosong di depot kontainer.',
   'Harga belum termasuk tarif pengangkutan kontainer dengan truk.',
@@ -1983,16 +2005,23 @@ const SYARAT_DEPO_BAWAAN = [
 const KLAUSUL_PIHAK_EN = 'Payments for third-party invoices or reimbursements must be settled within {topPihak} working days from the date the documents are received and confirmed complete. This term applies only to third-party invoices/reimbursements.';
 const KLAUSUL_DENDA_EN = 'Late payments will incur an administrative charge of {dendaPihak}% of the third-party invoice/reimbursement value.';
 const SYARAT_CC_EN = [
-  'Price includes export documentation handling at the CY (Container Yard), excluding third-party DOC fees.',
-  'Price includes inspection and loading of empty containers at the container depot.',
-  'Price excludes container trucking.',
-  'Price excludes applicable taxes (VAT, withholding tax, etc.).',
-  'Prices may change if there are changes in vendor tariffs, fuel prices (BBM), or government policy.',
-  KLAUSUL_PIHAK_EN,
-  KLAUSUL_DENDA_EN,
-  'Charges not included in this price that arise from relevant authorities or third parties will be billed on a cost-to-cost (pass-through) basis, including but not limited to: shipping charges, packing, demurrage & detention, cleaning, LOLO (lift on/lift off), mechanical services, storage, CFS (Container Freight Station), documentation (DOC), overtime, additional charges, and others.',
-  'Payment terms:\na. for service fees: {topLayanan} days after the invoice is received;\nb. reimbursement: {topPihak} working days (excluding Saturdays, Sundays, and national holidays).',
-  'Payment method: by bank transfer only to the following account: Bank Mandiri, Account No. 120.00.1117384.1, Account Holder PT. INDO SUKSES LOGISTIK.',
+  'Prices exclude import duty, import VAT, import income tax, and other state levies, which are paid directly by the customer.',
+  'Charges from authorities and third parties are billed at cost based on official receipts, including but not limited to: shipping line charges, DO/liner charges, documentation (DOC), packing, demurrage and detention, container deposit, port/TPS storage, lift on/lift off, container cleaning, mechanical services, CFS/LCL warehouse, customs physical inspection (behandle), overtime, and other additional charges.',
+  'Customs correction notices (SPTNP), fines, and penalties arising from customs assessments are borne by the customer.',
+  'Complete documents must be received no later than 3 working days before the vessel or aircraft arrives; costs caused by delays are borne by the customer.',
+  'Prices include export documentation handling at the CY and the inspection and loading of empty containers at the depot.',
+  'Prices exclude export duty and export levies where the goods are subject to them.',
+  'Charges from authorities and third parties are billed at cost based on official receipts, including but not limited to: shipping line charges, THC, DO, documentation (DOC), packing, lift on/lift off, storage, demurrage and detention, cleaning, mechanical services, VGM, seals, CFS/LCL warehouse, overtime, and other additional charges.',
+  'Cargo and documents must be ready before closing time; roll-over or delay costs caused by the customer are borne by the customer.',
+  'The customer is responsible for the accuracy of the documents and cargo data (invoice, packing list, B/L or AWB, HS code).',
+  'Restricted and prohibited goods permits (lartas) are provided by the customer, unless it is agreed that we handle them at a separate cost.',
+  'Completion time depends on the processes of customs and related agencies; we are not responsible for delays beyond our control.',
+  'Prices exclude trucking and taxes on services (VAT, withholding tax).',
+  'Prices may change if there are changes in vendor tariffs, fuel prices, or government policy.',
+  'Service fees are payable no later than {topLayanan} days after the invoice is received.',
+  'Third-party costs (reimbursement) are repaid no later than {topPihak} working days (excluding Saturdays, Sundays, and national holidays) after the complete billing documents are received and confirmed.',
+  'Late repayment of third-party costs incurs an administrative charge of {dendaPihak}% of the billed amount.',
+  'Payment is made only by transfer to Bank Mandiri, Account No. 120.00.1117384.1, in the name of PT. Indo Sukses Logistik.',
 ];
 const SYARAT_DEPO_LAMA18 = [
   'Operational depo 24 jam.',
@@ -2167,7 +2196,7 @@ const SYARAT_DISTRIBUSI_EN = [
 const SYARAT_SENDIRI = {
   distribusi_kecil: { awalan: 'ds', syarat: SYARAT_DISTRIBUSI_BAWAAN, en: SYARAT_DISTRIBUSI_EN },
   trucking_trailer: { awalan: 'tr', syarat: SYARAT_TRAILER_BAWAAN, en: SYARAT_TRAILER_EN },
-  customs_clearance: { awalan: 'cc', syarat: SYARAT_CC_BAWAAN, en: SYARAT_CC_EN, pembuka: CC_PEMBUKA, penutup: CC_PENUTUP, pembukaEn: CC_PEMBUKA_EN, penutupEn: CC_PENUTUP_EN },
+  customs_clearance: { awalan: 'cc', ids: SYARAT_CC_ID, syarat: SYARAT_CC_BAWAAN, en: SYARAT_CC_EN, pembuka: CC_PEMBUKA, penutup: CC_PENUTUP, pembukaEn: CC_PEMBUKA_EN, penutupEn: CC_PENUTUP_EN },
   depo: { awalan: 'dp', syarat: SYARAT_DEPO_BAWAAN, en: SYARAT_DEPO_EN, pembuka: DEPO_PEMBUKA, penutup: DEPO_PENUTUP, pembukaEn: DEPO_PEMBUKA_EN, penutupEn: DEPO_PENUTUP_EN },
 };
 /* keterangan singkat: ikon ⓘ yang teksnya muncul saat ditekan (pola yang sama dengan tabel Master Rate) */
@@ -2193,7 +2222,7 @@ R.tncTemplateLini = lini => {
   const dari = (PENG.tnc || []).filter(t => t.kat === lini && t.aktif !== false && t.teks && String(t.teks.id || '').trim());
   if (dari.length) return dari.map(t => { const tx = lini === 'trucking_trailer' ? topTr(t.teks.id) : t.teks.id; return { id: t.id, teks: tx, en: R.enAsli(tx, lini === 'trucking_trailer' ? topTr(t.teks.en) : t.teks.en), aktif: true }; });
   const c = SYARAT_SENDIRI[lini];
-  if (c) return c.syarat.map((teks, i) => ({ id: c.awalan + (i + 1), teks, en: (c.en && c.en[i]) || '', aktif: true }));
+  if (c) return c.syarat.map((teks, i) => ({ id: c.ids ? c.ids[i] : c.awalan + (i + 1), teks, en: (c.en && c.en[i]) || '', aktif: true }));
   const fl = window.ISLFL && window.ISLFL.TNC_LINI && window.ISLFL.TNC_LINI[lini];
   return fl ? fl.map((teks, i) => ({ id: 'ln_' + lini + '_' + i, teks, en: '', aktif: true })) : [];
 };
@@ -2204,7 +2233,9 @@ R.tncDasar = q => {
   try { if (FL) { ganti = FL.tncGanti(q); if (!ganti) tambah = FL.tncTambahan(q) || []; } } catch (er) { }
   const engO = (ganti || tambah).flatMap(g => g.items || []).map(x => ({ teks: String(tek(x)).trim(), en: x && x.en ? String(x.en) : '', stlh: (x && x.stlh) || null })).filter(x => x.teks), eng = engO.map(x => x.teks);   /* butir boleh membawa terjemahan English sendiri ({ teks, en }) */
   const lini = [...new Set([...(FL ? [FL.liniKey(q.formLini)] : []), ...R.liniDipakai(q)].filter(Boolean))], off = new Set(q.tncOff || []), lihat = new Set(), daftar = [];
-  if (!ganti) lini.forEach(k => R.tncTemplateLini(k).forEach(t => { const kk = norm(t.teks); if (lihat.has(kk)) return; lihat.add(kk); daftar.push(off.has(t.id) ? { ...t, aktif: false } : t); }));
+  /* S&K CC: butir khusus Impor (cci) dan Ekspor (cce) mengikuti pilihan template di formulir */
+  const bukan = ((q.formLini && q.formLini.s && q.formLini.s.info) || {}).arah === 'ekspor' ? /^cci\d/ : /^cce\d/;
+  if (!ganti) lini.forEach(k => R.tncTemplateLini(k).filter(t => !bukan.test(t.id)).forEach(t => { const kk = norm(t.teks); if (lihat.has(kk)) return; lihat.add(kk); daftar.push(off.has(t.id) ? { ...t, aktif: false } : t); }));
   eng.forEach((teks, i) => { const kk = norm(teks); if (lihat.has(kk)) return; lihat.add(kk); const di = engO[i].stlh ? daftar.findIndex(x => engO[i].stlh.test(x.teks)) : -1; daftar.splice(di < 0 ? daftar.length : di + 1, 0, { id: 'fx' + i, teks, ...(engO[i].en ? { en: engO[i].en } : {}), aktif: true }); });   /* stlh: butir disisipkan sesudah butir yang cocok */
   /* Depo dan Sewa Unit: butir umum u4 (biaya di luar penawaran) tidak dipakai (S&K Depo baku 10 butir 18 Des 2026; Sewa Unit mengikuti prototipe 20 Des 2026) */
   /* butir Umum otomatis masuk ke semua lini, kecuali bila bentrok atau dobel: sama/mirip dengan butir yang ada (kata >= 0,6), sejenis isinya (pajak, pembayaran, biaya tambahan, perubahan harga) dengan butir yang sudah ada,
@@ -2301,10 +2332,16 @@ function pastikanSyaratCC(dariDb = false) {
     if (dp.length && dp.every(t => lamaSet.has(idD(t)))) { const c = SYARAT_SENDIRI.depo; PENG.tnc = PENG.tnc.filter(t => t.kat !== 'depo'); c.syarat.forEach((tx, i) => PENG.tnc.push({ id: c.awalan + (i + 1), kat: 'depo', kategori: 'lainnya', teks: { id: tx, en: c.en[i] || '' }, aktif: true })); }
     PENG.syaratDepoVer = 1;
   }
+  /* 26 Des 2026: S&K CC baru menggantikan bawaan lama hanya bila semua butirnya belum disunting (sekali) */
+  if (dariDb && !(PENG.syaratCcVer >= 1)) {
+    const cc = PENG.tnc.filter(t => t.kat === 'customs_clearance'), lamaSet = new Set(SYARAT_CC_LAMA.map(norm));
+    if (cc.length && cc.every(t => lamaSet.has(norm((t.teks && t.teks.id) || '')))) { const k = SYARAT_SENDIRI.customs_clearance; PENG.tnc = PENG.tnc.filter(t => t.kat !== 'customs_clearance'); k.syarat.forEach((tx, i) => PENG.tnc.push({ id: k.ids[i], kat: 'customs_clearance', kategori: 'lainnya', teks: { id: tx, en: k.en[i] }, aktif: true })); }
+    PENG.syaratCcVer = 1;
+  }
   if (PENG.syaratSampelVer >= 8) return;
   if (PENG.syaratSampelVer !== 7) Object.entries(SYARAT_SENDIRI).filter(([kat]) => kat !== 'trucking_trailer').forEach(([kat, c]) => {
     PENG.tnc = PENG.tnc.filter(t => t.kat !== kat);
-    c.syarat.forEach((tx, i) => PENG.tnc.push({ id: c.awalan + (i + 1), kat, kategori: 'lainnya', teks: { id: tx, en: (c.en && c.en[i]) || tx }, aktif: true }));
+    c.syarat.forEach((tx, i) => PENG.tnc.push({ id: c.ids ? c.ids[i] : c.awalan + (i + 1), kat, kategori: 'lainnya', teks: { id: tx, en: (c.en && c.en[i]) || tx }, aktif: true }));
   });
   /* 3 Nov 2026: Trailer mendapat butir pembayaran dan denda seperti Customs Clearance. S&K trailer yang sudah ada dipertahankan; hanya butir yang belum ada ditambahkan. */
   const ct = SYARAT_SENDIRI.trucking_trailer, ada = new Set(PENG.tnc.filter(t => t.kat === 'trucking_trailer').map(t => norm((t.teks && t.teks.id) || '')));
@@ -3454,7 +3491,7 @@ async function renderDok(m, aset, o = {}) {
         : r.g !== undefined ? htmlTr(`<tr class="bag${r.w ? ' bag--' + esc(r.w) : ''}"><td colspan="${n}">${esc(r.g)}</td></tr>`)
         : r.sub ? htmlTr(`<tr class="sub"><td colspan="${n - 1}" style="text-align:right">${esc(r.sub[0])}</td><td class="r">${esc(r.sub[1])}</td></tr>`)
         : r.tot ? htmlTr(`<tr class="tot"><td colspan="${n - 1}" style="text-align:right">${esc(r.tot[0])}</td><td class="r">${esc(r.tot[1])}</td></tr>`)
-        : htmlTr(`<tr${r.k ? ` class="${esc(r.k.trim())}"` : ''}>${r.c.map((v, i) => { if (v === null) return ''; const o = (v && typeof v === 'object') ? v : { v }; if (o.dp) return dpSel(o); if (o.ln) return `<td class="r">${o.ln.map(x => `<div class="ln">${x.l ? `<span class="pl pl--${esc(x.w || 'abu')}">${esc(x.l)}</span>` : ''}<span>${x.v !== '—' ? '<em class="rp">Rp</em>' : ''}${esc(x.v)}</span></div>`).join('')}</td>`; return `<td class="${[o.a || (kol[i] && kol[i].a !== 'l' ? kol[i].a : ''), o.ind ? 'ind' : ''].filter(Boolean).join(' ')}"${o.cs ? ` colspan="${o.cs}"` : ''}${o.rs ? ` rowspan="${o.rs}"` : ''}>${o.rp && String(o.v) !== '—' ? `<em class="rp${o.rpSama ? ' rp--sama' : ''}">Rp</em>` : ''}${o.pre ? `<span class="isl-chip isl-chip--t isl-chip--${esc(o.preK)}">${esc(o.pre)}</span> ` : ''}${o.ql ? o.ql.map(x => `<span class="q2-l q2-l--${esc(x.w)}">${esc(m.bahasa === 'en' && x.en ? x.en : x.t)}</span>`).join('<br>') : o.chip ? `<span class="isl-chip isl-chip--${esc(o.chip)}">${esc(m.bahasa === 'en' && o.vEn ? o.vEn : o.v)}</span>` : o.kls ? `<span class="${esc(o.kls)}">${esc(o.v)}</span>` : o.b ? `<b>${esc(o.v)}</b>` : esc(o.v)}${o.sat ? `<small class="isl-sat">${esc(o.sat)}</small>` : ''}${o.sat2 ? `<small class="isl-sat">${esc(o.sat2)}</small>` : ''}${o.tag ? `<small class="isl-sat"><span class="isl-chip isl-chip--${esc(o.tagK)}">${esc(m.bahasa === 'en' && o.tagEn ? o.tagEn : o.tag)}</span></small>` : ''}</td>`; }).join('')}</tr>`);
+        : htmlTr(`<tr${r.k ? ` class="${esc(r.k.trim())}"` : ''}>${r.c.map((v, i) => { if (v === null) return ''; const o = (v && typeof v === 'object') ? v : { v }; if (o.dp) return dpSel(o); if (o.ln) return `<td class="r">${o.ln.map(x => `<div class="ln">${x.l ? `<span class="pl pl--${esc(x.w || 'abu')}">${esc(x.l)}</span>` : ''}<span>${x.v !== '—' ? '<em class="rp">Rp</em>' : ''}${esc(x.v)}</span></div>`).join('')}</td>`; return `<td class="${[o.a || (kol[i] && kol[i].a !== 'l' ? kol[i].a : ''), o.ind ? 'ind' : ''].filter(Boolean).join(' ')}"${o.cs ? ` colspan="${o.cs}"` : ''}${o.rs ? ` rowspan="${o.rs}"` : ''}>${o.rp && String(o.v) !== '—' ? `<em class="rp${o.rpSama ? ' rp--sama' : ''}">Rp</em>` : ''}${o.pre ? `<span class="isl-chip isl-chip--t isl-chip--${esc(o.preK)}">${esc(o.pre)}</span> ` : ''}${o.ql ? o.ql.map(x => `<span class="q2-l q2-l--${esc(x.w)}">${esc(m.bahasa === 'en' && x.en ? x.en : x.t)}</span>`).join('<br>') : o.chip ? `<span class="isl-chip isl-chip--${esc(o.chip)}">${esc(m.bahasa === 'en' && o.vEn ? o.vEn : o.v)}</span>` : o.kls ? `<span class="${esc(o.kls)}">${esc(o.v)}</span>` : o.b ? `<b>${esc(o.v)}</b>` : esc(o.v)}${o.sat ? `<small class="isl-sat">${/\bdz-cc\b/.test(bk.kelas || '') ? esc(o.sat).replace(/^(.*?)\s*(?:Rp|IDR) ([\d.,]+)(.*)$/, '<i>$1</i> <sup>Rp</sup><b>$2</b><i>$3</i>') : esc(o.sat)}</small>` : ''}${o.sat2 ? `<small class="isl-sat">${esc(o.sat2)}</small>` : ''}${o.tag ? `<small class="isl-sat"><span class="isl-chip isl-chip--${esc(o.tagK)}">${esc(m.bahasa === 'en' && o.tagEn ? o.tagEn : o.tag)}</span></small>` : ''}</td>`; }).join('')}</tr>`);
       const rs = kv ? bk.baris : bk.baris, units = []; let i = 0;
       /* baris yang punya sel dengan rowspan (mis. nomor untuk baris utama + baris "Additional" di bawahnya) harus satu unit: tidak boleh terpisah antar halaman */
       const jmlGrup = k => { const c = !kv && rs[k] && rs[k].c && rs[k].c[0]; return (c && typeof c === 'object' && c.rs > 1) ? c.rs : 1; };
@@ -3580,13 +3617,14 @@ async function renderDok(m, aset, o = {}) {
   /* syarat dan ketentuan, lalu kalimat penutup tepat di atas tanda tangan */
   const blok = [];
   if (m.fas && (m.fas.tambahan.length || m.fas.jam)) blok.unshift([htmlEl(`<div class="isl-fx">${m.fas.tambahan.length ? `<div><div class="fh">${esc(L.fasT)}</div><ul>${m.fas.tambahan.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}${m.fas.jam ? `<div><div class="fh">${esc(L.fasJ)}</div><p>${esc(m.fas.jam).replace(/\n/g, '<br>')}</p></div>` : ''}</div>`)]);
-  let nomorTnc = 0;
+  let nomorTnc = 0; const awalSk = blok.length;
   m.tnc.forEach((g, gi) => {
     const items = g.items.map(it => htmlEl(`<div class="isl-ti"><span class="n">${++nomorTnc}.</span><span>${String(it.teks).split('\n').map((l, k) => k === 0 ? tebalHtml(l) : `<span class="isl-sub">${tebalHtml(l)}</span>`).join('')}</span></div>`));
     const judul = g.judul ? htmlEl(`<div class="isl-gt">${esc(g.judul)}</div>`) : null;
     if (gi === 0) blok.push([htmlEl(`<div class="isl-h4">${esc(L.tnc)}</div>`), ...(judul ? [judul] : []), ...(items.length ? [items.shift()] : [])]); else blok.push([...(judul ? [judul] : []), ...(items.length ? [items.shift()] : [])]);
     items.forEach(n => blok.push([n]));
   });
+  const akhirSk = blok.length;
   blok.push([htmlEl(`<p class="isl-p" style="margin-top:14px">${m.penutup}</p>`)]);
   const ttd = htmlEl(`<div class="isl-ttd">
     <div class="col"><div class="lbl"><b>${esc(L.reg)}</b><br>${esc(ENTITAS[ent].nama)}</div><div class="sg">${m.pakaiCap && aset.cap ? `<img class="cap" src="${aset.cap}" alt="">` : ''}${m.pakaiTtd && aset.ttd ? `<img class="tt" src="${aset.ttd}" alt="">` : ''}</div>
@@ -3594,7 +3632,13 @@ async function renderDok(m, aset, o = {}) {
     ${q2 ? `<div class="col tc tcB"><div class="lbl"><b>${esc(L.appr)}</b><br>${esc(m.customerNama)}</div><div class="bx"><div class="sg">${esc(L.sgF)}</div><div class="gr"><div class="f w"><i></i><span>${esc(L.fNama)}</span></div><div class="f"><i></i><span>${esc(L.fJab)}</span></div><div class="f"><i></i><span>${esc(L.fTgl)}</span></div></div></div></div>` : `<div class="col"><div class="lbl"><b>${esc(L.appr)}</b><br>${esc(m.customerNama)}</div><div class="sg kos">${esc(L.sg)}</div>
       <div class="rA">&nbsp;</div>${m.tglRingkas ? `<div class="rB rBt"><span>${esc(L.capnm)}</span><span class="tgl">${esc(L.tg)}<i></i></span></div>` : `<div class="rB">${esc(L.capnm)}</div><div class="rC">${esc(L.tg)}<i></i></div>`}</div>`}</div>`);
   const ult = blok.pop(); blok.push([...ult, ttd, ...(m.catatan ? [htmlEl(`<p class="isl-note"><b>${esc(L.note)}:</b> ${esc(m.catatan)}</p>`)] : [])]);
-  blok.forEach(u => taruh(u));
+  /* skUtuh: blok S&K yang akan terbelah dipindah utuh ke halaman berikutnya; bila lebih tinggi dari satu halaman, tetap dipecah per butir */
+  blok.forEach((u, i) => {
+    if (m.fl && m.fl.skUtuh && i > awalSk && i < akhirSk) return;
+    if (!(m.fl && m.fl.skUtuh && i === awalSk && akhirSk - awalSk > 1)) return taruh(u);
+    const sk = blok.slice(awalSk, akhirSk), semua = sk.flat(), muat = () => { semua.forEach(n => body.appendChild(n)); if (!lewat()) return true; semua.forEach(n => n.remove()); return false; };
+    if (muat()) return; if (halBerisi()) halamanBaru(); if (!muat()) sk.forEach(x => taruh(x));
+  });
   /* lampiran (mis. denah lahan Open Yard): satu halaman sendiri per gambar, setelah tanda tangan */
   if (m.fl && m.fl.lampiran) m.fl.lampiran.forEach(l => { halamanBaru(); taruh([htmlEl(`<div class="isl-lamp"><div class="isl-gal__cap">${esc(l.cap)}</div><div class="isl-lamp__i"><img src="${esc(l.src)}" alt="" crossorigin="anonymous"></div>${l.ket ? `<div class="isl-lamp__k">${esc(l.ket)}</div>` : ''}</div>`)]); });
   /* lampiran foto gudang: 2-6 foto per lembar sendiri, judul dan keterangan per foto */
@@ -6286,12 +6330,14 @@ Object.entries({
   "Di luar jam kerja operasional": "Outside operating hours", "Hari kerja": "Working days",
   "Hari libur": "Holidays", "Tarif hari kerja dan hari libur berbeda": "Different rates for working days and holidays",
   "per jam": "per hour", "Lampiran: Foto Gudang PLB": "Appendix: PLB Warehouse Photos", "Lampiran: Foto Unit": "Appendix: Unit Photos", "Penawaran Sewa Unit": "Vehicle Rental Quotation",
-  "Penawaran Tarif Depo Container": "Container Depot Rate Quotation", "Penawaran Tarif Trucking Trailer": "Trailer Trucking Rate Quotation", "Penawaran Tarif Trailer": "Trailer Trucking Rate Quotation", "Penawaran Tarif Customs Clearance": "Customs Clearance Rate Quotation", "Penawaran Tarif Trucking Distribusi": "Distribution Trucking Rate Quotation", "Penawaran Jasa Pergudangan": "Warehousing Service Quotation", "Penawaran Jasa Gudang PLB": "PLB Warehousing Service Quotation",
+  "Penawaran Tarif Depo Container": "Container Depot Rate Quotation", "Penawaran Tarif Trucking Trailer": "Trailer Trucking Rate Quotation", "Penawaran Tarif Trailer": "Trailer Trucking Rate Quotation", "Penawaran Tarif Customs Clearance": "Customs Clearance Rate Quotation", "COO konversional": "Conventional COO", "kasus per kasus": "case by case", "Jika diperlukan, at cost": "If required, at cost", "Penawaran Tarif Customs Clearance Impor": "Import Customs Clearance Rate Quotation", "Penawaran Tarif Customs Clearance Ekspor": "Export Customs Clearance Rate Quotation", "Penawaran Tarif Trucking Distribusi": "Distribution Trucking Rate Quotation", "Penawaran Jasa Pergudangan": "Warehousing Service Quotation", "Penawaran Jasa Gudang PLB": "PLB Warehousing Service Quotation",
   "per kontainer per hari": "per container per day", "per container per hari": "per container per day", "per gerakan": "per move", "COO elektronik": "Electronic COO", "Karantina hewan/tumbuhan": "Animal/plant quarantine", "Fee Administrasi": "Administration fee",
   "Layanan": "Services", "Satuan": "Unit",
   "Tarif": "Rate"
 }).forEach(([a, b]) => { if (!DOK_EN.has(a)) DOK_EN.set(a, b); });
 const DOK_EN_POLA = [
+  [/^ke-2 dst\. (.+)$/, '2nd onwards $1'], [/^\+ (.+) \/ item di atas (\d+)$/, '+ $1 / item above $2'], [/^di bawah (\d+) item$/, 'under $1 items'], [/^per item di atas (\d+)$/, 'per item above $1'],
+  [/^minimum (\S+) ton \/ CBM \(mana lebih tinggi\)$/, 'minimum $1 ton / CBM (whichever is higher)'], [/^(\S+) kg pertama$/, 'first $1 kg'],
   [/^Storage ditagih per room sesuai periode ((?:harian|mingguan|bulanan)(?:, (?:mingguan|bulanan))*): tarif penuh per periode, berapa pun isinya\.$/, (m, p) => `Storage is charged per room, per ${p.split(', ').map(x => ({ harian: 'daily', mingguan: 'weekly', bulanan: 'monthly' })[x]).join(' or ')} period: the full period rate applies regardless of the contents.`],
   [/^Lokasi gudang: (.+)\.$/, 'Warehouse location: $1.'], [/^Min\. (\d+) bulan$/, (m, n) => `Min. ${n} month${+n > 1 ? 's' : ''}`], [/^Luas (\S+) m² · ±(\S+) pallet$/, 'Area $1 m² · ±$2 pallet'],
   [/^Kendaraan yang tiba di luar jam operasional, atau mendekati jam akhir operasional sehingga bongkar muat berlangsung melewati pukul 17:00 \(Senin – Jumat\) atau 12:00 \(Sabtu\), dikenakan biaya lembur (Rp [\d.]+) per jam\.$/, 'Vehicles arriving outside operating hours, or close to closing time so that loading and unloading runs past 17:00 (Monday – Friday) or 12:00 (Saturday), are charged an overtime fee of $1 per hour.'],
@@ -6346,7 +6392,7 @@ R.terjemahFL = (d, b) => {
   const T = s => typeof s === 'string' ? terjemahTeksDok(s) : s, S = s => typeof s === 'string' ? terjemahTeksDok(s, false) : s;
   /* satuan + keterangan digabung " · ": bila utuh tidak ada padanan, terjemahkan per bagian (mis. "per hari · 5 hari gratis") */
   const SS = s => { const r = S(s); return typeof s === 'string' && r === s && s.includes(' · ') ? s.split(' · ').map(S).join(' · ') : r; };
-  const sel = c => c && typeof c === 'object' ? { ...c, ...(typeof c.v === 'string' ? { v: S(c.v) } : {}), ...(typeof c.sat === 'string' ? { sat: SS(c.sat) } : {}), ...(typeof c.sat2 === 'string' ? { sat2: SS(c.sat2) } : {}), ...(Array.isArray(c.nt) ? { nt: c.nt.map(x => typeof x === 'string' ? S(x) : x) } : {}) } : S(c);
+  const sel = c => c && typeof c === 'object' ? { ...c, ...(typeof c.v === 'string' ? { v: S(c.v) } : {}), ...(typeof c.sat === 'string' ? { sat: SS(c.sat) } : {}), ...(typeof c.sat2 === 'string' ? { sat2: SS(c.sat2) } : {}), ...(Array.isArray(c.nt) ? { nt: c.nt.map(x => typeof x === 'string' ? S(x) : x) } : {}), ...(c.tr ? { d: S(c.d), ntEn: S(c.nt) } : {}) } : S(c);
   const kv = x => Array.isArray(x) ? [T(x[0]), S(x[1])] : x && typeof x === 'object' ? { ...x, k: T(x.k), v: S(x.v) } : x;
   return {
     ...d, info: (d.info || []).map(kv), catatan: (d.catatan || []).map(T), ...(d.lampiran ? { lampiran: d.lampiran.map(l => ({ ...l, cap: T(l.cap) })) } : {}), ...(d.galLamp ? { galLamp: { ...d.galLamp, cap: T(d.galLamp.cap), ...(d.galLamp.subT ? { sub: T(d.galLamp.sub) } : {}) } } : {}),
@@ -8672,7 +8718,7 @@ const normJualQ = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ')
 const jualSetujuiTertinggi = (liniKey, nama) => { const n = normJualQ(nama); if (!n) return null; let best = null; (DB.list || []).forEach(q => { if (q.status !== 'disetujui') return; (q.baris || []).forEach(b => { if (b.liniKey !== liniKey || normJualQ(b.item) !== n) return; const j = Number(b.jual); if (j > 0 && (best === null || j > best)) best = j; }); }); return best; };
 window.__qt = {
   _jualSetujui: (l, n) => jualSetujuiTertinggi(l, n),
-  _ubahFL: () => { Q.kotor = true; segarTurunan(); }, _aset: () => asetSekarang(),
+  _ubahFL: () => { Q.kotor = true; const j = document.getElementById('qt-judul'); if (j && Q.edit && j !== document.activeElement) j.value = Q.edit.judul || ''; segarTurunan(); }, _aset: () => asetSekarang(),
   terkaitCustomer, orderTerkait, gambar, tabCustomer, tabOrder, jumlahOrder, laporanGambar, lembarGambar, panelTambahRate: cid => panelTambahRate(cid), jumlahCust: cid => DB.list.filter(q => q.customerId === cid).length, daftarCust: cid => DB.list.filter(q => q.customerId === cid).map(x => ({ id: x.id, nama: namaQ(x), judul: x.judul, status: x.status, tgl: x.dikirim || String(x.diubahPada || '').slice(0, 10) })),
   buka: bukaId, baru: mulaiBaru, _hargaTarifSekarang: hargaTarifSekarang, _MR: MR, _kunciTarif: kunciTarif, _Q: Q, _R: R, _Repo: Repo, _riwayatQ: rwSeperQ, _AQ: AQ, _renderDok: renderDok, _renderFit: renderDokFit, unduhRatePdf, _buatDocx: buatDocx, _namaFileWord: namaFileWord, _f: { barisDariLayanan, mrLayananLini, layananByKunci, modalTertinggiDepo, templateBaris, templateKunci, liniPunyaTemplate, liniBerTemplate, kolomLini, kolomBawaan, kolomTersimpan, cariMirip, terkaitCustomer, orderTerkait, cariCustomer, periodeAtur, periodeBaru, periodeTerakhir, statusPeriode, rkBangun, versiRatePeriode, LAP, imTgl, imNum, angkaRp, fmtRpIn, imCariCust, imCocok, belumDipakai, realisasiQ, rateBerlakuPada, senin, tambahHariIso, akhirBulan, DB, pastikanCustomer, kunciGrup }, _util: { senin, tambahHariIso, akhirBulan, hariAntara, periodeBaru, periodeAtur, periodeSebelumnya, periodeTerakhir, imTgl, imNum, angkaRp, angkaDok, versiRatePeriode }, _taruh: taruhPratinjau, _PENG: PENG, _buatPdf: buatPdf, _tungguGambar: tungguGambar
 };
