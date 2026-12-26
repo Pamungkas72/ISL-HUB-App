@@ -52,12 +52,12 @@ async function siapkan(browser, peran, pengaturan) {
       const sk = R.syaratLini('depo');
       return { id, en, mati, dua, sk };
     });
-    cek(r.id.length === 10, 'S&K depo harus 10 butir, dapat ' + r.id.length);
+    cek(r.id.length === 11, 'S&K depo harus 11 butir, dapat ' + r.id.length);
     cek(!r.id.some(t => /reimbursement|invoice pihak ketiga|penggantian biaya/i.test(t)), 'S&K depo masih memuat reimbursement: ' + JSON.stringify(r.id.filter(t => /reimbursement|invoice pihak ketiga|penggantian biaya/i.test(t))));
     cek(r.id.some(t => /^Ketentuan pembayaran: biaya layanan dibayarkan 30 hari setelah invoice/.test(t)), 'butir TOP 30 hari tidak ada: ' + JSON.stringify(r.id));
     cek(r.id.some(t => t === 'Keterlambatan pembayaran dikenakan denda sebesar 2% per bulan dari nilai invoice tagihan.'), 'butir denda 2% per bulan tidak ada: ' + JSON.stringify(r.id.filter(t => /Keterlambatan/.test(t))));
     cek(!r.id.some(t => /\{/.test(t)), 'placeholder belum terisi: ' + JSON.stringify(r.id.filter(t => /\{/.test(t))));
-    cek(!r.mati.some(t => /Keterlambatan/.test(t)) && r.mati.length === 9, 'denda per bulan nonaktif harus menghapus butir denda: ' + r.mati.length);
+    cek(!r.mati.some(t => /Keterlambatan/.test(t)) && r.mati.length === 10, 'denda per bulan nonaktif harus menghapus butir denda: ' + r.mati.length);
     cek(r.dua.some(t => /denda sebesar 3% per bulan/.test(t)), 'persen denda tidak mengikuti isian');
     cek(r.en.some(t => /penalty of 2% per month/.test(t)) && !r.en.some(t => /reimbursement|third-party invoice/i.test(t)), 'S&K English depo salah: ' + JSON.stringify(r.en.slice(-4)));
     cek(r.sk && r.sk.dendaBulan === 2 && r.sk.dendaBulanAktif === true && r.sk.tanpaReimb === true, 'syaratLini depo salah: ' + JSON.stringify(r.sk));
@@ -65,6 +65,18 @@ async function siapkan(browser, peran, pengaturan) {
     const cc = await p.evaluate(() => { const R = window.__qt._R; return R.tncGrup({ id: 'y', baris: [], liniManual: ['customs_clearance'], bahasa: 'id', tipe: 'satuan' }, 'id', { berlaku: '' }, []).flatMap(g => g.items.map(i => i.teks)); });
     cek(cc.some(t => /reimbursement/i.test(t)) && !cc.some(t => /per bulan/.test(t)), 'S&K Customs Clearance berubah: ' + JSON.stringify(cc.filter(t => /reimb|bulan/i.test(t))));
     cek(err.length === 0, 'galat konsol (1): ' + err.join(' | '));
+    await p.close();
+  }
+
+  // ===== 1b. S&K Depo 26 Des 2026: butir tersimpan yang belum disunting diganti, TOP 30 jadi 14, PIC depo dari Pengaturan (ID dan English) =====
+  {
+    const butir = (id, teks) => ({ id, kat: 'depo', kategori: 'lainnya', teks: { id: teks, en: '' }, aktif: true });
+    const { p, err } = await siapkan(browser, 'master', { syaratSampelVer: 8, syaratDepoVer: 1, depoTanpaReimb: true, syaratLini: { depo: { topLayanan: 30, picDepo: 'Uji PIC, WA 0800' } }, tnc: [
+      butir('dp3', 'Alamat depo: Jl. Raya Sulawesi No. 01, Tj. Priok, Jakarta. Lokasi strategis dekat Pelabuhan Tanjung Priok dan dipantau CCTV 24 jam.'), butir('dpX', 'Butir sunting pemilik.')] });
+    const r = await p.evaluate(() => { const R = window.__qt._R, t = b => R.tncGrup({ id: 'x', baris: [], liniManual: ['depo'], bahasa: b, tipe: 'satuan', topLayanan: 14 }, b, { berlaku: '' }, []).flatMap(g => g.items.map(i => i.teks)); return { id: t('id'), en: t('en'), top: R.syaratLini('depo').topLayanan }; });
+    cek(r.top === 14 && r.id.length === 3 && /PIC depo: \*\*Uji PIC, WA 0800\*\*/.test(r.id[0]) && /^Keunggulan depo/.test(r.id[1]) && r.id[2] === 'Butir sunting pemilik.', 'migrasi S&K Depo 26 Des: ' + JSON.stringify(r));
+    cek(/Depot contact: \*\*Uji PIC/.test(r.en[0]) && /^Depot advantages/.test(r.en[1]), 'S&K Depo English: ' + JSON.stringify(r.en));
+    cek(err.length === 0, 'galat konsol (1b): ' + err.join(' | '));
     await p.close();
   }
 
@@ -261,7 +273,7 @@ async function siapkan(browser, peran, pengaturan) {
     }));
     cek(f.toplayanan && !f.toppihak && !f.dendaPihak, `[${peran}] panel depo: TOP reimbursement/denda pihak ketiga tidak boleh ada (${JSON.stringify(f)})`);
     cek(f.dendaBulan === '2' && f.dendaBulanOn === true, `[${peran}] denda per bulan bawaan harus 2% aktif: ${f.dendaBulan}/${f.dendaBulanOn}`);
-    cek(f.butir.length === 10 && !f.butir.some(t => /reimbursement|invoice pihak ketiga/i.test(t)), `[${peran}] daftar S&K di form salah (${f.butir.length})`);
+    cek(f.butir.length === 11 && !f.butir.some(t => /reimbursement|invoice pihak ketiga/i.test(t)), `[${peran}] daftar S&K di form salah (${f.butir.length})`);
     // sakelar denda mengikuti butir
     await p.evaluate(() => { const c = document.getElementById('qt-dendabulanaktif'); c.checked = false; c.dispatchEvent(new Event('change', { bubbles: true })); });
     const off = await p.evaluate(() => ({ persen: document.getElementById('qt-dendabulan').disabled, baris: document.querySelector('#qt-tnc [data-denda-bulan]').classList.contains('is-off'), cek: document.querySelector('#qt-tnc [data-denda-bulan] [data-tcc-on]').checked }));
@@ -384,7 +396,7 @@ async function siapkan(browser, peran, pengaturan) {
     const buka = async lini => { await p.evaluate(l => { const b = document.createElement('button'); b.dataset.qt = 'atur-template'; b.dataset.lini = l; b.dataset.tab = 'tnc'; document.body.appendChild(b); b.click(); b.remove(); }, lini); await p.waitForTimeout(300); };
     await buka('depo');
     let d = await p.evaluate(() => ({ topPihak: !!document.querySelector('[data-tsk="topPihak"]'), dendaPihak: !!document.querySelector('[data-tsk="dendaPihak"]'), bulan: (document.querySelector('[data-tsk="dendaBulan"]') || {}).value, tl: (document.querySelector('[data-tsk="topLayanan"]') || {}).value, butir: document.querySelectorAll('#tl-p-tnc [data-tt="id"]').length }));
-    cek(!d.topPihak && !d.dendaPihak && d.bulan === '2' && d.tl === '30' && d.butir === 10, 'template depo: kolom/isian salah ' + JSON.stringify(d));
+    cek(!d.topPihak && !d.dendaPihak && d.bulan === '2' && d.tl === '14' && d.butir === 11, 'template depo: kolom/isian salah ' + JSON.stringify(d));
     await p.evaluate(() => { const i = document.querySelector('[data-tsk="dendaBulan"]'); i.value = '2.5'; i.dispatchEvent(new Event('input', { bubbles: true })); });
     await p.evaluate(() => document.querySelector('[data-tl="simpan"]').click()); await p.waitForTimeout(500);
     const sk = await p.evaluate(() => window.__qt._R.syaratLini('depo'));
@@ -411,21 +423,21 @@ async function siapkan(browser, peran, pengaturan) {
     const { p, err } = await siapkan(browser, 'master', null);
     await p.evaluate(() => { window.__qt.baru(''); window.ISLFL.terapkanAwal(window.__qt._Q.edit, 'depo'); window.__qt.gambar(); });
     await p.waitForTimeout(300);
-    const a = await p.evaluate(() => { const st = window.__qt._Q.edit.formLini.s; return { on: Object.values(st.rows).every(rs => rs.every(r => r.on === true)), kel: [...document.querySelectorAll('.fl-ck')].map(x => x.classList.contains('is-buka')), n: [...document.querySelectorAll('.fl-ck__n')].map(x => x.textContent.trim()), cb: document.querySelectorAll('.fl-ck input[type=checkbox]').length }; });
-    cek(a.on, 'centang: semua layanan harus tercentang bawaan');
+    const a = await p.evaluate(() => { const st = window.__qt._Q.edit.formLini.s; return { on: Object.values(st.rows).every(rs => rs.every(r => r.on === !/Fumigasi/.test(r.uraian))), kel: [...document.querySelectorAll('.fl-ck')].map(x => x.classList.contains('is-buka')), n: [...document.querySelectorAll('.fl-ck__n')].map(x => x.textContent.trim()), cb: document.querySelectorAll('.fl-ck input[type=checkbox]').length }; });
+    cek(a.on, 'centang: semua layanan tercentang bawaan kecuali fumigasi');
     cek(a.kel.length === 4 && a.kel[0] === true && a.kel.slice(1).every(x => x === false), 'centang: hanya kelompok A yang terbuka bawaan: ' + JSON.stringify(a.kel));
     cek(a.n[0] === '4 / 4' && a.cb === 4, 'centang: hitungan kelompok A (kolom kosong memakai rekomendasi otomatis, jadi 4 / 4) dan jumlah centang salah: ' + JSON.stringify(a));
     const isi = async (path, v) => { await p.focus(`[data-fl="${path}"]`); await p.fill(`[data-fl="${path}"]`, v); };
     await isi('rows.0.0.h20', '45000'); await isi('rows.0.1.h20', '60000');
     let b = await p.evaluate(() => ({ n: document.querySelector('.fl-ck__n').textContent.trim(), ring: document.querySelector('.fl-ck__ring').textContent, baris: window.__qt._Q.edit.baris.length, fokus: document.activeElement.dataset.fl }));
-    cek(b.n === '4 / 4' && /14 layanan terisi/.test(b.ring) && b.baris === 27, 'centang: hitungan live salah (14 layanan berisi rekomendasi otomatis = 27 baris): ' + JSON.stringify(b));
+    cek(b.n === '4 / 4' && /13 layanan terisi/.test(b.ring) && b.baris === 25, 'centang: hitungan live salah (13 layanan berisi rekomendasi otomatis = 25 baris): ' + JSON.stringify(b));
     cek(b.fokus === 'rows.0.1.h20', 'centang: fokus hilang saat mengetik');
     await p.evaluate(() => { const c = document.querySelector('[data-fl="rows.0.1.on"]'); c.click(); }); await p.waitForTimeout(200);
     b = await p.evaluate(() => ({ baris: window.__qt._Q.edit.baris.map(x => x.item), isi: document.querySelector('.fl-ck__n').textContent.trim(), inputs: document.querySelectorAll('[data-fl="rows.0.1.h20"]').length }));
-    cek(b.baris.length === 25 && !b.baris.some(x => /Storage Container DG/.test(x)) && b.isi === '3 / 4' && b.inputs === 0, 'centang: layanan yang dilepas centangnya tidak boleh ikut dan kotak harganya tersembunyi: ' + JSON.stringify(b));
+    cek(b.baris.length === 23 && !b.baris.some(x => /Storage Container DG/.test(x)) && b.isi === '3 / 4' && b.inputs === 0, 'centang: layanan yang dilepas centangnya tidak boleh ikut dan kotak harganya tersembunyi: ' + JSON.stringify(b));
     // PDF: hanya layanan tercentang dan berharga
     const dok = await p.evaluate(() => window.ISLFL.dok(window.__qt._Q.edit).blok.map(x => x.baris.length));
-    cek(JSON.stringify(dok) === '[3,5,3,2]', 'centang: PDF memuat layanan tercentang dan berharga (rekomendasi otomatis), tanpa DG yang dilepas: ' + JSON.stringify(dok));
+    cek(JSON.stringify(dok) === '[3,5,3,1]', 'centang: PDF memuat layanan tercentang dan berharga (rekomendasi otomatis), tanpa DG yang dilepas: ' + JSON.stringify(dok));
     // buka kelompok B, ubah nama, tambah layanan manual dengan keterangan
     await p.evaluate(() => document.querySelector('[data-fla="grup-buka"][data-flx="1"]').click()); await p.waitForTimeout(150);
     await p.evaluate(() => document.querySelector('[data-fla="grup-ubah"][data-flx="1"]').click()); await p.waitForTimeout(150);
@@ -645,7 +657,7 @@ async function siapkan(browser, peran, pengaturan) {
       cek(br['LOLO FULL 20 ft'] === 400000 && br['LOLO FULL 40 ft'] === 500000 && br['Storage Container Dry 20 ft'] === 60000 && br['Container to Container 40 ft'] === 5000000 && br['Terminal Peti Kemas / Depo 20 ft'] === 700000 && br['Fee administrasi'] === 60000, peran + ': kolom kosong harus otomatis memakai rekomendasi di baris quotation: ' + JSON.stringify(br));
       cek(!Object.keys(br).some(k => /Pengambilan Sampel/.test(k)), peran + ': layanan tanpa angka rekomendasi tidak boleh ikut otomatis: ' + JSON.stringify(Object.keys(br).filter(k => /Pengambilan/.test(k))));
       const ring = await p.evaluate(() => (document.querySelector('.fl-ck__ring .fl-ck__chip') || {}).textContent);
-      cek(/^14 layanan terisi/.test(ring), peran + ': ringkasan harus menghitung 14 layanan terisi otomatis: ' + ring);
+      cek(/^13 layanan terisi/.test(ring), peran + ': ringkasan harus menghitung 13 layanan terisi otomatis: ' + ring);
       // isi sendiri menang; 0 berarti tidak ditawarkan; layanan yang tidak dicentang tidak ikut
       await isi(p, LF20, '410000'); await isi(p, LF40, '0'); await p.waitForTimeout(250); br = await baris(p);
       cek(br['LOLO FULL 20 ft'] === 410000 && !('LOLO FULL 40 ft' in br), peran + ': angka yang diketik menang dan 0 berarti tidak ditawarkan: ' + JSON.stringify([br['LOLO FULL 20 ft'], 'LOLO FULL 40 ft' in br]));
@@ -732,7 +744,7 @@ async function siapkan(browser, peran, pengaturan) {
   // ===== 13. Pop-up sebelum terbit: tarif Depo yang belum diisi dan tidak punya rekomendasi (tidak memblokir, tidak tampil di PDF) =====
   try {
     const { p, err } = await siapkan(browser, 'master', null);
-    await p.evaluate(() => { window.__qt.baru('c1'); const e = window.__qt._Q.edit; window.ISLFL.terapkanAwal(e, 'depo'); e.customerNama = 'PT Lama Terdaftar'; e.customerId = 'c1'; window.__qt.gambar(); }); await p.waitForTimeout(300);
+    await p.evaluate(() => { window.__qt.baru('c1'); const e = window.__qt._Q.edit; window.ISLFL.terapkanAwal(e, 'depo'); e.formLini.s.rows[3][1].on = true; e.customerNama = 'PT Lama Terdaftar'; e.customerId = 'c1'; window.__qt.gambar(); }); await p.waitForTimeout(300);
     const kos = () => p.evaluate(() => window.ISLFL.hargaKosong(window.__qt._Q.edit).map(x => x.nama + ':' + x.ukuran.join('/') + (x.semua ? ':semua' : '')));
     let k = await kos();
     cek(JSON.stringify(k) === JSON.stringify(['Pengambilan Sampel:20 ft/40 ft:semua']), 'hanya layanan tanpa rekomendasi dan tanpa harga yang tercatat kosong: ' + JSON.stringify(k));
