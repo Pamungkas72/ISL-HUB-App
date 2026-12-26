@@ -41,19 +41,19 @@ const FOTO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ
 const T = { cool: 22000, chill: 30000, frozen: 650000, room: 48000000, rack: 8000, floor: 6500, hGab: 65000, hIn: 35000, hOut: 35000, label: 1500, wrap: 15000, pack: 4500, pick: 3000, kit: 2500 };
 const dasar = { spek: { nama: 'Gudang Marunda', alamat: 'Kawasan Pergudangan Marunda Center, Blok B No. 12, Cilincing', kota: 'Jakarta Utara' }, t: T };
 const SKENARIO = {
-  penuh: { ...dasar, tipe: 'cold', cool: true, room: true, bundel: true, minon: true, rmin: '6', dep: true, dm: 'min', pecah: true, hand: 'rton', kecil: true, wsat: 'karton', foto: [1, 2, 3, 4, 5, 6].map(i => ({ src: FOTO, judul: 'Foto ' + i, ket: 'Area ' + i })) },
-  dry: { ...dasar, tipe: 'dry', rak: 'floor', hand: 'pallet', foto: [] },
-  kecil: { ...dasar, tipe: 'cold', cool: false, room: false, minon: true, dep: false, foto: [1, 2].map(i => ({ src: FOTO, judul: 'Foto ' + i, ket: '' })) },
-  tambah: { ...dasar, tipe: 'cold', cool: true, room: true, foto: [], x: { cold: [1, 2, 3, 4].map(i => ({ n: 'Blast ' + i, k: '−40 °C', p: i % 2 ? 'Harian' : 'Bulanan', t: 90000 + i })), dry: [{ n: 'Mezzanine', p: 'Harian', t: 7000 }], hand: [1, 2, 3, 4].map(i => ({ n: 'Cross dock ' + i, k: '', u: 'per ton', t: 40000 + i })), va: [1, 2, 3, 4].map(i => ({ n: 'Stamping ' + i, k: '', u: 'per pcs', t: 2000 + i })) } },
-  perroom: { ...dasar, tipe: 'cold', cool: true, room: false, foto: [], t: { cool: 35000000, chill: 41000000, frozen: 65000000 }, un: { cool: 'per room', chill: 'per room', frozen: 'per room' }, per: { cool: 'Bulanan', chill: 'Bulanan', frozen: 'Bulanan' }, x: { cold: [{ n: 'Chill room B', k: '0 – 8 °C', p: 'Bulanan', u: 'per room', t: 85000000 }] } },
-  campur: { ...dasar, tipe: 'cold', cool: true, room: false, foto: [], un: { cool: 'per room' } },
-  bebas: { ...dasar, tipe: 'cold', room: true, bundel: false, minon: false, dep: true, dm: 'bebas', depNom: 100000000, foto: [] }
+  penuh: { ...dasar, tipe: 'cold', cool: true, room: true, bundel: true, rmin: '6', dep: true, dm: 'min', pecah: true, hsat: 'revenue ton', kecil: true, un: { wrap: 'karton', label: 'drum' }, luas: '80 m² · ±40 pallet', konsep: 'Dedicated', kunci: '1 room', masa: '12 bulan', cat: { chill: 'Hanya berlaku di gudang HLC' }, min: { chill: '5' }, foto: [1, 2, 3, 4, 5, 6].map(i => ({ src: FOTO, judul: 'Foto ' + i, ket: 'Area ' + i })) },
+  dry: { ...dasar, tipe: 'dry', room: true, bundel: false, nm: { room: 'Sewa Gudang G' }, un: { floor: 'CBM' }, per: { floor: 'bulan' }, cash: true, foto: [] },
+  kecil: { ...dasar, tipe: 'cold', cool: false, room: false, dep: false, denda: false, foto: [1, 2].map(i => ({ src: FOTO, judul: 'Foto ' + i, ket: '' })) },
+  tambah: { ...dasar, tipe: 'cold', cool: true, room: true, foto: [], x: { cold: [1, 2, 3, 4].map(i => ({ n: 'Blast ' + i, k: '−40 °C', p: i % 2 ? 'hari' : 'bulan', u: 'pallet', t: 90000 + i })), dry: [{ n: 'Mezzanine', p: 'hari', t: 7000 }], hand: [1, 2, 3, 4].map(i => ({ n: 'Cross dock ' + i, k: '', u: 'per ton', t: 40000 + i })), va: [1, 2, 3, 4].map(i => ({ n: 'Stamping ' + i, k: '', u: 'per pcs', t: 2000 + i })) } },
+  bebas: { ...dasar, tipe: 'cold', room: true, bundel: false, rmin: '', dep: true, dm: 'bebas', depNom: 100000000, foto: [] },
+  lama: { ...dasar, tipe: 'cold', room: true, min: null, hand: 'rton', wsat: 'karton', rp: 10, rl: 8, rpal: 40, minon: true, rmin: '3', masa: '12 bulan', nt: { chill: 'Catatan lama' }, foto: [] }
 };
 
 async function render(p, nama, bhs) {
   return p.evaluate(async ({ s, bhs }) => {
     const Q = window.__qt._Q; Q.edit = null; Q.view = 'list'; window.__qt.gambar(); window.__qt.baru('c1'); window.ISLFL.terapkanAwal(Q.edit, 'gudang');
     Object.assign(Q.edit.formLini.s, JSON.parse(JSON.stringify(s)));
+    if (s.min === null) delete Q.edit.formLini.s.min;
     Q.edit.customerNama = 'PT Uji'; Q.edit.judul = 'Test'; Q.edit.bahasa = bhs;
     const o = await window.__qt._renderDok(window.__qt._R.bangunModel(Q.edit, null), {}, { densitas: 0 });
     const tinggi = o.pages.map(pg => { const b = pg.querySelector('.isl-body'); return b ? Math.round(b.scrollHeight - b.clientHeight) : 0; });
@@ -73,25 +73,23 @@ async function render(p, nama, bhs) {
     const r = hasil[k + b] = await render(p, k, b);
     cek(r.luap.every(x => x <= 1), `[${k}/${b}] isi melewati batas halaman: ${r.luap}`);
     cek(r.validasi.length === 0, `[${k}/${b}] validasi: ${r.validasi}`);
-    if (b === 'en') { const sisa = [...new Set(r.teks.split('\n').map(x => x.trim()).filter(x => x && ID.test(x) && !/Gudang Marunda|Kawasan|Jakarta|Foto \d|Area \d|Tanjung Priok/.test(x)))]; cek(sisa.length === 0, `[${k}/en] teks Indonesia tersisa: ${sisa.slice(0, 5).join(' | ')}`); }
+    if (b === 'en') { const sisa = [...new Set(r.teks.split('\n').map(x => x.trim()).filter(x => x && ID.test(x) && !/Gudang Marunda|Kawasan|Jakarta|Foto \d|Area \d|Tanjung Priok|gudang HLC|Sewa Gudang G/.test(x)))]; cek(sisa.length === 0, `[${k}/en] teks Indonesia tersisa: ${sisa.slice(0, 5).join(' | ')}`); }
     if (folder) { await p.setViewportSize({ width: 900, height: 1200 }); const hal = await p.$$('.uji-hal'); for (let i = 0; i < hal.length; i++) await hal[i].screenshot({ path: `${folder}/gudang-${k}-${b}-${i + 1}.png` }); }
   }
-  const t = x => hasil[x].teks;
-  // penuh: semua fitur tampil
-  cek(/Cool room/.test(t('penuhid')) && /Frozen · sewa 1 room/.test(t('penuhid')) && /MIN\. 6 BULAN/i.test(t('penuhid')) && /Include handling/.test(t('penuhid')), 'penuh: baris Cool room, sewa 1 room, chip minimum, atau Include handling tidak tampil');
-  cek(/Handling out/.test(t('penuhid')) && /per revenue ton/.test(t('penuhid')) && /per karton/.test(t('penuhid')) && /Kitting/.test(t('penuhid')), 'penuh: handling pisah, revenue ton, wrapping karton, atau paket kecil tidak tampil');
-  cek(/Deposit sewa 1 room sebesar nilai minimum masa sewa \(6 bulan × Rp 48\.000\.000 = Rp 288\.000\.000\)/.test(t('penuhid')), 'penuh: deposit default = tarif x minimum masa salah');
-  cek(/Lampiran: Foto Gudang/.test(t('penuhid')) && hasil.penuhid.n >= 3, 'penuh: lampiran foto tidak ada');
-  cek(/Min\. 6 months/i.test(t('penuhen')) && /Appendix: Warehouse Photos/.test(t('penuhen')) && /1-room rental deposit equal to the minimum rental period \(6 months × Rp 48\.000\.000 = Rp 288\.000\.000\)/.test(t('penuhen')), 'penuh: English minimum/lampiran/deposit salah');
-  // dry: tanpa suhu, tanpa room, tanpa minimum masa, tanpa lampiran
-  cek(!/Suhu ruang|sewa 1 room|Minimum masa pemakaian|Lampiran/.test(t('dryid')) && /Non-racking/.test(t('dryid')) && /tertinggi/.test(t('dryid')), 'dry: masih memuat butir Cold atau tidak memuat Non-racking');
-  // kecil: tanpa room, tanpa Cool room, 2 foto, tanpa paket kecil
-  cek(!/Cool room|Sewa 1 room dikenakan|Packaging/.test(t('kecilid')) && /Lampiran: Foto Gudang/.test(t('kecilid')), 'kecil: Cool room/sewa room/paket kecil muncul atau lampiran hilang');
-  // bebas: tanpa minimum, tanpa bundling, deposit nominal bebas
-  cek(/TANPA MINIMUM/i.test(t('bebasid')) && !/Include handling/.test(t('bebasid')) && /sebesar Rp 100\.000\.000 sesuai kesepakatan kontrak/.test(t('bebasid')) && !/sewa 1 room (dengan|\d)/.test(t('bebasid')), 'bebas: saklar minimum/bundling/deposit salah: ' + (t('bebasid').match(/Minimum masa[^\n]*/) || [''])[0]);
-  // satuan per room: tampil di semua varian; S&K mengikuti satuan yang dipakai
-  cek((t('perroomid').match(/per room/g) || []).length >= 5 && !/per pallet \/ ton/.test(t('perroomid')) && /Storage ditagih per room sesuai periode bulanan/.test(t('perroomid')) && /Storage is charged per room, per monthly period/.test(t('perroomen')), 'perroom: satuan atau S&K per room salah');
-  cek(/per pallet \/ ton \/ CBM/.test(t('campurid')) && /nilai aktual tertinggi/.test(t('campurid')) && /Varian dengan satuan per room/.test(t('campurid')) && /Variants priced per room/.test(t('campuren')), 'campur: satuan campuran atau S&K salah');
+  const t = x => hasil[x].teks, ada = (x, ...re) => re.forEach(r => cek(r.test(t(x)), `${x}: tidak ada ${r}`)), tak = (x, ...re) => re.forEach(r => cek(!r.test(t(x)), `${x}: seharusnya tidak ada ${r}`));
+  // penuh: baris berwarna, minimum, catatan, konsep, S&K lengkap, TOP 14
+  ada('penuhid', /Cool room/, /Frozen · sewa 1 room/, /MINIMUM 6 BULAN · TERMASUK HANDLING/i, /MINIMUM 5 PALLET/i, /Hanya berlaku di gudang HLC/, /Handling out/, /per revenue ton/, /per karton/, /per drum/, /Kitting/, /Dedicated · 1 room/, /minimum 12 bulan/, /Pembayaran TOP 14 hari/, /2% per bulan/, /Khusus sewa per satuan/, /Sewa 1 room dikenakan/, /Khusus sewa ruangan/,
+    /Deposit sewa 1 room sebesar nilai minimum masa sewa \(6 bulan × Rp 48\.000\.000 = Rp 288\.000\.000\)/, /Lampiran: Foto Gudang/);
+  tak('penuhid', /lanjutan\)\s*\n\s*\d+\./i, /sudah mencakup in dan out/);
+  ada('penuhen', /MINIMUM 6 MONTHS · INCLUDES HANDLING/i, /Appendix: Warehouse Photos/, /Payment terms: 14 days/, /minimum 12 months/);
+  // dry: sewa gudang bisa diberi nama, rack dan floor sekaligus, cash
+  ada('dryid', /Racking/, /Non-racking/, /Sewa Gudang G/, /per CBM · per bulan/, /Pembayaran cash/, /Sewa gudang atau blok dikenakan/, /wajib dikonfirmasi/);
+  tak('dryid', /Suhu ruang|sewa 1 room|TOP|Lampiran/i);
+  // kecil: tanpa room, minimum, denda; hanya butir per satuan
+  ada('kecilid', /Khusus sewa per satuan/, /Lampiran: Foto Gudang/); tak('kecilid', /Cool room|Sewa 1 room|Khusus sewa ruangan|denda|Packaging/);
+  tak('bebasid', /MINIMUM \d/i, /Include|TERMASUK HANDLING/); ada('bebasid', /sebesar Rp 100\.000\.000 sesuai kesepakatan kontrak/);
+  // draf lama: satuan, luas, dan catatan lama terbawa
+  ada('lamaid', /per revenue ton/, /per karton/, /80 m² · ±40 pallet/, /Catatan lama/);
   // baris tambahan: tercetak semua, varian Dry tidak bocor ke Cold, tombol tambah/hapus di formulir bekerja
   cek([1, 2, 3, 4].every(i => ['Blast ', 'Cross dock ', 'Stamping '].every(n => t('tambahid').includes(n + i) && t('tambahen').includes(n + i))) && !/Mezzanine/.test(t('tambahid')), 'tambah: baris tambahan tidak tercetak atau varian Dry bocor');
   const f = await p.evaluate(() => { const Q = window.__qt._Q, s = Q.edit.formLini.s; delete s.x; window.__qt.gambar(); const klik = (a, x) => document.querySelector(`[data-fla="${a}"][data-flx="${x}"]`).click(), h = [];
