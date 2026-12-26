@@ -100,7 +100,7 @@ const renderRt = (p, m) => p.evaluate(async m => {
     const m = window.__qt._R.bangunModel(e, window.__islCU.S.customers[0]); return { blok: m.fl.blok, cek: window.ISLFL.validasi(e) };
   });
   const bl = mb.blok.filter(b => b.jenis === 'tabel'), rw = bl.flatMap(b => b.baris), c = i => rw[i].c;
-  cek(bl.length === 3 && bl.map(b => b.cap).join('|') === 'Import dan Export|REPO|Domestik' && bl.map(b => b.dz.lEn).join('|') === 'Import and Export · port|REPO|Domestic', 'blok: tiga tabel Import dan Export, REPO, Domestik: ' + JSON.stringify(bl.map(b => [b.cap, b.dz])));
+  cek(bl.length === 3 && bl.map(b => b.cap).join('|') === 'Import dan Export|REPO|Domestik' && bl.map(b => b.dz.lEn || b.dz.vEn).join('|') === 'Import and Export · port|REPO|Domestic' && bl[1].dz.v === 'REPO' && bl[2].dz.v === 'Domestik', 'blok: tiga tabel Import dan Export, REPO, Domestik: ' + JSON.stringify(bl.map(b => [b.cap, b.dz])));
   cek(rw.length === 5 && c(0)[0].v === '1' && c(1)[0].v === '' && c(1)[1].d === 'Cikarang' && c(0)[1].lb.join() === 'Head Tronton' && c(1)[1].lb.join() === 'Flatbed' && c(1)[1].nt === 'Muatan berat' && c(2)[1].d === 'Cikupa' && !c(2)[1].lb.length, 'label di samping destinasi, satu nomor per lokasi: ' + JSON.stringify(rw.slice(0, 3)));
   cek(c(3)[1].o === 'Depo Cikarang' && c(3)[1].d === 'Gudang Cibitung' && c(4)[1].o === 'Jakarta' && c(4)[1].d === 'Bandung' && c(4)[1].via === 'via Surabaya', 'REPO dan Domestik: origin, destinasi, titik antara jadi via: ' + JSON.stringify([c(3)[1], c(4)[1]]));
   cek(mb.cek.some(x => /Flatbed/.test(x)), 'buntut: S&K Flatbed wajib karena ada tarif Flatbed di baris: ' + JSON.stringify(mb.cek));
