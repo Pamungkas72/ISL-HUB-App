@@ -688,8 +688,8 @@ LINI.trucking_trailer = {
         if (ket) sel.nt = sel.ntEn = ket;
         baris.push({ k: gi % 2 ? 'dz-z' : '', c: [{ dp: 'no', v: j ? '' : String(++no) }, sel, ...UK.map(kk => { const v = hargaSel(r[kk]); return { v, rp: v !== '—', a: 'r' }; })] });
       }));
-      const l = dom ? judul : `${judul} · port`, lEn = dom ? (EN[judul] || judul) : `${EN[judul] || judul} · port`;
-      const dz = { l, lEn, v: dom ? 'Origin → destinasi' : port, vEn: dom ? 'Origin → destination' : port, i: 'per trip', iEn: 'per trip' };
+      /* REPO dan Domestik cukup judul bloknya (koreksi pemilik 26 Des 2026) */
+      const jEn = EN[judul] || judul, dz = dom ? { l: '', lEn: '', v: judul, vEn: jEn, i: 'per trip', iEn: 'per trip' } : { l: `${judul} · port`, lEn: `${jEn} · port`, v: port, vEn: port, i: 'per trip', iEn: 'per trip' };
       const kolom = [{ h: 'No', w: 34, a: 'c' }, { h: dom ? 'Rute' : 'Destinasi', hEn: dom ? 'Route' : 'Destination', w: 674 - 34 - 112 * UK.length, a: 'l' }, ...UK.map(kk => ({ h: `${kk.slice(1)} FT`, w: 112, a: 'r' }))];
       blok.push({ jenis: 'tabel', dp: true, dz, headSendiri: true, alir: true, kelas: `dz dz-n${UK.length}`, cap: judul, kolom, baris });
       if (rute.length) blok.push({ jenis: 'dzn', baris: [], rute });

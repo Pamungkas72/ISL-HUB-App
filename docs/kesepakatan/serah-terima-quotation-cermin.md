@@ -44,3 +44,5 @@ Keputusan owner 25 Des 2026: CDD Long masuk kelompok tarif CDE/CDD (bersama Blin
 - Tabel Distribusi (`formulir-lini.js` dok, CSS `.dz` di `dok-inti.js`), saringan S&K per unit (`saringSk`), S&K bawaan versi 6, kop rapat semua quotation tema-b, Express mati untuk multi drop.
 - CDE Long ikut kelompok CDE/CDD. Butir multi drop Distribusi tidak lagi menyebut "(tujuan)" karena tujuan yang ditampilkan = titik terakhir.
 - Word (.docx) belum ikut kop rapat (tata letak sendiri).
+
+- Aturan pemilik (25 Des 2026): satu kanvas dipakai ulang untuk revisi tiap halaman/quotation; isi lama diganti. Distribusi dan Trailer sudah diterapkan (26 Des 2026).
