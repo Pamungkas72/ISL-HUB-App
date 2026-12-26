@@ -337,7 +337,7 @@ MESIN.tabel = {
     if (cfg.centang) {
       const T = window.ISLTemplate, tpl = cfg.liniKey && T && T.tersimpan(cfg.liniKey) ? T.baris(cfg.liniKey) : [];
       const cocok = nama => { const n = normT(nama); return tpl.some(x => { const ln = normT(x.layananNama || x.layanan); return ln === n || ln.startsWith(n + ' ') || n.startsWith(ln + ' '); }); };
-      Object.values(o.rows).forEach(rows => rows.forEach(r => { r.on = !tpl.length || cocok(r.uraian) || NAMA_FEE.includes(r.uraian); }));   /* Fee administrasi selalu tercentang bawaan (9 Nov 2026): bukan layanan Master Rate, jadi tidak ikut daftar template */
+      Object.values(o.rows).forEach(rows => rows.forEach(r => { r.on = tpl.length ? cocok(r.uraian) || NAMA_FEE.includes(r.uraian) : !r.awalMati; }));   /* Fee administrasi selalu tercentang bawaan (9 Nov 2026): bukan layanan Master Rate, jadi tidak ikut daftar template */
     } if (cfg.blokAwalOff) o.off = Object.fromEntries(cfg.blokAwalOff.map(i => [String(i), true])); return o; },
   html(st, cfg, e) {
     let h = cfg.htmlAtas ? cfg.htmlAtas(st, e) : '';
@@ -476,7 +476,7 @@ LINI.depo = {
     { judul: 'A. Storage', sub: 'Penyimpanan kontainer', kolom: kolUkuran(), baris: [brs('Storage Container Dry', 'per hari'), brs('Storage Container DG', 'per hari'), brs('Storage Container Reefer', 'per hari'), brs('Storage Empty', 'per hari')] },
     { judul: 'B. Handling', sub: 'Lift on dan lift off', tunggal: true, kolom: kolUkuran(), baris: [brs('LOLO FULL', 'per container'), brs('LOLO EMPTY', 'per container'), brs('DEPO SHIFTING', 'per container'), brs('Plugging & Monitoring', 'per hari / per container'), brs('Fee administrasi', 'per invoice')] },
     { judul: 'C. Stripping / Stuffing', sub: 'Bongkar dan muat kontainer', kolom: kolUkuran(), baris: [brs('Container to Truck', 'per container'), brs('Container to Container', 'per container'), brs('Reworks Container / Behandle', 'per container'), brs('Pengambilan Sampel', 'per container', 'Buka pintu')] },
-    { judul: 'D. Trucking REPO', sub: 'Pemindahan kontainer dari dan ke depo', kolom: kolUkuran(), baris: [brs('Terminal Peti Kemas / Depo', 'per container', 'Belum termasuk biaya gatepass pelabuhan yang berlaku'), brs('Extra Moving (Fumigasi Area)', 'per container')] }
+    { judul: 'D. Trucking REPO', sub: 'Pemindahan kontainer dari dan ke depo', kolom: kolUkuran(), baris: [brs('Terminal Peti Kemas / Depo', 'per container', 'Belum termasuk biaya gatepass pelabuhan yang berlaku'), { ...brs('Extra Moving (Fumigasi Area)', 'per container'), awalMati: true }] }
   ],
   modalSel: (r, k) => modalMR('depo', r.uraian, { ukuran: k.k === 'h40' ? '40ft' : k.k === 'h20' && r.h40 !== undefined ? '20ft' : undefined }),
   namaSel: (r, k) => `${r.uraian} ${k.k === 'h40' ? '40 ft' : '20 ft'}`,

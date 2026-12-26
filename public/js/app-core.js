@@ -1988,12 +1988,19 @@ const CC_PEMBUKA = kalimatBaku('customs_clearance', 'pembuka', 'id');
 const CC_PENUTUP = kalimatBaku('customs_clearance', 'penutup', 'id');
 const BANK_DEPO = 'Pembayaran hanya dilakukan melalui transfer ke: Bank Mandiri, Account No. 120-001117384-1, a.n PT Indo Sukses Logistik.';
 const BANK_DEPO_EN = 'Payment is made only by bank transfer to: Bank Mandiri, Account No. 120-001117384-1, a.n. PT Indo Sukses Logistik.';
-/* 18 Des 2026: urutan baru; alamat depo default butir 3 (S&K bisa disunting per quotation) */
+/* 18 Des 2026: urutan baru; alamat depo default butir 3 (S&K bisa disunting per quotation). {picDepo} diisi dari Pengaturan (nomor tidak ditulis di kode) */
+const DEPO_ALAMAT = 'Alamat depo: Jl. Raya Sulawesi No. 01, Tj. Priok, Jakarta.{picDepo}';
+const DEPO_UNGGUL = 'Keunggulan depo: berlokasi **strategis dekat Pelabuhan Tanjung Priok**, bersertifikat **Dangerous Goods (DG)** untuk menampung kontainer DG, siap menampung **kontainer reefer**, dan dipantau CCTV 24 jam.';
+const DEPO_GATE = 'Gate depo (akses keluar masuk kontainer) buka 24 jam, 24/7.';
+/* bawaan sebelum 26 Des 2026: dipakai migrasi */
+const DEPO_ALAMAT_LAMA = 'Alamat depo: Jl. Raya Sulawesi No. 01, Tj. Priok, Jakarta. Lokasi strategis dekat Pelabuhan Tanjung Priok dan dipantau CCTV 24 jam.';
+const DEPO_GATE_LAMA = 'Gate depo (akses keluar masuk kontainer) buka 24 jam, 24/7. Kegiatan stripping / stuffing mengikuti jam operasional pada butir berikut.';
 const SYARAT_DEPO_BAWAAN = [
   'Tarif belum termasuk PPN dan pajak lain yang timbul; dikenakan sesuai ketentuan yang berlaku.',
   'Perubahan harga dapat terjadi apabila terdapat perubahan tarif vendor, BBM, atau kebijakan pemerintah.',
-  'Alamat depo: Jl. Raya Sulawesi No. 01, Tj. Priok, Jakarta. Lokasi strategis dekat Pelabuhan Tanjung Priok dan dipantau CCTV 24 jam.',
-  'Gate depo (akses keluar masuk kontainer) buka 24 jam, 24/7. Kegiatan stripping / stuffing mengikuti jam operasional pada butir berikut.',
+  DEPO_ALAMAT,
+  DEPO_UNGGUL,
+  DEPO_GATE,
   'Jam operasional (stripping / stuffing): Senin – Jumat 08:00 – 17:00 (one shift), Sabtu 08:00 – 12:00.',
   'Overtime charge per shift: Rp 3.500.000 (include forklift 2,5 ton).',
   'Forklift di atas 2,5 ton: charge dikonfirmasi terlebih dahulu sebelum kegiatan, karena dikenakan oleh pihak ketiga.',
@@ -2040,8 +2047,9 @@ const SYARAT_DEPO_LAMA18 = [
 const SYARAT_DEPO_EN = [
   'Rates exclude VAT and other applicable taxes; these are charged in accordance with prevailing regulations.',
   'Prices may change if there are changes in vendor tariffs, fuel prices (BBM), or government policy.',
-  'Depot address: Jl. Raya Sulawesi No. 01, Tj. Priok, Jakarta. Strategically located near Tanjung Priok Port and monitored by CCTV 24 hours.',
-  'The depot gate (container in/out access) is open 24 hours, 24/7. Stripping / stuffing activities follow the operating hours in the next item.',
+  'Depot address: Jl. Raya Sulawesi No. 01, Tj. Priok, Jakarta.{picDepo}',
+  'Depot advantages: **strategically located near Tanjung Priok Port**, certified for **Dangerous Goods (DG)** to store DG containers, ready to store **reefer containers**, and monitored by CCTV 24 hours.',
+  'The depot gate (container in/out access) is open 24 hours, 24/7.',
   'Stripping / stuffing operating hours: Monday – Friday 08:00 – 17:00 (one shift), Saturday 08:00 – 12:00.',
   'Overtime charge per shift: Rp 3,500,000 (includes 2.5-ton forklift).',
   'Forklift above 2.5 tons: charge is confirmed before the activity, as it is charged by a third party.',
@@ -2332,6 +2340,17 @@ function pastikanSyaratCC(dariDb = false) {
     if (dp.length && dp.every(t => lamaSet.has(idD(t)))) { const c = SYARAT_SENDIRI.depo; PENG.tnc = PENG.tnc.filter(t => t.kat !== 'depo'); c.syarat.forEach((tx, i) => PENG.tnc.push({ id: c.awalan + (i + 1), kat: 'depo', kategori: 'lainnya', teks: { id: tx, en: c.en[i] || '' }, aktif: true })); }
     PENG.syaratDepoVer = 1;
   }
+  /* 26 Des 2026: S&K Depo tersimpan, hanya butir yang belum disunting yang diganti; TOP 30 (bawaan lama) jadi 14 (sekali) */
+  if (dariDb && !(PENG.syaratDepoVer >= 2)) {
+    const c = SYARAT_SENDIRI.depo, butir = (id, teks) => ({ id, kat: 'depo', kategori: 'lainnya', teks: { id: teks, en: c.en[c.syarat.indexOf(teks)] }, aktif: true });
+    PENG.tnc = PENG.tnc.flatMap(t => {
+      const x = t.kat === 'depo' ? norm((t.teks && t.teks.id) || '') : '';
+      if (x === norm(DEPO_ALAMAT_LAMA)) return [{ ...t, teks: butir(t.id, DEPO_ALAMAT).teks }, butir('dp-unggul', DEPO_UNGGUL)];
+      return [x === norm(DEPO_GATE_LAMA) ? { ...t, teks: butir(t.id, DEPO_GATE).teks } : t];
+    });
+    const sk = (PENG.syaratLini || {}).depo; if (sk && Number(sk.topLayanan) === 30) PENG.syaratLini = { ...PENG.syaratLini, depo: { ...sk, topLayanan: 14 } };
+    PENG.syaratDepoVer = 2;
+  }
   /* 26 Des 2026: S&K CC baru menggantikan bawaan lama hanya bila semua butirnya belum disunting (sekali) */
   if (dariDb && !(PENG.syaratCcVer >= 1)) {
     const cc = PENG.tnc.filter(t => t.kat === 'customs_clearance'), lamaSet = new Set(SYARAT_CC_LAMA.map(norm));
@@ -2376,7 +2395,7 @@ const skAngka = (v, awal, min, max) => { const n = Number(String(v ?? '').replac
 R.syaratLini = lini => {
   if (!SYARAT_SENDIRI[lini]) return null;
   const x = ((PENG.syaratLini || {})[lini]) || {};
-  return { masaBerlakuHari: skAngka(x.masaBerlakuHari, SK_AWAL.masaBerlakuHari, 1, 365), topLayanan: skAngka(x.topLayanan, SK_AWAL.topLayanan, 1, 365), topPihak: skAngka(x.topPihak, SK_AWAL.topPihak, 1, 365), dendaPihak: skAngka(x.dendaPihak, SK_AWAL.dendaPihak, 0, 100), dendaAktif: x.dendaAktif !== false, dendaBulan: skAngka(x.dendaBulan, SK_AWAL.dendaBulan, 0, 100), dendaBulanAktif: x.dendaBulanAktif !== false, tanpaReimb: LINI_TANPA_REIMB.has(lini) };
+  return { masaBerlakuHari: skAngka(x.masaBerlakuHari, SK_AWAL.masaBerlakuHari, 1, 365), topLayanan: skAngka(x.topLayanan, lini === 'depo' ? 14 : SK_AWAL.topLayanan, 1, 365), picDepo: String(x.picDepo || '').trim(), topPihak: skAngka(x.topPihak, SK_AWAL.topPihak, 1, 365), dendaPihak: skAngka(x.dendaPihak, SK_AWAL.dendaPihak, 0, 100), dendaAktif: x.dendaAktif !== false, dendaBulan: skAngka(x.dendaBulan, SK_AWAL.dendaBulan, 0, 100), dendaBulanAktif: x.dendaBulanAktif !== false, tanpaReimb: LINI_TANPA_REIMB.has(lini) };
 };
 R.dendaBulanBawaan = () => (R.syaratLini('depo') || SK_AWAL).dendaBulan;
 R.ganti = (teks, v) => String(teks || '').replace(/\{(\w+)\}/g, (m, k) => (v[k] !== undefined ? v[k] : m));
@@ -2480,8 +2499,9 @@ R.cekSkVendor = q => {
   });
   return out;
 };
+const picDepoTeks = b => { const p = R.syaratLini('depo').picDepo; return !p ? '' : b === 'en' ? ` Depot contact: **${p}** (please contact first to check space and procedures).` : ` PIC depo: **${p}** (hubungi dulu untuk cek space dan alur).`; };
 R.tncGrup = (q, b, v, termasuk = []) => {
-  const dendaOff = q.dendaPihakAktif === false, bulanOff = q.dendaBulanAktif === false, vv = { topLini: R.topLini(q), topLayanan: q.topLayanan || 30, topPihak: q.topPihak || 30, dendaPihak: q.dendaPihak ?? 5, dendaBulan: q.dendaBulan ?? R.dendaBulanBawaan(), ...v };
+  const dendaOff = q.dendaPihakAktif === false, bulanOff = q.dendaBulanAktif === false, vv = { topLini: R.topLini(q), topLayanan: q.topLayanan || 30, topPihak: q.topPihak || 30, dendaPihak: q.dendaPihak ?? 5, dendaBulan: q.dendaBulan ?? R.dendaBulanBawaan(), picDepo: picDepoTeks(b), ...v };
   const saring = (window.ISLFL && q.formLini && window.ISLFL.tncSaring(q)) || (x => x);
   const items = R.tncCcList(q).filter(t => t.aktif && String(t.teks || '').trim() && !(isKlausulDenda(t.teks) && dendaOff) && !(isDendaBulan(t.teks) && bulanOff))
     .map(t => { const asli = saring(R.tncTeksBahasa(q, t, b)); return { kategori: 'lainnya', teks: R.ganti((dendaOff ? hapusPoinB(asli) : asli).trim(), vv) }; });
@@ -5755,6 +5775,7 @@ function tlSkHtml(dis) {
   return `<div class="tl-sk"><div class="tl-sk__j">Nilai bawaan quotation baru ${ketIkon('Terisi otomatis saat quotation ' + namaLini(TL.lini) + ' dibuat. Di setiap quotation tetap bisa diubah (bebas mengetik angka). Quotation yang sudah dibuat tidak ikut berubah.')}</div>
     <div class="tl-sk__grid">
       <div class="mr-f"><span>Masa berlaku penawaran ${ketIkon('Tanggal “Berlaku sampai” otomatis 31 Desember tahun berjalan saat quotation dibuat. Di setiap quotation tetap bisa diubah. Tampil di kalimat penutup lewat {berlaku}.')}</span><p class="mr-sub qt-ket" style="margin:0">Otomatis sampai 31 Desember tahun berjalan.</p></div>
+      ${TL.lini === 'depo' ? `<label class="mr-f"><span>PIC depo ${ketIkon('Nama dan nomor WhatsApp, tampil di butir alamat depo. Kosong = tidak ditampilkan.')}</span><input type="text" maxlength="80" data-tsk="picDepo" value="${esc(k.picDepo)}" placeholder="Nama, WA 08xx" ${dis}></label>` : ''}
       ${f('topLayanan', 'TOP jasa / layanan', 'hari setelah invoice diterima', k.topLayanan, 'Mengisi {topLayanan} pada butir Ketentuan pembayaran: biaya layanan.')}
       ${tanpa ? `<div class="mr-f"><span>Denda keterlambatan ${ketIkon('Persen per bulan dari nilai invoice tagihan yang terlambat dibayar. Mengisi {dendaBulan} pada butir denda. Lini ini tidak punya aturan reimbursement pihak ketiga. Matikan bila tidak ada denda.')}</span><div class="tl-sk__in"><label class="qt-cek"><input type="checkbox" data-tsk-cek="dendaBulanAktif" ${k.dendaBulanAktif ? 'checked' : ''} ${dis}> Ada denda</label><input type="number" inputmode="decimal" min="0" max="100" step="0.5" data-tsk="dendaBulan" value="${esc(k.dendaBulan)}" ${dis} ${k.dendaBulanAktif ? '' : 'disabled'}><em>${esc(satuanDenda(TL.lini))}</em></div></div>` : `${f('topPihak', 'TOP reimbursement', 'hari kerja', k.topPihak, 'Pihak ketiga atau at cost. Mengisi {topPihak} pada butir reimbursement. Tidak termasuk Sabtu, Minggu, dan libur nasional.')}
       <div class="mr-f"><span>Denda keterlambatan reimbursement ${ketIkon('Dari nilai invoice pihak ketiga, jika lewat TOP reimbursement. Matikan bila tidak ada denda.')}</span><div class="tl-sk__in"><label class="qt-cek"><input type="checkbox" data-tsk-cek="dendaAktif" ${k.dendaAktif ? 'checked' : ''} ${dis}> Ada denda</label><input type="number" inputmode="decimal" min="0" max="100" step="0.5" data-tsk="dendaPihak" value="${esc(k.dendaPihak)}" ${dis} ${k.dendaAktif ? '' : 'disabled'}><em>%</em></div></div>`}
@@ -5826,7 +5847,7 @@ async function aksiTlSimpan(btn) {
   }
   if (err.length) return galatPanel('<b>Belum bisa disimpan:</b><br>' + err.map(esc).join('<br>'));
   const urut = [...TL.pilih].filter(k => layananUrut(TL.lini).some(s => s.kunci === k)), lama = { t: clone(PENG.templateLini || {}), n: clone(PENG.tnc || []), s: clone(PENG.syaratLini || {}) };
-  if (TL.sk) PENG.syaratLini = { ...(PENG.syaratLini || {}), [TL.lini]: { masaBerlakuHari: Math.round(Number(TL.sk.masaBerlakuHari)), topLayanan: Math.round(Number(TL.sk.topLayanan)), topPihak: Math.round(Number(TL.sk.topPihak)), dendaPihak: TL.sk.dendaAktif === false ? skAngka(TL.sk.dendaPihak, SK_AWAL.dendaPihak, 0, 100) : Number(String(TL.sk.dendaPihak).replace(',', '.')), dendaAktif: TL.sk.dendaAktif !== false, dendaBulan: TL.sk.dendaBulanAktif === false ? skAngka(TL.sk.dendaBulan, SK_AWAL.dendaBulan, 0, 100) : Number(String(TL.sk.dendaBulan ?? SK_AWAL.dendaBulan).replace(',', '.')), dendaBulanAktif: TL.sk.dendaBulanAktif !== false } };
+  if (TL.sk) PENG.syaratLini = { ...(PENG.syaratLini || {}), [TL.lini]: { masaBerlakuHari: Math.round(Number(TL.sk.masaBerlakuHari)), topLayanan: Math.round(Number(TL.sk.topLayanan)), topPihak: Math.round(Number(TL.sk.topPihak)), dendaPihak: TL.sk.dendaAktif === false ? skAngka(TL.sk.dendaPihak, SK_AWAL.dendaPihak, 0, 100) : Number(String(TL.sk.dendaPihak).replace(',', '.')), dendaAktif: TL.sk.dendaAktif !== false, dendaBulan: TL.sk.dendaBulanAktif === false ? skAngka(TL.sk.dendaBulan, SK_AWAL.dendaBulan, 0, 100) : Number(String(TL.sk.dendaBulan ?? SK_AWAL.dendaBulan).replace(',', '.')), dendaBulanAktif: TL.sk.dendaBulanAktif !== false , ...(TL.lini === 'depo' ? { picDepo: String(TL.sk.picDepo || '').trim().slice(0, 80) } : {}) } };
   PENG.templateLini = { ...(PENG.templateLini || {}), [TL.lini]: { kunci: urut } };
   TL.tnc.forEach(t => { if (!String(t.teks.en).trim()) t.teks.en = t.teks.id; });
   PENG.tnc = (PENG.tnc || []).filter(t => t.kat !== TL.lini).concat(clone(TL.tnc));
