@@ -9,6 +9,13 @@ Catatan dari pemilik proyek (4 Nov 2026). Berlaku untuk semua sesi berikutnya.
 2. **Tulis kode ringkas**, komentar seperlunya (satu baris yang menjelaskan "mengapa"), jangan menulis ulang berkas yang tidak berubah.
 3. **Membangun atau mengubah skrip pemindai/uji: mulai dari satu halaman sampel**, pastikan logikanya benar, baru diperluas. Ini aturan cara menyusun skrip, **bukan** pembatas cakupan audit: bila pemilik meminta audit semua halaman, semua halaman tetap dipindai (daftar `ADEGAN` di `tests/audit/audit-tema.js`).
 
+## Alat bantu (Ponytail, unslop, EGM) (aturan pemilik, 26 Des 2026)
+Versi, batasan, dan risiko: `docs/alat-claude.md`. **Aturan repo ini selalu menang** atas saran alat. Susunan sama dengan DEPO ISL.
+- **Ponytail** (aktif otomatis di sesi cloud): kerja kode sehari-hari. Tidak boleh mengurangi validasi, keamanan, aturan akses, i18n, HP + desktop, tes, atau tinjauan `peninjau`. Gaya respon tetap mengikuti "Gaya respon" (tanpa penutup tambahan).
+- **unslop**: hanya saat mengerjakan tampilan. Tetap ikut variabel tema, desain PDF seragam, kartu dan KPI seragam (abaikan "Vary the sizes"), animasi persen, kartu login portal, dan bahasa ID/EN; perubahan besar tetap 3 gambar + "Sepakati dulu".
+- **EGM** (`/egm:egm-brainstorm`, `-draft`, `-review`): hanya fitur besar atau perubahan arsitektur, atas permintaan pemilik (boros token). Melengkapi "Sepakati dulu", tidak menggantikan persetujuan.
+  EGM artifact directory: docs/kesepakatan/draf-egm
+
 ## Konsistensi tampilan
 - Setiap perubahan tampilan harus berlaku dan diperiksa di **HP dan desktop**, tema **gelap dan terang**. Audit `tests/audit/audit-tema.js` (4 kombinasi) dan `audit-halaman-lain.js` **tidak dijalankan tiap perubahan**; jalankan hanya di akhir sesi saat pemilik meminta.
 - Warna komponen memakai variabel tema; jangan menulis latar terang langsung. Kertas dokumen (pratinjau PDF) boleh tetap putih.
