@@ -2269,7 +2269,7 @@ function bersihkanSyaratDepo(daftar) {
   if (!hasil.some(t => isDendaBulan(teks(t)))) { const i = hasil.findIndex(t => /^Ketentuan pembayaran/i.test(teks(t))); hasil.splice(i >= 0 ? i + 1 : hasil.length, 0, { id: 'dp-denda', teks: KLAUSUL_DENDA_BULAN, en: KLAUSUL_DENDA_BULAN_EN, aktif: true }); }
   return hasil;
 }
-R.tncCcList = q => { const d = Array.isArray(q.tncCc) ? q.tncCc : R.tncDasar(q); return liniDepoSaja(q) ? bersihkanSyaratDepo(d) : d; };
+R.tncCcList = q => { const d = !Array.isArray(q.tncCc) ? R.tncDasar(q) : window.ISLFL ? window.ISLFL.sesuaikanTipeSewa(q, q.tncCc) : q.tncCc; return liniDepoSaja(q) ? bersihkanSyaratDepo(d) : d; };
 /* teks sebuah butir dalam bahasa dokumen: teks English bawaan template bila ada, jika tidak terjemahan otomatis */
 R.tncTeksBahasa = (q, t, b) => {
   if (b !== 'en') return String(t.teks || '');
@@ -6234,7 +6234,6 @@ const DOK_EN = new Map(Object.entries({
   'Muatan tidak boleh melebihi kapasitas maksimum unit; kelebihan muatan (overload), termasuk denda dan kerusakan yang timbul, menjadi tanggung jawab penyewa.': 'Loads must not exceed the maximum capacity of the unit; overloading, including any resulting fines and damage, is the lessee’s responsibility.',
   'Batas berat muatan (Ton) dan kubikasi (CBM) pada tabel adalah muatan maksimum per unit; kelebihan muatan (overload), termasuk denda dan kerusakan yang timbul, menjadi tanggung jawab penyewa.': 'The weight (Ton) and volume (CBM) limits in the table are the maximum load per unit; overloading, including any resulting fines and damage, is the lessee’s responsibility.',
   'Deposit minimum 2 (dua) kali harga sewa per unit, dibayar sebelum serah terima unit dan dikembalikan di akhir masa sewa setelah dikurangi kewajiban yang belum diselesaikan. Apabila masa sewa tidak tercapai (pembatalan atau pengakhiran sepihak oleh penyewa), deposit hangus.': 'A deposit of at least 2 (two) times the rental rate per unit is paid before the unit is handed over and refunded at the end of the rental period after deducting any outstanding obligations. If the rental period is not completed (cancellation or unilateral termination by the lessee), the deposit is forfeited.',
-  'Booking fee sebesar Rp 500.000 per unit dibayar saat pemesanan dan diperhitungkan sebagai bagian dari pembayaran sewa; apabila penyewa tidak jadi menyewa (batal), booking fee hangus.': 'A booking fee of IDR 500,000 per unit is paid upon booking and counted as part of the rental payment; if the lessee cancels, the booking fee is forfeited.',
   'Asuransi kendaraan tidak termasuk (exclude); penyewa dapat mengasuransikan unit atas biaya sendiri.': 'Vehicle insurance is not included (excluded); the lessee may insure the unit at their own cost.',
   'Kerusakan minor pada body atau panel dikenakan biaya Rp 500.000 per panel; kerusakan mayor diperbaiki sesuai estimasi bengkel dan ditanggung penyewa.': 'Minor damage to the body or panels is charged IDR 500,000 per panel; major damage is repaired according to the workshop estimate and borne by the lessee.',
   'Kehilangan unit, kelengkapan, atau komponen ditanggung penyewa sebesar nilai penggantian.': 'Loss of the unit, its equipment, or components is borne by the lessee at the replacement value.',
@@ -6399,6 +6398,7 @@ Object.entries({
   "Tarif": "Rate"
 }).forEach(([a, b]) => { if (!DOK_EN.has(a)) DOK_EN.set(a, b); });
 const DOK_EN_POLA = [
+  [/^Booking fee sebesar Rp ([\d.]+) per unit dibayar saat pemesanan .*booking fee hangus\.$/, (m, n) => `A booking fee of IDR ${n.replace(/\./g, ',')} per unit is paid upon booking and counted as part of the rental payment; if the lessee cancels, the booking fee is forfeited.`],
   [/^Jam operasional gudang Senin – Jumat 08:00 – 17:00 dan Sabtu 08:00 – 12:00\. Bongkar muat di luar jam tersebut dikenakan biaya lembur (Rp [\d.]+) per jam\.$/, 'Warehouse operating hours are Monday – Friday 08:00 – 17:00 and Saturday 08:00 – 12:00. Loading and unloading outside these hours is charged an overtime fee of $1 per hour.'],
   [/^Pembayaran TOP (\d+) hari setelah invoice diterima, melalui transfer ke Bank Mandiri, Account No\. 120-001117384-1, a\.n PT Indo Sukses Logistik\.(?: Keterlambatan dikenakan denda ([\d,]+)% per bulan dari nilai invoice; tunggakan lebih dari 60 hari memberi hak menahan barang sampai lunas\.)?$/, (m, h, d) => `Payment terms: ${h} days after the invoice is received, by transfer to Bank Mandiri, Account No. 120-001117384-1, in the name of PT Indo Sukses Logistik.${d ? ` Late payment is charged ${d.replace(',', '.')}% per month of the invoice value; arrears of more than 60 days entitle us to hold the goods until settled.` : ''}`],
   [/^minimum (\d+) bulan$/, (m, n) => `minimum ${n} month${+n > 1 ? 's' : ''}`], [/^Minimum (\d+) bulan$/, (m, n) => `Minimum ${n} month${+n > 1 ? 's' : ''}`], [/^(\d+) bulan$/, (m, n) => `${n} month${+n > 1 ? 's' : ''}`],

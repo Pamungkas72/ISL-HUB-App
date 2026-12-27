@@ -755,15 +755,19 @@ const SU_TAMBAH = {
 };
 const SU_ASURANSI = 'Asuransi kendaraan tidak termasuk (exclude); penyewa dapat mengasuransikan unit atas biaya sendiri.';
 const SU_ASURANSI_INC = 'Asuransi unit sudah termasuk dalam tarif sewa.';
-/* Deposit tidak untuk Driver + operasional; area, asuransi, dan kerusakan minor hanya Lepas kunci (asuransi "include" pilihan formulir tetap dicantumkan di semua tipe) */
+/* Booking fee opsional sesuai kesepakatan (bawaan tidak dipakai) */
+const SU_BOOKING = 500000;
+const suBooking = o => o.booking === 'ya' ? [`Booking fee sebesar Rp ${(num(o.bookingNom) || SU_BOOKING).toLocaleString('id-ID')} per unit dibayar saat pemesanan dan diperhitungkan sebagai bagian dari pembayaran sewa; apabila penyewa tidak jadi menyewa (batal), booking fee hangus.`] : [];
+const SU_BOOKING_RE = /^Booking fee sebesar Rp [\d.]+ per unit dibayar saat pemesanan dan diperhitungkan sebagai bagian dari pembayaran sewa; apabila penyewa tidak jadi menyewa \(batal\), booking fee hangus\.$/;
+/* Deposit dan area, asuransi, asuransi, dan kerusakan minor hanya Lepas kunci (asuransi "include" pilihan formulir tetap dicantumkan di semua tipe) */
 const suSyarat = (t, o = {}) => {
   const area = String(o.area || '').trim() || 'yang disepakati', masa = String(o.masa || '').trim() || '12 bulan', lepas = t === 'lepas', inc = o.asuransi === 'include';
   return [`Tarif sewa pada tabel adalah tarif minimum per unit per bulan untuk masa sewa ${masa}.`,
     'Unit diserahkan dalam kondisi siap pakai dan dikembalikan dalam kondisi baik sesuai berita acara serah terima; perawatan berkala ditanggung PT Indo Sukses Logistik.',
     o.umum ? 'Muatan tidak boleh melebihi kapasitas maksimum unit; kelebihan muatan (overload), termasuk denda dan kerusakan yang timbul, menjadi tanggung jawab penyewa.' : 'Batas berat muatan (Ton) dan kubikasi (CBM) pada tabel adalah muatan maksimum per unit; kelebihan muatan (overload), termasuk denda dan kerusakan yang timbul, menjadi tanggung jawab penyewa.',
     ...(lepas ? [`Area pemakaian dibatasi di wilayah ${area}; pemakaian di luar area wajib mendapat persetujuan tertulis dari PT Indo Sukses Logistik.${SU_DENDA}`] : []),
-    ...(t === 'operasional' ? [] : ['Deposit minimum 2 (dua) kali harga sewa per unit, dibayar sebelum serah terima unit dan dikembalikan di akhir masa sewa setelah dikurangi kewajiban yang belum diselesaikan. Apabila masa sewa tidak tercapai (pembatalan atau pengakhiran sepihak oleh penyewa), deposit hangus.']),
-    'Booking fee sebesar Rp 500.000 per unit dibayar saat pemesanan dan diperhitungkan sebagai bagian dari pembayaran sewa; apabila penyewa tidak jadi menyewa (batal), booking fee hangus.',
+    ...(lepas ? ['Deposit minimum 2 (dua) kali harga sewa per unit, dibayar sebelum serah terima unit dan dikembalikan di akhir masa sewa setelah dikurangi kewajiban yang belum diselesaikan. Apabila masa sewa tidak tercapai (pembatalan atau pengakhiran sepihak oleh penyewa), deposit hangus.'] : []),
+    ...suBooking(o),
     ...(inc ? [SU_ASURANSI_INC] : lepas ? [SU_ASURANSI] : []),
     ...(lepas ? ['Kerusakan minor pada body atau panel dikenakan biaya Rp 500.000 per panel; kerusakan mayor diperbaiki sesuai estimasi bengkel dan ditanggung penyewa.'] : []),
     'Kehilangan unit, kelengkapan, atau komponen ditanggung penyewa sebesar nilai penggantian.',
@@ -790,7 +794,7 @@ LINI.sewa_unit = {
   minSpek: (b, r, k) => k.k === 'tarif' && String(r.tipe || '').trim() ? { nama: r.tipe, dim: {} } : null,
   ket: 'Pilih tipe sewa: lepas kunci, dengan driver, atau driver + operasional. Kolom dan syarat mengikuti tipe.',
 
-  opsiAwal: { masa: '12 bulan', tipeSewa: 'lepas', asuransi: 'exclude', area: '', zona1: '', zona2: '', zona3: '' },
+  opsiAwal: { masa: '12 bulan', tipeSewa: 'lepas', booking: 'tidak', bookingNom: '', asuransi: 'exclude', area: '', zona1: '', zona2: '', zona3: '' },
   bagian: [
     { judul: 'Unit dan tarif sewa', kolom: SU_KOL, baris: [{ tipe: 'CDD Long', tahun: '', model: '', kub: '', tonase: '', tarif: '', deposit: '', driver: '', jumlah: '', ket: '', _baru: true }] },
     { judul: 'Uang jalan per rute', sub: 'Variabel Cost: tarif per rit, kolom zona opsional (mis. Kalijati, Wanasari)', tampil: st => suTipe(st) === 'operasional',
@@ -805,7 +809,8 @@ LINI.sewa_unit = {
   htmlAtas(st) {
     const t = suTipe(st), o = st.opsi || {};
     return `<div class="fl-grid2"><label class="fl-f"><span>Tipe sewa (satu per quotation)</span>${pilihan('opsi.tipeSewa', Object.entries(SU_NAMA), t)}</label><label class="fl-f"><span>Masa sewa</span>${inpTeks('opsi.masa', o.masa, '12 bulan', 'list="fl-dl-masa-su"')}${datalist('fl-dl-masa-su', ['1 bulan', '3 bulan', '6 bulan', '12 bulan'])}</label>
-      <label class="fl-f"><span>Asuransi unit</span>${pilihan('opsi.asuransi', [['exclude', 'Exclude (belum termasuk)'], ['include', 'Include (sudah termasuk)']], o.asuransi || 'exclude')}</label><label class="fl-f"><span>Batas wilayah / area pemakaian</span>${inpTeks('opsi.area', o.area, 'Mis. Jabodetabek')}</label></div>
+      <label class="fl-f"><span>Asuransi unit</span>${pilihan('opsi.asuransi', [['exclude', 'Exclude (belum termasuk)'], ['include', 'Include (sudah termasuk)']], o.asuransi || 'exclude')}</label><label class="fl-f"><span>Batas wilayah / area pemakaian</span>${inpTeks('opsi.area', o.area, 'Mis. Jabodetabek')}</label>
+      <label class="fl-f"><span>Booking fee</span>${pilihan('opsi.booking', [['tidak', 'Tidak dipakai'], ['ya', 'Dipakai']], o.booking || 'tidak')}</label>${o.booking === 'ya' ? `<label class="fl-f"><span>Booking fee per unit (Rp)</span>${inpTeks('opsi.bookingNom', o.bookingNom, '500000', 'inputmode="numeric"')}</label>` : ''}</div>
       ${t === 'operasional' ? `<div class="fl-grid2"><label class="fl-f"><span>Nama zona uang jalan 1 (opsional)</span>${inpTeks('opsi.zona1', o.zona1, 'Mis. Kalijati')}</label><label class="fl-f"><span>Nama zona 2 (opsional)</span>${inpTeks('opsi.zona2', o.zona2, 'Mis. Wanasari')}</label><label class="fl-f"><span>Nama zona 3 (opsional)</span>${inpTeks('opsi.zona3', o.zona3, '')}</label></div>` : ''}`;
   },
   baris(st) {
@@ -848,7 +853,7 @@ LINI.sewa_unit = {
     const t = suTipe(st), o = st.opsi || {}, sk = satuDua(skTipeMaster('sewa_unit')[t]), area = String(o.area || '').trim();
     /* butir muatan menyebut kolom Ton dan CBM hanya bila keduanya tampil di tabel */
     const unit = (st.rows[0] || []).filter(r => num(r.tarif) > 0), umum = !['tonase', 'kub'].every(k => unit.some(r => String(r[k] || '').trim()));
-    const items = sk.length ? [...sk, o.asuransi === 'include' ? SU_ASURANSI_INC : 'Asuransi unit belum termasuk dalam tarif sewa.', ...(area ? [`Batas wilayah pemakaian unit: ${area}.`] : [])] : suSyarat(t, { ...o, umum });
+    const items = sk.length ? [...sk, o.asuransi === 'include' ? SU_ASURANSI_INC : 'Asuransi unit belum termasuk dalam tarif sewa.', ...(area ? [`Batas wilayah pemakaian unit: ${area}.`] : []), ...suBooking(o)] : suSyarat(t, { ...o, umum });
     return [{ judul: `Syarat dan ketentuan sewa unit ${SU_NAMA[t].toLowerCase()}`, items }];
   },
   cek(st) {
@@ -2481,6 +2486,20 @@ FL.dok = (q) => {
 /* syarat tambahan: S&K tipe body/buntut/varian dari master, ketentuan dinamis. FF: menggantikan seluruh S&K. */
 FL.rincianDok = f => { const cfg = cfgDari(f); return cfg && cfg.rincianDok ? cfg.rincianDok(f.s) : null; };
 FL.tncSaring = q => { const cfg = cfgDari(q && q.formLini); return (cfg && panggil(cfg, 'saringSk', q.formLini.s)) || null; };
+/* S&K yang sudah disunting tersimpan di quotation: saat tipe sewa diganti, butir khusus tipe lain ditukar dengan butir tipe aktif; butir buatan atau suntingan sendiri tetap */
+FL.sesuaikanTipeSewa = (q, daftar) => {
+  const f = q && q.formLini; if (!f || f.lini !== 'sewa_unit') return daftar;
+  const st = f.s, aktif = suTipe(st), butir = t => LINI.sewa_unit.tnc({ ...st, opsi: { ...st.opsi, tipeSewa: t } })[0].items, kini = butir(aktif);
+  /* booking fee: ikut pilihan formulir */
+  const bf = kini.find(x => SU_BOOKING_RE.test(x)), j = daftar.findIndex(x => SU_BOOKING_RE.test(x.teks));
+  if (j >= 0 && daftar[j].teks !== bf) daftar = bf ? daftar.map((x, n) => n === j ? { ...x, teks: bf } : x) : daftar.filter((x, n) => n !== j);
+  else if (j < 0 && bf) daftar = [...daftar, { id: 'su-bf', teks: bf, aktif: true }];
+  const asing = new Set(Object.keys(SU_NAMA).filter(t => t !== aktif).flatMap(butir).filter(x => !kini.includes(x)));
+  const i = daftar.findIndex(x => asing.has(x.teks)); if (i < 0) return daftar;
+  const sisa = daftar.filter(x => !asing.has(x.teks)), ada = new Set(sisa.map(x => x.teks)), lain = Object.keys(SU_NAMA).filter(t => t !== aktif).map(butir);
+  const baru = kini.filter(x => !ada.has(x) && !lain.every(l => l.includes(x))).map((teks, n) => ({ id: 'su' + n, teks, aktif: true }));
+  sisa.splice(i, 0, ...baru); return sisa;
+};
 FL.tncTambahan = q => { const cfg = cfgDari(q && q.formLini); if (!cfg) return []; return panggil(cfg, 'tnc', q.formLini.s) || []; };
 FL.tncGanti = q => { const cfg = cfgDari(q && q.formLini); if (!cfg) return null; const M = mesinDari(cfg); return M && M.tncGanti ? M.tncGanti(q.formLini.s, cfg) : null; };
 FL.validasi = q => { const cfg = cfgDari(q && q.formLini); if (!cfg) return []; return cekGabung(cfg, q.formLini.s).galat || []; };

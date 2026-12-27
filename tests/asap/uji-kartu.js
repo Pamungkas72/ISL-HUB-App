@@ -295,8 +295,27 @@ const renderRt = (p, m) => p.evaluate(async m => {
     cek(r.kol[0] === A && r.kelas.every(Boolean) && r.kol.length === (tipe === 'operasional' ? 2 : 1) && (tipe !== 'operasional' || r.kol[1] === 'No|Rute|Tarif per rit'), `sewa unit ${tipe}: kolom/blok: ` + JSON.stringify(r.kol));
     const ada = re => r.sk.some(x => re.test(x));
     cek(ada(/^Muatan tidak boleh melebihi kapasitas/) && !ada(/\(CBM\) pada tabel/), `sewa unit ${tipe}: CBM kosong, butir muatan harus umum`);
-    cek(ada(/^Area pemakaian[^]*denda Rp 500\.000 per hari/) === (tipe === 'lepas') && ada(/^Asuransi kendaraan/) === (tipe === 'lepas') && ada(/^Kerusakan minor/) === (tipe === 'lepas') && ada(/^Deposit/) === (tipe !== 'operasional') && ada(/^Tagihan dibuat terpisah[^]*7 hari/) === (tipe === 'operasional') && ada(/^Pembayaran (30|\{topLini\}) hari[^]*120-001117384-1/), `sewa unit ${tipe}: butir S&K tidak sesuai prototipe: ` + JSON.stringify(r.sk.map(x => x.slice(0, 30))));
+    cek(ada(/^Area pemakaian[^]*denda Rp 500\.000 per hari/) === (tipe === 'lepas') && ada(/^Asuransi kendaraan/) === (tipe === 'lepas') && ada(/^Kerusakan minor/) === (tipe === 'lepas') && ada(/^Deposit/) === (tipe === 'lepas') && !ada(/^Booking fee/) && ada(/^Tagihan dibuat terpisah[^]*7 hari/) === (tipe === 'operasional') && ada(/^Pembayaran (30|\{topLini\}) hari[^]*120-001117384-1/), `sewa unit ${tipe}: butir S&K tidak sesuai prototipe: ` + JSON.stringify(r.sk.map(x => x.slice(0, 30))));
   }
+  // S&K yang sudah disunting harus ikut tipe sewa: tidak boleh membawa butir tipe lain, butir buatan sendiri tetap
+  for (const [dari, ke] of [['lepas', 'driver'], ['driver', 'operasional'], ['operasional', 'lepas']]) {
+    const r = await p.evaluate(([dari, ke]) => {
+      window.__qt.baru('c1'); const e = window.__qt._Q.edit, R = window.__qt._R; window.ISLFL.terapkanAwal(e, 'sewa_unit'); const o = e.formLini.s.opsi;
+      o.tipeSewa = ke; const harap = R.tncCcList(e).map(t => t.teks);
+      o.tipeSewa = dari; e.tncCc = [...R.tncCcList(e), { id: 'm', teks: 'Butir manual', aktif: true }]; o.tipeSewa = ke;
+      const hasil = R.tncCcList(e).map(t => t.teks);
+      return { kurang: harap.filter(x => !hasil.includes(x)), lebih: hasil.filter(x => !harap.includes(x)) };
+    }, [dari, ke]);
+    cek(!r.kurang.length && r.lebih.join() === 'Butir manual', `sewa unit S&K ${dari} -> ${ke}: ` + JSON.stringify(r));
+  }
+  // Booking fee opsional: mengikuti pilihan formulir, juga pada S&K tersunting; English ikut nominal
+  const bf = await p.evaluate(() => {
+    window.__qt.baru('c1'); const e = window.__qt._Q.edit, R = window.__qt._R; window.ISLFL.terapkanAwal(e, 'sewa_unit'); const o = e.formLini.s.opsi, cari = () => R.tncCcList(e).map(t => t.teks).filter(x => /^Booking fee/.test(x));
+    const a = cari(); e.tncCc = [...R.tncCcList(e)]; o.booking = 'ya'; o.bookingNom = '750000'; const b = cari(), en = b[0] ? R.tncTeksBahasa(e, { teks: b[0] }, 'en') : ''; e.tncCc = [...R.tncCcList(e)]; o.booking = 'tidak';
+    return { a: a.length, b, en, c: cari().length };
+  });
+  cek(!bf.a && bf.b.length === 1 && /Rp 750\.000/.test(bf.b[0]) && /750,000/.test(bf.en) && !/penyewa/i.test(bf.en) && !bf.c, 'sewa unit booking fee opsional: ' + JSON.stringify(bf));
+
   // Sewa Unit: foto unit jadi lembar lampiran (isl-glamp) seperti prototipe: 1 foto penuh, 2 foto bertumpuk, 3+ dua kolom; tanpa foto = tanpa lampiran
   for (const n of [0, 1, 2, 3, 6]) {
     const r = await p.evaluate(async n => {
