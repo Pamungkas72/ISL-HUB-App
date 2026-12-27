@@ -81,6 +81,14 @@ Berlaku untuk **fitur, konsep, menu, atau logika baru** (bukan perbaikan bug kec
 6. **Semua teks penjelasan ke pemilik wajib Bahasa Indonesia** (aturan pemilik, 2 Des 2026), termasuk pesan status singkat, laporan progres, dan keterangan gambar. **Termasuk pertanyaan, opsi, dan keterangan di pop-up pilihan** (ditegaskan 7 Des 2026): jangan pernah memakai English ke pemilik. Istilah teknis/nama kode boleh tetap.
 7. **Selaraskan dengan gaya coding pemilik** (lihat aturan di atas dan kode yang ada): ringkas, komentar satu baris, variabel tema, Bahasa Indonesia.
 
+## Pekerjaan lama di latar belakang (keputusan pemilik, 27 Des 2026)
+Supaya pemilik tidak menunggu untuk memberi perintah baru.
+- Perintah yang diperkirakan **lebih dari 1 menit** (uji, instalasi, menunggu CI atau deploy) dijalankan **di latar belakang**. Jangan menunggu dengan `sleep` di latar depan.
+- Sesudah memulai: satu baris ke pemilik (apa yang berjalan), lanjutkan pekerjaan lain yang tidak bergantung pada hasilnya, atau akhiri giliran.
+- Menunggu PR: berlangganan kejadiannya, jangan polling.
+- Hasil belum datang berarti **belum selesai**: jangan menggabung, deploy, atau melaporkan sukses sebelum hasilnya terbaca.
+- Pekerjaan paralel tidak boleh mengubah berkas yang sama.
+
 ## PR dan push (aturan pemilik, 9 Nov 2026)
 - **PR dibuat otomatis**, tanpa bertanya, setelah perubahan selesai (bila belum ada PR untuk branch itu). Dicatat ulang 18 Nov 2026 atas permintaan pemilik: sesi selalu membuat PR, dan catatan sesi bisa dibuat sebagian.
 - Tiap pembaruan: **commit dan push otomatis**, dan PR yang ada ikut terbarui.
