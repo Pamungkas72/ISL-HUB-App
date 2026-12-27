@@ -297,6 +297,17 @@ const renderRt = (p, m) => p.evaluate(async m => {
     cek(ada(/^Muatan tidak boleh melebihi kapasitas/) && !ada(/\(CBM\) pada tabel/), `sewa unit ${tipe}: CBM kosong, butir muatan harus umum`);
     cek(ada(/^Area pemakaian[^]*denda Rp 500\.000 per hari/) === (tipe === 'lepas') && ada(/^Asuransi kendaraan/) === (tipe === 'lepas') && ada(/^Kerusakan minor/) === (tipe === 'lepas') && ada(/^Deposit/) === (tipe !== 'operasional') && ada(/^Tagihan dibuat terpisah[^]*7 hari/) === (tipe === 'operasional') && ada(/^Pembayaran (30|\{topLini\}) hari[^]*120-001117384-1/), `sewa unit ${tipe}: butir S&K tidak sesuai prototipe: ` + JSON.stringify(r.sk.map(x => x.slice(0, 30))));
   }
+  // S&K yang sudah disunting harus ikut tipe sewa: tidak boleh membawa butir tipe lain, butir buatan sendiri tetap
+  for (const [dari, ke] of [['lepas', 'driver'], ['driver', 'operasional'], ['operasional', 'lepas']]) {
+    const r = await p.evaluate(([dari, ke]) => {
+      window.__qt.baru('c1'); const e = window.__qt._Q.edit, R = window.__qt._R; window.ISLFL.terapkanAwal(e, 'sewa_unit'); const o = e.formLini.s.opsi;
+      o.tipeSewa = ke; const harap = R.tncCcList(e).map(t => t.teks);
+      o.tipeSewa = dari; e.tncCc = [...R.tncCcList(e), { id: 'm', teks: 'Butir manual', aktif: true }]; o.tipeSewa = ke;
+      const hasil = R.tncCcList(e).map(t => t.teks);
+      return { kurang: harap.filter(x => !hasil.includes(x)), lebih: hasil.filter(x => !harap.includes(x)) };
+    }, [dari, ke]);
+    cek(!r.kurang.length && r.lebih.join() === 'Butir manual', `sewa unit S&K ${dari} -> ${ke}: ` + JSON.stringify(r));
+  }
   // Sewa Unit: foto unit jadi lembar lampiran (isl-glamp) seperti prototipe: 1 foto penuh, 2 foto bertumpuk, 3+ dua kolom; tanpa foto = tanpa lampiran
   for (const n of [0, 1, 2, 3, 6]) {
     const r = await p.evaluate(async n => {

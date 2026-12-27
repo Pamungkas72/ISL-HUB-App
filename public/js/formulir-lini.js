@@ -2481,6 +2481,16 @@ FL.dok = (q) => {
 /* syarat tambahan: S&K tipe body/buntut/varian dari master, ketentuan dinamis. FF: menggantikan seluruh S&K. */
 FL.rincianDok = f => { const cfg = cfgDari(f); return cfg && cfg.rincianDok ? cfg.rincianDok(f.s) : null; };
 FL.tncSaring = q => { const cfg = cfgDari(q && q.formLini); return (cfg && panggil(cfg, 'saringSk', q.formLini.s)) || null; };
+/* S&K yang sudah disunting tersimpan di quotation: saat tipe sewa diganti, butir khusus tipe lain ditukar dengan butir tipe aktif; butir buatan atau suntingan sendiri tetap */
+FL.sesuaikanTipeSewa = (q, daftar) => {
+  const f = q && q.formLini; if (!f || f.lini !== 'sewa_unit') return daftar;
+  const st = f.s, aktif = suTipe(st), butir = t => LINI.sewa_unit.tnc({ ...st, opsi: { ...st.opsi, tipeSewa: t } })[0].items, kini = butir(aktif);
+  const asing = new Set(Object.keys(SU_NAMA).filter(t => t !== aktif).flatMap(butir).filter(x => !kini.includes(x)));
+  const i = daftar.findIndex(x => asing.has(x.teks)); if (i < 0) return daftar;
+  const sisa = daftar.filter(x => !asing.has(x.teks)), ada = new Set(sisa.map(x => x.teks)), lain = Object.keys(SU_NAMA).filter(t => t !== aktif).map(butir);
+  const baru = kini.filter(x => !ada.has(x) && !lain.every(l => l.includes(x))).map((teks, n) => ({ id: 'su' + n, teks, aktif: true }));
+  sisa.splice(i, 0, ...baru); return sisa;
+};
 FL.tncTambahan = q => { const cfg = cfgDari(q && q.formLini); if (!cfg) return []; return panggil(cfg, 'tnc', q.formLini.s) || []; };
 FL.tncGanti = q => { const cfg = cfgDari(q && q.formLini); if (!cfg) return null; const M = mesinDari(cfg); return M && M.tncGanti ? M.tncGanti(q.formLini.s, cfg) : null; };
 FL.validasi = q => { const cfg = cfgDari(q && q.formLini); if (!cfg) return []; return cekGabung(cfg, q.formLini.s).galat || []; };

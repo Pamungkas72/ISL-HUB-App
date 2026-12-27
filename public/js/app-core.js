@@ -2269,7 +2269,7 @@ function bersihkanSyaratDepo(daftar) {
   if (!hasil.some(t => isDendaBulan(teks(t)))) { const i = hasil.findIndex(t => /^Ketentuan pembayaran/i.test(teks(t))); hasil.splice(i >= 0 ? i + 1 : hasil.length, 0, { id: 'dp-denda', teks: KLAUSUL_DENDA_BULAN, en: KLAUSUL_DENDA_BULAN_EN, aktif: true }); }
   return hasil;
 }
-R.tncCcList = q => { const d = Array.isArray(q.tncCc) ? q.tncCc : R.tncDasar(q); return liniDepoSaja(q) ? bersihkanSyaratDepo(d) : d; };
+R.tncCcList = q => { const d = !Array.isArray(q.tncCc) ? R.tncDasar(q) : window.ISLFL ? window.ISLFL.sesuaikanTipeSewa(q, q.tncCc) : q.tncCc; return liniDepoSaja(q) ? bersihkanSyaratDepo(d) : d; };
 /* teks sebuah butir dalam bahasa dokumen: teks English bawaan template bila ada, jika tidak terjemahan otomatis */
 R.tncTeksBahasa = (q, t, b) => {
   if (b !== 'en') return String(t.teks || '');
