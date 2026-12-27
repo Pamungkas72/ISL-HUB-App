@@ -1653,10 +1653,10 @@ const barisTarif = (st, liniKey) => st.rows.filter(r => r.on && jualBaris(st, r,
 /* kesepakatan: docs/kesepakatan/serah-terima-gudang-quotation.md. Satu tarif storage per varian, ditagih dari nilai aktual tertinggi (pallet, ton, CBM). */
 const G_SUHU = { cool: '15 – 20 °C', chill: '0 – 4 °C', frozen: '−18 s.d. −25 °C' };
 const G_UN = { label: 'per pcs', pack: 'per paket', pick: 'per order', kit: 'per set', h20: 'per container 20 ft', h40: 'per container 40 ft' };
-const G_NT = { rack: 'Pallet di rak', floor: 'On floor, tanpa rak', hIn: 'Bongkar dan penataan', hOut: 'Pengambilan dan pemuatan', hGab: 'Bongkar, penataan, pengambilan, dan pemuatan', h20: 'Satu kegiatan: in atau out, tarif sama', h40: 'Satu kegiatan: in atau out, tarif sama',
+const G_NT = { rack: 'Pallet di rak', floor: 'Disusun di lantai', hIn: 'Bongkar dan penataan', hOut: 'Pengambilan dan pemuatan', hGab: 'Bongkar, penataan, pengambilan, dan pemuatan', h20: 'Satu kegiatan: in atau out, tarif sama', h40: 'Satu kegiatan: in atau out, tarif sama',
   label: 'Termasuk stiker', wrap: 'Stretch film', pack: 'Dus, bubble wrap, dan lakban', pick: 'Pengambilan dan pengemasan pesanan', kit: 'Penggabungan beberapa item' };
-const G_NM = { cool: 'Cool room', chill: 'Chill room', frozen: 'Frozen', room: 'Frozen · sewa 1 room', rack: 'Racking', floor: 'Non-racking', hIn: 'Handling in', hOut: 'Handling out', hGab: 'Handling in & out', h20: 'Handling container 20 ft', h40: 'Handling container 40 ft', label: 'Labeling', wrap: 'Wrapping', pack: 'Packaging', pick: 'Pick & pack', kit: 'Kitting / bundling' };
-const awalG = () => ({ ver: 2, tipe: 'cold', cool: false, room: true, bundel: true, rmin: '3', dep: false, dm: 'min', depNom: null, pecah: false, kont: false, kecil: false, hsat: 'pallet', cash: false, top: 14, denda: true, dendaPct: 2,
+const G_NM = { cool: 'Cool room', chill: 'Chill room', frozen: 'Frozen', room: 'Sewa 1 room Frozen', rack: 'Racking', floor: 'Floor stack', hIn: 'Handling in', hOut: 'Handling out', hGab: 'Handling in & out', h20: 'Handling container 20 ft', h40: 'Handling container 40 ft', label: 'Labeling', wrap: 'Wrapping', pack: 'Packaging', pick: 'Pick & pack', kit: 'Kitting / bundling' };
+const awalG = () => ({ ver: 2, tipe: 'cold', cool: false, room: true, bundel: true, rmin: '3 bulan', dep: false, dm: 'min', depNom: null, pecah: false, kont: false, kecil: false, hsat: 'pallet', cash: false, top: 14, denda: true, dendaPct: 2,
   konsep: '', kunci: '', masa: '', masaTipe: 'min', luas: '', spek: { nama: '', alamat: '', kota: '' }, lembur: 350000, suhu: { ...G_SUHU }, un: {}, per: {}, min: {}, cat: {},
   t: { cool: null, chill: null, frozen: null, room: null, rack: null, floor: null, hGab: null, hIn: null, hOut: null, label: null, wrap: null, pack: null, pick: null, kit: null }, foto: [] });
 /* draf lama (struktur varian) diganti struktur baru; spesifikasi dan foto dipertahankan */
@@ -1693,8 +1693,8 @@ const G_PNORM = { Harian: 'hari', Mingguan: 'minggu', Bulanan: 'bulan', Tahunan:
 const gPerT = v => G_PNORM[v] || String(v || '').trim().replace(/^per\s+/i, '');
 /* satuan tersimpan untuk dipilih lagi. shortcut: per perangkat (localStorage), pindah ke pengaturan akun bila diminta */
 const G_SATUAN = ['pallet', 'ton', 'CBM', 'revenue ton', 'pcs', 'karton', 'box', 'bag', 'koli', 'roll'];
-const gSatSimpan = () => { try { return JSON.parse(localStorage.getItem('isl-satuan-gudang')) || []; } catch (e) { return []; } };
-if (typeof document !== 'undefined') document.addEventListener('change', e => { const v = e.target.matches && e.target.matches('[data-flsat]') && e.target.value.trim(); if (!v || G_SATUAN.includes(v)) return; try { localStorage.setItem('isl-satuan-gudang', JSON.stringify([...new Set([v, ...gSatSimpan()])].slice(0, 30))); } catch (er) { } });
+const gSatSimpan = j => { try { return JSON.parse(localStorage.getItem('isl-gudang-' + j)) || []; } catch (e) { return []; } };
+if (typeof document !== 'undefined') document.addEventListener('change', e => { const j = e.target.dataset && e.target.dataset.flsat, v = j && e.target.value.trim(); if (!v || G_SATUAN.includes(v)) return; try { localStorage.setItem('isl-gudang-' + j, JSON.stringify([...new Set([v, ...gSatSimpan(j)])].slice(0, 30))); } catch (er) { } });
 const gXkunci = st => [gCold(st) ? 'cold' : 'dry', 'hand', 'va'], gXisi = (st, k) => gX(st, k).filter(b => String(b.n || '').trim() && num(b.t) > 0);
 /* draf lama: isian lama dipetakan sekali ke isian baru */
 const pastikanG = st => {
@@ -1718,7 +1718,7 @@ const gAlamat = st => [st.spek.alamat, st.spek.kota].map(x => String(x || '').tr
 const gUnit = (st, k) => String((st.un || {})[k] || '').trim() || (k === 'room' ? (gCold(st) ? 'per room' : 'per blok') : k === 'label' ? 'pcs' : k === 'wrap' ? 'pallet' : 'pallet');
 const gPer1 = (u) => /^per /i.test(u) ? u : 'per ' + u;
 const gSewa = u => /^(per )?(room|blok|gudang)\b/i.test(u);
-const gNama = (st, k) => k === 'room' ? nmB(st, k, gCold(st) ? G_NM.room : 'Sewa Gudang') : nmB(st, k, G_NM[k]);
+const gNama = (st, k) => k !== 'room' ? nmB(st, k, G_NM[k]) : gCold(st) ? nmB(st, k, G_NM.room) : String(st.blok || '').trim() ? `Sewa ${st.blok.trim()}` : nmB(st, k, 'Sewa Gudang');
 const gKunciSto = st => gCold(st) ? [...(st.cool ? ['cool'] : []), 'chill', 'frozen'] : ['rack', 'floor'];
 const gLv = { cool: 1, chill: 2, frozen: 3, room: 3, rack: 1, floor: 2 };
 /* semua baris storage bertarif: varian bawaan, baris tambahan, lalu sewa room/blok */
@@ -1732,9 +1732,9 @@ const gSto = st => {
 };
 /* baris handling dan value added bertarif */
 const gLay = st => {
-  const o = [], p = (nm, ket, un, t, bag) => { if (num(t) > 0) o.push({ nm, ket, un, t: num(t), bag }); }, hs = gPer1(st.hsat || 'pallet'), H = 'Handling', V = 'Value added';
+  const o = [], p = (nm, ket, un, t, bag) => { if (num(t) > 0) o.push({ nm, ket, un, t: num(t), bag }); }, H = 'Handling', V = 'Value added';
   const b = (k, un, bag) => p(gNama(st, k), ntB(st, k, G_NT[k]), un, st.t[k], bag);
-  (st.pecah ? ['hIn', 'hOut'] : ['hGab']).forEach(k => b(k, hs, H));
+  (st.pecah ? ['hIn', 'hOut'] : ['hGab']).forEach(k => b(k, gPer1(String((st.un || {})[k] || st.hsat || 'pallet')), H));
   if (st.kont) ['h20', 'h40'].forEach(k => b(k, unB(st, k, G_UN[k]), H));
   gXisi(st, 'hand').forEach(x => p(x.n.trim(), String(x.k || '').trim(), x.u || '—', x.t, H));
   b('label', gPer1(gUnit(st, 'label')), V); b('wrap', gPer1(gUnit(st, 'wrap')), V);
@@ -1745,7 +1745,7 @@ const gLay = st => {
 const G_BANK = 'melalui transfer ke Bank Mandiri, Account No. 120-001117384-1, a.n PT Indo Sukses Logistik.';
 /* S&K dinamis (kanvas Gudang, 26 Des 2026): operasional dulu, pembayaran terakhir; butir tak berlaku dibuang. English di DOK_EN_POLA. */
 const gSk = st => {
-  const cold = gCold(st), al = gAlamat(st), sto = gSto(st), satuan = sto.some(r => !r.sewa), sewa = sto.some(r => r.sewa);
+  const cold = gCold(st), sto = gSto(st), satuan = sto.some(r => !r.sewa), sewa = sto.some(r => r.sewa);
   const akhiri = sewa || /dedicated/i.test(st.konsep || '') || (String(st.masa || '').trim() && st.masaTipe === 'min');
   const jam = `Jam operasional gudang Senin – Jumat 08:00 – 17:00 dan Sabtu 08:00 – 12:00. Bongkar muat di luar jam tersebut dikenakan biaya lembur ${gRp(num(st.lembur))} per jam.`;
   const larang = 'Barang terlarang (ilegal, peledak, makhluk hidup, mencemari atau merusak) tidak diterima. ' + (cold ? 'Barang berbahaya (DG) hanya diterima dengan persetujuan tertulis PT Indo Sukses Logistik sebelum dikirim, dengan melampirkan MSDS/SDS, spesifikasi barang, dan syarat suhu penyimpanan.' : 'Barang berbahaya (DG) wajib dikonfirmasi sebelum masuk dengan melampirkan MSDS/SDS dan spesifikasi barang.');
@@ -1759,56 +1759,80 @@ const gSk = st => {
   const ppn = 'Tarif belum termasuk PPN dan pajak yang timbul. Perubahan tarif diberitahukan secara tertulis 30 hari sebelum berlaku.';
   const denda = st.denda !== false && num(st.dendaPct) > 0 ? ` Keterlambatan dikenakan denda ${String(num(st.dendaPct)).replace('.', ',')}% per bulan dari nilai invoice; tunggakan lebih dari 60 hari memberi hak menahan barang sampai lunas.` : '';
   const bayar = st.cash ? `Pembayaran cash ${G_BANK} Barang dapat dikeluarkan bertahap, namun seluruh tagihan wajib lunas sebelum barang terakhir dikeluarkan.` : `Pembayaran TOP ${Math.round(num(st.top)) || 30} hari setelah invoice diterima, ${G_BANK}${denda}`;
-  return [al ? `Lokasi gudang: ${al.replace(/\.+$/, '')}.` : '', jam, larang, terima, ...(cold ? [suhu, keluar, asuransi] : [keluar, asuransi]), satuan ? hitung : '', sewa ? ruang : '', ...gSkDep(st), akhiri ? akhir : '', ppn, bayar].filter(Boolean);
+  return [jam, larang, terima, ...(cold ? [suhu, keluar, asuransi] : [keluar, asuransi]), satuan ? hitung : '', sewa ? ruang : '', ...gSkDep(st), akhiri ? akhir : '', ppn, bayar].filter(Boolean);
 };
 const gFotoAda = st => (st.foto || []).filter(f => f && f.src).slice(0, 6);
 MESIN.gudang = {
   awal() { return awalG(); },
   liniKey(st) { return gCold(pastikanG(st)) ? 'warehouse_frozen' : 'warehouse_dry'; },
   html(st) {
-    pastikanG(st); const ed = bisaEdit(), cold = gCold(st), sp = st.spek;
-    const chip = (a, x, aktif, teks) => `<button type="button" class="fl-chipbtn" data-fla="${a}" data-flx="${esc(x)}" aria-pressed="${aktif ? 'true' : 'false'}" ${ed ? '' : 'disabled'}>${esc(teks)}</button>`;
-    const pil = (k, opsi) => `<div class="fl-baris-tombol">${opsi.map(([v, n]) => chip('g-set', `${k}|${v}`, String(st[k]) === String(v), n)).join('')}</div>`;
+    pastikanG(st); const ed = bisaEdit(), cold = gCold(st), sp = st.spek, dis = ed ? '' : 'disabled', kt = st.ketik = st.ketik || {};
+    const chip = (a, x, aktif, teks) => `<button type="button" class="fl-chipbtn" data-fla="${a}" data-flx="${esc(x)}" aria-pressed="${aktif ? 'true' : 'false'}" ${dis}>${esc(teks)}</button>`;
+    const baris = isi => `<div class="fl-baris-tombol">${isi}</div>`;
+    const pil = (k, opsi) => baris(opsi.map(([v, n]) => chip('g-set', `${k}|${v}`, String(st[k]) === String(v), n)).join(''));
     const sak = (k, nama) => chip('g-tog', k, !!st[k], `${nama}: ${st[k] ? 'Aktif' : 'Mati'}`);
-    const f = (label, isi) => `<label class="fl-f"><span>${label}</span>${isi}</label>`;
+    const saklar = (k, nama) => `<button type="button" role="switch" aria-checked="${!!st[k]}" class="fl-sak${st[k] ? ' is-on' : ''}" data-fla="g-tog" data-flx="${k}" ${dis}><i></i><span>${nama}</span></button>`;
+    const f = (label, isi) => `<label class="fl-f"><span>${esc(label)}</span>${isi}</label>`;
     const teks = (label, path, v, ph, extra) => f(label, inpTeks(path, v, ph, extra));
-    const sat = (label, path, v) => teks(label, path, v, 'pallet', 'list="fl-dl-gsat" data-flsat');
+    const sat = (label, path, v) => teks(label, path, v, 'pallet', 'list="fl-dl-gsat" data-flsat="satuan"');
+    const judul = x => `<div class="fl-mut" style="margin-top:8px">${x}</div>`;
     const tarif = (k, nama) => `<label class="fl-kotak"><small>${esc(nama)}</small>${inpAngka(`t.${k}`, st.t[k])}</label>`;
-    const baru = st.per, kartuSto = k => {
-      const room = k === 'room', per = gPerT(baru[k]) || (k === 'frozen' || room ? 'bulan' : 'hari'), u = gUnit(st, k);
-      st.nm = st.nm || {};
-      const kepala = room ? `<div class="fl-item__h">${inpTeks('nm.room', st.nm.room ?? (cold ? G_NM.room : 'Sewa Gudang'), 'Nama gudang / blok', 'class="fl-u" aria-label="Nama layanan"')}${ed ? '<button type="button" class="fl-x" data-fla="g-tog" data-flx="room" aria-label="Hapus layanan" title="Hapus layanan">×</button>' : ''}</div>` : htmlNmB(st, [k], G_NM[k]);
-      const ket = room ? teks('Luas / kapasitas (opsional)', 'luas', st.luas, '80 m² · ±40 pallet') : cold ? teks('Keterangan (suhu)', `suhu.${k}`, st.suhu[k], G_SUHU[k]) : teks('Keterangan (opsional)', `nt.${k}`, (st.nt || {})[k] ?? G_NT[k], 'kosong = tidak tampil');
-      return `<div class="fl-item is-on">${kepala}<div class="fl-grid2">${ket}${sat('Satuan (ketik atau pilih)', `un.${k}`, u)}${teks('Periode tarif', `per.${k}`, per, 'bulan', 'list="fl-dl-gper"')}${teks(room ? 'Minimum sewa (bulan, opsional)' : 'Minimum (opsional)', room ? 'rmin' : `min.${k}`, room ? st.rmin : st.min[k], 'kosong = tidak tampil')}${teks('Catatan (opsional)', `cat.${k}`, st.cat[k], 'maks. 90 huruf', 'maxlength="90"')}</div><div class="fl-harga fl-harga--satu">${tarif(k, `Tarif ${gPer1(u.replace(/^per /, ''))} / ${per}`)}</div>${room ? `<div class="fl-baris-tombol">${sak('bundel', 'Termasuk handling')}</div>` : ''}</div>`;
+    const xTombol = k => ed ? `<button type="button" class="fl-x" data-fla="${k === 'room' ? 'g-tog' : 'b-hapus'}" data-flx="${k}" aria-label="Hapus layanan" title="Hapus layanan">×</button>` : '';
+    const kartu = (nama, k, isi) => `<div class="fl-item is-on"><div class="fl-item__h"><b class="fl-u" style="flex:1">${esc(nama)}</b>${k ? xTombol(k) : ''}</div>${isi}</div>`;
+    const kartuSto = k => {
+      const room = k === 'room', u = gUnit(st, k), sewa = gSewa(u), per = gPerT(st.per[k]) || (k === 'frozen' || room ? 'bulan' : 'hari');
+      const opsiPer = sewa ? [['bulan', 'Per bulan'], ['tahun', 'Per tahun']] : [['hari', 'Per hari'], ['bulan', 'Per bulan']], perKetik = !!kt[`per.${k}`] || !opsiPer.some(o => o[0] === per);
+      const polos = u.replace(/^per /i, ''), opsiSat = ['pallet', 'ton', 'CBM', 'revenue ton'], satKetik = !!kt[`sat.${k}`] || !opsiSat.includes(polos);
+      const nama = room
+        ? cold ? teks('Nama di PDF', 'nm.room', (st.nm || {}).room ?? G_NM.room, G_NM.room)
+          : teks('Nama gudang / blok', 'blok', st.blok ?? String((st.nm || {}).room || '').replace(/^Sewa /, ''), 'Gudang G', 'list="fl-dl-gblok" data-flsat="blok"')
+        : teks('Nama di PDF', `nm.${k}`, (st.nm || {})[k] ?? G_NM[k], G_NM[k]);
+      const ket = room ? teks('Luas / kapasitas (opsional)', 'luas', st.luas, '80 m² · ±40 pallet') : teks('Keterangan (opsional)', cold ? `suhu.${k}` : `nt.${k}`, cold ? st.suhu[k] : (st.nt || {})[k] ?? G_NT[k], 'kosong = tidak tampil');
+      return kartu(gNama(st, k), k, `<div class="fl-grid2">${nama}${ket}</div>
+        ${baris(chip('g-jenis', `${k}|satuan`, !sewa, 'Per satuan') + chip('g-jenis', `${k}|sewa`, sewa, cold ? 'Sewa 1 room / blok' : 'Sewa gudang / blok'))}
+        ${judul('Periode tarif')}${baris(opsiPer.map(([v, n]) => chip('g-per', `${k}|${v}`, !perKetik && per === v, n)).join('') + chip('g-per', `${k}|`, perKetik, '+ Ketik periode'))}${perKetik ? teks('Periode (mis. 3 bulan)', `per.${k}`, per, '3 bulan') : ''}
+        ${sewa ? '' : `${judul('Satuan')}${baris(opsiSat.map(v => chip('g-sat', `${k}|${v}`, !satKetik && polos === v, v.charAt(0).toUpperCase() + v.slice(1))).join('') + chip('g-sat', `${k}|`, satKetik, '+ Ketik satuan'))}${satKetik ? sat('Satuan (ketik atau pilih)', `un.${k}`, polos) : ''}`}
+        <div class="fl-grid2">${tarif(k, `Tarif ${gPer1(polos)} / ${per}`)}${room ? teks('Minimum sewa (opsional)', 'rmin', st.rmin, '3 bulan') : teks(`Minimum ${sewa ? 'sewa' : polos} (opsional)`, `min.${k}`, st.min[k], 'kosong = tidak tampil')}</div>
+        ${teks('Catatan (opsional)', `cat.${k}`, st.cat[k], 'maks. 90 huruf', 'maxlength="90"')}
+        ${room ? `${saklar('bundel', 'Termasuk handling')}` : ''}`);
     };
-    const satu = (k, label, extra = '') => hpsB(st, k) ? '' : `<div class="fl-item is-on">${htmlNmB(st, [k], G_NM[k])}<div class="fl-grid2">${teks('Keterangan (opsional)', `nt.${k}`, (st.nt || {})[k] ?? G_NT[k], 'kosong = tidak tampil')}${extra}</div><div class="fl-harga fl-harga--satu">${tarif(k, label)}</div></div>`;
+    const hand = k => kartu(gNama(st, k), k, `<div class="fl-grid2">${teks('Keterangan (opsional)', `nt.${k}`, (st.nt || {})[k] ?? G_NT[k], 'kosong = tidak tampil')}${sat('Satuan (ketik atau pilih)', `un.${k}`, (st.un[k] || st.hsat || 'pallet').replace(/^per /, ''))}</div><div class="fl-harga fl-harga--satu">${tarif(k, 'Tarif')}</div>`);
+    const va = k => kartu(gNama(st, k), k, `<div class="fl-grid2">${teks('Nama di PDF', `nm.${k}`, (st.nm || {})[k] ?? G_NM[k], G_NM[k])}${teks('Keterangan (opsional)', `nt.${k}`, (st.nt || {})[k] ?? G_NT[k], 'kosong = tidak tampil')}${k === 'label' || k === 'wrap' ? sat('Satuan (ketik atau pilih)', `un.${k}`, gUnit(st, k)) : teks('Satuan', `un.${k}`, unB(st, k, G_UN[k]))}</div><div class="fl-harga fl-harga--satu">${tarif(k, 'Tarif')}</div>`);
     const tambahan = (k, tombol) => { const sto = k === 'cold' || k === 'dry'; return htmlTambahan(st, k, sto ? [['Nama varian ruang', 'n'], ['Keterangan', 'k'], ['Satuan', 'u'], ['Periode', 'p'], ['Minimum', 'm'], ['Catatan', 'c'], ['Tarif (Rp)', 't', 'n']] : [['Nama layanan', 'n'], ['Keterangan', 'k'], ['Satuan', 'u'], ['Tarif (Rp)', 't', 'n']], tombol); };
-    const pulih = ks => chipPulih('b-pulih', ks.filter(k => hpsB(st, k)).map(k => [k, gNama(st, k)]));
-    const sk = gKunciSto(st), hk = [...(st.pecah ? ['hIn', 'hOut'] : ['hGab']), ...(st.kont ? ['h20', 'h40'] : [])], vk = ['label', 'wrap', ...(st.kecil ? ['pack', 'pick', 'kit'] : [])];
+    const ks = [...gKunciSto(st), ...(gRoom(st) ? ['room'] : [])], hk = [...(st.pecah ? ['hIn', 'hOut'] : ['hGab']), ...(st.kont ? ['h20', 'h40'] : [])], vk = ['label', 'wrap', ...(st.kecil ? ['pack', 'pick', 'kit'] : [])];
+    const pulih = l => chipPulih('b-pulih', l.filter(k => hpsB(st, k)).map(k => [k, gNama(st, k)]));
+    const konsepKetik = !!kt.konsep || !['', 'Dedicated'].includes(st.konsep || ''), kunciLuas = st.kunciT === 'luas' || (!st.kunciT && /m²|m2/i.test(st.kunci || ''));
     return `<div class="fl-bagian">1. Gudang dan tipe</div>
-      <div class="fl-grid2">${teks('Nama gudang', 'spek.nama', sp.nama, 'Gudang Marunda')}${teks('Alamat (muncul di S&amp;K dan lampiran foto)', 'spek.alamat', sp.alamat, 'Jalan, nomor, kawasan')}${teks('Kota', 'spek.kota', sp.kota, 'Jakarta Utara')}${f('Biaya lembur per jam (Rp)', inpAngka('lembur', st.lembur, '350.000'))}</div>
-      <div class="fl-mut" style="margin-top:8px">Tipe gudang</div>${pil('tipe', [['cold', 'Cold storage'], ['dry', 'Dry storage']])}
-      <div class="fl-baris-tombol">${cold ? sak('cool', 'Cool room') : ''}${sak('room', cold ? 'Sewa 1 room' : 'Sewa gudang / blok')}</div>
-      <div class="fl-bagian">2. Konsep sewa <span class="fl-opsi">opsional, tampil di samping Tipe gudang</span></div>
-      <div class="fl-grid2">${teks('Konsep', 'konsep', st.konsep, 'Dedicated', 'list="fl-dl-gkonsep"')}${teks('Yang dikunci', 'kunci', st.kunci, cold ? '1 room' : '200 m²')}${teks('Masa sewa', 'masa', st.masa, '12 bulan')}</div>${pil('masaTipe', [['min', 'Minimum'], ['tetap', 'Tetap']])}
+      <div class="fl-grid2">${teks('Nama gudang', 'spek.nama', sp.nama, 'Gudang Marunda')}${teks('Alamat (muncul di lampiran foto)', 'spek.alamat', sp.alamat, 'Jalan, nomor, kawasan')}${teks('Kota', 'spek.kota', sp.kota, 'Jakarta Utara')}${f('Biaya lembur per jam (Rp)', inpAngka('lembur', st.lembur, '350.000'))}</div>
+      ${judul('Tipe gudang')}${pil('tipe', [['cold', 'Cold storage'], ['dry', 'Dry storage']])}
+      ${baris((cold ? sak('cool', 'Cool room') : '') + sak('room', cold ? 'Sewa 1 room' : 'Sewa gudang / blok'))}
+      <div class="fl-bagian">2. Konsep sewa (opsional)</div>
+      ${baris(chip('g-konsep', 'Dedicated', !konsepKetik && st.konsep === 'Dedicated', 'Dedicated') + chip('g-konsep', '', konsepKetik, '+ Ketik konsep'))}${konsepKetik ? teks('Konsep', 'konsep', st.konsep, 'Konsep sewa') : ''}
+      ${judul('Yang dikunci')}${baris(chip('g-kunci', 'room', !kunciLuas && !!st.kunci, cold ? '1 room' : '1 blok') + chip('g-kunci', 'luas', kunciLuas, 'Luas (m²)'))}${teks(kunciLuas ? 'Luas yang dikunci' : cold ? 'Jumlah room' : 'Jumlah blok', 'kunci', st.kunci, kunciLuas ? '200 m²' : cold ? '1 room' : '1 blok')}
+      ${judul('Masa sewa')}${pil('masaTipe', [['min', 'Minimum'], ['tetap', 'Tetap']])}${teks('Lama sewa', 'masa', st.masa, '12 bulan')}<div class="fl-mut">Tampil di samping Tipe gudang dan Varian. Kosong = tidak tampil.</div>
       <div class="fl-bagian">3. Tarif storage</div>
-      ${sk.filter(k => !hpsB(st, k)).map(kartuSto).join('')}${pulih(sk)}${tambahan(cold ? 'cold' : 'dry', '+ Tambah varian ruang')}${gRoom(st) ? kartuSto('room') : ''}
-      ${gRoom(st) ? `<div class="fl-baris-tombol">${sak('dep', 'Deposit')}</div>${st.dep ? `${pil('dm', [['min', 'Sesuai minimum masa'], ['1', '1 bulan'], ['2', '2 bulan'], ['bebas', 'Nominal bebas']])}${st.dm === 'bebas' ? `<div class="fl-grid2">${f('Nominal deposit (Rp)', inpAngka('depNom', st.depNom, '0'))}</div>` : ''}<div class="fl-mut">Deposit: ${esc(gRp(gDep(st)))}</div>` : ''}` : ''}
+      <div class="fl-grid2" style="align-items:start">${ks.filter(k => !hpsB(st, k)).map(kartuSto).join('')}</div>${pulih(ks)}${tambahan(cold ? 'cold' : 'dry', '+ Tambah varian ruang')}
+      ${gRoom(st) ? `${baris(sak('dep', 'Deposit'))}${st.dep ? `${pil('dm', [['min', 'Sesuai minimum masa'], ['1', '1 bulan'], ['2', '2 bulan'], ['bebas', 'Nominal bebas']])}${st.dm === 'bebas' ? `<div class="fl-grid2">${f('Nominal deposit (Rp)', inpAngka('depNom', st.depNom, '0'))}</div>` : ''}<div class="fl-mut">Deposit: ${esc(gRp(gDep(st)))}</div>` : ''}` : ''}
       <div class="fl-bagian">4. Handling dan value added</div>
-      <div class="fl-baris-tombol">${sak('pecah', 'Pisah in dan out')}${sak('kont', 'Handling container 20/40 ft')}${sak('kecil', 'Layanan paket kecil')}</div>
-      <div class="fl-grid2">${sat('Satuan handling', 'hsat', st.hsat)}</div>
-      ${hk.map(k => satu(k, 'Tarif')).join('')}${pulih(hk)}${tambahan('hand', '+ Tambah layanan handling')}
-      ${vk.map(k => satu(k, 'Tarif', k === 'label' || k === 'wrap' ? sat('Satuan (ketik atau pilih)', `un.${k}`, gUnit(st, k)) : teks('Satuan', `un.${k}`, unB(st, k, G_UN[k])))).join('')}${pulih(vk)}${tambahan('va', '+ Tambah layanan value added')}
+      ${pil('pecah', [['false', 'Gabung in & out'], ['true', 'Pisah in / out']])}${baris(sak('kont', 'Handling container 20/40 ft') + sak('kecil', 'Layanan paket kecil'))}
+      ${hk.filter(k => !hpsB(st, k)).map(hand).join('')}${pulih(hk)}${tambahan('hand', '+ Tambah layanan handling')}
+      ${vk.filter(k => !hpsB(st, k)).map(va).join('')}${pulih(vk)}${tambahan('va', '+ Tambah layanan value added')}
       <div class="fl-bagian">5. Pembayaran</div>
-      <div class="fl-baris-tombol">${sak('cash', 'Pembayaran cash')}</div>
-      ${st.cash ? '' : `<div class="fl-grid2">${f('TOP (hari)', inpAngka('top', st.top, '14', 'data-asing'))}${st.denda !== false ? f('Denda keterlambatan (% per bulan)', inpAngka('dendaPct', st.dendaPct, '2', 'data-asing')) : ''}</div><div class="fl-baris-tombol">${chip('g-set', 'denda|true', st.denda !== false, 'Ada denda')}${chip('g-set', 'denda|false', st.denda === false, 'Tanpa denda')}</div>`}
+      ${saklar('cash', 'Pembayaran cash')}
+      ${st.cash ? '' : `<div class="fl-grid2">${f('TOP (hari)', inpAngka('top', st.top, '14', 'data-asing'))}</div>${pil('denda', [['true', 'Ada denda'], ['false', 'Tanpa denda']])}${st.denda !== false ? `<div class="fl-grid2">${f('Denda keterlambatan (% per bulan)', inpAngka('dendaPct', st.dendaPct, '2', 'data-asing'))}</div>` : ''}`}
       <div class="fl-bagian">6. Lampiran foto gudang <span class="fl-opsi">2 sampai 6 foto, judul bisa diubah; tanpa foto = tanpa lampiran</span></div>
       <div class="fl-galeri">${(st.foto || []).map((x, i) => `<figure><img src="${esc(x.src)}" alt="" loading="lazy"><figcaption>${inpTeks(`foto.${i}.judul`, x.judul, 'Judul foto')}${inpTeks(`foto.${i}.ket`, x.ket, 'Keterangan')}</figcaption>${ed ? `<button type="button" class="fl-x" data-fla="foto-hapus" data-flx="foto.${i}" aria-label="Hapus foto" title="Hapus foto">×</button>` : ''}</figure>`).join('')}</div>
-      ${ed ? `<label class="fl-unggah"><input type="file" accept="image/*" multiple data-flfoto="foto"> + Tambah foto gudang</label>` : ''}<div class="fl-mut">${(st.foto || []).length ? `${st.foto.length} foto${st.foto.length > 6 ? ' (hanya 6 pertama yang dicetak)' : ''}.` : 'Belum ada foto.'}</div>${datalist('fl-dl-gsat', [...new Set([...G_SATUAN, cold ? 'room' : 'blok', ...gSatSimpan()])])}${datalist('fl-dl-gper', ['hari', 'minggu', 'bulan', 'tahun'])}${datalist('fl-dl-gkonsep', ['Dedicated'])}`;
+      ${ed ? `<label class="fl-unggah"><input type="file" accept="image/*" multiple data-flfoto="foto"> + Tambah foto gudang</label>` : ''}<div class="fl-mut">${(st.foto || []).length ? `${st.foto.length} foto${st.foto.length > 6 ? ' (hanya 6 pertama yang dicetak)' : ''}.` : 'Belum ada foto.'}</div>${datalist('fl-dl-gsat', [...new Set([...G_SATUAN, ...gSatSimpan('satuan')])])}${datalist('fl-dl-gblok', gSatSimpan('blok'))}`;
   },
   aksi(a, x, st) {
     pastikanG(st); if (aksiB(a, x, st)) return true;
-    if (a === 'g-set') { const [k, v] = String(x).split('|'); st[k] = k === 'denda' ? v === 'true' : v; return true; }
+    if (a === 'g-set') { const [k, v] = String(x).split('|'); st[k] = k === 'denda' || k === 'pecah' ? v === 'true' : v; return true; }
+    const kt = st.ketik = st.ketik || {}, [k0, v0] = String(x).split('|');
+    if (a === 'g-jenis') { st.un[k0] = v0 === 'sewa' ? (gCold(st) ? 'per room' : 'per blok') : 'pallet'; if (v0 === 'sewa') st.per[k0] = 'bulan'; return true; }
+    if (a === 'g-per') { kt[`per.${k0}`] = !v0; if (v0) st.per[k0] = v0; return true; }
+    if (a === 'g-sat') { kt[`sat.${k0}`] = !v0; if (v0) st.un[k0] = v0; return true; }
+    if (a === 'g-konsep') { kt.konsep = !x; st.konsep = x && st.konsep === x ? '' : String(x); return true; }
+    if (a === 'g-kunci') { st.kunciT = String(x); st.kunci = x === 'luas' ? '' : gCold(st) ? '1 room' : '1 blok'; return true; }
     if (a === 'g-tog') { st[x] = !st[x]; return true; }
     if (a === 'g-tambah' && G_X[x]) { gX(st, x).push(x === 'cold' || x === 'dry' ? { n: '', k: '', u: 'pallet', p: 'hari', m: '', c: '', t: null } : { n: '', k: '', u: x === 'hand' ? gPer1(st.hsat || 'pallet') : 'per pcs', t: null }); return true; }
     if (a === 'g-hapus') { const [k, i] = String(x).split('|'); if (G_X[k]) gX(st, k).splice(+i, 1); return true; }
@@ -1826,9 +1850,9 @@ MESIN.gudang = {
       ...sto.map(r => ({ jn: 's', lv: r.lv, c: [sel(r.nm), sel(r.ket), { v: '', sat: `${gPer1(r.un.replace(/^per /, ''))} · per ${r.per}` }, { v: r.t }, sel(r.min), sel(r.bundel ? 'Termasuk handling' : ''), sel(r.cat)] })),
       ...lay.map(r => ({ jn: 'l', c: [sel(r.nm), sel(r.ket), sel(r.un), { v: r.t }] }))] }] : [];
     const masa = String(st.masa || '').trim();
-    const info = [['Tipe gudang', cold ? 'Cold storage' : 'Dry storage'], ['Varian', sto.filter(r => r.k !== 'room').map(r => r.nm).join(' · ')], ['Konsep', [st.konsep, st.kunci].map(x => String(x || '').trim()).filter(Boolean).join(' · ')], ['Masa sewa', masa && st.masaTipe === 'min' ? `minimum ${masa}` : masa], ['Deposit', gDep(st) ? gRp(gDep(st)) : '']];
+    const info = [['Tipe gudang', cold ? 'Cold storage' : 'Dry storage'], ['Varian', sto.filter(r => r.k !== 'room').map(r => r.nm.replace(/ (room|stack)$/i, '')).join(' · ')], ['Konsep', [st.konsep, st.kunci].map(x => String(x || '').trim()).filter(Boolean).join(' · ')], ['Masa sewa', masa && st.masaTipe === 'min' ? `minimum ${masa}` : masa], ['Deposit', gDep(st) ? gRp(gDep(st)) : '']];
     const f = gFotoAda(st);
-    return { blok, info: info.filter(x => String(x[1] || '').trim()), infoChip: true, catatan: [], ...(f.length >= 2 ? { galLamp: { cap: 'Lampiran: Foto Gudang', sub: gAlamat(st), foto: f.map(x => ({ src: x.src, judul: x.judul || '', ket: x.ket || '' })) } } : {}) };
+    return { blok, skUtuh: cold, info: info.filter(x => String(x[1] || '').trim()), infoChip: true, catatan: [], ...(f.length >= 2 ? { galLamp: { cap: 'Lampiran: Foto Gudang', sub: gAlamat(st), foto: f.map(x => ({ src: x.src, judul: x.judul || '', ket: x.ket || '' })) } } : {}) };
   },
   /* S&K Gudang sudah lengkap (disepakati): butir Umum pustaka tidak ditambahkan */
   tncGanti(st) { pastikanG(st); return Object.assign([{ judul: '', items: gSk(st) }], { tanpaUmum: true }); },

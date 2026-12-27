@@ -78,12 +78,12 @@ async function render(p, nama, bhs) {
   }
   const t = x => hasil[x].teks, ada = (x, ...re) => re.forEach(r => cek(r.test(t(x)), `${x}: tidak ada ${r}`)), tak = (x, ...re) => re.forEach(r => cek(!r.test(t(x)), `${x}: seharusnya tidak ada ${r}`));
   // penuh: baris berwarna, minimum, catatan, konsep, S&K lengkap, TOP 14
-  ada('penuhid', /Cool room/, /Frozen · sewa 1 room/, /MINIMUM 6 BULAN · TERMASUK HANDLING/i, /MINIMUM 5 PALLET/i, /Hanya berlaku di gudang HLC/, /Handling out/, /per revenue ton/, /per karton/, /per drum/, /Kitting/, /Dedicated · 1 room/, /minimum 12 bulan/, /Pembayaran TOP 14 hari/, /2% per bulan/, /Khusus sewa per satuan/, /Sewa 1 room dikenakan/, /Khusus sewa ruangan/,
+  ada('penuhid', /Cool room/, /Sewa 1 room Frozen/, /MINIMUM 6 BULAN · TERMASUK HANDLING/i, /MINIMUM 5 PALLET/i, /Hanya berlaku di gudang HLC/, /Handling out/, /per revenue ton/, /per karton/, /per drum/, /Kitting/, /Dedicated · 1 room/, /minimum 12 bulan/, /Pembayaran TOP 14 hari/, /2% per bulan/, /Khusus sewa per satuan/, /Sewa 1 room dikenakan/, /Khusus sewa ruangan/,
     /Deposit sewa 1 room sebesar nilai minimum masa sewa \(6 bulan × Rp 48\.000\.000 = Rp 288\.000\.000\)/, /Lampiran: Foto Gudang/);
   tak('penuhid', /lanjutan\)\s*\n\s*\d+\./i, /sudah mencakup in dan out/);
   ada('penuhen', /MINIMUM 6 MONTHS · INCLUDES HANDLING/i, /Appendix: Warehouse Photos/, /Payment terms: 14 days/, /minimum 12 months/);
   // dry: sewa gudang bisa diberi nama, rack dan floor sekaligus, cash
-  ada('dryid', /Racking/, /Non-racking/, /Sewa Gudang G/, /per CBM · per bulan/, /Pembayaran cash/, /Sewa gudang atau blok dikenakan/, /wajib dikonfirmasi/);
+  ada('dryid', /Racking/, /Floor stack/, /Sewa Gudang G/, /per CBM · per bulan/, /Pembayaran cash/, /Sewa gudang atau blok dikenakan/, /wajib dikonfirmasi/);
   tak('dryid', /Suhu ruang|sewa 1 room|TOP|Lampiran/i);
   // kecil: tanpa room, minimum, denda; hanya butir per satuan
   ada('kecilid', /Khusus sewa per satuan/, /Lampiran: Foto Gudang/); tak('kecilid', /Cool room|Sewa 1 room|Khusus sewa ruangan|denda|Packaging/);
