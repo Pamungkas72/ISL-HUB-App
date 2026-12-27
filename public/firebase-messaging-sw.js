@@ -4,7 +4,7 @@ firebase.initializeApp({ apiKey: "AIzaSyACncDGAWhLlGL67kz43hIh9xbLPYN9cns", proj
 const pesan = firebase.messaging();
 pesan.onBackgroundMessage((p) => {
   const d = p.data || {};
-  return self.registration.showNotification(d.title || "ISL HUB", { body: d.body || "", icon: "assets/icon-192.png", badge: "assets/icon-192.png", tag: d.tag || "dailyjob", data: { url: d.url || "app.html#dailyjob" } });
+  return self.registration.showNotification(d.title || "ISL HUB", { body: d.body || "", icon: "assets/icon-192.png", badge: "assets/badge-96.png", tag: d.tag || "dailyjob", data: { url: d.url || "app.html#dailyjob" } });
 });
 /* Ketuk notifikasi: fokus ke jendela aplikasi yang sudah terbuka, atau buka yang baru. */
 self.addEventListener("notificationclick", (ev) => {
