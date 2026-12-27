@@ -16,7 +16,7 @@ Revisi PDF quotation **satu lini per satu** di kanvas Design. Kode aplikasi baru
 | Trailer | 254, 257 |
 | Customs Clearance | 258 |
 | Depo Container | 259 |
-| Gudang Cold + Dry | 260, ditambah PR dari branch `claude/peaceful-hamilton-uxk9n3` (penyamaan dengan kanvas) |
+| Gudang Cold + Dry | 260, 261 (penyamaan dengan kanvas; bila belum tergabung: tunggu CI hijau lalu merge) |
 
 Penyamaan Gudang (permintaan "pastikan kondisi aplikasi sesuai prototipe"):
 - Form: chip per kartu (Per satuan / Sewa room/blok, periode, satuan, konsep, yang dikunci), saklar "Termasuk handling" dan "Pembayaran cash", satuan handling per baris in/out.
