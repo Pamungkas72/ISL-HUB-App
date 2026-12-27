@@ -777,7 +777,7 @@ const suSyarat = (t, o = {}) => {
 };
 FL.SU_SK = { lepas: suSyarat('lepas'), driver: suSyarat('driver'), operasional: suSyarat('operasional') };
 const SU_KOL = [
-  { k: 'tipe', nama: 'Tipe kendaraan', ph: 'CDD Long' }, { k: 'tahun', nama: 'Tahun', ph: '2022' }, { k: 'model', nama: 'Tipe box', ph: 'Box' }, { k: 'kub', nama: 'Kubikasi', ph: '20 m³' }, { k: 'tonase', nama: 'Tonase', ph: '4 ton' },
+  { k: 'tipe', nama: 'Tipe kendaraan', ph: 'CDD Long' }, { k: 'merek', nama: 'Merek', ph: 'Mitsubishi' }, { k: 'tahun', nama: 'Tahun', ph: '2022' }, { k: 'model', nama: 'Tipe box', ph: 'Box' }, { k: 'kub', nama: 'Kubikasi', ph: '20 m³' }, { k: 'tonase', nama: 'Tonase', ph: '4 ton' },
   { k: 'tarif', nama: 'Sewa per bulan (Rp)', num: true },
   { k: 'deposit', nama: 'Deposit (Rp)', num: true, u: ['lepas'] },
   { k: 'driver', nama: 'Driver / orang / bulan (Rp)', num: true, u: SU_DRV }, { k: 'jumlah', nama: 'Jumlah driver', ph: '1', u: SU_DRV },
@@ -796,9 +796,9 @@ LINI.sewa_unit = {
 
   opsiAwal: { masa: '12 bulan', tipeSewa: 'lepas', booking: 'tidak', bookingNom: '', asuransi: 'exclude', area: '', zona1: '', zona2: '', zona3: '' },
   bagian: [
-    { judul: 'Unit dan tarif sewa', kolom: SU_KOL, baris: [{ tipe: 'CDD Long', tahun: '', model: '', kub: '', tonase: '', tarif: '', deposit: '', driver: '', jumlah: '', ket: '', _baru: true }] },
+    { judul: 'Tarif sewa unit', kolom: SU_KOL, baris: [{ tipe: 'CDD Long', merek: '', tahun: '', model: '', kub: '', tonase: '', tarif: '', deposit: '', driver: '', jumlah: '', ket: '', _baru: true }] },
     { judul: 'Uang jalan per rute', sub: 'Variabel Cost: tarif per rit, kolom zona opsional (mis. Kalijati, Wanasari)', tampil: st => suTipe(st) === 'operasional',
-      kolom: [{ k: 'rute', nama: 'Rute', ph: 'Port Patimban – GD VF Subang – Depo Retur Patimban' }, { k: 'z1', nama: 'Tarif per rit (Rp)', num: true }, { k: 'z2', nama: 'Zona 2', num: true }, { k: 'z3', nama: 'Zona 3', num: true }], baris: [{ rute: '', z1: '', z2: '', z3: '', _baru: true }] },
+      kolom: [{ k: 'rute', nama: 'Rute', ph: 'Port Patimban – GD VF Subang – Depo Retur Patimban' }, { k: 'unit', nama: 'Tipe unit', ph: 'CDD Long' }, { k: 'z1', nama: 'Tarif per rit (Rp)', num: true }, { k: 'z2', nama: 'Zona 2', num: true }, { k: 'z3', nama: 'Zona 3', num: true }], baris: [{ rute: '', unit: '', z1: '', z2: '', z3: '', _baru: true }] },
   ],
   /* kolom yang tampil di formulir: sesuai tipe sewa; kolom tarif uang jalan memakai nama zona yang diisi */
   kolomB(st, b, bi) {
@@ -825,25 +825,26 @@ LINI.sewa_unit = {
     if (t === 'operasional') { const z = SU_ZONA(st); (st.rows[1] || []).forEach(r => ['z1', 'z2', 'z3'].forEach((k, i) => { if (String(r.rute || '').trim() && num(r[k]) > 0) out.push({ item: `Uang jalan ${r.rute}${z[i] ? ' (' + z[i] + ')' : ''}`, satuan: 'per rit', jual: num(r[k]), modal: null, bagian: 'Uang jalan' }); })); }
     return out;
   },
-  /* baris kartu membulat: A. Tarif sewa unit (No, Tipe, Tahun, [Tahun, Ton, CBM], Tarif, [Driver], Keterangan), B. Uang jalan per rute (tipe operasional) */
+  /* baris kartu membulat, satuan di bawah angka: A. Tarif sewa unit (No, Tipe, [Merek, Tahun, Ton, CBM], Tarif, [Driver], Keterangan), B. Uang jalan per rute (tipe operasional) */
   dok(st) {
     const t = suTipe(st), op = t === 'operasional', dr = SU_DRV.includes(t), o = st.opsi || {}, units = (st.rows[0] || []).filter(r => num(r.tarif) > 0);
-    const v = x => String(x || '').trim() || '—', harga = x => ({ v: hargaSel(x), rp: true, a: 'r lg' });
-    /* Tahun, Ton, CBM hanya tampil bila ada isinya; Keterangan mengambil sisa lebar 674 */
-    const spek = [['Tahun', 'Year', 'tahun'], ['Ton', 'Ton', 'tonase'], ['CBM', 'CBM', 'kub']].filter(x => units.some(r => String(r[x[2]] || '').trim()));
-    const kolom = [{ h: 'No', hEn: 'No', w: 30, a: 'c' }, { h: 'Tipe', hEn: 'Type', w: 104, a: 'l' }, ...spek.map(([h, hEn]) => ({ h, hEn, w: 48, a: 'c' })),
-      { h: 'Tarif sewa / bulan', hEn: 'Rental rate / month', w: 138, a: 'r lg' }, ...(dr ? [{ h: 'Driver / orang', hEn: 'Driver / person', w: 112, a: 'r lg' }] : [])];
-    kolom.push({ h: 'Keterangan', hEn: 'Remarks', w: 674 - kolom.reduce((n, k) => n + k.w, 0), a: 'l' });
+    const v = x => String(x || '').trim() || '—', harga = (x, sat) => ({ v: hargaSel(x), ...(num(x) > 0 ? { rp: true, sat } : {}), kotak: true, a: 'r' });
+    const ada = (rows, k) => rows.some(r => String(r[k] || '').trim());
+    /* Merek, Tahun, Ton, CBM hanya tampil bila ada isinya; Keterangan mengambil sisa lebar 674 */
+    const spek = [['Merek', 'Brand', 'merek', 86], ['Tahun', 'Year', 'tahun', 46], ['Ton', 'Ton', 'tonase', 40], ['CBM', 'CBM', 'kub', 40]].filter(x => ada(units, x[2]));
+    const kolom = [{ h: 'No', hEn: 'No', w: 28, a: 'c' }, { h: 'Tipe', hEn: 'Type', w: 90, a: 'c' }, ...spek.map(([h, hEn, , w]) => ({ h, hEn, w, a: 'c' })),
+      { h: 'Tarif sewa', hEn: 'Rental rate', w: 140, a: 'c' }, ...(dr ? [{ h: 'Driver', hEn: 'Driver', w: 136, a: 'c' }] : [])];
+    kolom.push({ h: 'Keterangan', hEn: 'Remarks', w: 674 - kolom.reduce((n, k) => n + k.w, 0), a: 'c' });
     const baris = units.map((r, i) => {
       const ket = [r.model, r.ket].map(x => String(x || '').trim()).filter(Boolean); if (dr && !/driver/i.test(ket.join(' '))) ket.push(`${num(r.jumlah) || 1} driver`);
-      return { c: [String(i + 1), { v: v(r.tipe), b: true }, ...spek.map(x => v(r[x[2]])), harga(r.tarif), ...(dr ? [harga(r.driver)] : []), { v: ket.join(', ') || '—', a: 'k' }] };
+      return { c: [String(i + 1), { v: v(r.tipe), b: true }, ...spek.map(x => v(r[x[2]])), harga(r.tarif, 'per bulan'), ...(dr ? [harga(r.driver, 'per orang / bulan')] : []), { v: ket.join(', ') || '—', a: 'k c' }] };
     });
-    const kls = 'isl-kartu su-t', blok = baris.length ? [{ jenis: 'tabel', q2: true, headSendiri: true, alir: true, kelas: kls, huruf: 'A', cap: 'Tarif sewa unit', sub: op ? 'Tarif tetap per unit' : 'Per unit', ...(op ? { tag: ['f', 'Fix Cost'] } : {}), kolom, baris }] : [];
+    const kls = 'isl-kartu su-t', blok = baris.length ? [{ jenis: 'tabel', q2: true, headSendiri: true, alir: true, kelas: kls, huruf: 'A', cap: judulTampil(st, 0, this.bagian[0]), sub: op ? 'Tarif tetap per unit' : 'Per unit', ...(op ? { tag: ['f', 'Fix Cost'] } : {}), kolom, baris }] : [];
     if (op) {
-      const z = SU_ZONA(st), kz = ['z1', 'z2', 'z3'].filter((k, i) => i === 0 || z[i]), rute = (st.rows[1] || []).filter(r => String(r.rute || '').trim() && kz.some(k => num(r[k]) > 0)), tw = kz.length === 1 ? 180 : 130;
-      if (rute.length) blok.push({ jenis: 'tabel', q2: true, headSendiri: true, alir: true, kelas: kls, huruf: 'B', cap: 'Uang jalan per rute', sub: 'Per rit, dapat berubah bila ada penyesuaian tarif', tag: ['v', 'Variable Cost'],
-        kolom: [{ h: 'No', hEn: 'No', w: 30, a: 'c' }, { h: 'Rute', hEn: 'Route', w: 674 - 30 - tw * kz.length, a: 'l' }, ...kz.map((k, i) => ({ h: z[i] ? `${z[i]} (per rit)` : 'Tarif per rit', hEn: z[i] ? `${z[i]} (per trip)` : 'Rate per trip', w: tw, a: 'r lg' }))],
-        baris: rute.map((r, i) => ({ c: [String(i + 1), { v: String(r.rute).trim(), b: true }, ...kz.map(k => harga(r[k]))] })) });
+      const z = SU_ZONA(st), kz = ['z1', 'z2', 'z3'].filter((k, i) => i === 0 || z[i]), rute = (st.rows[1] || []).filter(r => String(r.rute || '').trim() && kz.some(k => num(r[k]) > 0)), tw = 116, adaUnit = ada(rute, 'unit');
+      if (rute.length) blok.push({ jenis: 'tabel', q2: true, headSendiri: true, alir: true, kelas: kls, huruf: 'B', cap: judulTampil(st, 1, this.bagian[1]), sub: 'Per rit', tag: ['v', 'Variable Cost'],
+        kolom: [{ h: 'No', hEn: 'No', w: 28, a: 'c' }, { h: 'Rute', hEn: 'Route', w: 674 - 28 - (adaUnit ? 96 : 0) - tw * kz.length, a: 'l' }, ...(adaUnit ? [{ h: 'Tipe unit', hEn: 'Unit type', w: 96, a: 'c' }] : []), ...kz.map((k, i) => ({ h: z[i] || 'Tarif', hEn: z[i] || 'Rate', w: tw, a: 'c' }))],
+        baris: rute.map((r, i) => ({ c: [String(i + 1), { v: String(r.rute).trim(), b: true }, ...(adaUnit ? [v(r.unit)] : []), ...kz.map(k => harga(r[k], 'per rit'))] })) });
     }
     const ft = (st.foto || []).filter(f => f && f.src).slice(0, 6);
     return { blok, catatan: [], infoChip: true, ...(ft.length ? { galLamp: { cap: 'Lampiran: Foto Unit', sub: 'Penawaran Sewa Unit', subT: true, unit: true, foto: ft.map(x => ({ src: x.src, judul: x.judul || x.ket || '', ket: x.judul ? (x.ket || '') : '' })) } } : {}), info: [['Tipe sewa', SU_NAMA[t]], ...(o.masa ? [['Masa sewa', o.masa]] : []), ...(t === 'lepas' && String(o.area || '').trim() ? [['Area pemakaian', String(o.area).trim()]] : [])] };
