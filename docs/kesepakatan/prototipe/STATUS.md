@@ -1,0 +1,12 @@
+# Status prototipe ISL HUB
+
+Diperbarui 28 Des 2026. Aturan: `CLAUDE.md`, "Siklus hidup prototipe". Tidak ada yang dihapus tanpa konfirmasi pemilik. Artefak claude.ai pasangannya ikut dihapus bersama berkasnya.
+
+| Prototipe | Isi | Status |
+|---|---|---|
+| `bast-ba-sj.html` | BAST, Berita Acara, Surat Jalan | Menunggu konfirmasi (sudah dibangun) |
+| `biaya-sistem.html` | Biaya sistem | Menunggu konfirmasi (sudah dibangun) |
+| `master-rute.html` | Master rute trucking | Menunggu konfirmasi (sudah dibangun) |
+| `distribusi-alur.html` | Alur pengiriman Distribusi/Trailer | Menunggu konfirmasi (sudah dibangun); bagian Finance belum dibangun, periksa dulu |
+| `quotation-seragam/` | Cermin PDF quotation | Disimpan (dipakai sebagai cermin PDF dan masih berjalan) |
+| `alat/` | Alat uji | Bukan prototipe, tetap |

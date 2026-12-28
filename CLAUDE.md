@@ -30,6 +30,7 @@ Versi, batasan, dan risiko: `docs/alat-claude.md`. **Aturan repo ini selalu mena
 - Setelah selesai, **hapus** prototipenya: berkas di `docs/kesepakatan/prototipe/` (folder `alat/` tetap) **dan** artefak pratinjaunya di claude.ai, di commit yang sama dengan pembaruan catatan status. Bila penghapusan artefak butuh tindakan pemilik, sebutkan judulnya.
 - Yang dipertahankan: dokumen kesepakatan (`docs/kesepakatan/*.md`; ganti tautan ke prototipe dengan keterangan "dihapus, lihat riwayat Git"), alat uji, dan apa pun yang dipakai aplikasi atau tes.
 - Hanya prototipe proyek ini. Dokumen lain milik pemilik tidak disentuh.
+- **Agen wajib mengingatkan pemilik** di awal sesi (dalam ringkasan) dan setiap kali sebuah fitur selesai: sebutkan prototipe berstatus "menunggu konfirmasi" atau "tidak dipakai" di `docs/kesepakatan/prototipe/STATUS.md`, lalu minta konfirmasi hapus lewat pop-up. Status di daftar itu diperbarui di commit yang sama setiap ada perubahan; prototipe baru langsung dicatat di sana.
 - Prototipe lama (sebelum 28 Des 2026): **buat daftarnya dulu** dan hapus hanya yang pemilik setujui.
 
 ## Sepakati dulu, baru bangun (aturan pemilik, 2 Des 2026)
