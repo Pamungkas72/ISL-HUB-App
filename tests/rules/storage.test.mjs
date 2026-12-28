@@ -126,6 +126,17 @@ describe("Storage Absensi: foto absen dan lampiran dinas", () => {
   });
 });
 
+describe("Storage Absensi: lampiran lembur", () => {
+  const kar = () => st("uid-kar", "kar@isl.test"), lain = () => st("uid-lain", "lain@isl.test"), P = "absensi_lembur/uid-kar/l1/surat.pdf", pdf = { contentType: "application/pdf" };
+  it("pemilik membuat sekali; akun lain, tipe lain, dan timpa ditolak", async () => {
+    await assertSucceeds(uploadBytes(ref(kar(), P), kecil, pdf));
+    await assertFails(uploadBytes(ref(kar(), P), kecil, pdf));
+    await assertFails(uploadBytes(ref(kar(), "absensi_lembur/uid-kar/l1/x.zip"), kecil, { contentType: "application/zip" }));
+    await assertFails(uploadBytes(ref(lain(), "absensi_lembur/uid-kar/l2/surat.pdf"), kecil, pdf));
+    await assertFails(getBytes(ref(lain(), P)));
+  });
+});
+
 describe("Storage Biaya sistem: bukti top up", () => {
   const m = () => st("uid-m", MASTER), adm = () => st("uid-adm", "adm@isl.test"), sal = () => st("uid-sal", "sal@isl.test");
   const pdf = { contentType: "application/pdf" };
@@ -234,5 +245,32 @@ describe("Storage tarif_sumber: dokumen sumber tarif vendor (master/admin)", () 
     const { deleteObject } = await import("firebase/storage");
     await assertFails(deleteObject(ref(adm(), "tarif_sumber/k1/lama.pdf")));
     await assertSucceeds(deleteObject(ref(m(), "tarif_sumber/k1/lama.pdf")));
+  });
+});
+
+describe("Storage tolak bawaan dan match per folder (28 Des 2026)", () => {
+  const m = () => st("uid-m", MASTER), adm = () => st("uid-adm", "adm@isl.test"), sal = () => st("uid-sal", "sal@isl.test"), dj = () => st("uid-a", "a@isl.test"), mnt = () => st("uid-mnt", "mnt@isl.test");
+  const F = ["open_yard", "vendor_dokumen", "profil_fasilitas"], tanpaLogin = () => env.unauthenticatedContext().storage();
+  before(async () => {
+    await env.withSecurityRulesDisabled(async (c) => { for (const f of [...F, "folder_baru", "dokumen"]) await uploadBytes(ref(c.storage(), `${f}/x1/a.jpg`), kecil, gbr); });
+  });
+  it("folder yang tidak terdaftar ditolak untuk semua, master pun", async () => {
+    for (const s of [m(), adm(), sal(), tanpaLogin()]) { await assertFails(getBytes(ref(s, "folder_baru/x1/a.jpg"))); await assertFails(uploadBytes(ref(s, "folder_baru/x1/b.jpg"), kecil, gbr)); }
+    await assertFails(uploadBytes(ref(m(), "di-akar.jpg"), kecil, gbr));
+  });
+  it("berkas Master Rate: akun aktif membuka, admin mengunggah; sales, Daily Job, menunggu, dan tanpa login ditolak sesuai haknya", async () => {
+    for (const f of F) {
+      await assertSucceeds(getBytes(ref(sal(), `${f}/x1/a.jpg`))); await assertSucceeds(uploadBytes(ref(adm(), `${f}/x1/b.jpg`), kecil, gbr));
+      await assertFails(uploadBytes(ref(sal(), `${f}/x1/c.jpg`), kecil, gbr)); await assertFails(uploadBytes(ref(adm(), `${f}/x1/d.svg`), kecil, { contentType: "image/svg+xml" }));
+      for (const s of [dj(), mnt(), tanpaLogin()]) await assertFails(getBytes(ref(s, `${f}/x1/a.jpg`)));
+    }
+  });
+  it("daftar isi folder hanya staf: sales tidak bisa menelusuri dokumen orang lain", async () => {
+    for (const f of [...F, "dokumen"]) { await assertFails(listAll(ref(sal(), `${f}/x1`))); await assertSucceeds(listAll(ref(adm(), `${f}/x1`))); }
+  });
+  it("diagnostik hanya master; klaim master setara email master", async () => {
+    const png = { contentType: "image/png" }, k = (v) => env.authenticatedContext("uid-klaim", { email: "lain@isl.test", auth_time: sekarang(), master: v }).storage();
+    await assertSucceeds(uploadBytes(ref(m(), "diagnostik/uji.png"), kecil, png)); await assertFails(uploadBytes(ref(adm(), "diagnostik/uji2.png"), kecil, png));
+    await assertSucceeds(uploadBytes(ref(k(true), "vendor_rahasia/v1/a.pdf"), kecil, { contentType: "application/pdf" })); await assertFails(getBytes(ref(k(false), "vendor_rahasia/v1/a.pdf")));
   });
 });

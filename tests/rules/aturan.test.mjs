@@ -1054,8 +1054,8 @@ describe("Daily Job Tracking: aturan baru", () => {
     await assertSucceeds(setDoc(doc(ops(), "dj_job/t1/kendala/k-f"), kd({ dari: "staf" })));
   });
   it("BA: Admin Tracking dan kepala menulis, Ops hanya membaca", async () => {
-    await assertSucceeds(setDoc(doc(adm(), "dj_job/t1/ba/b2"), { jenis: "laka" }));
-    await assertSucceeds(updateDoc(doc(kep(), "dj_job/t1/ba/b1"), { jenis: "info" }));
+    await assertFails(setDoc(doc(adm(), "dj_job/t1/ba/b2"), { jenis: "laka" })); // jalur lama ditutup 28 Des 2026 (BA di dj_dok)
+    await assertFails(updateDoc(doc(kep(), "dj_job/t1/ba/b1"), { jenis: "info" }));
     await assertFails(setDoc(doc(ops(), "dj_job/t1/ba/b3"), { jenis: "x" }));
     await assertSucceeds(getDoc(doc(ops(), "dj_job/t1/ba/b1")));
     await assertFails(getDoc(doc(lain(), "dj_job/t1/ba/b1")));
@@ -1238,6 +1238,19 @@ describe("Absensi (11 Des 2026)", () => {
     await assertFails(updateDoc(doc(master(), "absensi/uid-kar_2026-12-11"), { status: "dinas" }));
     await assertFails(deleteDoc(doc(master(), "absensi_dinas/d1")));
   });
+  it("lembur: pemilik dan pengurus membaca, tidak ada yang menulis; jaringan dan HP tertutup", async () => {
+    await isi0("absensi_lembur/uid-kar_2026-12-11", { uid: "uid-kar", status: "menunggu" });
+    await isi0("absensi_jaringan/lantai-1", { nama: "Lantai 1", kunci: "203.0.113.5" });
+    await isi0("absensi_perangkat/uid-kar", { uid: "uid-kar", hash: "x" });
+    await assertSucceeds(getDoc(doc(kar(), "absensi_lembur/uid-kar_2026-12-11")));
+    await assertSucceeds(getDoc(doc(hrd(), "absensi_lembur/uid-kar_2026-12-11")));
+    await assertFails(getDoc(doc(kar2(), "absensi_lembur/uid-kar_2026-12-11")));
+    for (const d of [kar(), hrd(), master()]) {
+      await assertFails(updateDoc(doc(d, "absensi_lembur/uid-kar_2026-12-11"), { status: "disetujui" }));
+      await assertFails(getDoc(doc(d, "absensi_jaringan/lantai-1")));
+      await assertFails(getDoc(doc(d, "absensi_perangkat/uid-kar")));
+    }
+  });
   it("zona dan template: semua akun aktif membaca; hanya pengurus menulis", async () => {
     await assertSucceeds(getDoc(doc(kar(), "absensi_zona/z1")));
     await assertSucceeds(getDoc(doc(kar2(), "absensi_zona/z1")));
@@ -1346,5 +1359,41 @@ describe("Dokumen sumber tarif (master_tarif_sumber)", () => {
     await assertFails(setDoc(doc(master(), "master_tarif_sumber/k5"), { ...f, lain: 1 }));
     await assertFails(setDoc(doc(master(), "master_tarif_sumber/k5"), { files: Array(6).fill(f.files[0]) }));
     await assertFails(setDoc(doc(master(), "master_tarif_sumber/k5"), { files: "x" }));
+  });
+});
+
+// ---- Pengerasan 28 Des 2026: klaim master, peringkat, kepemilikan rate, batas isian ----
+describe("Pengerasan 28 Des 2026", () => {
+  const klaim = (nilai, t = sekarang()) => env.authenticatedContext("uid-klaim", { email: "lain@isl.test", auth_time: t, master: nilai }).firestore();
+  it("klaim master setara email master; nilai lain, tanpa klaim, dan sesi kedaluwarsa ditolak", async () => {
+    await assertSucceeds(getDoc(doc(klaim(true), "vendor_rahasia/v1"))); await assertSucceeds(getDoc(doc(klaim(true), "master_modal/m1")));
+    for (const n of [false, "true", 1]) await assertFails(getDoc(doc(klaim(n), "vendor_rahasia/v1")));
+    await assertFails(getDoc(doc(klaim(true, sekarang() - 90000), "vendor_rahasia/v1")));
+    await assertFails(getDoc(doc(env.authenticatedContext("uid-anon", { auth_time: sekarang() }).firestore(), "vendor_rahasia/v1"))); // token tanpa email
+  });
+  it("peringkat performa: sales tidak bisa menulis miliknya sendiri, admin bisa", async () => {
+    const d = { uid: "uid-sales", bulan: "2026-12", poin: 9999 };
+    await assertFails(setDoc(doc(sales(), "performa/2026-12_uid-sales"), d)); await assertSucceeds(setDoc(doc(admin(), "performa/2026-12_uid-sales"), d));
+  });
+  it("rate dan paket dari sales wajib atas namanya sendiri", async () => {
+    for (const k of ["cu_rates", "cu_paket"]) {
+      await assertSucceeds(setDoc(doc(sales(), `${k}/kr-a`), { cid: "c1", quotationId: "q-sales", pemilikUid: "uid-sales" }));
+      await assertFails(setDoc(doc(sales(), `${k}/kr-b`), { cid: "c1", quotationId: "q-sales", pemilikUid: "uid-sales2" }));
+      await assertFails(setDoc(doc(sales(), `${k}/kr-c`), { cid: "c1", quotationId: "q-admin", pemilikUid: "uid-sales" }));
+    }
+  });
+  it("customer dari sales: nama wajib teks dan dibatasi", async () => {
+    const c = (x) => ({ nama: "PT Uji", persetujuan: "menunggu", diajukanUid: "uid-sales", ...x });
+    await assertSucceeds(setDoc(doc(sales(), "cu_customers/kc-a"), c({})));
+    for (const nama of ["", 5, "x".repeat(301)]) { await assertFails(setDoc(doc(sales(), "cu_customers/kc-b"), c({ nama }))); await assertFails(updateDoc(doc(sales(), "cu_customers/kc-a"), { nama })); }
+    await assertSucceeds(updateDoc(doc(sales(), "cu_customers/kc-a"), { nama: "PT Uji Dua" }));
+  });
+  it("pendaftar baru: nama wajib teks maksimal 200 huruf", async () => {
+    const p = (nama) => ({ email: "baru@isl.test", nama, peranDiminta: "sales", peran: null, status: "menunggu" }), db = () => ctx("uid-baru28", "baru@isl.test");
+    await assertFails(setDoc(doc(db(), "pengguna/uid-baru28"), p("x".repeat(201)))); await assertFails(setDoc(doc(db(), "pengguna/uid-baru28"), p({ a: 1 })));
+    await assertSucceeds(setDoc(doc(db(), "pengguna/uid-baru28"), p("Baru")));
+  });
+  it("koleksi yang tidak dikenal ditolak, admin dan master pun", async () => {
+    for (const db of [admin(), master()]) { await assertFails(getDoc(doc(db, "koleksi_baru/x"))); await assertFails(setDoc(doc(db, "koleksi_baru/x"), { a: 1 })); }
   });
 });

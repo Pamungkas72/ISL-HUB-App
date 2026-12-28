@@ -5,7 +5,7 @@ const admin = require("firebase-admin");
 const { bangunPesan } = require("./dailyjob-pesan");
 const { pesanTracking } = require("./dailyjob-tracking-pesan");
 
-const EMAIL_MASTER = "codcodan1@gmail.com";
+const { EMAIL_MASTER } = require("./sesi");
 const TOKEN_MATI = ["messaging/registration-token-not-registered", "messaging/invalid-registration-token"];
 
 /** Satu token perangkat hanya milik satu akun: bila token sama terdaftar di beberapa akun, pakai yang paling baru diperbarui. */

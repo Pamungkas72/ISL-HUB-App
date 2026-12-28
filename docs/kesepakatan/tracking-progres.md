@@ -29,6 +29,7 @@ Keputusan (57)-(60): semua sheet data (2024, 2025, bulanan, 2026), HARGA JUAL di
 - Duplikat: kunci (tgl kegiatan, kontainer atau nopol, customer, pick up, tujuan 1); baris kembar dalam satu sheet tetap disimpan (18).
 - Berkas: `konversi.py` (xlsx ke JSON), `impor.js`, workflow `.github/workflows/impor-arsip-tracking.yml`, uji `tests/unit/impor-arsip.test.mjs` dan `tests/asap/uji-impor-arsip-ui.js` (dilewati bila JSON tidak ada).
 - Ulang konversi: `python3 -I scripts/impor-arsip/konversi.py <xlsx> /tmp/x.json`, lalu enkripsi dengan `openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in /tmp/x.json -out scripts/impor-arsip/database-trucking.json.enc -pass file:<kunci>`.
+- **Dihapus 28 Des 2026 (keputusan pemilik)**: `.enc` dan workflow impor dikeluarkan dari repo publik karena impornya sudah selesai; langkah enkripsi di atas tidak dipakai lagi. Bila perlu impor ulang, jalankan `impor.js` lokal dari Excel milik pemilik.
 - **Sudah dijalankan 5 Des 2026** (workflow uji lalu tulis): 7.613 dokumen masuk `dj_arsip`, dilewati 0.
 
 ## Status 6 Des 2026 (sesi panjang ditutup; sesi baru MULAI DARI SINI)

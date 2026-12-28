@@ -1,5 +1,5 @@
 // Fungsi murni passkey (dipisah agar bisa diuji tanpa Firebase dan tidak ikut diekspor sebagai fungsi).
-const EMAIL_MASTER = "codcodan1@gmail.com"; // sama dengan EMAIL_MASTER di index.js dan isMaster() di firestore.rules
+const { EMAIL_MASTER, adalahMaster } = require("./sesi");
 const HOST_BAWAAN = ["system-marketing-bd-isl-2026.web.app", "system-marketing-bd-isl-2026.firebaseapp.com", "localhost"];
 
 /** Origin diizinkan bila hostname ada di daftar bawaan atau env PASSKEY_DOMAIN (dipisah koma); kembalikan { origin, rpID } atau null. */
@@ -10,7 +10,8 @@ function originDiizinkan(origin, env = process.env.PASSKEY_DOMAIN) {
   if (u.protocol !== "https:" && host !== "localhost") return null;
   return { origin: u.origin, rpID: host };
 }
-/** Hak mengelola passkey akun lain: master (email) atau admin aktif. profil = data pengguna/{uid} atau null. */
-const bolehKelolaLain = (email, profil) => String(email || "").toLowerCase() === EMAIL_MASTER || !!(profil && profil.peran === "admin" && profil.status === "aktif");
+/** Hak mengelola passkey akun lain: master, atau admin aktif untuk akun yang bukan master/admin. profil dan sasaran = data pengguna/{uid} atau null (akun tanpa profil hanya diurus master). */
+const bolehKelolaLain = (token, profil, sasaran) => adalahMaster(token) || !!(profil && profil.peran === "admin" && profil.status === "aktif"
+  && sasaran && !["master", "admin"].includes(sasaran.peran) && String(sasaran.email || "").toLowerCase() !== EMAIL_MASTER);
 
 module.exports = { originDiizinkan, bolehKelolaLain, EMAIL_MASTER };

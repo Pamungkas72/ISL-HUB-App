@@ -6,7 +6,8 @@ const crypto = require("crypto");
 const I = require("./dailyjob-tautan-inti");
 const { hitungBatas, ipDari } = require("./login-cari");
 
-const REGION = "asia-southeast2", EMAIL_MASTER = "codcodan1@gmail.com";
+const REGION = "asia-southeast2";
+const { adalahMaster, wajibSesi } = require("./sesi");
 const hash = (s) => crypto.createHash("sha256").update(String(s)).digest("hex").slice(0, 32);
 const FV = () => admin.firestore.FieldValue;
 const PESAN = { "tidak-ada": "Tautan tidak ditemukan. Minta tautan baru ke tim Tracking.", dicabut: "Tautan sudah dicabut. Hubungi tim Tracking.", kedaluwarsa: "Tautan sudah tidak aktif. Hubungi tim Tracking." };
@@ -32,13 +33,13 @@ const profilKel = async (db, uid, kel) => { const p = await db.doc(`pengguna/${u
 
 // ---- Admin Tracking / kepala kelompok: buat, perpanjang, cabut tautan ----
 exports.djTautan = jelas({}, async (req) => {
-  if (!req.auth) throw new HttpsError("unauthenticated", "Masuk dulu.");
+  wajibSesi(req);
   const d = req.data || {}, jobId = String(d.jobId || "").slice(0, 200), aksi = d.aksi, jenis = d.jenis;
   if (!jobId || !["buat", "perpanjang", "cabut"].includes(aksi) || !["driver", "pantau"].includes(jenis)) throw new HttpsError("invalid-argument", "Permintaan tidak valid.");
   const db = admin.firestore(); await hitungBatas(db, `uid_${req.auth.uid}`, 120);
   const { ref, job } = await muatJob(db, jobId), kel = await db.doc(`dj_kelompok/${job.kelompokId || "-"}`).get();
   if (!kel.exists || kel.get("profil") !== "tracking") throw new HttpsError("failed-precondition", "Pengiriman ini bukan milik kelompok Tracking.");
-  const pk = String(req.auth.token.email || "").toLowerCase() === EMAIL_MASTER ? { admin: true } : await profilKel(db, req.auth.uid, kel.id);
+  const pk = adalahMaster(req.auth.token) ? { admin: true } : await profilKel(db, req.auth.uid, kel.id);
   if (!pk.admin && !I.bolehKelola(req.auth.uid, kel.data(), pk.anggota) && !(aksi === "buat" && pk.anggota)) throw new HttpsError("permission-denied", "Hanya Admin Tracking atau kepala kelompok."); // Ops boleh membagikan tautan (prototipe), perpanjang/cabut tidak
   const now = Date.now(), kunci = jenis === "driver" ? "tautanDriver" : "pantau", lama = ((job.rinci || {})[kunci] || {}).token;
   const ls = lama ? await db.doc(`dj_tautan/${lama}`).get() : null, ld = ls && ls.exists ? ls.data() : null, snap = jenis === "driver" ? I.snapshotDriver(job) : I.snapshotPantau(job, aksi === "cabut" ? "" : await kontakAdmin(db, kel.data()));
@@ -158,13 +159,13 @@ exports.djPantau = jelas({ maxInstances: 20 }, async (req) => {
 
 // ---- Nomor dokumen berurut per bulan per kelompok: ISL-DIS-2612-0001 ----
 exports.djNomor = jelas({}, async (req) => {
-  if (!req.auth) throw new HttpsError("unauthenticated", "Masuk dulu.");
+  wajibSesi(req);
   const d = req.data || {}, kel = String(d.kelompokId || "").slice(0, 200), jenis = d.jenis;
   if (!kel || !I.JENIS_NOMOR.includes(jenis)) throw new HttpsError("invalid-argument", "Kelompok dan jenis nomor wajib valid.");
   const db = admin.firestore(); await hitungBatas(db, `uid_${req.auth.uid}`, 120);
   const [p, k] = await Promise.all([db.doc(`pengguna/${req.auth.uid}`).get(), db.doc(`dj_kelompok/${kel}`).get()]);
   if (!k.exists) throw new HttpsError("not-found", "Kelompok tidak ditemukan.");
-  const master = String(req.auth.token.email || "").toLowerCase() === EMAIL_MASTER, anggota = p.get("status") === "aktif" && (p.get("peran") === "admin" || p.get("kelompokDJ") === kel);
+  const master = adalahMaster(req.auth.token), anggota = p.get("status") === "aktif" && (p.get("peran") === "admin" || p.get("kelompokDJ") === kel);
   if (!master && !anggota) throw new HttpsError("permission-denied", "Bukan anggota kelompok ini.");
   const yymm = I.yymmWib(Date.now()), ref = db.doc(`dj_nomor/${kel}_${jenis}_${yymm}`);
   const n = await db.runTransaction(async (tx) => { const s = await tx.get(ref), n = (s.exists ? s.data().n : 0) + 1; tx.set(ref, { n, kelompokId: kel, jenis, yymm }); return n; });

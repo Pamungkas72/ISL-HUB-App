@@ -8,11 +8,13 @@ import { muatLeaflet, petaPin, alamatIkutPin, panggil, warnaTema } from "./peta-
 import { pasangKamera } from "./absensi-kamera.js";
 import { perkecilGambar } from "./gambar.js";
 import * as Push from "./absensi-push.js";
+import { layarWifi } from "./absensi-wifi.js";
 import { MULAI_FITUR } from "./absensi-admin-hitung.js";
 
 const TZ = "Asia/Jakarta", MAKS_AKURASI = 100, MAKS_LAMPIRAN = 5, BATAS_LAMPIRAN = 5 * 1024 * 1024;
 const TPL_BAWAAN = { id: "kantor", nama: "Kantor", mulai: "09:00", selesai: "17:00", hari: [1, 2, 3, 4, 5], zonaIds: [], bebasLokasi: false };
-const STATUS = { tepat: ["Tepat waktu", "ok"], terlambat: ["Terlambat", "warn"], dinas: ["Dinas luar", "info"], tidak_hadir: ["Tidak hadir", "bahaya"] };
+const STATUS = { tepat: ["Tepat waktu", "ok"], terlambat: ["Terlambat", "warn"], dinas: ["Dinas luar", "info"], lembur: ["Lembur", "info"], tidak_hadir: ["Tidak hadir", "bahaya"] };
+const LEMBUR_ST = { menunggu: ["Lembur menunggu", "warn"], disetujui: ["Lembur disetujui", "ok"], ditolak: ["Lembur ditolak", "bahaya"] };
 const DINAS_ST = { menunggu: ["Menunggu", "warn"], disetujui: ["Disetujui", "ok"], ditolak: ["Ditolak", "bahaya"] };
 const NAMA_HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 
@@ -56,7 +58,7 @@ async function muatDasar(uid) {
   let dokPulang = null, tplPulang = tpl;
   for (const d of [hari, kemarin]) {
     const t = d && d.masuk && !d.pulang && !d.dibatalkan && d.pulangStatus !== "tidak_absen" ? await tplDari(d) : null;
-    if (t && Date.now() < batasPulangMs(d.tanggal, t)) { dokPulang = d; tplPulang = t; break; }
+    if (t && Date.now() < (d.lemburMulai ? selesaiMs(d.tanggal, t) + 12 * 36e5 : batasPulangMs(d.tanggal, t))) { dokPulang = d; tplPulang = t; break; }
   }
   const zonas = tpl.zonaIds && tpl.zonaIds.length ? semuaZona.filter((z) => tpl.zonaIds.includes(z.id)) : semuaZona; // jadwal tanpa daftar zona: semua zona
   const dinasTgl = dinasSaya.filter((d) => d.tanggal === tglDok);
@@ -110,9 +112,11 @@ const jadwalHtml = () => { const t = S.B.tpl; return `<p class="abs-jadwal"><spa
 function jalankanJam() { clearInterval(S.jam); const t = () => { const el = S.root.querySelector("[data-abs-jam]"); if (el) el.textContent = jamStr(new Date()); }; S.jam = setInterval(t, 20000); }
 
 /* ---------- layar absen ---------- */
-function layarAbsen() {
-  const B = S.B, h = B.hari;
+async function layarAbsen() {
+  const B = S.B, h = B.hari, no = S.no;
   const huruf = (isi) => { S.root.innerHTML = `<div class="abs">${kepala("Absen hari ini", { kembali: "#beranda" })}${jadwalHtml()}${isi}</div>`; jalankanJam(); };
+  const tangani = await layarWifi({ root: S.root, B, huruf: (isi, judul) => { S.root.innerHTML = `<div class="abs">${kepala(judul, { kembali: "#beranda" })}${jadwalHtml()}${isi}</div>`; jalankanJam(); }, masihAktif: () => no === S.no && rute() === "", muatUlang: jadwal, alurLama: alurAbsen, jam: jamStr, titik, selesaiMs, tglPanjang, tambahHari, absenSaya: () => bacaKol("absensi", S.u.uid), unggahBanyak: (folder, berkas) => unggahLampiran(S.u.uid, berkas, folder) });
+  if (tangani || no !== S.no) return;
   if (h && h.dibatalkan) return huruf(blokDibatalkan());
   if (B.dokPulang) return huruf(blokTercatat(B.dokPulang));
   if (h && h.masuk) return huruf(blokLengkap(h)); // sudah pulang, atau ditutup tanpa absen pulang
@@ -293,10 +297,10 @@ function aturForm() {
 /* ---------- kirim ---------- */
 const unggah = async (path, blob) => { await uploadBytes(sRef(getStorage(app), path), blob, { contentType: blob.type || "image/jpeg" }); return path; };
 const aman = (n) => String(n).replace(/[^\w.-]+/g, "_").slice(-60);
-async function unggahLampiran(uid, berkas) {
+async function unggahLampiran(uid, berkas, folder = "absensi_dinas") {
   if (!berkas.length) return [];
   const id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2)).replace(/-/g, "").slice(0, 16);
-  return Promise.all(berkas.map((f, i) => unggah(`absensi_dinas/${uid}/${id}/${i}-${aman(f.name)}`, f)));
+  return Promise.all(berkas.map((f, i) => unggah(`${folder}/${uid}/${id}/${i}-${aman(f.name)}`, f)));
 }
 async function kirim(awal = false) {
   if (S.kirim) return; const mode = S.mode, uid = S.u.uid, tgl = S.B.tgl;
@@ -318,6 +322,8 @@ async function galat(er) {
   const pesan = String((er && er.message) || ""), kode = String((er && er.code) || "");
   if (/perlu-dinas/.test(pesan)) { S.paksaDinas = true; aturForm(); gambarKirim(); return toast("<b>Di luar zona.</b><br>Lengkapi formulir dinas luar, lalu kirim lagi.", "bahaya"); }
   if (/akurasi/.test(pesan)) { toast("<b>Akurasi lokasi kurang.</b><br>Pindah ke area terbuka, lokasi diperbarui otomatis.", "bahaya"); return cariLokasi(); }
+  if (/lembur-berjalan/.test(pesan)) return toast("Lembur sedang berjalan. Tutup lewat formulir lembur di HP terdaftar.", "bahaya");
+  if (/terlalu-pagi/.test(pesan)) return toast("<b>Belum waktunya absen.</b><br>Absen masuk paling awal 2 jam sebelum jam masuk.", "bahaya");
   if (/libur/.test(pesan)) { toast("<b>Hari ini libur.</b><br>Absen tidak diperlukan.", "bahaya"); return gambar(); }
   if (/pulang-awal/.test(pesan)) { if (await konfirmasi("Pulang lebih awal?", `Jam kerja baru selesai ${e(titik(S.B.tplPulang.selesai))}. Absen pulang akan dicatat sebagai pulang awal.`, "Ya, pulang awal", "Batal")) return kirim(true); return; }
   if (/dinas-ditolak/.test(pesan)) { toast("Dinas luar hari ini ditolak HRD. Absen di kantor.", "bahaya"); return gambar(); }
@@ -331,7 +337,7 @@ async function galat(er) {
 function hitungKpi(docs, B) {
   const awalBln = B.tgl.slice(0, 7), bln = docs.filter((d) => !d.dibatalkan && String(d.tanggal || "").startsWith(awalBln));
   let hk = 0; for (let t = awalBln + "-01" > MULAI_FITUR ? awalBln + "-01" : MULAI_FITUR; t <= B.tgl; t = tambahHari(t, 1)) if (B.tpl.hari.includes(dow(t))) hk++;
-  const n = (s) => bln.filter((d) => d.status === s).length, masuk = bln.map((d) => menitHari(d.masuk && d.masuk.jam)).filter((x) => x !== null), rata = masuk.length ? Math.round(masuk.reduce((a, b) => a + b, 0) / masuk.length) : null;
+  const n = (s) => bln.filter((d) => d.status === s).length, masuk = bln.filter((d) => d.status !== "lembur").map((d) => menitHari(d.masuk && d.masuk.jam)).filter((x) => x !== null), rata = masuk.length ? Math.round(masuk.reduce((a, b) => a + b, 0) / masuk.length) : null;
   const telat = bln.reduce((a, d) => a + (d.status === "terlambat" ? Number(d.telatMenit) || 0 : 0), 0), hadir = n("tepat") + n("terlambat") + n("dinas");
   return { hk, hadir, tepat: n("tepat"), telat: n("terlambat"), telatMenit: telat, dinas: n("dinas"), tidak: n("tidak_hadir"), rata };
 }
@@ -340,7 +346,7 @@ const kpiHtml = (k, B) => [
   [k.telat, "Terlambat", `${k.telatMenit} menit total`, k.telat ? "warn" : ""], [k.dinas, "Dinas luar", "bulan ini", "info"],
   [k.tidak, "Tidak hadir", "hari kerja", k.tidak ? "bahaya" : ""], [k.rata === null ? "–" : hhmmDari(k.rata), "Rata masuk", `jadwal ${titik(B.tpl.mulai)}`, ""],
 ].map(([a, l, ket, w]) => `<div class="abs-kpi"><b class="${w ? "abs-w-" + w : ""}" ${l === "Rata masuk" ? "" : `data-animasi-angka="abs:${l}"`}>${e(a)}</b><small title="${e(l === "Rata masuk" ? "Rata-rata jam masuk" : l)}">${e(l)}</small><span>${e(ket)}</span></div>`).join("");
-const barisRiwayat = (d) => { const [lab, jenis] = STATUS[d.status] || ["", "netral"], j = d.masuk ? `${jamStr(d.masuk.jam)}–${d.pulang ? jamStr(d.pulang.jam) : "…"}` : "–"; return `<div class="abs-r"><span class="abs-r__t"><b>${e(namaHari(d.tanggal))}</b><small>${e(tglPanjang(d.tanggal))}</small></span><span class="abs-r__j">${e(j)}</span>${chip(lab, jenis)}</div>`; };
+const barisRiwayat = (d) => { const [lab, jenis] = STATUS[d.status] || ["", "netral"], j = d.masuk ? `${jamStr(d.masuk.jam)}–${d.pulang ? jamStr(d.pulang.jam) : "…"}` : "–"; return `<div class="abs-r"><span class="abs-r__t"><b>${e(namaHari(d.tanggal))}</b><small>${e(tglPanjang(d.tanggal))}</small></span><span class="abs-r__j">${e(j)}</span>${chip(...(LEMBUR_ST[d.lembur] || [lab, jenis]))}</div>`; };
 
 async function layarSaya(no) {
   const B = S.B; let docs = []; try { docs = await bacaKol("absensi", S.u.uid); } catch (er) { console.warn(er); }

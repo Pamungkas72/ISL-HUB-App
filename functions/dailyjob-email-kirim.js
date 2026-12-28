@@ -12,7 +12,8 @@ const Q = require("./notif-kuota-jalan");
 const { buatLampiran } = require("./notif-laporan-jalan");
 
 const RESEND_API_KEY = defineSecret("RESEND_API_KEY");
-const EMAIL_MASTER = "codcodan1@gmail.com", REGION = "asia-southeast2", MACET_MS = 10 * 60e3;
+const { adalahMaster, wajibSesi } = require("./sesi");
+const REGION = "asia-southeast2", MACET_MS = 10 * 60e3;
 const hapus = () => admin.firestore.FieldValue.delete();
 
 /** Klaim, reservasi kuota, lalu kirim satu dokumen antrean. Kuota penuh: kembali ke antre dengan penanda menunggu kuota. */
@@ -50,9 +51,9 @@ exports.kirimEmailTerjadwal = onSchedule({ schedule: "every 5 minutes", timeZone
 
 /** Kirim uji: hanya master atau admin, hanya ke alamat akun pemanggil, dengan data contoh. Ikut menghitung kuota. */
 exports.kirimUjiNotif = onCall({ region: REGION, secrets: [RESEND_API_KEY] }, async (req) => {
-  const a = req.auth; if (!a || !a.token.email) throw new HttpsError("unauthenticated", "Masuk dulu.");
+  const a = wajibSesi(req); if (!a.token.email) throw new HttpsError("unauthenticated", "Masuk dulu.");
   const email = String(a.token.email).toLowerCase();
-  if (email !== EMAIL_MASTER) { const p = await admin.firestore().doc(`pengguna/${a.uid}`).get(); if (!p.exists || p.get("status") !== "aktif" || p.get("peran") !== "admin") throw new HttpsError("permission-denied", "Hanya master atau admin."); }
+  if (!adalahMaster(a.token)) { const p = await admin.firestore().doc(`pengguna/${a.uid}`).get(); if (!p.exists || p.get("status") !== "aktif" || p.get("peran") !== "admin") throw new HttpsError("permission-denied", "Hanya master atau admin."); }
   const d = req.data || {}, subjek = String(d.subjek || "").slice(0, 200), isi = String(d.isi || "").slice(0, 5000);
   if (!subjek.trim() || !isi.trim()) throw new HttpsError("invalid-argument", "Subjek dan isi wajib diisi.");
   if (!(await Q.reservasi(1))) throw new HttpsError("resource-exhausted", "Kuota email hari ini atau bulan ini sudah habis. Email uji ditunda agar tidak mengambil jatah customer.");

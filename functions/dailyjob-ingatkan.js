@@ -6,7 +6,8 @@ const { tokenTerbaru, TOKEN_MATI } = require("./dailyjob");
 const Q = require("./notif-kuota-jalan");
 const U = require("./dailyjob-akun-util");
 
-const EMAIL_MASTER = "codcodan1@gmail.com", NAMA_MASTER = "Ega Mulya", JEDA_MS = 30 * 60e3;
+const { EMAIL_MASTER, adalahMaster } = require("./sesi");
+const NAMA_MASTER = "Ega Mulya", JEDA_MS = 30 * 60e3;
 const KANAL = { wa: "WhatsApp", email: "Email", notif: "Notifikasi" }, STATUS = { baru: "dikerjakan", proses: "dikerjakan", tunggu: "tertunda" };
 const norm = (s) => String(s || "").replace(/\s+/g, " ").trim().toLowerCase();
 const hariJakarta = (ms) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date(ms));
@@ -27,8 +28,8 @@ const GANDA = "Nama PIC ganda di kelompok ini; samakan nama akun di Akun & akses
 
 /** Pemanggil: sesi masih baru (seperti dailyjob-akun.js), akun aktif, dan akses Daily Job bukan lihat saja. */
 async function pemanggil(db, req, now) {
-  const a = req.auth; if (!a || (now / 1000 - a.token.auth_time) > BATAS_SESI_DETIK) throw new HttpsError("unauthenticated", "Masuk dulu.");
-  const master = String(a.token.email || "").toLowerCase() === EMAIL_MASTER, p = await db.doc(`pengguna/${a.uid}`).get();
+  const a = req.auth; if (!a || !(now / 1000 - a.token.auth_time <= BATAS_SESI_DETIK)) throw new HttpsError("unauthenticated", "Masuk dulu.");
+  const master = adalahMaster(a.token), p = await db.doc(`pengguna/${a.uid}`).get();
   if (!master) {
     if (!p.exists || p.get("status") !== "aktif") throw new HttpsError("permission-denied", "Akun tidak aktif.");
     const dj = (p.get("akses") || {}).dj; if (dj !== undefined && dj < 2) throw new HttpsError("permission-denied", "Akses Daily Job akun ini lihat saja.");

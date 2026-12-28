@@ -80,12 +80,11 @@
   }
   // Menyimpan ringkasan bulan berjalan supaya peringkat bisa dibaca semua sales tanpa membuka quotation orang lain.
   async function simpanRingkasan() {
+    if (!kelola()) return; // hanya staf yang boleh menulis peringkat (aturan Firestore)
     try {
       await siapkan(); const { doc, setDoc } = S.fs;
-      const daftar = kelola() ? daftarSales() : [{ uid: ISL().uid, nama: NM({ uid: ISL().uid, nama: ISL().nama }) }];
-      for (const s of daftar) {
+      for (const s of daftarSales()) {
         const h = hitung(milik(s.uid), S.bulan);
-        if (!kelola() && s.uid !== ISL().uid) continue;
         await setDoc(doc(S.db, 'performa', `${S.bulan}_${s.uid}`), { uid: s.uid, bulan: S.bulan, nama: s.nama, terkirim: h.terkirim, disetujui: h.disetujui, ditolak: h.ditolak, nilaiDisetujui: h.nilaiDisetujui, poin: h.poin, diperbarui: new Date().toISOString() });
         const i = S.ranking.findIndex((x) => x.id === `${S.bulan}_${s.uid}`);
         const baru = { id: `${S.bulan}_${s.uid}`, uid: s.uid, bulan: S.bulan, nama: s.nama, terkirim: h.terkirim, disetujui: h.disetujui, ditolak: h.ditolak, nilaiDisetujui: h.nilaiDisetujui, poin: h.poin };

@@ -1,5 +1,6 @@
 # Tes HANYA-BACA di produksi memakai akun peran "lihat" (secret UJI_EMAIL dan UJI_PASSWORD).
 # Dijalankan manual saja (Actions > Tes produksi (akun lihat) > Run workflow).
+# Repo ini publik: tangkapan layar dan ringkasan produksi TIDAK diunggah atau dicetak (dijaga tests/unit/penjaga-keamanan.test.mjs).
 name: Tes produksi (akun lihat)
 
 on:
@@ -10,6 +11,7 @@ permissions:
 
 jobs:
   tes:
+    if: github.ref == 'refs/heads/main' && github.repository_owner == 'Pamungkas72' # secret akun uji hanya dari main milik pemilik
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -21,10 +23,9 @@ jobs:
 
       - name: Pasang Playwright dan Chromium
         run: |
-          mkdir -p "$RUNNER_TEMP/tes"
+          mkdir -p "$RUNNER_TEMP/tes" && cp tests/alat/package*.json "$RUNNER_TEMP/tes/"
           cd "$RUNNER_TEMP/tes"
-          npm init -y > /dev/null
-          npm install playwright@1.47.2
+          npm ci --ignore-scripts --no-audit --no-fund
           npx playwright install --with-deps chromium
 
       - name: Jalankan tes lihat
@@ -34,22 +35,3 @@ jobs:
           HASIL_DIR: ${{ runner.temp }}/hasil
           NODE_PATH: ${{ runner.temp }}/tes/node_modules
         run: node tests/e2e/lihat-produksi.js
-
-      - name: Ringkasan hasil
-        if: always()
-        run: |
-          echo "### Hasil tes produksi (akun lihat)" >> "$GITHUB_STEP_SUMMARY"
-          if [ -f "$RUNNER_TEMP/hasil/ringkasan.json" ]; then
-            echo '```json' >> "$GITHUB_STEP_SUMMARY"
-            cat "$RUNNER_TEMP/hasil/ringkasan.json" >> "$GITHUB_STEP_SUMMARY"
-            echo '```' >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "Tes tidak menghasilkan ringkasan. Periksa log langkah sebelumnya." >> "$GITHUB_STEP_SUMMARY"
-          fi
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: hasil-tes-lihat
-          path: ${{ runner.temp }}/hasil
-          if-no-files-found: ignore

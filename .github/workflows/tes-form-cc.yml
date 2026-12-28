@@ -1,5 +1,6 @@
 # Melihat form Customs Clearance di produksi (hanya-lihat, tidak menyimpan data). Butuh secret UJI_EMAIL dan UJI_PASSWORD.
 # Dijalankan manual saja (Actions > Tes form CC (lihat) > Run workflow).
+# Repo ini publik: tangkapan layar dan ringkasan produksi TIDAK diunggah atau dicetak (dijaga tests/unit/penjaga-keamanan.test.mjs).
 name: Tes form CC (lihat)
 
 on:
@@ -10,6 +11,7 @@ permissions:
 
 jobs:
   tes:
+    if: github.ref == 'refs/heads/main' && github.repository_owner == 'Pamungkas72' # secret akun uji hanya dari main milik pemilik
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -21,10 +23,9 @@ jobs:
 
       - name: Pasang Playwright dan Chromium
         run: |
-          mkdir -p "$RUNNER_TEMP/tes"
+          mkdir -p "$RUNNER_TEMP/tes" && cp tests/alat/package*.json "$RUNNER_TEMP/tes/"
           cd "$RUNNER_TEMP/tes"
-          npm init -y > /dev/null
-          npm install playwright@1.47.2
+          npm ci --ignore-scripts --no-audit --no-fund
           npx playwright install --with-deps chromium
 
       - name: Lihat form CC
@@ -34,10 +35,3 @@ jobs:
           HASIL_DIR: ${{ runner.temp }}/hasil
           NODE_PATH: ${{ runner.temp }}/tes/node_modules
         run: node tests/e2e/lihat-form-cc.js
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: hasil-form-cc
-          path: ${{ runner.temp }}/hasil
-          if-no-files-found: ignore
