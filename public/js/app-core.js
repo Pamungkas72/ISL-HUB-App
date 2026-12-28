@@ -3599,7 +3599,7 @@ async function renderDok(m, aset, o = {}) {
       /* judul selalu ikut baris pertamanya, supaya tidak tertinggal di halaman sebelumnya */
       const kepala = (isi, el) => { const d = htmlEl('<div></div>'); d.append(htmlEl(`<div style="display:flex;justify-content:space-between;align-items:center;margin:12px 0 7px">${isi}</div>`), el); return d; };
       sto.forEach((r, i) => taruh([i ? kartu(r) : kepala(sec('Storage') + chip, kartu(r))]));
-      const baris = l => { const [nm, ket, un, harga] = l.c; return htmlEl(`<div style="display:flex;align-items:baseline;gap:8px;padding:6px 2px">${t(`font-weight:800;font-size:12.5px;color:${N}`, esc(nm.v))}${t('font-size:10px;color:#5b6b80', esc(ket.v))}<div style="flex:1;border-bottom:2px dotted #B9D3E6"></div>${t('font-size:11px;color:#5b6b80', esc(un.v))}${t(`font-weight:800;font-size:14px;color:${N};min-width:92px;text-align:right`, rp(harga.v))}</div>`); };
+      const baris = l => { const [nm, ket, un, harga] = l.c; return htmlEl(`<div style="display:flex;align-items:baseline;gap:8px;padding:6px 16px 6px 2px">${t(`font-weight:800;font-size:12.5px;color:${N}`, esc(nm.v))}${t('font-size:10px;color:#5b6b80', esc(ket.v))}<div style="flex:1;border-bottom:2px dotted #B9D3E6"></div>${t('font-size:11px;color:#5b6b80', esc(un.v))}${t(`font-weight:800;font-size:14px;color:${N};min-width:92px;text-align:right`, rp(harga.v))}</div>`); };
       lay.forEach((l, i) => taruh([i ? baris(l) : kepala(sec(en ? 'Handling and value added' : 'Handling dan value added') + (sto.length ? '' : chip), baris(l))]));
     };
     fl.blok.forEach(bk => {
