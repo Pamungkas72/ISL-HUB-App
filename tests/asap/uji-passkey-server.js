@@ -1,5 +1,6 @@
 // Uji fungsi murni passkey (tanpa Firebase): origin yang diizinkan dan hak kelola.
-const assert = require("assert");
+const assert = require("assert"), Module = require("module"), asli = Module._load;
+Module._load = function (req, ...r) { return req === "firebase-functions/v2/https" ? { HttpsError: Error } : asli.call(this, req, ...r); }; // CI tidak memasang dependensi functions
 const { originDiizinkan: o, bolehKelolaLain: k, EMAIL_MASTER } = require("../../functions/passkey-util");
 const web = "system-marketing-bd-isl-2026.web.app";
 assert.deepStrictEqual(o(`https://${web}`, ""), { origin: `https://${web}`, rpID: web });
