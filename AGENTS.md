@@ -8,3 +8,4 @@ Aturan kerja repo ini ada di **`CLAUDE.md`** dan berlaku untuk agen AI mana pun.
 4. Paket, plugin, MCP, action, atau hook baru perlu izin pemilik.
 5. Perubahan `.claude/`, `.github/`, `firestore.rules`, `storage.rules`, `functions/`, `CLAUDE.md`, dan berkas ini wajib ditinjau khusus sebelum digabung.
 6. Jangan melonggarkan aturan akses, uji, CSP, atau batas laju supaya pekerjaan lolos. Fitur baru mengikuti `docs/keamanan/aturan-fitur-baru.md`.
+7. Siklus hidup prototipe: hapus sesudah pemilik menyatakan OK (rincian di `CLAUDE.md`, bagian "Siklus hidup prototipe").
