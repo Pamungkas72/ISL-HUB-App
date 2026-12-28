@@ -310,6 +310,7 @@ table.isl-fl{margin-top:12px}
 /* Kartu ringan Trucking Distribusi (4 Nov 2026, desain C): pita pick up di dalam kartu (biru, oranye bila semua Express), kolom Layanan berlabel, kolom kelas berselang-seling. */
 .isl-page.tema-b table.isl-t.isl-kartu--dst:not(.isl-mx):not(.isl-kisi) thead th{text-align:right}
 .isl-page.tema-b table.isl-t.isl-kartu--dst:not(.isl-mx):not(.isl-kisi) thead th:first-child{text-align:left}.isl-page.tema-b table.isl-t.isl-kartu--dst:not(.isl-mx):not(.isl-kisi) thead th.c{text-align:center}
+.isl-page.tema-b table.isl-t.isl-kartu--gd{margin-top:12px}.isl-page.tema-b table.isl-t.isl-kartu--gd caption b{display:inline-block;font-weight:800;font-size:13px;color:#0E6FA8;border-left:5px solid #F89000;padding-left:10px}
 .isl-kartu--dst tbody td{border-radius:0 !important}
 .isl-page.tema-b table.isl-t.isl-kartu--dst:not(.isl-mx):not(.isl-kisi) tbody tr td{border-top:0;border-bottom:1px solid #eef2f7}
 .isl-page.tema-b table.isl-t.isl-kartu--dst:not(.isl-mx):not(.isl-kisi) tbody tr.gf td{border-top:1px solid #dde6ef}.isl-page.tema-b table.isl-t.isl-kartu--dst:not(.isl-mx):not(.isl-kisi) tbody tr.gl td{border-bottom:1px solid #dde6ef}

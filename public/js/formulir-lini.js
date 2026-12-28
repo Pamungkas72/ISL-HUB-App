@@ -1860,7 +1860,7 @@ MESIN.gudang = {
       ...sto.map(r => ({ jn: 's', lv: r.lv, c: [sel(r.nm), sel(r.ket), { v: '', sat: `${gPer1(r.un.replace(/^per /, ''))} · per ${r.per}` }, { v: r.t }, sel(r.min), sel(r.bundel ? 'Termasuk handling' : ''), sel(r.cat)] })),
       ...lay.map(r => ({ jn: 'l', c: [sel(r.nm), sel(r.ket), sel(r.un), { v: r.t }] }))] }] : [];
     const masa = String(st.masa || '').trim();
-    const info = [['Tipe gudang', cold ? 'Cold storage' : 'Dry storage'], ['Varian', sto.filter(r => r.k !== 'room').map(r => r.nm.replace(/ (room|stack)$/i, '')).join(' · ')], ['Konsep', [st.konsep, st.kunci].map(x => String(x || '').trim()).filter(Boolean).join(' · ')], ['Masa sewa', masa && st.masaTipe === 'min' ? `minimum ${masa}` : masa], ['Deposit', gDep(st) ? gRp(gDep(st)) : '']];
+    const info = [['Tipe gudang', cold ? 'Cold storage' : 'Dry storage'], ['Varian', [...new Set(sto.filter(r => r.k !== 'room').map(r => r.nm.replace(/ (room|stack)$/i, '').trim()))].filter(n => !/^storage$/i.test(n)).join(' · ')], ['Konsep', [st.konsep, st.kunci].map(x => String(x || '').trim()).filter(Boolean).join(' · ')], ['Masa sewa', masa && st.masaTipe === 'min' ? `minimum ${masa}` : masa], ['Deposit', gDep(st) ? gRp(gDep(st)) : '']];
     const f = gFotoAda(st);
     return { blok, skUtuh: cold, info: info.filter(x => String(x[1] || '').trim()), infoChip: true, catatan: [], ...(f.length >= 2 ? { galLamp: { cap: 'Lampiran: Foto Gudang', sub: gAlamat(st), foto: f.map(x => ({ src: x.src, judul: x.judul || '', ket: x.ket || '' })) } } : {}) };
   },
@@ -2299,7 +2299,7 @@ function dokBlokX(st, tpl = []) {
   const tb = tpl.filter(b => b.jenis === 'tabel'), pita = tpl.filter(b => b.jenis === 'rt' || b.jenis === 'mx'), hs = [...tb.map(hurufDok), ...pita.flatMap(b => (b.baris || []).filter(r => r.p && r.h).map(r => String(r.h).trim()[0]))].filter(Boolean), pakaiH = hs.length > 0;
   let n = pakaiH ? Math.max(...hs.map(h => h.charCodeAt(0) - 64)) : 0;
   const kt = tb.map(b => b.kelas || '').find(k => /\bisl-kartu\b/.test(k)) || '', kelasT = (tb[0] && tb[0].kelas) || '';
-  const gaya = /--dst|--dp\b/.test(kt) || /\bdz\b/.test(kelasT) ? { kelas: 'isl-kartu isl-kartu--dst' } : (/--cc/.test(kt) || pita.length) ? { kelas: 'isl-kartu isl-kartu--cc' } : /--dep/.test(kt) ? { kelas: 'isl-kartu isl-kartu--dep', q2: true, headSendiri: true } : null;
+  const gaya = tpl.some(b => b.jenis === 'gd') || /--dst|--dp\b/.test(kt) || /\bdz\b/.test(kelasT) ? { kelas: `isl-kartu isl-kartu--dst${tpl.some(b => b.jenis === 'gd') ? ' isl-kartu--gd' : ''}` } : (/--cc/.test(kt) || pita.length) ? { kelas: 'isl-kartu isl-kartu--cc' } : /--dep/.test(kt) ? { kelas: 'isl-kartu isl-kartu--dep', q2: true, headSendiri: true } : null;
   return blokXAda(st).map(b => ({ b, rows: (b.rows || []).filter(barisXValid) })).filter(x => x.rows.length).map(({ b, rows }) => {
     const judul = String(b.judul || 'Layanan tambahan').trim(), h = pakaiH ? String.fromCharCode(65 + (n++ % 26)) : '', qty = r => fmt(ada(num(r.qty)) ? num(r.qty) : 1);
     if (gaya) return { jenis: 'tabel', ...gaya, ...(h ? { huruf: h } : {}), cap: pakaiH ? tanpaHuruf(judul) : judul, kolom: [{ h: 'Layanan', hEn: 'Service', w: 58, a: 'l' }, { h: 'Qty', w: 12, a: 'c' }, { h: 'Tarif (Rp)', hEn: 'Rate (Rp)', w: 30, a: 'r' }],
