@@ -466,7 +466,8 @@ details.fl-kartu > summary{cursor:pointer;list-style:none}
 .fl-bx{border:1px solid var(--mr-border);border-radius:12px;padding:12px;margin:14px 0;background:var(--mr-surface)}
 .fl-bx__h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
 .fl-bx__h .fl-u{flex:1;font-weight:700}
-.fl-bx__hd,.fl-bx__r{display:grid;grid-template-columns:minmax(150px,2.2fr) minmax(90px,1fr) 64px minmax(100px,1fr) minmax(100px,1fr) minmax(100px,1.2fr) 84px;gap:8px;align-items:center}
+.fl-bx__hd,.fl-bx__r{display:grid;grid-template-columns:minmax(150px,2.2fr) var(--fx,) minmax(90px,1fr) 64px minmax(100px,1fr) minmax(100px,1fr) minmax(100px,1.2fr) 84px;gap:8px;align-items:center}
+.fl-bx__kol{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px;align-items:center;margin-bottom:8px}.fl-bx__kol>input{width:100%;min-width:0}.fl-bx__kol>.fl-mut{grid-column:1/-1}.fl-bx__kol>button{justify-self:start}.fl-bx__kx{display:flex;gap:2px}.fl-bx__kx input{width:100%;min-width:0}
 .fl-bx__hd{font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--mr-muted);padding:0 2px 4px}
 .fl-bx__hd .r{text-align:right}
 .fl-bx__r{padding:4px 0;border-top:1px solid var(--mr-border)}

@@ -95,6 +95,12 @@ async function render(p, nama, bhs) {
   const f = await p.evaluate(() => { const Q = window.__qt._Q, s = Q.edit.formLini.s; delete s.x; window.__qt.gambar(); const klik = (a, x) => document.querySelector(`[data-fla="${a}"][data-flx="${x}"]`).click(), h = [];
     for (const k of ['cold', 'hand', 'va']) { klik('g-tambah', k); klik('g-tambah', k); const e = document.querySelector(`[data-fl="x.${k}.1.t"]`); e.value = '12000'; e.dispatchEvent(new Event('input', { bubbles: true })); const v = window.ISLFL.validasi(Q.edit).length; klik('g-hapus', k + '|0'); h.push([s.x[k].length, s.x[k][0].t, v].join()); s.x[k][0].n = 'X'; } return h; });
   cek(f.every(x => x === '1,12000,1'), 'tambah: tombol tambah/hapus atau validasi nama salah: ' + f.join(' | '));
+  // kolom tambahan blok baru: maks. 2, judul bisa diganti, kolom kosong tidak dicetak
+  const k = await p.evaluate(async () => { const Q = window.__qt._Q, s = Q.edit.formLini.s; s.blokX = []; window.__qt.gambar(); const q = x => document.querySelector(x), klik = a => q(`[data-fla="${a}"]`) && q(`[data-fla="${a}"]`).click(), ketik = (f, v) => { const e = q(`[data-fl="${f}"]`); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); };
+    klik('bx-tambah-blok'); klik('bx-kol'); klik('bx-kol'); const penuh = !q('[data-fla="bx-kol"]'), [a] = s.blokX[0].kol;
+    ketik('blokX.0.kol.0.h', 'Rute'); ketik('blokX.0.kol.1.h', 'Kosong'); ketik('blokX.0.hd.t', 'Ongkos'); ketik('blokX.0.rows.0.n', 'Cakung'); ketik(`blokX.0.rows.0.x.${a.id}`, 'Priok'); ketik('blokX.0.rows.0.jual', '1000');
+    const d = window.ISLFL.dok(Q.edit).blok.pop(); return { penuh, h: d.kolom.map(c => c.h).join(), c: d.baris[0].c.length }; });
+  cek(k.penuh && k.h === 'Layanan,Rute,Qty,Ongkos' && k.c === 4, 'kolom tambahan salah: ' + JSON.stringify(k));
   cek(err.length === 0, 'galat konsol: ' + err.slice(0, 3).join(' | '));
   await browser.close();
   if (gagal.length) { console.error('UJI GUDANG GAGAL:\n - ' + gagal.join('\n - ')); process.exit(1); }
