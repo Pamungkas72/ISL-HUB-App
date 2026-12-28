@@ -208,7 +208,7 @@ Wajib setiap kali mengubah kode, menjalankan perintah shell, atau memperbaiki bu
 1. **Perintah gagal diperiksa dulu**: bila perintah (`sed`, skrip, tes, instalasi) mengeluarkan galat atau peringatan, periksa sebelum lanjut apakah ia meninggalkan perubahan setengah jadi, berkas sementara, atau baris rusak (`git status`, `git diff` berkas itu). Pulihkan atau perbaiki dulu; jangan menumpuk perintah baru di atasnya.
 2. **Audit diff sebelum menyatakan selesai**: jalankan `git status` dan `git diff origin/main...HEAD` (ditambah `git diff` untuk yang belum di-commit) supaya commit sebelumnya ikut terlihat. Pastikan:
    - hanya berkas yang relevan dengan permintaan yang berubah; `git add` per berkas, bukan `git add -A`/`.`;
-   - tidak ada berkas sampah, log, tangkapan layar uji, patch sisa, atau kode duplikat/terkomentari yang ikut;
+   - tidak ada berkas sampah, log, tangkapan layar uji, patch sisa (kecuali patch WIP yang sengaja disimpan), atau kode duplikat/terkomentari yang ikut;
    - perubahan utuh (pemanggil, tes, terjemahan ID/EN, aturan akses ikut diperbarui) dan tidak memutus fitur yang sudah jalan.
    - Perubahan yang **bukan milik sesi ini** (kerja sesi lain, berkas pemilik) jangan dihapus atau dikembalikan: biarkan, keluarkan dari commit, dan laporkan ke pemilik.
 3. **Logika bisnis diuji di batasnya**: untuk jadwal, waktu, validasi isian, kuota, atau hak akses, cek dulu bahwa aturan baru tidak bentrok dengan aturan yang sudah ada (berkas ini, dokumen kesepakatan, aturan Firestore/Storage), lalu uji skenario batas:
