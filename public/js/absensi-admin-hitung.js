@@ -68,6 +68,7 @@ export function labelStatus(a) {
   if (a.status === "terlambat") return `Terlambat ${a.telatMenit || 0} mnt`;
   if (a.status === "dinas") return "Dinas luar";
   if (a.status === "tidak_hadir") return "Tidak hadir";
+  if (a.status === "lembur") return "Lembur";
   return "–";
 }
 /** Nada chip: ok, wn (kuning), bd (merah), in (biru), gr (abu). */
@@ -103,7 +104,7 @@ export function rekap({ karyawan, rows, penugasan, templates, dari, sampai, hari
     if (a.dibatalkan) { if (a.tanggal < hariIni && a.tanggal >= awalHitung(r.k)) { r.hariAda.add(a.tanggal); r.tidakHadir++; } return; }
     r.hariAda.add(a.tanggal);
     if (a.status === "tidak_hadir") { r.tidakHadir++; return; }
-    if (!a.masuk) return;
+    if (!a.masuk || a.status === "lembur") return; // lembur hari libur bukan hari hadir
     r.hadir++;
     if (a.status === "tepat") r.tepat++; else if (a.status === "terlambat") r.terlambat++; else if (a.status === "dinas") r.dinas++;
     if (a.pulangStatus === "tidak_absen") r.tanpaPulang++;

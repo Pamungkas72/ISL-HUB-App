@@ -1,4 +1,5 @@
 // Fungsi murni Absensi (tanpa Firebase): jarak, zona, status telat, tanggal/jam WIB, validasi dinas. Diuji tests/unit/absensi-inti.test.js.
+const { isIPv4, isIPv6 } = require("net");
 const WIB_MS = 7 * 3600e3, HARI_MS = 864e5, MAKS_AKURASI = 100, MAKS_STR = 500;
 
 /** Pesan galat input; absensi.js mengubahnya menjadi HttpsError invalid-argument. */
@@ -44,6 +45,8 @@ function statusMasuk(menitMasuk, mulai, toleransi, bebasTelat) {
   if (bebasTelat || menitMasuk <= m + toleransi) return { status: "tepat", telatMenit: 0 };
   return { status: "terlambat", telatMenit: menitMasuk - m };
 }
+/** Absen masuk paling awal 2 jam sebelum jam mulai jadwal (Kantor 09.00 = mulai 07.00). */
+const terlaluPagi = (menit, mulai) => menit < hhmmKeMenit(mulai) - 120;
 /** Pengingat pulang: 1 pada selesai s.d. <30 menit, 2 pada 30 s.d. <60 menit sesudahnya, selain itu 0. */
 function noPengingat(nowMs, selesai) {
   const d = nowMs - selesai;
@@ -98,4 +101,26 @@ const saklarAbsensi = (d) => !!d && d.absensi === true;
 /** Cache nilai {v, t} masih berlaku (ttl ms) pada waktu now. */
 const cacheMasihBerlaku = (c, now, ttl) => !!c && now - c.t >= 0 && now - c.t < ttl;
 
-module.exports = { saklarAbsensi, cacheMasihBerlaku, GalatInput, MAKS_AKURASI, jarakM, cekZona, tanggalWib, menitWib, hhmmKeMenit, tanggalSah, tambahHari, hariIso, msWib, lewatTengahMalam, selesaiMs, batasPulangMs, statusMasuk, noPengingat, fotoSah, fotoSegar, tanggalDokMasuk, menitMasukDok, langsungSetuju, koordinat, str, validasiDinas };
+/** IP klien = entri TERAKHIR x-forwarded-for (ditambah proxy Google); entri depan bisa dipalsukan klien. */
+const ipKlien = (req) => { const r = (req && req.rawRequest) || {}, x = String((r.headers && r.headers["x-forwarded-for"]) || "").split(",").map((v) => v.trim()).filter(Boolean); return x[x.length - 1] || String((r.socket && r.socket.remoteAddress) || ""); };
+/** Kunci jaringan: IPv4 utuh; IPv6 awalan /64 (tiap perangkat punya alamat sendiri di dalam satu jaringan). IP privat/tidak sah = null. */
+function kunciJaringan(ip) {
+  const s = String(ip || "").toLowerCase().replace(/^::ffff:(?=\d)/, "");
+  if (isIPv4(s)) return /^(10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|0\.)/.test(s) ? null : s;
+  if (!isIPv6(s) || /^(::|f[cde])/.test(s)) return null;
+  const [kiri, kanan] = s.split("::"), a = kiri ? kiri.split(":") : [], b = kanan ? kanan.split(":") : [];
+  const penuh = kanan === undefined ? a : [...a, ...Array(Math.max(0, 8 - a.length - b.length)).fill("0"), ...b];
+  return penuh.slice(0, 4).map((h) => parseInt(h, 16).toString(16)).join(":") + "::/64";
+}
+/** Lembur boleh ditutup sampai 12 jam sesudah jadwal selesai. */
+const batasLemburMs = (tgl, t) => selesaiMs(tgl, t) + 12 * 3600e3;
+/** Isian lembur bersih; penugas bebas diketik ("Inisiatif sendiri" atau nama). */
+function validasiLembur(d, uid) {
+  const teks = (v, nama, maks) => { const s = str(v, nama); if (s.length > maks) throw new GalatInput(`${nama} terlalu panjang (maks. ${maks} karakter).`); return s; };
+  const lamp = d.lampiran === undefined ? [] : d.lampiran, awal = `absensi_lembur/${uid}/`;
+  if (!Array.isArray(lamp) || lamp.length > 5) throw new GalatInput("Lampiran maksimal 5 berkas.");
+  lamp.forEach((p) => { if (typeof p !== "string" || p.length > 300 || !p.startsWith(awal) || p.includes("..")) throw new GalatInput("Lampiran tidak valid."); });
+  return { pekerjaan: teks(d.pekerjaan, "Pekerjaan", 500), penugas: teks(d.penugas, "Ditugaskan oleh", 100), lampiran: lamp.slice() };
+}
+
+module.exports = { terlaluPagi, ipKlien, kunciJaringan, batasLemburMs, validasiLembur, saklarAbsensi, cacheMasihBerlaku, GalatInput, MAKS_AKURASI, jarakM, cekZona, tanggalWib, menitWib, hhmmKeMenit, tanggalSah, tambahHari, hariIso, msWib, lewatTengahMalam, selesaiMs, batasPulangMs, statusMasuk, noPengingat, fotoSah, fotoSegar, tanggalDokMasuk, menitMasukDok, langsungSetuju, koordinat, str, validasiDinas };

@@ -150,6 +150,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/tes/node_modules
         run: node tests/asap/uji-animasi-progres.js
+      - name: Uji absen WiFi dan lembur (HP dan pengurus, id dan en)
+        env:
+          NODE_PATH: ${{ runner.temp }}/tes/node_modules
+        run: node tests/asap/uji-absen-wifi.js
       # uji bahasa English (uji-i18n.js) berjalan per kombinasi tema × layar di tes-audit-tema.yml (terlalu lama untuk batas 15 menit job ini)
       - name: Uji alur akun sales (HP dan desktop)
         env:

@@ -1238,6 +1238,19 @@ describe("Absensi (11 Des 2026)", () => {
     await assertFails(updateDoc(doc(master(), "absensi/uid-kar_2026-12-11"), { status: "dinas" }));
     await assertFails(deleteDoc(doc(master(), "absensi_dinas/d1")));
   });
+  it("lembur: pemilik dan pengurus membaca, tidak ada yang menulis; jaringan dan HP tertutup", async () => {
+    await isi0("absensi_lembur/uid-kar_2026-12-11", { uid: "uid-kar", status: "menunggu" });
+    await isi0("absensi_jaringan/lantai-1", { nama: "Lantai 1", kunci: "203.0.113.5" });
+    await isi0("absensi_perangkat/uid-kar", { uid: "uid-kar", hash: "x" });
+    await assertSucceeds(getDoc(doc(kar(), "absensi_lembur/uid-kar_2026-12-11")));
+    await assertSucceeds(getDoc(doc(hrd(), "absensi_lembur/uid-kar_2026-12-11")));
+    await assertFails(getDoc(doc(kar2(), "absensi_lembur/uid-kar_2026-12-11")));
+    for (const d of [kar(), hrd(), master()]) {
+      await assertFails(updateDoc(doc(d, "absensi_lembur/uid-kar_2026-12-11"), { status: "disetujui" }));
+      await assertFails(getDoc(doc(d, "absensi_jaringan/lantai-1")));
+      await assertFails(getDoc(doc(d, "absensi_perangkat/uid-kar")));
+    }
+  });
   it("zona dan template: semua akun aktif membaca; hanya pengurus menulis", async () => {
     await assertSucceeds(getDoc(doc(kar(), "absensi_zona/z1")));
     await assertSucceeds(getDoc(doc(kar2(), "absensi_zona/z1")));

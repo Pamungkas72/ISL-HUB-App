@@ -689,6 +689,11 @@ service cloud.firestore {
       allow read: if aktifDJ() && (pengurusAbsen() || (resource != null && resource.data.uid == request.auth.uid));
       allow write: if false;
     }
+    // Lembur ditulis server; absensi_jaringan dan absensi_perangkat (alamat kantor, sidik HP) tertutup penuh untuk klien.
+    match /absensi_lembur/{id} {
+      allow read: if aktifDJ() && (pengurusAbsen() || (resource != null && resource.data.uid == request.auth.uid));
+      allow write: if false;
+    }
     match /absensi_zona/{id} {
       allow read: if aktifDJ();
       allow create, update: if pengurusAbsen() && request.resource.data.keys().hasOnly(['nama', 'lat', 'lng', 'radius'])

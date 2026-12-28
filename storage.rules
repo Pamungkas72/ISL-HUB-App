@@ -122,6 +122,12 @@ service firebase.storage {
         && berkas.matches('^(masuk|pulang)-[0-9]{10,14}\\.jpg$') && request.resource.size <= 1024 * 1024 && gambarAman();
       allow delete: if isMaster();
     }
+    match /absensi_lembur/{uid}/{id}/{berkas} {
+      allow read: if isMaster() || isAdmin() || isHrd() || (profilAktif() && request.auth.uid == uid);
+      allow create: if resource == null && profilAktif() && request.auth.uid == uid && request.resource.size <= 5 * 1024 * 1024
+        && (gambarAman() || request.resource.contentType == 'application/pdf');
+      allow delete: if isMaster();
+    }
     match /absensi_dinas/{uid}/{id}/{berkas} {
       allow read: if isMaster() || isAdmin() || isHrd() || (profilAktif() && request.auth.uid == uid);
       allow create: if resource == null && profilAktif() && request.auth.uid == uid && request.resource.size <= 5 * 1024 * 1024

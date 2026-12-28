@@ -12,9 +12,10 @@ import { K, muatDasar, urlBerkas, panggil, zonaDari, zonaKantor, catatPeta, lepa
 import { hariIniWib, tglHari, tglPenuh, hariKe, NAMA_HARI, ringkasHariIni, jamWib, labelStatus, nadaStatus, fmtJarak, jarakM } from "./absensi-admin-hitung.js";
 import { gambarZona, aksiZona, ubahZona, sesudahZona } from "./absensi-admin-zona.js";
 import { gambarLaporan, aksiLaporan, ubahLaporan } from "./absensi-admin-laporan.js";
+import { muatWifi, htmlLembur, htmlWifi, aksiWifi } from "./absensi-admin-wifi.js";
 import { muatLeaflet, warnaTema } from "./peta-pin.js";
 
-const TAB = [["hari", "Hari ini"], ["setuju", "Persetujuan"], ["zona", "Zona dan jadwal"], ["laporan", "Laporan"]];
+const TAB = [["hari", "Hari ini"], ["setuju", "Persetujuan"], ["lembur", "Lembur"], ["wifi", "Jaringan dan HP"], ["zona", "Zona dan jadwal"], ["laporan", "Laporan"]];
 const H = { absen: {}, dinas: {}, muat: false }; // tab Hari ini
 const P = { daftar: [], saring: "menunggu", pilih: "", muat: false, jumlahMenunggu: 0, sibuk: false, peta: null }; // tab Persetujuan
 const ar = (s) => s.docs.map((d) => ({ id: d.id, ...d.data() }));
@@ -35,7 +36,7 @@ export async function mulaiAbsensi(user, profil) {
   gambar();
   muatTabAktif();
 }
-const muatTabAktif = () => { if (K.tab === "hari") muatHari(); if (K.tab === "setuju") muatDinas(); else if (!P.muat && !P.daftar.length) muatDinas(true); };
+const muatTabAktif = () => { if (K.tab === "lembur" || K.tab === "wifi") muatWifi(K.tab, gambar); if (K.tab === "hari") muatHari(); if (K.tab === "setuju") muatDinas(); else if (!P.muat && !P.daftar.length) muatDinas(true); };
 
 /* ---------------- kerangka ---------------- */
 export function gambar() {
@@ -45,7 +46,7 @@ export function gambar() {
   let isi = "";
   if (K.galat) isi = `<div class="mr-galat" role="alert">${e(K.galat)}</div><p><button type="button" class="mr-btn mr-btn--utama" data-aa="ulang">Coba lagi</button></p>`;
   else if (!K.siap) isi = `<p class="mr-sub" role="status">Memuat…</p>`;
-  else isi = K.tab === "hari" ? htmlHari() : K.tab === "setuju" ? htmlSetuju() : K.tab === "zona" ? gambarZona() : gambarLaporan();
+  else isi = K.tab === "hari" ? htmlHari() : K.tab === "setuju" ? htmlSetuju() : K.tab === "lembur" ? htmlLembur() : K.tab === "wifi" ? htmlWifi() : K.tab === "zona" ? gambarZona() : gambarLaporan();
   const aktifId = document.activeElement && document.activeElement.id;
   lepasPeta(r);
   r.innerHTML = `<div class="aa">${K.fitur === false ? `<div class="mr-banner" role="status"><span>Absensi nonaktif. Karyawan tidak melihat tombol absen dan tidak menerima pengingat. Aktifkan di Pengaturan › Fitur aplikasi.</span></div>` : ""}<p class="aa-tgl">${e(tglPenuhHari(hariIniWib()))}</p><div class="aa-tabs" role="tablist" aria-label="Bagian Absensi">${tabs}</div>${isi}</div>`;
@@ -199,6 +200,7 @@ function pasangAksi(el) {
     if (a === "saring") { P.saring = b.dataset.v; P.pilih = ""; return muatDinas(); }
     if (a === "aju") { if (hp()) return bukaDetailHp(b.dataset.id); P.pilih = b.dataset.id; return gambar(); }
     if (a === "setuju" || a === "tolak") return putuskan(b.dataset.id, a === "setuju");
+    if (a.startsWith("w-")) return aksiWifi(a, b, gambar);
     if (a.startsWith("z-")) return aksiZona(a, b, ev);
     if (a.startsWith("l-")) return aksiLaporan(a, b, ev);
   });
