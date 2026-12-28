@@ -203,6 +203,23 @@ Berlaku untuk setiap fitur yang menerima foto/berkas atau membuat tautan publik.
 - Alat yang dipakai untuk fokus ini: skill `vectorlab-ux-skills` (form, pola halaman, HP), `dataviz` (tab Performa), `xlsx` dan `pdf` (impor dan laporan per divisi), `code-review`/`security-review` (sebelum merge); MCP Playwright (cek tampilan), Firebase (rules, data, log functions), Sentry (galat pengguna), Mobbin (referensi desain), TomTom (geocode dan jarak rute untuk uang jalan Trucking).
 - **Rekomendasi alat baru**: bila cakupan pengembangan meluas dan ada kebutuhan yang belum didukung skill atau MCP terpasang, ingatkan pemilik dan rekomendasikan pemasangannya lewat pop-up (yang paling berguna di urutan pertama, sebut biaya bila ada). Aktifkan hanya yang dipakai, karena tiap MCP menambah konteks.
 
+## Kualitas dan kebersihan perubahan kode (aturan pemilik, 28 Des 2026; berlaku di DEPO ISL dan ISL HUB, untuk semua agen AI)
+Wajib setiap kali mengubah kode, menjalankan perintah shell, atau memperbaiki bug.
+1. **Perintah gagal diperiksa dulu**: bila perintah (`sed`, skrip, tes, instalasi) mengeluarkan galat atau peringatan, periksa sebelum lanjut apakah ia meninggalkan perubahan setengah jadi, berkas sementara, atau baris rusak (`git status`, `git diff` berkas itu). Pulihkan atau perbaiki dulu; jangan menumpuk perintah baru di atasnya.
+2. **Audit diff sebelum menyatakan selesai**: jalankan `git status` dan `git diff origin/main...HEAD` (ditambah `git diff` untuk yang belum di-commit) supaya commit sebelumnya ikut terlihat. Pastikan:
+   - hanya berkas yang relevan dengan permintaan yang berubah; `git add` per berkas, bukan `git add -A`/`.`;
+   - tidak ada berkas sampah, log, tangkapan layar uji, patch sisa, atau kode duplikat/terkomentari yang ikut;
+   - perubahan utuh (pemanggil, tes, terjemahan ID/EN, aturan akses ikut diperbarui) dan tidak memutus fitur yang sudah jalan.
+   - Perubahan yang **bukan milik sesi ini** (kerja sesi lain, berkas pemilik) jangan dihapus atau dikembalikan: biarkan, keluarkan dari commit, dan laporkan ke pemilik.
+3. **Logika bisnis diuji di batasnya**: untuk jadwal, waktu, validasi isian, kuota, atau hak akses, cek dulu bahwa aturan baru tidak bentrok dengan aturan yang sudah ada (berkas ini, dokumen kesepakatan, aturan Firestore/Storage), lalu uji skenario batas:
+   - waktu memakai **WIB (Asia/Jakarta)**, bukan zona perangkat; uji jam server vs jam perangkat, tengah malam, pergantian hari/bulan, dan tepat di batas jam;
+   - isian kosong, nol, negatif, terlalu panjang, dan format salah;
+   - setiap peran yang relevan, termasuk akun menunggu/nonaktif, tanpa login, dan kelompok/customer lain.
+4. **Laporan akhir sesi ringkas**, digabung dengan pengingat yang sudah diwajibkan bagian lain (temuan keamanan, tugas pemilik, prototipe):
+   - berkas yang diubah (satu baris per berkas/kelompok);
+   - efek samping yang sudah dicek;
+   - hasil verifikasi dan tes **apa adanya**: yang lulus, gagal, atau tidak dijalankan beserta alasannya. Jangan menyebut selesai atau lulus bila belum terbukti.
+
 ## Alur revisi (aturan pemilik, 28 Nov 2026)
 Pemilik menceritakan hal yang dirasa tidak sesuai (desain, logika, atau data). Sesi:
 1. **Pahami**: cari kode terkait (Explore/Haiku bila luas). Bila ada dua tafsir, tanya lewat pop-up; bila jelas, langsung kerjakan.
