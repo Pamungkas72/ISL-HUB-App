@@ -39,10 +39,12 @@ jobs:
           java-version: '17'
 
       - name: Pasang dependensi tes
-        run: npm --prefix tests/rules ci
+        run: |
+          npm --prefix tests/rules ci --ignore-scripts
+          npm --prefix tests/firebase-cli ci --ignore-scripts --no-audit --no-fund
 
       - name: Jalankan tes aturan di emulator Firestore
-        run: npx --yes firebase-tools@13.35.1 emulators:exec --only firestore --project isl-uji-aturan "npm --prefix tests/rules test"
+        run: tests/firebase-cli/node_modules/.bin/firebase emulators:exec --only firestore --project isl-uji-aturan "npm --prefix tests/rules test"
 
       - name: Uji aturan Storage
-        run: npx --yes firebase-tools@13.35.1 emulators:exec --only firestore,storage --project isl-uji-aturan "npm --prefix tests/rules run test:storage"
+        run: tests/firebase-cli/node_modules/.bin/firebase emulators:exec --only firestore,storage --project isl-uji-aturan "npm --prefix tests/rules run test:storage"

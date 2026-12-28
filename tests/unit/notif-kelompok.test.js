@@ -4,6 +4,7 @@ const ts = (ms) => ({ toMillis: () => ms });
 const dok = (id, d, hapus) => ({ id, get: (k) => d[k], data: () => d, ref: { delete: async () => hapus.push(id) } });
 const hapus = [], koleksi = {};
 Module._load = function (req, ...r) {
+  if (req === "firebase-functions/v2/https") return { HttpsError: Error };
   if (req === "firebase-functions/v2/scheduler") return { onSchedule: (o, f) => f };
   if (req === "firebase-admin") return { firestore: () => ({ collection: (n) => ({ get: async () => ({ docs: koleksi[n] || [] }) }) }), messaging: () => ({ sendEachForMulticast: async (m) => { kirim.push(m); return { responses: m.tokens.map(() => ({ success: true })) }; } }) };
   return asli.call(this, req, ...r);

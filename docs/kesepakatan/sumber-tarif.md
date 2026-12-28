@@ -21,7 +21,7 @@ Disepakati 14 Des 2026. Gambar alur: `gambar/sumber-tarif-hp.png`, `gambar/sumbe
 | Sales / lihat saja / akun menunggu | Storage dan Firestore menolak baca dan tulis |
 | Admin | Lihat, tambah, ganti jenis; tanpa tombol hapus |
 
-## Keamanan (acuan `docs/keamanan/temuan-terbuka.md`)
-- Storage `tarif_sumber/{kunci}/{berkas}`: aturan khusus, dikeluarkan dari aturan umum `/{folder}/{allPaths=**}` yang membuka baca ke semua akun aktif (termasuk sales). Create hanya path baru (bukti tidak ditimpa), tipe/ukuran dicek.
+## Keamanan
+- Storage `tarif_sumber/{kunci}/{berkas}`: aturan khusus, tidak bisa dibaca sales (aturan umum `/{folder}` dihapus 28 Des 2026). Create hanya path baru (bukti tidak ditimpa), tipe/ukuran dicek.
 - Metadata di koleksi `master_tarif_sumber/{kunci}` (hanya path, nama, jenis; **tanpa URL bertoken**), bukan di `master_tarif` yang dibaca sales. Tautan unduh diminta saat tombol Lihat ditekan.
 - Uji: `tests/rules/storage.test.mjs`, `tests/rules/aturan.test.mjs`, `tests/asap/uji-mr-sumber.js`.

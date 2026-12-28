@@ -4,7 +4,7 @@ const admin = require("firebase-admin");
 require("./admin-ns");
 const crypto = require("crypto");
 const { hitungBatas } = require("./login-cari");
-const { bolehKelola, bacaKunci, bungkus, hitungRute, asalTujuan, galatKunci } = require("./hitung-rute");
+const { bolehKelola, kunciBerkuota, bungkus, hitungRute, asalTujuan, galatKunci } = require("./hitung-rute");
 
 const URL_PETA = "https://maps.googleapis.com/maps/api/staticmap", CACHE_MS = 30 * 24 * 3600 * 1000, HAPUS_MS = 90 * 24 * 3600 * 1000, BATAS_JAM = 120, MAKS_POLY = 4000, MAKS_B64 = 900000;
 
@@ -39,7 +39,7 @@ async function ambilPeta(db, polyline, { sekarang = Date.now(), ambil = fetch } 
   const { poly, titik } = sederhanakan(polyline); if (titik.length < 2) throw new HttpsError("invalid-argument", "Jalur rute kosong.");
   const ck = kunciPeta(poly), ref = db.doc(`cache_peta/${ck}`), c = await ref.get();
   if (c.exists && c.get("kedaluwarsa") > sekarang) return { gambar: c.get("gambar"), cache: true };
-  const apiKey = await bacaKunci(db), a = titik[0], b = titik[titik.length - 1], q = new URLSearchParams();
+  const apiKey = await kunciBerkuota(db, sekarang), a = titik[0], b = titik[titik.length - 1], q = new URLSearchParams();
   q.set("size", "640x420"); q.set("scale", "2"); q.set("format", "jpg"); q.set("language", "id"); q.set("maptype", "roadmap");
   q.append("path", `color:0x1a73e8ff|weight:6|enc:${poly}`); q.append("markers", `color:green|label:A|${a[0].toFixed(5)},${a[1].toFixed(5)}`); q.append("markers", `color:red|label:B|${b[0].toFixed(5)},${b[1].toFixed(5)}`); q.set("key", apiKey);
   let res;

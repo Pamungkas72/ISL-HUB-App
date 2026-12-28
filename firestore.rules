@@ -4,7 +4,7 @@
 // Tempel menggantikan SELURUH isi editor Firestore > Rules, lalu Publish.
 // Email master HARUS huruf kecil semua (Firebase menyimpan email login dalam huruf kecil).
 // Peran:
-//  - master  : email di isMaster(). Boleh semuanya.
+//  - master  : klaim atau email di tokenMaster(). Boleh semuanya.
 //  - sales   : dokumen pengguna/{uid} berstatus aktif dan peran 'sales'. Hanya quotation, rate, dan paket miliknya (pemilikUid); customer baru langsung dipakai tetapi bertanda 'menunggu' sampai ditinjau.
 //  - lihat   : status aktif, peran 'lihat'. Hanya membaca (tanpa modal).
 //  - akun baru: status 'menunggu' sampai master menyetujui. Tidak bisa membaca data apa pun.
@@ -25,7 +25,11 @@ service cloud.firestore {
     }
     function isMaster() {
       return sesiBerlaku()
-        && request.auth.token.email == "codcodan1@gmail.com";
+        && tokenMaster();
+    }
+    // Penanda klaim `master` (hanya dipasang Cloud Function loginTerakhir) atau email master; email dilepas setelah klaim pemilik dipastikan aktif.
+    function tokenMaster() {
+      return request.auth.token.get('master', false) == true || request.auth.token.email == "codcodan1@gmail.com";
     }
     function profilAda() {
       return sesiBerlaku() && exists(/databases/$(database)/documents/pengguna/$(request.auth.uid));
@@ -66,18 +70,20 @@ service cloud.firestore {
       return profilAda() && profil().status == 'aktif' && profil().get('peran', null) == 'hrd';
     }
     function pengurusAbsen() { return isMaster() || isAdmin() || isHrd(); }
+    // Tanpa !isMaster() kedua (sudah pasti salah di sisi kanan ||): hemat ekspresi untuk aturan dj_job yang mendekati batas 1000.
+    function adminAktif() { return profilAda() && profil().status == 'aktif' && profil().peran == 'admin'; }
     function isKelola() {
-      return isMaster() || isAdmin();
+      return isMaster() || adminAktif();
     }
     // Staf internal (master dan admin): membuat dan mengubah quotation serta customer.
     function isStaf() {
-      return isMaster() || isAdmin();
+      return isMaster() || adminAktif();
     }
     // Izin per modul (pengguna.akses = { mr, qt, cu, dj, lg } bernilai 0 tidak, 1 lihat, 2 kelola). Hanya MEMBATASI izin peran:
     // kunci yang tidak ada = tanpa batas tambahan (perilaku lama), master tidak pernah dibatasi. Akun tidak bisa mengubah akses miliknya sendiri.
     // Dibuat ringkas (batas 1000 ekspresi per aturan); sesi dan status akun sudah diperiksa oleh syarat peran di sampingnya.
     function lvl(m) {
-      return request.auth.token.email == "codcodan1@gmail.com" ? 2
+      return tokenMaster() ? 2
         : get(/databases/$(database)/documents/pengguna/$(request.auth.uid)).data.get('akses', {}).get(m, 2);
     }
     function baca(m) { return lvl(m) >= 1; }
@@ -178,11 +184,13 @@ service cloud.firestore {
     match /cu_customers/{id} {
       allow read: if (baca('cu') || baca('qt')) && (aktif());
       allow create: if penandaSah() && ((kelola('cu') || kelola('qt')) && (isStaf()
-        || (isSales() && request.resource.data.persetujuan == 'menunggu' && request.resource.data.diajukanUid == request.auth.uid)));
+        || (isSales() && request.resource.data.persetujuan == 'menunggu' && request.resource.data.diajukanUid == request.auth.uid
+            && request.resource.data.nama is string && request.resource.data.nama.size() > 0 && request.resource.data.nama.size() <= 300 && request.resource.data.keys().size() <= 80)));
       allow update: if penandaSah() && ((kelola('cu') || kelola('qt')) && (isStaf()
         || (isSales() && (
               (resource.data.diajukanUid == request.auth.uid && resource.data.persetujuan == 'menunggu'
-                 && request.resource.data.persetujuan == 'menunggu' && request.resource.data.diajukanUid == request.auth.uid)
+                 && request.resource.data.persetujuan == 'menunggu' && request.resource.data.diajukanUid == request.auth.uid
+                 && request.resource.data.nama is string && request.resource.data.nama.size() > 0 && request.resource.data.nama.size() <= 300 && request.resource.data.keys().size() <= 80)
               // customer yang sudah disetujui: sales hanya boleh menaikkan status prospek menjadi aktif (saat quotation disetujui)
               || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'belumMaksimal', 'diubahPada', 'diubahServer'])
                   && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['status'])
@@ -206,7 +214,7 @@ service cloud.firestore {
     match /cu_rates/{id} {
       allow read: if baca('qt') && (isMaster() || isAdmin() || isLihat() || (isSales() && milikSaya(resource.data)));
       allow create: if penandaSah() && (kelola('qt') && (isStaf()
-        || (isSales() && exists(/databases/$(database)/documents/qt_quotations/$(request.resource.data.quotationId))
+        || (isSales() && milikSaya(request.resource.data) && exists(/databases/$(database)/documents/qt_quotations/$(request.resource.data.quotationId))
             && get(/databases/$(database)/documents/qt_quotations/$(request.resource.data.quotationId)).data.pemilikUid == request.auth.uid)));
       allow update: if penandaSah() && (kelola('qt') && (isStaf()
         || (isSales() && milikSaya(resource.data) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['digantikanOleh', 'diubahServer']))));
@@ -215,7 +223,7 @@ service cloud.firestore {
     match /cu_paket/{id} {
       allow read: if baca('qt') && (isMaster() || isAdmin() || isLihat() || (isSales() && milikSaya(resource.data)));
       allow create: if penandaSah() && (kelola('qt') && (isStaf()
-        || (isSales() && exists(/databases/$(database)/documents/qt_quotations/$(request.resource.data.quotationId))
+        || (isSales() && milikSaya(request.resource.data) && exists(/databases/$(database)/documents/qt_quotations/$(request.resource.data.quotationId))
             && get(/databases/$(database)/documents/qt_quotations/$(request.resource.data.quotationId)).data.pemilikUid == request.auth.uid)));
       allow update: if penandaSah() && (kelola('qt') && (isStaf()));
       allow delete: if kelola('qt') && (isMaster());
@@ -494,6 +502,7 @@ service cloud.firestore {
           && request.resource.data.status == 'menunggu' && request.resource.data.peran == null
           && request.resource.data.keys().hasOnly(['email', 'nama', 'peranDiminta', 'peran', 'status', 'dibuat', 'telepon'])
           && request.resource.data.get('telepon', '') is string && request.resource.data.get('telepon', '').size() <= 15
+          && request.resource.data.get('nama', '') is string && request.resource.data.get('nama', '').size() <= 200
           && request.resource.data.peranDiminta == 'sales')
         // Tambah akun manual oleh master (Pengaturan > Akun): profil langsung aktif untuk akun login yang dibuat master.
         || ((isMaster() || (isAdmin() && request.resource.data.peran in ['sales', 'lihat'])) && uid != request.auth.uid
@@ -543,10 +552,10 @@ service cloud.firestore {
       allow read: if aktif();
       allow create, update, delete: if isKelola();
     }
-    // Ringkasan performa per sales per bulan (id: tttt-bb_uid). Ditulis oleh pemiliknya atau master.
+    // Ringkasan performa per sales per bulan (id: tttt-bb_uid). Hanya staf yang menulis: sales tidak bisa mengisi peringkatnya sendiri.
     match /performa/{id} {
       allow read: if aktif();
-      allow create, update: if isStaf() || (isSales() && id.matches('^[0-9]{4}-[0-9]{2}_' + request.auth.uid + '$') && request.resource.data.uid == request.auth.uid);
+      allow create, update: if isStaf();
       allow delete: if isMaster();
     }
     // Penanda sistem (mis. pemisahan modal sudah dijalankan)
@@ -961,15 +970,19 @@ service cloud.firestore {
         allow read: if isKelola() || djAnggota(kelJ());
         allow create: if (isKelola() || djAnggota(kelJ()))
           && request.resource.data.keys().hasOnly(['uid', 'oleh', 'teks', 'foto', 'lat', 'lng', 'dibuat', 'waktu', 'status', 'dari', 'kategori'])
-          && request.resource.data.get('status', null) == 'buka' && request.resource.data.get('uid', null) == request.auth.uid && request.resource.data.get('dari', null) != 'driver';
-        allow update: if djKelolaTrk(kelJ()) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['uid', 'oleh', 'dibuat', 'waktu']);
+          && request.resource.data.get('status', null) == 'buka' && request.resource.data.get('uid', null) == request.auth.uid && request.resource.data.get('dari', null) != 'driver'
+          && request.resource.data.get('teks', '') is string && request.resource.data.get('teks', '').size() <= 500 && request.resource.data.get('oleh', '') is string && request.resource.data.get('oleh', '').size() <= 200
+          && request.resource.data.get('kategori', '') is string && request.resource.data.get('kategori', '').size() <= 60 && request.resource.data.get('foto', '') is string && request.resource.data.get('foto', '').size() <= 400;
+        allow update: if djKelolaTrk(kelJ()) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'selesaiOleh', 'selesaiW'])
+          && request.resource.data.status is string && request.resource.data.status.size() <= 20
+          && request.resource.data.get('selesaiOleh', '') is string && request.resource.data.get('selesaiOleh', '').size() <= 200;
         allow delete: if false;
       }
-      // Berita acara: kepala dan Admin Tracking menulis; anggota membaca.
+      // Berita acara lama: anggota membaca.
       match /ba/{n} {
         function kelJ() { return get(/databases/$(database)/documents/dj_job/$(id)).data.get('kelompokId', null); }
         allow read: if isKelola() || djAnggota(kelJ());
-        allow create, update: if djKelolaTrk(kelJ());
+        allow create, update: if false; // jalur lama tanpa penulis di aplikasi; BA sekarang di dj_dok (bervalidasi)
         allow delete: if isMaster();
       }
       // Titik posisi driver: ditulis server (djDriver), klien hanya membaca.

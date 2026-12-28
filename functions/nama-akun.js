@@ -1,10 +1,10 @@
 // Direktori nama akun pusat (nama_akun/{uid}): satu nama per akun di semua halaman. Hanya ditulis server (Admin SDK).
 const { onDocumentWritten } = require("firebase-functions/v2/firestore");
-const { onCall, HttpsError } = require("firebase-functions/v2/https");
+const { onCall } = require("firebase-functions/v2/https");
 const admin = require("firebase-admin");
 const { tulisUlangNama } = require("./nama-akun-tulis");
 
-const EMAIL_MASTER = "codcodan1@gmail.com"; // sama dengan isMaster() di firestore.rules
+const { EMAIL_MASTER, wajibMaster } = require("./sesi");
 const NAMA_MASTER = "Ega Mulya Pamungkas"; // hanya nama awal bila dokumen pengguna master belum punya nama
 const OPSI = { region: "asia-southeast2" };
 const db = () => admin.firestore();
@@ -29,8 +29,7 @@ exports.sinkronNamaAkun = onDocumentWritten({ document: "pengguna/{uid}", ...OPS
 
 /** Isi nama_akun dari semua pengguna (sekali jalan, aman diulang). Akun master dibuatkan dokumen pengguna bila belum ada. Hanya master. */
 exports.isiNamaAkun = onCall(OPSI, async (req) => {
-  const a = req.auth;
-  if (!a || String(a.token.email || "").toLowerCase() !== EMAIL_MASTER) throw new HttpsError("permission-denied", "Hanya master.");
+  const a = wajibMaster(req);
   const ref = db().doc(`pengguna/${a.uid}`), m = await ref.get();
   if (!m.exists) await ref.set({ email: EMAIL_MASTER, nama: NAMA_MASTER, peran: "master", status: "aktif" });
   else if (!String(m.get("nama") || "").trim()) await ref.update({ nama: NAMA_MASTER });

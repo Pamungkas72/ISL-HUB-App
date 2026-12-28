@@ -13,8 +13,8 @@ const I = require("./biaya-inti");
 const { tanggalWib, tambahHari } = require("./absensi-inti");
 
 const RESEND_API_KEY = defineSecret("RESEND_API_KEY");
-const BATAS_SESI_DETIK = 87000; // 24 jam 10 menit, sama dengan sesiBerlaku() di rules
-const EMAIL_MASTER = "codcodan1@gmail.com", REGION = "asia-southeast2", URL_APP = "https://system-marketing-bd-isl-2026.web.app/app.html#pengaturan/biaya";
+const { EMAIL_MASTER, adalahMaster, wajibSesi } = require("./sesi");
+const REGION = "asia-southeast2", URL_APP = "https://system-marketing-bd-isl-2026.web.app/app.html#pengaturan/biaya";
 const opsi = { region: REGION, maxInstances: 1, secrets: [RESEND_API_KEY] };
 const jadwal = (schedule) => ({ schedule, timeZone: "Asia/Jakarta", region: REGION, maxInstances: 1, secrets: [RESEND_API_KEY] });
 const rp = (n) => "Rp " + Math.round(n).toLocaleString("id-ID");
@@ -23,8 +23,7 @@ const input = (fn) => { try { return fn(); } catch (e) { throw e instanceof I.Ga
 
 /** Pemanggil callable: master (email) atau admin aktif; selain itu permission-denied. */
 async function pemanggilKelola(db, req) {
-  if (!req.auth || Date.now() / 1000 - req.auth.token.auth_time > BATAS_SESI_DETIK) throw new HttpsError("unauthenticated", "Masuk dulu.");
-  const uid = req.auth.uid, master = String(req.auth.token.email || "").toLowerCase() === EMAIL_MASTER;
+  const uid = wajibSesi(req).uid, master = adalahMaster(req.auth.token);
   const p = await db.doc(`pengguna/${uid}`).get();
   if (!master && !(p.exists && p.get("status") === "aktif" && p.get("peran") === "admin")) throw new HttpsError("permission-denied", "Hanya master dan admin.");
   return { uid, nama: (p.exists && p.get("nama")) || "Master" };

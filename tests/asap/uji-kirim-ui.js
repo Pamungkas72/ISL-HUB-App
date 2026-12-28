@@ -45,7 +45,7 @@ const teks = (p, s) => p.evaluate((x) => (document.querySelector(x) || {}).inner
     await foto(p, `daftar-${id}`);
     if (fokus) {
       await klik(p, '.dk-fc[data-v="Bermasalah"]'); await tunggu(p, 300);
-      cek(`${id}: filter Bermasalah = Trailer ber-kendala`, (await p.evaluate(() => [...document.querySelectorAll('#dj-root .dk-it b')].map((x) => x.textContent))).some((t) => /Castrol/.test(t)));
+      cek(`${id}: filter Bermasalah = Trailer ber-kendala`, (await p.evaluate(() => [...document.querySelectorAll('#dj-root .dk-it b')].map((x) => x.textContent))).some((t) => /Cendana/.test(t)));
       await klik(p, '.dk-fc[data-v="semua"]'); await tunggu(p, 200);
     }
     // arsip + cari
@@ -106,7 +106,7 @@ const teks = (p, s) => p.evaluate((x) => (document.querySelector(x) || {}).inner
       const f4 = await dok(p, 'j1'); cek(`${id}: batal tersimpan dengan alasan`, f4.status === 'batal' && f4['rinci.batal'].alasan === 'Customer membatalkan order', JSON.stringify(f4['rinci.batal']));
       // Trailer: tahap berikut + POD fisik
       await klik(p, '[data-dk="tutup"]'); await tunggu(p, 300);
-      await p.evaluate(() => [...document.querySelectorAll('#dj-root .dk-it')].find((x) => /Castrol/.test(x.textContent)).click()); await tunggu(p, 600);
+      await p.evaluate(() => [...document.querySelectorAll('#dj-root .dk-it')].find((x) => /Cendana/.test(x.textContent)).click()); await tunggu(p, 600);
       cek(`${id}: Trailer Impor: maju = Perjalanan selesai`, /Perjalanan selesai/.test(await teks(p, '.dk-maju')), await teks(p, '.dk-maju'));
       await klik(p, '.dk-maju'); await tunggu(p, 500); const f5 = await dok(p, 'j3'); cek(`${id}: tahap Trailer per jalur`, !!f5['rinci.tahap.jalan'], Object.keys(f5).join(','));
     }

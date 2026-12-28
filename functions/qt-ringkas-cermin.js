@@ -21,11 +21,10 @@ exports.cerminRingkasQt = onDocumentWritten({ document: "qt_quotations/{id}", re
 
 // Isi/rekonsiliasi semua qt_ringkas sekali jalan; dipanggil otomatis oleh klien master/admin saat jumlah ringkas ≠ quotation (kunci service account sesi hanya bisa baca).
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
-const EMAIL_MASTER = "codcodan1@gmail.com"; // sama dengan isMaster() di firestore.rules
+const { adalahMaster, wajibSesi } = require("./sesi");
 exports.isiRingkasQt = onCall({ region: "asia-southeast2", timeoutSeconds: 300 }, async (req) => {
-  const db = admin.firestore(), a = req.auth;
-  if (!a) throw new HttpsError("unauthenticated", "Masuk dulu.");
-  if (String(a.token.email || "").toLowerCase() !== EMAIL_MASTER) {
+  const db = admin.firestore(), a = wajibSesi(req);
+  if (!adalahMaster(a.token)) {
     const p = await db.doc(`pengguna/${a.uid}`).get();
     if (!p.exists || p.get("status") !== "aktif" || p.get("peran") !== "admin") throw new HttpsError("permission-denied", "Hanya master atau admin.");
   }

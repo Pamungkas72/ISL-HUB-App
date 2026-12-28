@@ -5,7 +5,8 @@ const U = require("./dailyjob-akun-util");
 const { gantiUsername } = require("./akun-username");
 const { hitungBatas, ipDari } = require("./login-cari");
 const crypto = require("crypto");
-const EMAIL_MASTER = "codcodan1@gmail.com", NAMA_MASTER = "Ega Mulya Pamungkas", BATAS_HARIAN = 3000; // sama dengan index.js dan nama-akun.js
+const { EMAIL_MASTER, wajibSesi } = require("./sesi");
+const NAMA_MASTER = "Ega Mulya Pamungkas", BATAS_HARIAN = 3000; // sama dengan index.js dan nama-akun.js
 
 /** Username otomatis dari bagian email sebelum "@": huruf kecil, karakter tak valid jadi titik, titik beruntun diringkas, maks 30, min 3. */
 function turunkanUsername(email) {
@@ -44,7 +45,7 @@ const cekUsernameDaftar = onCall({ region: "asia-southeast2" }, async (req) => {
 // Setelah daftar atau dari Pengaturan: pemilik akun menetapkan usernamenya (kosong = otomatis dari email).
 // Akun menunggu persetujuan boleh menetapkan sekali; akun nonaktif atau ditolak tidak. Email profil harus sama dengan email token.
 const aturUsernameSaya = onCall({ region: "asia-southeast2" }, async (req) => {
-  if (!req.auth) throw new HttpsError("unauthenticated", "Masuk dulu.");
+  wajibSesi(req);
   const db = admin.firestore(), uid = req.auth.uid, emailToken = String(req.auth.token.email || "").toLowerCase();
   await hitungBatas(db, `uid_un_${uid}`, 20);
   const ref = db.doc(`pengguna/${uid}`);

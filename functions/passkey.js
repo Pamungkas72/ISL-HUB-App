@@ -5,6 +5,7 @@ const crypto = require("crypto");
 const SW = require("@simplewebauthn/server");
 const { hitungBatas, ipDari } = require("./login-cari");
 const { originDiizinkan, bolehKelolaLain } = require("./passkey-util");
+const { wajibSesi } = require("./sesi");
 
 const MAKS_PASSKEY = 5, KADALUWARSA_MS = 5 * 60 * 1000, BATAS_IP = 20, JENDELA_IP_MS = 10 * 60 * 1000;
 const opsi = { region: "asia-southeast2", maxInstances: 2, invoker: "public" }; // kecil: kuota CPU; invoker eksplisit agar izin publik terpasang ulang saat deploy
@@ -16,12 +17,11 @@ const asalDari = (req) => {
   return a;
 };
 
-const adaHak = async (req) => {
-  if (!req.auth) throw new HttpsError("unauthenticated", "Masuk dulu.");
-  const p = await admin.firestore().doc(`pengguna/${req.auth.uid}`).get();
-  return bolehKelolaLain(req.auth.token.email, p.exists ? p.data() : null);
+const adaHak = async (req, uid) => {
+  const [p, s] = await Promise.all([req.auth.uid, uid].map((u) => admin.firestore().doc(`pengguna/${u}`).get()));
+  return bolehKelolaLain(req.auth.token, p.exists ? p.data() : null, s.exists ? s.data() : null);
 };
-const wajibLogin = (req) => { if (!req.auth) throw new HttpsError("unauthenticated", "Masuk dulu."); return req.auth.uid; };
+const wajibLogin = (req) => wajibSesi(req).uid;
 const iso = (t) => (t && t.toDate ? t.toDate().toISOString() : null);
 const b64 = (u8) => Buffer.from(u8).toString("base64url");
 const dariB64 = (s) => new Uint8Array(Buffer.from(String(s), "base64url"));
@@ -41,6 +41,7 @@ async function pakaiTantangan(db, id, jenis) {
 
 const passkeyDaftarMulai = onCall(opsi, async (req) => {
   const uid = wajibLogin(req), asal = asalDari(req), db = admin.firestore();
+  await hitungBatas(db, `pk_uid_${uid}`, BATAS_IP, Date.now(), JENDELA_IP_MS);
   const ada = await db.collection("passkey").where("uid", "==", uid).get();
   if (ada.size >= MAKS_PASSKEY) throw new HttpsError("resource-exhausted", "Maksimal 5 perangkat. Hapus salah satu di Pengaturan.");
   const profil = await db.doc(`pengguna/${uid}`).get(), email = String(req.auth.token.email || uid);
@@ -64,6 +65,7 @@ const passkeyDaftarSelesai = onCall(opsi, async (req) => {
   const q = await db.collection("passkey_tantangan").where("tantangan", "==", tantangan).where("uid", "==", uid).limit(1).get();
   if (q.empty) throw new HttpsError("deadline-exceeded", "Permintaan kedaluwarsa. Ulangi.");
   const t = await pakaiTantangan(db, q.docs[0].id, "daftar");
+  if (t.origin !== asal.origin) throw new HttpsError("failed-precondition", "Domain tidak diizinkan.");
   let v;
   try { v = await SW.verifyRegistrationResponse({ response: d.respons, expectedChallenge: t.tantangan, expectedOrigin: t.origin, expectedRPID: t.rpID, requireUserVerification: true }); }
   catch (er) { console.error(er); throw new HttpsError("invalid-argument", "Pendaftaran biometrik tidak valid. Coba lagi."); }
@@ -105,7 +107,7 @@ const passkeyMasukVerifikasi = onCall(opsi, async (req) => {
 
 const passkeyDaftarSaya = onCall(opsi, async (req) => {
   const me = wajibLogin(req), uid = String((req.data && req.data.uid) || "") || me;
-  if (uid !== me && !(await adaHak(req))) throw new HttpsError("permission-denied", "Tidak berhak melihat perangkat akun lain.");
+  if (uid !== me && !(await adaHak(req, uid))) throw new HttpsError("permission-denied", "Tidak berhak melihat perangkat akun lain.");
   const q = await admin.firestore().collection("passkey").where("uid", "==", uid).get();
   const daftar = q.docs.map((x) => ({ id: x.id, nama: x.get("nama") || "Perangkat", dibuat: iso(x.get("dibuat")), terakhir: iso(x.get("terakhir")) }));
   daftar.sort((a, b) => String(b.terakhir || "").localeCompare(String(a.terakhir || "")));
@@ -120,11 +122,11 @@ const passkeyHapus = onCall(opsi, async (req) => {
     const s = await db.doc(`passkey/${id}`).get();
     if (!s.exists) return { ok: true, jumlah: 0 };
     uid = s.get("uid");
-    if (uid !== me && !(await adaHak(req))) throw new HttpsError("permission-denied", "Tidak berhak menghapus perangkat ini.");
+    if (uid !== me && !(await adaHak(req, uid))) throw new HttpsError("permission-denied", "Tidak berhak menghapus perangkat ini.");
     refs = [s.ref];
   } else {
     uid = uidT;
-    if (uid !== me && !(await adaHak(req))) throw new HttpsError("permission-denied", "Hanya master atau admin yang boleh mencabut perangkat akun lain.");
+    if (uid !== me && !(await adaHak(req, uid))) throw new HttpsError("permission-denied", "Hanya master atau admin yang boleh mencabut perangkat akun lain.");
     refs = (await db.collection("passkey").where("uid", "==", uid).get()).docs.map((x) => x.ref);
   }
   const b = db.batch(); refs.forEach((r) => b.delete(r)); await b.commit();

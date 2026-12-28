@@ -181,7 +181,7 @@ Tiap langkah: uji fokus + tangkapan HP/desktop gelap/terang; review keamanan 4 l
 
 ## 6. Tugas pemilik dan keamanan (pengingat, tanpa rincian)
 - `docs/TUGAS-PEMILIK.md`: 10 tugas terbuka (#1 domain kustom, #2 `PASSKEY_DOMAIN`, #3–#4 Absensi, #5–#7 Biaya sistem, #8 GPS, #9 Tugas keamanan, #10 Cadangan Firestore).
-- Temuan keamanan terbuka (`docs/keamanan/temuan-terbuka.md`, review 17 Des): **0 Kritis, 0 Tinggi, 5 Sedang, 2 Rendah**.
+- Temuan keamanan terbuka (kini di repo privat `isl-hub-keamanan`, review 17 Des): **0 Kritis, 0 Tinggi, 5 Sedang, 2 Rendah**.
 
 ---
 

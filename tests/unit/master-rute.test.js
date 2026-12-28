@@ -3,7 +3,7 @@ const Module = require("module"), asli = Module._load;
 class HttpsError extends Error { constructor(code, m) { super(m); this.code = code; } }
 const toko = new Map(), snap = (p) => ({ exists: toko.has(p), data: () => toko.get(p), get: (f) => (toko.get(p) || {})[f] });
 const db = { doc: (p) => ({ p, get: async () => snap(p), set: async (d) => { toko.set(p, d); } }), runTransaction: async () => false };
-Module._load = function (req, ...r) { return req === "firebase-functions/v2/https" ? { onCall: (o, f) => f || o, HttpsError } : req === "firebase-admin" ? { firestore: Object.assign(() => db, { Timestamp: { fromMillis: (ms) => ({ ms }) } }) } : req === "./admin-ns" ? {} : req === "./login-cari" ? { hitungBatas: async () => {} } : asli.call(this, req, ...r); };
+Module._load = function (req, ...r) { return req === "firebase-functions/v2/https" ? { onCall: (o, f) => f || o, HttpsError } : req === "firebase-admin" ? { firestore: Object.assign(() => db, { FieldValue: { increment: (v) => v }, Timestamp: { fromMillis: (ms) => ({ ms }) } }) } : req === "./admin-ns" ? {} : req === "./login-cari" ? { hitungBatas: async () => {} } : asli.call(this, req, ...r); };
 const M = require("../../functions/master-rute.js");
 let gagal = 0; const eq = (n, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) gagal++; console.log(ok ? "LULUS" : "GAGAL", n, ok ? "" : `dapat ${JSON.stringify(a)}, harus ${JSON.stringify(b)}`); };
 const kode = async (p) => { try { await p; return "ok"; } catch (e) { return e.code; } };
@@ -40,7 +40,7 @@ const asalJkt = { lat: -6.2, lng: 106.8, nama: "Jakarta" };
   eq("lebih dari 50 tujuan ditolak", await kode(M.hitungJarak(db, { asal: asalJkt, tujuan: Array.from({ length: 51 }, (_, i) => ({ kode: "k" + i, lat: 1, lng: 1 })) }, opsi)), "invalid-argument");
   eq("tanpa login ditolak", await kode(M.hitungJarakMR({ data: {} })), "unauthenticated");
   toko.set("pengguna/u1", { peran: "sales", status: "aktif" });
-  eq("bukan admin ditolak", await kode(M.hitungJarakMR({ auth: { uid: "u1", token: { email: "a@b.c" } }, data: {} })), "permission-denied");
+  eq("bukan admin ditolak", await kode(M.hitungJarakMR({ auth: { uid: "u1", token: { email: "a@b.c", auth_time: Date.now() / 1000 } }, data: {} })), "permission-denied");
   // tabel tol: ruas Jakarta(-6.2,106.8) -> Cikampek(-6.4,107.45); ruas di luar koridor/arah tidak ikut
   const tabel = [
     { id: "a", tarif: { I: 1000, II: 1500, III: 1500, IV: 2000, V: 2000 }, latDari: -6.25, lngDari: 106.9, latKe: -6.3, lngKe: 107.1 },

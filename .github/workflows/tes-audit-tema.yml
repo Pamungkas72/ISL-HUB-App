@@ -40,10 +40,9 @@ jobs:
           node-version: '20'
       - name: Pasang Playwright dan Chromium
         run: |
-          mkdir -p "$RUNNER_TEMP/tes"
+          mkdir -p "$RUNNER_TEMP/tes" && cp tests/alat/package*.json "$RUNNER_TEMP/tes/"
           cd "$RUNNER_TEMP/tes"
-          npm init -y > /dev/null
-          npm install playwright@1.47.2
+          npm ci --ignore-scripts --no-audit --no-fund
           npx playwright install --with-deps chromium
       - name: Audit halaman utama (${{ matrix.tema }}, ${{ matrix.layar }})
         env:

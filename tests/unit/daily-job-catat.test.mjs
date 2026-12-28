@@ -67,8 +67,8 @@ eq("noDo manual + riwayat", [man.rinci.noDo, man.rinci.noDoRiwayat], ["SJ-77", [
 eq("riwayat sama", C.riwayatNoDo("A", "A", "x", "t"), null);
 
 // Trailer Impor: FCL, kontainer per B/L
-const tr = C.susunJob(base({ sub: "Trailer", jenisTr: "Impor", customer: "PT Castrol", pick: ["Tj Priok"], drop: ["Cikarang"], consignee: "PT Castrol", bl: "6474918640", tps: "NPCT1", kont: t, sasis: "Lainnya", sasisX: "Gooseneck", vendor: "V", bayar: "cash", rate: "2.000.000", skema: "awal", info: { po: "PO1", inv: "", desk: "", qty: "", kemasan: "", gw: "" } }), ctx({ noDo: "ISL-TRL-2612-0002" }));
-eq("TR dasar", [tr.kategori, tr.rinci.jenis, tr.rinci.sub, tr.rinci.fe, tr.rinci.armada, tr.rinci.sasis, tr.rinci.bl, tr.rinci.tps, tr.rinci.kontainer, tr.rinci.ukuran], ["Trailer Impor", "impor", "besar", "FCL", "Trailer tronton", "Gooseneck", "6474918640", "NPCT1", "TCNU1234567", "40"]);
+const tr = C.susunJob(base({ sub: "Trailer", jenisTr: "Impor", customer: "PT Cendana", pick: ["Tj Priok"], drop: ["Cikarang"], consignee: "PT Cendana", bl: "1000000640", tps: "NPCT1", kont: t, sasis: "Lainnya", sasisX: "Gooseneck", vendor: "V", bayar: "cash", rate: "2.000.000", skema: "awal", info: { po: "PO1", inv: "", desk: "", qty: "", kemasan: "", gw: "" } }), ctx({ noDo: "ISL-TRL-2612-0002" }));
+eq("TR dasar", [tr.kategori, tr.rinci.jenis, tr.rinci.sub, tr.rinci.fe, tr.rinci.armada, tr.rinci.sasis, tr.rinci.bl, tr.rinci.tps, tr.rinci.kontainer, tr.rinci.ukuran], ["Trailer Impor", "impor", "besar", "FCL", "Trailer tronton", "Gooseneck", "1000000640", "NPCT1", "TCNU1234567", "40"]);
 eq("TR kontainerList", tr.rinci.kontainerList, [{ no: "TCNU1234567", size: "40", tipe: "TNK", dg: true }, { no: "CSQU3054383", size: "20", tipe: "DRY" }]);
 eq("TR info/termin", [tr.rinci.info, tr.rinci.termin], [{ po: "PO1" }, [{ ke: 1, persen: 100, nominal: 2000000, saat: "awal" }]]);
 const dom = C.susunJob(base({ sub: "Trailer", jenisTr: "Domestik", customer: "A", pick: ["A"], drop: ["B", "C", "D"], consignee: "X", kont: t, unit: "internal" }), ctx());

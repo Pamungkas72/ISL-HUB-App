@@ -34,12 +34,12 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Periksa nama yang tidak terdefinisi
-        run: npx --yes eslint@8.57.0 --no-eslintrc -c tests/asap/eslint.json public/js/dok-inti.js public/js/app-core.js public/js/formulir-lini.js public/js/pembuat-format.js public/js/sales.js public/js/logo.js
-
       # Patch management (review keamanan 14 Des 2026): gagal bila dependensi Cloud Functions punya celah tinggi/kritis.
       - name: Uji CSP (hash skrip inline, tanpa unsafe-inline)
         run: node tests/asap/uji-csp.js
+
+      - name: Penjaga keamanan (workflow, Storage, sesi callable)
+        run: node tests/unit/penjaga-keamanan.test.mjs
 
       - name: Audit dependensi Cloud Functions
         run: npm audit --omit=dev --audit-level=high --prefix functions
@@ -97,14 +97,18 @@ jobs:
           node tests/unit/master-rute.test.js
           node tests/unit/tanda-tangan-email.test.js
           node tests/unit/kategori-layanan.test.mjs
+          node tests/unit/uang-jalan-peta.test.mjs
+          node tests/asap/uji-passkey-server.js
 
       - name: Pasang Playwright dan Chromium
         run: |
-          mkdir -p "$RUNNER_TEMP/tes"
+          mkdir -p "$RUNNER_TEMP/tes" && cp tests/alat/package*.json "$RUNNER_TEMP/tes/"
           cd "$RUNNER_TEMP/tes"
-          npm init -y > /dev/null
-          npm install playwright@1.47.2
+          npm ci --ignore-scripts --no-audit --no-fund
           npx playwright install --with-deps chromium
+
+      - name: Periksa nama yang tidak terdefinisi
+        run: '"$RUNNER_TEMP/tes/node_modules/.bin/eslint" --no-eslintrc -c tests/asap/eslint.json public/js/dok-inti.js public/js/app-core.js public/js/formulir-lini.js public/js/pembuat-format.js public/js/sales.js public/js/logo.js'
 
       - name: Uji asap tiga peran
         env:
@@ -237,10 +241,9 @@ jobs:
 
       - name: Pasang Playwright dan Chromium
         run: |
-          mkdir -p "$RUNNER_TEMP/tes"
+          mkdir -p "$RUNNER_TEMP/tes" && cp tests/alat/package*.json "$RUNNER_TEMP/tes/"
           cd "$RUNNER_TEMP/tes"
-          npm init -y > /dev/null
-          npm install playwright@1.47.2
+          npm ci --ignore-scripts --no-audit --no-fund
           npx playwright install --with-deps chromium
 
 

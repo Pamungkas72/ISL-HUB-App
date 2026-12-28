@@ -5,9 +5,10 @@ require("./admin-ns");
 const crypto = require("crypto");
 const { hitungBatas } = require("./login-cari");
 
-const EMAIL_MASTER = "codcodan1@gmail.com", URL_ROUTES = "https://routes.googleapis.com/directions/v2:computeRoutes";
+const { adalahMaster, wajibSesi, wajibMaster } = require("./sesi");
+const URL_ROUTES = "https://routes.googleapis.com/directions/v2:computeRoutes";
 const MASK = "routes.distanceMeters,routes.duration,routes.polyline.encodedPolyline,routes.travelAdvisory.tollInfo,routes.legs.travelAdvisory.tollInfo";
-const CACHE_MS = 30 * 24 * 3600 * 1000, BATAS_JAM = 60, JAM_MS = 3600 * 1000;
+const CACHE_MS = 30 * 24 * 3600 * 1000, BATAS_JAM = 60, JAM_MS = 3600 * 1000, PLAFON_HARIAN = 2000;
 const norm = (t) => String(t || "").trim().toLowerCase().replace(/\s+/g, " ").slice(0, 200);
 const kunciCache = (a, t) => crypto.createHash("sha256").update(`${norm(a)}|${norm(t)}`).digest("hex").slice(0, 40);
 
@@ -36,8 +37,8 @@ function asalTujuan(d) {
   return [a.slice(0, 200), t.slice(0, 200), la, lt];
 }
 async function bolehKelola(req, db) {
-  const a = req.auth; if (!a) throw new HttpsError("unauthenticated", "Masuk dulu.");
-  if (String(a.token.email || "").toLowerCase() === EMAIL_MASTER) return;
+  const a = wajibSesi(req);
+  if (adalahMaster(a.token)) return;
   const p = await db.doc(`pengguna/${a.uid}`).get();
   if (!(p.get("peran") === "admin" && p.get("status") === "aktif") || (p.get("akses") || {}).mr === 0) throw new HttpsError("permission-denied", "Hanya master dan admin.");
 }
@@ -58,11 +59,20 @@ async function bacaKunci(db) {
   return apiKey;
 }
 
+/** Kunci untuk satu panggilan berbayar: dihitung ke plafon harian (hari WIB) semua akun, supaya akun yang dibajak tidak menghabiskan saldo Google. */
+async function kunciBerkuota(db, sekarang = Date.now()) {
+  const apiKey = await bacaKunci(db), ref = db.doc(`batas_login/gmaps_semua_${new Date(sekarang + 7 * JAM_MS).toISOString().slice(0, 10)}`), s = await ref.get();
+  if (s.exists && Number(s.get("n")) >= PLAFON_HARIAN) throw new HttpsError("resource-exhausted", "Batas harian Google Maps tercapai. Coba lagi besok.");
+  // Penambahan atomik, bukan transaksi: Master Rute memanggil paralel dan transaksi pada satu dokumen saling menunggu. Kelebihan beberapa panggilan bisa diterima.
+  await ref.set({ n: admin.firestore.FieldValue.increment(1), hapusPada: admin.firestore.Timestamp.fromMillis(sekarang + 48 * JAM_MS) }, { merge: true });
+  return apiKey;
+}
+
 /** Inti: cache dulu, lalu Google. `lewatCache` (uji kunci) selalu ke Google dan tidak menyimpan cache. */
 async function hitungRute(db, asal, tujuan, { asalLL = null, tujuanLL = null, sekarang = Date.now(), ambil = fetch, lewatCache = false } = {}) {
   const ck = kunciCache(titik(asal, asalLL), titik(tujuan, tujuanLL)), ref = db.doc(`cache_rute/${ck}`), c = lewatCache ? { exists: false } : await ref.get();
   if (c.exists && c.get("kedaluwarsa") > sekarang) return { ...c.get("hasil"), cache: true };
-  const apiKey = await bacaKunci(db);
+  const apiKey = await kunciBerkuota(db, sekarang);
   let res;
   try {
     res = await ambil(URL_ROUTES, { method: "POST", headers: { "Content-Type": "application/json", "X-Goog-Api-Key": apiKey, "X-Goog-FieldMask": MASK },
@@ -91,7 +101,7 @@ const hitungRuteUJ = bungkus(async (req) => {
 });
 // Master menguji kunci: rute tetap Cikarang -> Tanjung Priok, selalu langsung ke Google (tanpa cache).
 const ujiKunciGoogle = bungkus(async (req) => {
-  const db = admin.firestore(); if (!req.auth || String(req.auth.token.email || "").toLowerCase() !== EMAIL_MASTER) throw new HttpsError("permission-denied", "Hanya master.");
+  const db = admin.firestore(); wajibMaster(req);
   await hitungBatas(db, `rute_${req.auth.uid}`, BATAS_JAM, Date.now(), JAM_MS);
   const h = await hitungRute(db, "Cikarang, Bekasi", "Pelabuhan Tanjung Priok, Jakarta", { lewatCache: true });
   return { ...h, petaAktif: await petaStatikAktif(db) };
@@ -102,9 +112,9 @@ async function petaStatikAktif(db) {
 }
 // Status kunci tanpa pernah mengirim kuncinya ke klien.
 const statusKunciGoogle = bungkus(async (req) => {
-  if (!req.auth || String(req.auth.token.email || "").toLowerCase() !== EMAIL_MASTER) throw new HttpsError("permission-denied", "Hanya master.");
+  wajibMaster(req);
   const s = await admin.firestore().doc("pengaturan_server/google").get(), t = s.exists ? s.get("diubahPada") : null;
   return { ada: !!(s.exists && String(s.get("apiKey") || "").trim()), diubahOleh: (s.exists && s.get("diubahOleh")) || null, diubahPada: t && typeof t.toDate === "function" ? t.toDate().toISOString() : null };
 });
 
-module.exports = { galatKunci, bungkus, bolehKelola, bacaKunci, hitungRuteUJ, ujiKunciGoogle, statusKunciGoogle, hitungRute, ringkasRute, tolDari, asalTujuan, kunciCache };
+module.exports = { galatKunci, bungkus, bolehKelola, bacaKunci, kunciBerkuota, hitungRuteUJ, ujiKunciGoogle, statusKunciGoogle, hitungRute, ringkasRute, tolDari, asalTujuan, kunciCache };
