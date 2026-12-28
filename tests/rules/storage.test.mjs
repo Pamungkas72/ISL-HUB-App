@@ -126,6 +126,17 @@ describe("Storage Absensi: foto absen dan lampiran dinas", () => {
   });
 });
 
+describe("Storage Absensi: lampiran lembur", () => {
+  const kar = () => st("uid-kar", "kar@isl.test"), lain = () => st("uid-lain", "lain@isl.test"), P = "absensi_lembur/uid-kar/l1/surat.pdf", pdf = { contentType: "application/pdf" };
+  it("pemilik membuat sekali; akun lain, tipe lain, dan timpa ditolak", async () => {
+    await assertSucceeds(uploadBytes(ref(kar(), P), kecil, pdf));
+    await assertFails(uploadBytes(ref(kar(), P), kecil, pdf));
+    await assertFails(uploadBytes(ref(kar(), "absensi_lembur/uid-kar/l1/x.zip"), kecil, { contentType: "application/zip" }));
+    await assertFails(uploadBytes(ref(lain(), "absensi_lembur/uid-kar/l2/surat.pdf"), kecil, pdf));
+    await assertFails(getBytes(ref(lain(), P)));
+  });
+});
+
 describe("Storage Biaya sistem: bukti top up", () => {
   const m = () => st("uid-m", MASTER), adm = () => st("uid-adm", "adm@isl.test"), sal = () => st("uid-sal", "sal@isl.test");
   const pdf = { contentType: "application/pdf" };

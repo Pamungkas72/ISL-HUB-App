@@ -77,3 +77,16 @@ for (const v of [undefined, null, {}, { absensi: false }, { absensi: "true" }, {
 assert.strictEqual(I.cacheMasihBerlaku(null, 1000, 60e3), false);
 assert.strictEqual(I.cacheMasihBerlaku({ v: true, t: 1000 }, 60999, 60e3), true);
 assert.strictEqual(I.cacheMasihBerlaku({ v: true, t: 1000 }, 61000, 60e3), false);
+// jaringan kantor: IPv4 utuh, IPv6 /64, privat ditolak; XFF depan (buatan klien) diabaikan
+assert.strictEqual(I.kunciJaringan("203.0.113.5"), "203.0.113.5");
+assert.strictEqual(I.kunciJaringan("::ffff:203.0.113.5"), "203.0.113.5");
+assert.strictEqual(I.kunciJaringan("2001:db8:1:2:aaaa::1"), I.kunciJaringan("2001:0db8:0001:0002:bbbb:cccc:dddd:eeee"));
+assert.notStrictEqual(I.kunciJaringan("2001:db8:1:3::1"), I.kunciJaringan("2001:db8:1:2::1"));
+for (const v of ["192.168.1.4", "10.0.0.2", "172.20.0.1", "127.0.0.1", "::1", "fd00::1", "", "abc"]) assert.strictEqual(I.kunciJaringan(v), null, v);
+assert.strictEqual(I.ipKlien({ rawRequest: { ip: "203.0.113.5", headers: { "x-forwarded-for": "203.0.113.5, 198.51.100.7" } } }), "198.51.100.7");
+assert.strictEqual(I.terlaluPagi(419, "09:00"), true);
+assert.strictEqual(I.terlaluPagi(420, "09:00"), false);
+assert.strictEqual(I.batasLemburMs("2026-12-28", tpl), I.msWib("2026-12-29", 5 * 60));
+assert.deepStrictEqual(I.validasiLembur({ pekerjaan: "rekap", penugas: "Inisiatif sendiri" }, "u1"), { pekerjaan: "rekap", penugas: "Inisiatif sendiri", lampiran: [] });
+assert.throws(() => I.validasiLembur({ pekerjaan: "rekap", penugas: "" }, "u1"), I.GalatInput);
+assert.throws(() => I.validasiLembur({ pekerjaan: "x", penugas: "y", lampiran: ["absensi_lembur/u2/a/b.pdf"] }, "u1"), I.GalatInput);

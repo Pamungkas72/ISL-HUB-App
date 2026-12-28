@@ -54,7 +54,7 @@ const kep=(j,jam)=>`<header><div><small>ISL Hub · ${T('Senin, 28 Des 2026','Mon
 const baris=(a,b,c='')=>`<div class="r"><span><b>${a}</b><small>${b}</small></span>${c}</div>`;
 const isian=(l,v,tinggi)=>`<label>${l}</label><div class="in-f" ${tinggi?'style="min-height:64px"':''}>${v}</div>`;
 const bukti=()=>baris(T('WiFi kantor · Lantai 2','Office WiFi · Floor 2'),T('Terakhir tersambung 19.42 (dari router)','Last connected 19:42 (from router)'),chip(T('Bukti','Proof')))+baris(T('Lokasi','Location'),T('Di dalam zona Kantor','Inside Office zone'),chip('GPS'));
-const fKerja=()=>isian(T('Pekerjaan yang dikerjakan','Work done'),T('Contoh: rekap dokumen ekspor','e.g. export document recap'),1)+isian(T('Ditugaskan oleh','Assigned by'),T('Pilih nama ▾','Choose a name ▾'));
+const fKerja=()=>isian(T('Pekerjaan yang dikerjakan','Work done'),T('Contoh: rekap dokumen ekspor','e.g. export document recap'),1)+isian(T('Ditugaskan oleh','Assigned by'),T('Ketik atau pilih: Inisiatif sendiri, nama atasan ▾','Type or choose: Own initiative, a name ▾'));
 const fBukti=()=>isian(T('Foto atau dokumen (maks. 5)','Photos or documents (max 5)'),T('＋ Tambah lampiran','＋ Add attachment'));
 const riwayat=()=>`<section class="k"><h3>${T('Riwayat minggu ini','This week')}</h3>${baris(T('Jumat','Friday'),'08.52–17.04',chip(T('Lengkap','Complete')))}${baris(T('Kamis','Thursday'),'09.21–17.10',chip(T('Terlambat','Late'),'w'))}${baris(T('Rabu','Wednesday'),'08.58–20.15',chip(T('Lembur disetujui','Overtime approved')))}</section>`;
 
