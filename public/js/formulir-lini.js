@@ -2267,12 +2267,15 @@ const refKatalog = (lini, nama) => { const n = normT(nama); return n ? katalogLi
 function htmlBlokX(st, cfg) {
   const ed = bisaEdit(), int = lihatInt(), lini = cfg.katLini || cfg.key, X = blokXAda(st), dl = katalogLini(lini, 'tambahan');
   let h = dl.length ? datalist('fl-dl-bx', dl.map(c => c.n)) : '';
+  const gd = cfg.mesin === 'gudang';
   X.forEach((b, bi) => {
-    h += `<div class="fl-bx"><div class="fl-bx__h">${ed ? inpTeks(`blokX.${bi}.judul`, b.judul, 'Nama blok', 'class="fl-u" aria-label="Nama blok"') : `<b>${esc(b.judul)}</b>`}${ed ? `<button type="button" class="fl-x fl-x--teks" data-fla="bx-hapus" data-flx="${bi}" title="Hapus blok ini beserta barisnya">Hapus blok</button>` : ''}</div>
-      <div class="fl-bx__tbl"><div class="fl-bx__hd"><span>Layanan</span><span>Satuan</span><span class="r">Qty</span>${int ? '<span class="r">Modal</span>' : ''}<span class="r">Harga jual</span><span>Keterangan</span><span></span></div>`;
+    const kol = gd ? b.kol || [] : [], jd = (gd && b.hd) || {};   /* judul dan kolom tambahan: Gudang saja */
+    const judulKol = !gd || !ed ? '' : `<div class="fl-bx__kol"><span class="fl-mut">Judul kolom</span>${inpTeks(`blokX.${bi}.hd.n`, jd.n, 'Layanan', 'aria-label="Judul kolom layanan"')}${kol.map((k, j) => `<span class="fl-bx__kx">${inpTeks(`blokX.${bi}.kol.${j}.h`, k.h, 'Kolom baru', 'aria-label="Judul kolom tambahan"')}<button type="button" class="fl-x" data-fla="bx-kol-hapus" data-flx="${bi}.${j}" aria-label="Hapus kolom" title="Hapus kolom">×</button></span>`).join('')}${inpTeks(`blokX.${bi}.hd.q`, jd.q, 'Qty', 'aria-label="Judul kolom qty"')}${inpTeks(`blokX.${bi}.hd.t`, jd.t, 'Tarif (Rp)', 'aria-label="Judul kolom tarif"')}${kol.length < 2 ? `<button type="button" class="fl-tambah fl-tambah--kecil" data-fla="bx-kol" data-flx="${bi}">+ Tambah kolom</button>` : ''}</div>`;
+    h += `<div class="fl-bx"${kol.length ? ` style="--fx:repeat(${kol.length},minmax(90px,1fr))"` : ''}><div class="fl-bx__h">${ed ? inpTeks(`blokX.${bi}.judul`, b.judul, 'Nama blok', 'class="fl-u" aria-label="Nama blok"') : `<b>${esc(b.judul)}</b>`}${ed ? `<button type="button" class="fl-x fl-x--teks" data-fla="bx-hapus" data-flx="${bi}" title="Hapus blok ini beserta barisnya">Hapus blok</button>` : ''}</div>${judulKol}
+      <div class="fl-bx__tbl"><div class="fl-bx__hd"><span>Layanan</span>${kol.map(k => `<span>${esc(k.h || 'Kolom baru')}</span>`).join('')}<span>Satuan</span><span class="r">Qty</span>${int ? '<span class="r">Modal</span>' : ''}<span class="r">Harga jual</span><span>Keterangan</span><span></span></div>`;
     (b.rows || []).forEach((r, ri) => {
       const p = `blokX.${bi}.rows.${ri}`, ref = refKatalog(lini, r.n), pakaiRef = ref && ((ada(ref.jual) && num(ref.jual) !== num(r.jual)) || (ada(ref.modal) && num(ref.modal) !== num(r.modal)));
-      h += `<div class="fl-bx__r"><label class="fl-bx__c" data-l="Layanan">${inpTeks(`${p}.n`, r.n, 'Nama layanan', 'list="fl-dl-bx"')}</label><label class="fl-bx__c" data-l="Satuan">${inpTeks(`${p}.satuan`, r.satuan, 'per kontainer')}</label>
+      h += `<div class="fl-bx__r"><label class="fl-bx__c" data-l="Layanan">${inpTeks(`${p}.n`, r.n, 'Nama layanan', 'list="fl-dl-bx"')}</label>${kol.map(k => `<label class="fl-bx__c" data-l="${esc(k.h || 'Kolom baru')}">${inpTeks(`${p}.x.${k.id}`, (r.x || {})[k.id], 'Opsional')}</label>`).join('')}<label class="fl-bx__c" data-l="Satuan">${inpTeks(`${p}.satuan`, r.satuan, 'per kontainer')}</label>
         <label class="fl-bx__c" data-l="Qty">${inpAngka(`${p}.qty`, r.qty, '1')}</label>${int ? `<label class="fl-bx__c" data-l="Modal">${inpAngka(`${p}.modal`, r.modal, 'opsional')}</label>` : ''}<label class="fl-bx__c" data-l="Harga jual">${inpAngka(`${p}.jual`, r.jual, '0')}</label>
         <label class="fl-bx__c" data-l="Keterangan">${inpTeks(`${p}.ket`, r.ket, 'Opsional')}</label>
         <span class="fl-bx__a">${ed ? `${bisaKatalog() ? `<button type="button" class="fl-ikon" data-fla="bx-simpan" data-flx="${bi}.${ri}" title="Simpan ke katalog: jadi referensi tarif untuk item yang sama di penawaran berikutnya" aria-label="Simpan item ke katalog">${IKON_SIMPAN}</button>` : ''}<button type="button" class="fl-x" data-fla="bx-baris-hapus" data-flx="${bi}.${ri}" aria-label="Hapus baris" title="Hapus baris">×</button>` : ''}</span>
@@ -2295,13 +2298,20 @@ const IKON_TUTUP = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" 
 const tombolHapusBlok = (kunci, M) => (bisaEdit() && M.labelBlok) ? `<button type="button" class="fl-x" data-fla="bag-hapus" data-flx="${esc(kunci)}" aria-label="Hapus blok" title="Hapus blok: disembunyikan dari formulir dan PDF">${IKON_TUTUP}</button>` : '';
 /* Blok manual meniru gaya blok template lininya (tpl = blok dok template): lencana/huruf lanjutan (B, C, ...), kartu ringan bila template kartu, kelas tabel yang sama. Isi data tidak diubah. */
 const hurufDok = b => b.huruf || ((/^([A-Z])\.\s/.exec(String(b.cap || '')) || [])[1]) || '';
-function dokBlokX(st, tpl = []) {
+function dokBlokX(st, tpl = [], gd = false) {
   const tb = tpl.filter(b => b.jenis === 'tabel'), pita = tpl.filter(b => b.jenis === 'rt' || b.jenis === 'mx'), hs = [...tb.map(hurufDok), ...pita.flatMap(b => (b.baris || []).filter(r => r.p && r.h).map(r => String(r.h).trim()[0]))].filter(Boolean), pakaiH = hs.length > 0;
   let n = pakaiH ? Math.max(...hs.map(h => h.charCodeAt(0) - 64)) : 0;
   const kt = tb.map(b => b.kelas || '').find(k => /\bisl-kartu\b/.test(k)) || '', kelasT = (tb[0] && tb[0].kelas) || '';
-  const gaya = tpl.some(b => b.jenis === 'gd') || /--dst|--dp\b/.test(kt) || /\bdz\b/.test(kelasT) ? { kelas: `isl-kartu isl-kartu--dst${tpl.some(b => b.jenis === 'gd') ? ' isl-kartu--gd' : ''}` } : (/--cc/.test(kt) || pita.length) ? { kelas: 'isl-kartu isl-kartu--cc' } : /--dep/.test(kt) ? { kelas: 'isl-kartu isl-kartu--dep', q2: true, headSendiri: true } : null;
+  const gaya = gd || /--dst|--dp\b/.test(kt) || /\bdz\b/.test(kelasT) ? { kelas: `isl-kartu isl-kartu--dst${gd ? ' isl-kartu--gd' : ''}` } : (/--cc/.test(kt) || pita.length) ? { kelas: 'isl-kartu isl-kartu--cc' } : /--dep/.test(kt) ? { kelas: 'isl-kartu isl-kartu--dep', q2: true, headSendiri: true } : null;
   return blokXAda(st).map(b => ({ b, rows: (b.rows || []).filter(barisXValid) })).filter(x => x.rows.length).map(({ b, rows }) => {
     const judul = String(b.judul || 'Layanan tambahan').trim(), h = pakaiH ? String.fromCharCode(65 + (n++ % 26)) : '', qty = r => fmt(ada(num(r.qty)) ? num(r.qty) : 1);
+    if (gd) {
+      const jd = b.hd || {}, isi = (r, k) => String((r.x || {})[k.id] || '').trim(), kol = (b.kol || []).filter(k => rows.some(r => isi(r, k)));
+      const kepala = (v, h, hEn) => String(v || '').trim() ? { h: String(v).trim() } : { h, hEn };
+      return { jenis: 'tabel', ...gaya, ...(h ? { huruf: h } : {}), cap: pakaiH ? tanpaHuruf(judul) : judul,
+        kolom: [{ ...kepala(jd.n, 'Layanan', 'Service'), w: 68 - 18 * kol.length, a: 'l' }, ...kol.map(k => ({ h: String(k.h || '').trim(), w: 18, a: 'l' })), { ...kepala(jd.q, 'Qty'), w: 10, a: 'c' }, { ...kepala(jd.t, 'Tarif (Rp)', 'Rate (Rp)'), w: 22, a: 'r' }],
+        baris: rows.map((r, i) => ({ k: (i === 0 ? 'gf ' : '') + (i === rows.length - 1 ? 'gl' : ''), c: [{ v: String(r.n).trim(), b: true, sat: [r.satuan, r.ket].filter(Boolean).join(' · ') }, ...kol.map(k => isi(r, k) || '—'), { v: qty(r), a: 'c' }, { v: angkaDok(num(r.jual)), rp: true }] })) };
+    }
     if (gaya) return { jenis: 'tabel', ...gaya, ...(h ? { huruf: h } : {}), cap: pakaiH ? tanpaHuruf(judul) : judul, kolom: [{ h: 'Layanan', hEn: 'Service', w: 58, a: 'l' }, { h: 'Qty', w: 12, a: 'c' }, { h: 'Tarif (Rp)', hEn: 'Rate (Rp)', w: 30, a: 'r' }],
       baris: rows.map((r, i) => ({ k: (i === 0 ? 'gf ' : '') + (i === rows.length - 1 ? 'gl' : ''), c: [{ v: String(r.n).trim(), b: true, sat: [r.satuan, r.ket].filter(Boolean).join(' · ') }, { v: qty(r), a: 'c' }, { v: angkaDok(num(r.jual)), rp: true }] })) };
     let no = 0;
@@ -2476,7 +2486,7 @@ FL.render = e => `<section class="mr-kartu cu-kartu qt-k fl" id="fl-root">${isiF
 /* ---------- dokumen (PDF) ---------- */
 FL.dok = (q) => {
   const cfg = cfgDari(q && q.formLini); if (!cfg) return null;
-  const d0 = panggil(cfg, 'dok', q.formLini.s) || { blok: [] }, d = cfg.mesin === 'ff' ? d0 : { ...d0, blok: [...(d0.blok || []), ...dokBlokX(q.formLini.s, d0.blok || [])] };
+  const d0 = panggil(cfg, 'dok', q.formLini.s) || { blok: [] }, d = cfg.mesin === 'ff' ? d0 : { ...d0, blok: [...(d0.blok || []), ...dokBlokX(q.formLini.s, d0.blok || [], cfg.mesin === 'gudang')] };
   /* Firestore menolak array di dalam array: baris label-nilai disimpan sebagai objek { k, v } */
   const kv = a => (a || []).map(x => Array.isArray(x) ? { k: String(x[0] ?? ''), v: String(x[1] ?? '') } : x);
   /* aturan tata letak untuk SEMUA lini: blok tabel/kv tanpa baris dibuang, dan pita jalur hanya dipakai bila tepat di atas sebuah tabel yang berisi */
@@ -2623,6 +2633,8 @@ async function jalankanAksi(a, x, el, e) {
   if (a === 'foto-hapus' && cfg.galeri) { const ks = String(x).split('.'), i = +ks.pop(), arr = getPath(st, ks.join('.')); if (arr) arr.splice(i, 1); gambarUlang(); return; }
   if (a === 'int') { const Q = QT()._Q; if (Q) Q.lihatInt = el.checked; gambarUlang(); return; }
   if (a === 'bx-tambah-blok') { const X = (st.blokX = blokXAda(st)); X.push({ id: uidF('bx'), judul: 'Blok ' + (X.length + 1), rows: [barisX()] }); gambarUlang(); return; }
+  if (a === 'bx-kol') { const b = blokXAda(st)[+x]; if (b && (b.kol || []).length < 2) { (b.kol = b.kol || []).push({ id: uidF('k'), h: '' }); gambarUlang(); } return; }
+  if (a === 'bx-kol-hapus') { const [bi, j] = String(x).split('.').map(Number), b = blokXAda(st)[bi]; if (b && b.kol) { const [k] = b.kol.splice(j, 1); if (k) (b.rows || []).forEach(r => { if (r.x) delete r.x[k.id]; }); gambarUlang(); } return; }
   if (a === 'bx-baris') { const b = blokXAda(st)[+x]; if (b) { b.rows.push(barisX()); gambarUlang(); } return; }
   if (a === 'bx-baris-hapus') { const [bi, ri] = String(x).split('.').map(Number), b = blokXAda(st)[bi]; if (b) { b.rows.splice(ri, 1); if (!b.rows.length) b.rows.push(barisX()); gambarUlang(); } return; }
   if (a === 'bx-hapus') {
