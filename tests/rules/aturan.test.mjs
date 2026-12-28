@@ -1372,7 +1372,8 @@ describe("Pengerasan 28 Des 2026", () => {
   it("customer dari sales: nama wajib teks dan dibatasi", async () => {
     const c = (x) => ({ nama: "PT Uji", persetujuan: "menunggu", diajukanUid: "uid-sales", ...x });
     await assertSucceeds(setDoc(doc(sales(), "cu_customers/kc-a"), c({})));
-    for (const nama of ["", 5, "x".repeat(301)]) await assertFails(setDoc(doc(sales(), "cu_customers/kc-b"), c({ nama })));
+    for (const nama of ["", 5, "x".repeat(301)]) { await assertFails(setDoc(doc(sales(), "cu_customers/kc-b"), c({ nama }))); await assertFails(updateDoc(doc(sales(), "cu_customers/kc-a"), { nama })); }
+    await assertSucceeds(updateDoc(doc(sales(), "cu_customers/kc-a"), { nama: "PT Uji Dua" }));
   });
   it("pendaftar baru: nama wajib teks maksimal 200 huruf", async () => {
     const p = (nama) => ({ email: "baru@isl.test", nama, peranDiminta: "sales", peran: null, status: "menunggu" }), db = () => ctx("uid-baru28", "baru@isl.test");

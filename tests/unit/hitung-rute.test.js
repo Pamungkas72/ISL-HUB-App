@@ -77,7 +77,7 @@ const ambil = async (u, o) => { panggilan.push({ u, o }); return balas; };
   eq("geocode OVER_QUERY_LIMIT: resource-exhausted", await kode(G.geocode(db, { alamat: "limit" }, { ambil: gj({ status: "OVER_QUERY_LIMIT" }) })), "resource-exhausted");
   eq("cache memuat hapusPada (Timestamp) untuk TTL", [toko.get([...toko.keys()].find((k) => k.startsWith("cache_rute/"))).hapusPada.ms > 0, toko.get([...toko.keys()].find((k) => k.startsWith("cache_geocode/"))).hapusPada.ms > 0], [true, true]);
   // plafon harian semua akun: panggilan Google berhenti, cache tetap melayani
-  const hariIni = `batas_login/gmaps_semua_${new Date().toISOString().slice(0, 10)}`; toko.set(hariIni, { n: 2000 });
+  const hariIni = `batas_login/gmaps_semua_${new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10)}`; toko.set(hariIni, { n: 2000 });
   let dipanggil = 0; const hitung = async () => { dipanggil++; return { ok: false, status: 500, json: async () => ({}) }; };
   eq("plafon harian: ditolak tanpa memanggil Google", [await kode(G.geocode(db, { alamat: "plafon" }, { ambil: hitung })), await kode(R.hitungRute(db, "plafon a", "plafon b", { ambil: hitung })), dipanggil], ["resource-exhausted", "resource-exhausted", 0]);
   toko.delete(hariIni);

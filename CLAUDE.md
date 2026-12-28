@@ -183,7 +183,7 @@ Berlaku untuk agen AI mana pun (Claude, sub-agent, dan agen lain lewat `AGENTS.m
 - **Berkas peka ditinjau khusus** agent `peninjau` sebelum digabung, sebut di isi PR: `.claude/`, `CLAUDE.md`, `AGENTS.md`, `.github/`, `firestore.rules`, `storage.rules`, `functions/`, `firebase.json`.
 - **Rahasia dan data asli** (kunci, sandi, token, nama/HP PIC, modal, tarif vendor) tidak boleh masuk repo, PR, issue, log CI, artifact, atau layanan luar. Repo ini publik: log dan artifact Actions bisa dibaca siapa pun. Uji produksi hanya mencetak lulus/gagal dan jumlah, tanpa tangkapan layar. Data contoh memakai nama fiktif.
 - **Aturan data tolak bawaan**: koleksi dan folder baru wajib punya `match` + uji sendiri. Callable baru memakai `wajibSesi`/`adalahMaster` dari `functions/sesi.js`; panggilan API berbayar memakai batas laju per akun **dan** plafon harian semua akun (`kunciBerkuota`).
-- **Jangan melonggarkan pengaman** (aturan, uji, CSP, batas laju, ruleset) supaya fitur atau CI lolos. App Check wajib dan `email_verified` jangan dinyalakan sebelum tugas pemiliknya selesai (akun bisa terkunci).
+- **Jangan melonggarkan pengaman** (aturan, uji, CSP, batas laju, ruleset) supaya fitur atau CI lolos. Pengaman yang bergantung pada tugas pemilik jangan dinyalakan sebelum tugasnya dikonfirmasi selesai (akun bisa terkunci; daftarnya di repo privat).
 - Dijaga `tests/unit/penjaga-keamanan.test.mjs` di CI.
 
 ## Keamanan unggah berkas dan tautan berbagi (aturan pemilik, 17 Des 2026)

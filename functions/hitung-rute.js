@@ -59,9 +59,9 @@ async function bacaKunci(db) {
   return apiKey;
 }
 
-/** Kunci untuk satu panggilan berbayar: dihitung ke plafon harian semua akun, supaya akun yang dibajak tidak menghabiskan saldo Google. */
+/** Kunci untuk satu panggilan berbayar: dihitung ke plafon harian (hari WIB) semua akun, supaya akun yang dibajak tidak menghabiskan saldo Google. */
 async function kunciBerkuota(db, sekarang = Date.now()) {
-  const apiKey = await bacaKunci(db), ref = db.doc(`batas_login/gmaps_semua_${new Date(sekarang).toISOString().slice(0, 10)}`), s = await ref.get();
+  const apiKey = await bacaKunci(db), ref = db.doc(`batas_login/gmaps_semua_${new Date(sekarang + 7 * JAM_MS).toISOString().slice(0, 10)}`), s = await ref.get();
   if (s.exists && Number(s.get("n")) >= PLAFON_HARIAN) throw new HttpsError("resource-exhausted", "Batas harian Google Maps tercapai. Coba lagi besok.");
   // Penambahan atomik, bukan transaksi: Master Rute memanggil paralel dan transaksi pada satu dokumen saling menunggu. Kelebihan beberapa panggilan bisa diterima.
   await ref.set({ n: admin.firestore.FieldValue.increment(1), hapusPada: admin.firestore.Timestamp.fromMillis(sekarang + 48 * JAM_MS) }, { merge: true });

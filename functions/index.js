@@ -60,7 +60,7 @@ exports.ubahAkun = onCallJelas({ region: "asia-southeast2" }, async (req) => {
 exports.loginTerakhir = onCallJelas({ region: "asia-southeast2" }, async (req) => {
   const a = wajibSesi(req);
   let ok = adalahMaster(a.token);
-  // Pasang penanda klaim master sekali (berlaku di token berikutnya), persiapan melepas email master dari kode publik (temuan #7).
+  // Pasang penanda klaim master sekali (berlaku di token berikutnya).
   if (ok && a.token.master !== true) { const u = await admin.auth().getUser(a.uid); await admin.auth().setCustomUserClaims(a.uid, { ...u.customClaims, master: true }); console.log("klaim master dipasang"); }
   if (!ok) { const p = await admin.firestore().doc(`pengguna/${a.uid}`).get(); ok = p.get("peran") === "admin" && p.get("status") === "aktif"; }
   if (!ok) throw new HttpsError("permission-denied", "Hanya master dan admin.");
