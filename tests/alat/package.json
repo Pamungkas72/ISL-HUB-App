@@ -1,0 +1,8 @@
+{
+  "name": "isl-hub-alat-tes",
+  "private": true,
+  "devDependencies": {
+    "eslint": "8.57.0",
+    "playwright": "1.63.0"
+  }
+}

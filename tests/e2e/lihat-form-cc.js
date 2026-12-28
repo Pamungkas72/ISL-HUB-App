@@ -1,5 +1,5 @@
 // Tes HANYA-LIHAT form Customs Clearance di produksi: membuka editor quotation baru di memori, TIDAK menyimpan apa pun.
-// Mencetak struktur blok dan item, status template, kolom batas, lalu mengambil screenshot.
+// Mencetak jumlah baris, status template, kolom batas; screenshot hanya di folder lokal (tidak diunggah).
 // Kredensial dari secret GitHub UJI_EMAIL dan UJI_PASSWORD, tidak pernah dicetak.
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -42,8 +42,8 @@ fs.mkdirSync(out, { recursive: true });
       const T = window.ISLTemplate;
       return { templateAktif: T.tersimpan('customs_clearance'), barisTemplate: T.baris('customs_clearance').map(x => x.layananNama), versi: document.querySelector('script[src*="formulir-lini"]') ? 'ada' : '-' };
     });
-    console.log('TEMPLATE_AKTIF', info.templateAktif);
-    console.log('BARIS_TEMPLATE', JSON.stringify(info.barisTemplate));
+    console.log('TEMPLATE_AKTIF', !!info.templateAktif); // log Actions publik: hanya jumlah dan status, tanpa isi
+    console.log('BARIS_TEMPLATE', info.barisTemplate.length);
 
     await p.evaluate(() => { window.__qt.baru(''); });
     await p.waitForTimeout(1500);
@@ -62,7 +62,7 @@ fs.mkdirSync(out, { recursive: true });
     });
     console.log('FORM_CC_ADA', hasil.ada);
     if (hasil.ada) {
-      console.log(hasil.baris.join('\n'));
+      console.log('BARIS_FORM', hasil.baris.length);
       console.log('KOLOM_BATAS', JSON.stringify(hasil.label));
       const kg = await p.$$('#fl-root input[data-fl="info.batasKg"]');
       if (kg.length >= 2) {

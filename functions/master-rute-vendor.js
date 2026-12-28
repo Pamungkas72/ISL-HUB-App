@@ -8,7 +8,7 @@ require("./admin-ns");
 const { tokenTerbaru, TOKEN_MATI } = require("./dailyjob");
 const U = require("./dailyjob-akun-util");
 
-const REGION = "asia-southeast2", EMAIL_MASTER = "codcodan1@gmail.com", URL_APP = "https://system-marketing-bd-isl-2026.web.app/app.html#master-rate/tarif-vendor";
+const REGION = "asia-southeast2", { EMAIL_MASTER } = require("./sesi"), URL_APP = "https://system-marketing-bd-isl-2026.web.app/app.html#master-rate/tarif-vendor";
 const KAT_DISTRIBUSI = ["CDE", "CDD", "Fuso", "Tronton", "Grand Max Blind Van"], JENIS_TRAILER = ["impor", "ekspor", "repo", "domestik"];
 const SINGKAT = { jkt: "jakarta", jaksel: "jakarta selatan", jakut: "jakarta utara", jakbar: "jakarta barat", jaktim: "jakarta timur", jakpus: "jakarta pusat", sby: "surabaya", bdg: "bandung", smg: "semarang", tgr: "tangerang", tng: "tangerang", tangsel: "tangerang selatan", bks: "bekasi", bgr: "bogor", dpk: "depok", yk: "yogyakarta", jogja: "yogyakarta", jogjakarta: "yogyakarta", mks: "makassar", mdn: "medan", plg: "palembang", bjm: "banjarmasin", bpp: "balikpapan", pkb: "pekanbaru", sda: "sidoarjo", krw: "karawang" };
 const UNIT_LABEL = { bv: "Blind Van", cde: "CDE", cdd: "CDD", fu: "Fuso", tr: "Tronton", te: "Trailer 20'", tt: "Trailer 40'" };

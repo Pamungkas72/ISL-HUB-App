@@ -14,7 +14,7 @@
 //  - absensi/{uid}/, absensi_dinas/{uid}/  foto absen dan lampiran dinas luar : pemilik, master, admin, HRD
 //  - biaya_topup/{uid}/  bukti top up saldo Google Cloud : master dan admin (jpg/png/webp/pdf maks 5 MB, tidak boleh ditimpa)
 //  - tarif_sumber/{kunciTarif}/  dokumen sumber tarif vendor Master Rate (quotation, chat, Excel) : baca master dan admin, unggah master dan admin (path baru, tidak boleh ditimpa), hapus hanya master
-//  - open_yard/, vendor_dokumen/  seperti sebelumnya
+//  - open_yard/, vendor_dokumen/, profil_fasilitas/ : akun aktif membuka, master dan admin mengunggah; diagnostik/ hanya master. Folder lain DITOLAK.
 // ===========================================================
 rules_version = '2';
 service firebase.storage {
@@ -27,7 +27,7 @@ service firebase.storage {
     }
     function isMaster() {
       return sesiBerlaku()
-        && request.auth.token.email == "codcodan1@gmail.com";
+        && (request.auth.token.get('master', false) == true || request.auth.token.email == "codcodan1@gmail.com"); // sama dengan tokenMaster() di firestore.rules
     }
 
     // Peran dibaca dari dokumen pengguna/{uid} di Firestore (lintas layanan). Pertama kali deploy, Firebase meminta izin akses lintas layanan: setujui.
@@ -176,18 +176,20 @@ service firebase.storage {
       allow delete: if isMaster();
     }
     match /dokumen/{allPaths=**} {
-      allow read: if aktif();
+      allow get: if aktif();
+      allow list: if isMaster() || isAdmin(); // sales membuka berkas dari dokumen miliknya, bukan menelusuri folder customer atau quotation orang lain
       allow create: if (isMaster() || isAdmin() || (isSales() && resource == null)) && fileBolehDiunggah(4 * 1024 * 1024);
       allow update: if (isMaster() || isAdmin()) && fileBolehDiunggah(4 * 1024 * 1024);
       allow delete: if isMaster();
     }
 
-    match /{folder}/{allPaths=**} {
-      allow read: if aktif() && folder != 'vendor_rahasia' && folder != 'rahasia' && folder != 'dailyjob' && folder != 'legal' && folder != 'mom' && folder != 'absensi' && folder != 'absensi_dinas' && folder != 'biaya_topup' && folder != 'tarif_sumber' && !(folder in ['quotation_pdf', 'quotation_riwayat', 'dokumen']);
-      allow create, update: if (isMaster() || (isAdmin() && folder in ['open_yard', 'vendor_dokumen', 'profil_fasilitas']))
-        && !(folder in ['quotation_pdf', 'quotation_riwayat', 'dokumen'])
-        && folder != 'vendor_rahasia' && folder != 'rahasia' && folder != 'dailyjob' && folder != 'legal' && folder != 'mom' && folder != 'absensi' && folder != 'absensi_dinas' && folder != 'biaya_topup' && folder != 'tarif_sumber' && fileBolehDiunggah(4 * 1024 * 1024);
-      allow delete: if isMaster() && folder != 'vendor_rahasia' && folder != 'rahasia' && folder != 'dailyjob' && folder != 'legal' && folder != 'mom' && folder != 'absensi' && folder != 'absensi_dinas' && folder != 'biaya_topup' && folder != 'tarif_sumber';
-    }
+    // Berkas Master Rate yang tidak rahasia: foto lokasi, dokumen vendor, profil fasilitas. Master dan admin mengunggah, akun aktif membuka per berkas (daftar isi folder hanya staf).
+    match /open_yard/{allPaths=**} { allow get: if aktif(); allow list: if isMaster() || isAdmin(); allow create, update: if (isMaster() || isAdmin()) && fileBolehDiunggah(4 * 1024 * 1024); allow delete: if isMaster(); }
+    match /vendor_dokumen/{allPaths=**} { allow get: if aktif(); allow list: if isMaster() || isAdmin(); allow create, update: if (isMaster() || isAdmin()) && fileBolehDiunggah(4 * 1024 * 1024); allow delete: if isMaster(); }
+    match /profil_fasilitas/{allPaths=**} { allow get: if aktif(); allow list: if isMaster() || isAdmin(); allow create, update: if (isMaster() || isAdmin()) && fileBolehDiunggah(4 * 1024 * 1024); allow delete: if isMaster(); }
+    // Berkas uji tombol "Cek koneksi dan aturan Firebase" (dibuat lalu langsung dihapus).
+    match /diagnostik/{berkas} { allow read, delete: if isMaster(); allow create, update: if isMaster() && request.resource.size <= 1024 * 1024 && gambarAman(); }
+
+    // Folder lain ditolak: folder baru wajib punya match dan uji sendiri (dijaga tests/unit/penjaga-keamanan.test.mjs).
   }
 }

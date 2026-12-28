@@ -90,7 +90,7 @@ Catatan: dorongan pertama ke `main` memicu workflow Deploy Firebase. Bila rahasi
 - **Authentication > Settings > Authorized domains**: hanya domain aplikasi.
 - **App Check**: nyalakan bila memungkinkan (Firebase Console > App Check).
 - **Pendaftaran mandiri**: saat ini siapa pun bisa mendaftar dan statusnya "menunggu" sampai master menyetujui. Bila tidak diperlukan, batasi.
-- **Akun master**: nyalakan verifikasi 2 langkah di akun Google `codcodan1@gmail.com` dan akun GitHub pemilik.
+- **Akun master**: nyalakan verifikasi 2 langkah di akun Google master dan akun GitHub pemilik.
 
 ## Tahap 4. Uji repositori baru
 1. Tab **Actions** di repositori baru: bila muncul tombol *I understand my workflows, go ahead and enable them*, klik.

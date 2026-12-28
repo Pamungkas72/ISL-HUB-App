@@ -4,7 +4,8 @@ Project: `system-marketing-bd-isl-2026` (sudah di `.firebaserc`). Untuk Netlify 
 
 ## Sekali saja
 ```
-npm install -g firebase-tools
+npm --prefix tests/firebase-cli ci
+export PATH="$PWD/tests/firebase-cli/node_modules/.bin:$PATH"
 firebase login
 ```
 
@@ -20,7 +21,7 @@ firebase deploy --only firestore:rules,storage,hosting
 Alamat situs: https://system-marketing-bd-isl-2026.web.app
 
 ## Urutan setelah deploy v8 (penting)
-1. Login sebagai master (`codcodan1@gmail.com`).
+1. Login sebagai master (akun master).
 2. **Pengaturan > Akun > Pisahkan modal sekarang.** Memindahkan modal dari dokumen biasa ke koleksi khusus master dan mengisi batas harga aman (`hargaMin`). Aman diulang. Tombol Setujui untuk akun sales terkunci sampai langkah ini selesai.
 3. Tim lain (mis. Fathur) yang sudah punya akun akan melihat "Akun menunggu persetujuan" sampai kamu menyetujuinya di **Pengaturan > Akun** (pilih peran Lihat saja atau Sales).
 4. Sales baru mendaftar lewat tombol **Daftar** di halaman login, lalu kamu setujui, pilih peran Sales, isi kode sales dan target bulanan.

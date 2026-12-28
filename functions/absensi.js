@@ -6,7 +6,7 @@ require("./admin-ns");
 const { tokenTerbaru, TOKEN_MATI } = require("./dailyjob");
 const I = require("./absensi-inti");
 
-const EMAIL_MASTER = "codcodan1@gmail.com";
+const { EMAIL_MASTER, adalahMaster, wajibSesi } = require("./sesi");
 const opsi = { region: "asia-southeast2", maxInstances: 2 }; // kecil: kuota CPU region project hampir habis
 const jadwal = (schedule) => ({ schedule, timeZone: "Asia/Jakarta", region: "asia-southeast2", maxInstances: 1 });
 const KANTOR = { id: "kantor", nama: "Kantor", mulai: "09:00", selesai: "17:00", hari: [1, 2, 3, 4, 5], zonaIds: [], bebasLokasi: false, semuaZona: true };
@@ -24,7 +24,7 @@ async function absensiAktif(db) {
 }
 const wajibAktif = async (db) => { if (!(await absensiAktif(db))) throw new HttpsError("failed-precondition", PESAN_NONAKTIF); };
 
-const wajibLogin = (req) => { if (!req.auth) throw new HttpsError("unauthenticated", "Masuk dulu."); return req.auth.uid; };
+const wajibLogin = (req) => wajibSesi(req).uid;
 const dokId = (uid, tgl) => `${uid}_${tgl}`;
 const ts = (ms) => admin.firestore.Timestamp.fromMillis(ms);
 const bacaDb = (db) => ({ get: (x) => x.get(), getAll: (...r) => db.getAll(...r) }); // antarmuka mirip transaksi untuk bacaan di luar transaksi
@@ -32,7 +32,7 @@ const input = (fn) => { try { return fn(); } catch (e) { throw e instanceof I.Ga
 
 /** Pemanggil: akun aktif (master tanpa dokumen tetap sah). pengurus = master, admin, atau hrd aktif. */
 async function pemanggil(db, req) {
-  const uid = wajibLogin(req), master = String(req.auth.token.email || "").toLowerCase() === EMAIL_MASTER;
+  const uid = wajibLogin(req), master = adalahMaster(req.auth.token);
   const p = await db.doc(`pengguna/${uid}`).get();
   if (!master && (!p.exists || p.get("status") !== "aktif")) throw new HttpsError("permission-denied", "Akun tidak aktif.");
   const peran = p.exists ? p.get("peran") : null;

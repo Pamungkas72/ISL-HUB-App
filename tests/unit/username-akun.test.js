@@ -10,7 +10,7 @@ Module._load = function (req, ...r) { return req === "firebase-functions/v2/http
 const { turunkanUsername, cekUsernameDaftar, aturUsernameSaya } = require("../../functions/username-akun.js");
 let gagal = 0; const eq = (n, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) gagal++; console.log(ok ? "LULUS" : "GAGAL", n, ok ? "" : `dapat ${JSON.stringify(a)}, harus ${JSON.stringify(b)}`); };
 const galat = async (f) => { try { await f(); return "ok"; } catch (e) { return e.code; } };
-const masuk = (uid, data, email) => { email = email || (D["pengguna/" + uid] || {}).email || "x@y.com"; return { auth: { uid, token: { email } }, data, rawRequest: { headers: {}, ip: "1.1.1.1" } }; };
+const masuk = (uid, data, email) => { email = email || (D["pengguna/" + uid] || {}).email || "x@y.com"; return { auth: { uid, token: { email, auth_time: Date.now() / 1000 } }, data, rawRequest: { headers: {}, ip: "1.1.1.1" } }; };
 (async () => {
   eq("turunan: email biasa", turunkanUsername("Budi.Santoso@gmail.com"), "budi.santoso");
   eq("turunan: karakter tak valid jadi titik, titik beruntun diringkas", turunkanUsername("budi+tes!!x@a.com"), "budi.tes.x");

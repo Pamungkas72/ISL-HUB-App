@@ -9,13 +9,10 @@ const { gantiUsername } = require("./akun-username");
 // Galat tak terduga: klien hanya menerima kodenya, rinciannya di log fungsi (review keamanan 14 Des 2026).
 const onCallJelas = (opsi, fn) => onCall(opsi, async (req) => { try { return await fn(req); } catch (er) { if (er instanceof HttpsError) throw er; console.error(er); throw new HttpsError("internal", `Galat di server (${er.code || "tak dikenal"}). Rincian ada di log fungsi.`); } });
 
-const EMAIL_MASTER = "codcodan1@gmail.com"; // sama dengan isMaster() di firestore.rules
-const BATAS_SESI_DETIK = 87000; // 24 jam 10 menit, sama dengan sesiBerlaku()
+const { EMAIL_MASTER, adalahMaster, wajibSesi, wajibMaster } = require("./sesi");
 
 exports.aturKataSandi = onCall({ region: "asia-southeast2" }, async (req) => {
-  const a = req.auth;
-  if (!a || String(a.token.email || "").toLowerCase() !== EMAIL_MASTER || Date.now() / 1000 - a.token.auth_time > BATAS_SESI_DETIK)
-    throw new HttpsError("permission-denied", "Hanya master.");
+  const a = wajibMaster(req);
   const uid = String((req.data && req.data.uid) || ""), sandi = String((req.data && req.data.sandi) || "");
   if (!uid || sandi.length < 8 || sandi.length > 128) throw new HttpsError("invalid-argument", "Kata sandi 8 sampai 128 karakter.");
   const profil = await admin.firestore().doc(`pengguna/${uid}`).get();
@@ -29,9 +26,7 @@ exports.aturKataSandi = onCall({ region: "asia-southeast2" }, async (req) => {
 });
 // Master menghapus akun permanen: profil, sales_publik, dan login Firebase Authentication sekaligus.
 exports.hapusAkun = onCallJelas({ region: "asia-southeast2" }, async (req) => {
-  const a = req.auth;
-  if (!a || String(a.token.email || "").toLowerCase() !== EMAIL_MASTER || Date.now() / 1000 - a.token.auth_time > BATAS_SESI_DETIK)
-    throw new HttpsError("permission-denied", "Hanya master.");
+  const a = wajibMaster(req);
   const uid = String((req.data && req.data.uid) || "");
   if (!uid) throw new HttpsError("invalid-argument", "uid kosong.");
   const ref = admin.firestore().doc(`pengguna/${uid}`), profil = await ref.get();
@@ -47,9 +42,7 @@ exports.hapusAkun = onCallJelas({ region: "asia-southeast2" }, async (req) => {
 });
 // Master mengubah nama, username, email login, dan WhatsApp akun (email login hanya bisa diganti dari server). Akun master sendiri: hanya nama, username, WhatsApp.
 exports.ubahAkun = onCallJelas({ region: "asia-southeast2" }, async (req) => {
-  const a = req.auth;
-  if (!a || String(a.token.email || "").toLowerCase() !== EMAIL_MASTER || Date.now() / 1000 - a.token.auth_time > BATAS_SESI_DETIK)
-    throw new HttpsError("permission-denied", "Hanya master.");
+  const a = wajibMaster(req);
   const d = req.data || {}, uid = String(d.uid || ""), nama = String(d.nama || "").trim().slice(0, 80), email = String(d.email || "").trim().toLowerCase(), telepon = String(d.telepon || "").trim().slice(0, 20);
   const dirinya = uid === a.uid, ref = admin.firestore().doc(`pengguna/${uid}`), profil = await ref.get();
   if (!uid || !nama || (!dirinya && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) throw new HttpsError("invalid-argument", "Nama dan email wajib valid.");
@@ -65,8 +58,10 @@ exports.ubahAkun = onCallJelas({ region: "asia-southeast2" }, async (req) => {
 });
 // Waktu login terakhir tiap akun (hanya master dan admin aktif); data ada di Firebase Authentication, bukan di Firestore.
 exports.loginTerakhir = onCallJelas({ region: "asia-southeast2" }, async (req) => {
-  const a = req.auth; if (!a) throw new HttpsError("unauthenticated", "Masuk dulu.");
-  let ok = String(a.token.email || "").toLowerCase() === EMAIL_MASTER;
+  const a = wajibSesi(req);
+  let ok = adalahMaster(a.token);
+  // Pasang penanda klaim master sekali (berlaku di token berikutnya), persiapan melepas email master dari kode publik (temuan #7).
+  if (ok && a.token.master !== true) { const u = await admin.auth().getUser(a.uid); await admin.auth().setCustomUserClaims(a.uid, { ...u.customClaims, master: true }); console.log("klaim master dipasang"); }
   if (!ok) { const p = await admin.firestore().doc(`pengguna/${a.uid}`).get(); ok = p.get("peran") === "admin" && p.get("status") === "aktif"; }
   if (!ok) throw new HttpsError("permission-denied", "Hanya master dan admin.");
   const masuk = {};

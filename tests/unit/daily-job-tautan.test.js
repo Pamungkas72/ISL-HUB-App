@@ -25,7 +25,7 @@ const galat = async (f) => { try { await f(); return "ok"; } catch (e) { return 
 const NOW = Date.UTC(2026, 11, 5, 3, 0), HARI = 864e5; // 5 Des 2026 10.00 WIB
 const JOB = () => ({ kelompokId: "kt", customer: "PT Uji", status: "berjalan", dibuatOleh: "uStaf", rinci: { jenis: "distribusi", noDo: "ISL-DIS-2612-0001", driver: "Budi", plat: "B 1234 CD", waDriver: "08123", vendor: "CV Rahasia", rate: 900000, cost: 800000, skema: { jenis: "hybrid" }, termin: [{ n: 1 }], rateTarifMR: 1, pengurus: { nama: "Sari", wa: "0899" }, armada: { jenis: "CDD", box: "box" }, tahap: { siap: "2026-12-05", obyek: { x: 1 } }, sla: { batas: "2026-12-07" }, barang: [{ nama: "Kardus", qty: 10, satuan: "dus", harga: 5 }], titik: [{ t: "P", nama: "Gudang A", kota: "Bekasi", alamat: "Jl. A 1" }, { t: "D", nama: "Toko B", kota: "Bogor" }] } });
 const KEL = { profil: "tracking", kepala: ["uKepala"], adminKel: ["uAdmin"] };
-const req = (uid, data, extra = {}) => ({ auth: uid ? { uid, token: { email: `${uid}@x.id` } } : null, data, rawRequest: { ip: extra.ip || "1.1.1.1", headers: {} } });
+const req = (uid, data, extra = {}) => ({ auth: uid ? { uid, token: { email: `${uid}@x.id`, auth_time: Date.now() / 1000 } } : null, data, rawRequest: { ip: extra.ip || "1.1.1.1", headers: {} } });
 
 (async () => {
   // snapshot

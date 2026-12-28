@@ -3,7 +3,7 @@ const Module = require("module"), asli = Module._load;
 class HttpsError extends Error { constructor(code, m) { super(m); this.code = code; } }
 const toko = new Map(), snap = (p) => ({ exists: toko.has(p), data: () => toko.get(p), get: (f) => (toko.get(p) || {})[f] });
 const db = { doc: (p) => ({ p, get: async () => snap(p), set: async (d) => { toko.set(p, d); } }) };
-Module._load = function (req, ...r) { return req === "firebase-functions/v2/https" ? { onCall: (o, f) => f || o, HttpsError } : req === "firebase-admin" ? { firestore: Object.assign(() => db, { Timestamp: { fromMillis: (ms) => ({ ms }) } }) } : req === "./admin-ns" ? {} : asli.call(this, req, ...r); };
+Module._load = function (req, ...r) { return req === "firebase-functions/v2/https" ? { onCall: (o, f) => f || o, HttpsError } : req === "firebase-admin" ? { firestore: Object.assign(() => db, { FieldValue: { increment: (v) => v }, Timestamp: { fromMillis: (ms) => ({ ms }) } }) } : req === "./admin-ns" ? {} : asli.call(this, req, ...r); };
 const R = require("../../functions/hitung-rute.js");
 let gagal = 0; const eq = (n, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) gagal++; console.log(ok ? "LULUS" : "GAGAL", n, ok ? "" : `dapat ${JSON.stringify(a)}, harus ${JSON.stringify(b)}`); };
 const kode = async (p) => { try { await p; return "ok"; } catch (e) { return e.code; } };
@@ -76,8 +76,14 @@ const ambil = async (u, o) => { panggilan.push({ u, o }); return balas; };
   eq("geocode: kunci ditolak vs API belum aktif", [eGk.message, eGa.message], ["Kunci Google Maps ditolak. Periksa kunci di Pengaturan.", "Routes API/Geocoding API belum diaktifkan di Google Cloud."]);
   eq("geocode OVER_QUERY_LIMIT: resource-exhausted", await kode(G.geocode(db, { alamat: "limit" }, { ambil: gj({ status: "OVER_QUERY_LIMIT" }) })), "resource-exhausted");
   eq("cache memuat hapusPada (Timestamp) untuk TTL", [toko.get([...toko.keys()].find((k) => k.startsWith("cache_rute/"))).hapusPada.ms > 0, toko.get([...toko.keys()].find((k) => k.startsWith("cache_geocode/"))).hapusPada.ms > 0], [true, true]);
+  // plafon harian semua akun: panggilan Google berhenti, cache tetap melayani
+  const hariIni = `batas_login/gmaps_semua_${new Date().toISOString().slice(0, 10)}`; toko.set(hariIni, { n: 2000 });
+  let dipanggil = 0; const hitung = async () => { dipanggil++; return { ok: false, status: 500, json: async () => ({}) }; };
+  eq("plafon harian: ditolak tanpa memanggil Google", [await kode(G.geocode(db, { alamat: "plafon" }, { ambil: hitung })), await kode(R.hitungRute(db, "plafon a", "plafon b", { ambil: hitung })), dipanggil], ["resource-exhausted", "resource-exhausted", 0]);
+  toko.delete(hariIni);
+  eq("sesi kedaluwarsa atau tanpa auth_time ditolak", [await kode(R.bolehKelola({ auth: { uid: "u1", token: { email: "a@x.id", auth_time: Date.now() / 1000 - 90000 } } }, db)), await kode(R.bolehKelola({ auth: { uid: "u1", token: { email: "a@x.id" } } }, db))], ["unauthenticated", "unauthenticated"]);
   // bolehKelola: admin aktif tanpa akses Master Rate ditolak
-  const reqA = { auth: { uid: "u1", token: { email: "a@x.id" } } }, pg = (o) => ({ doc: () => ({ get: async () => ({ get: (f) => o[f] }) }) });
+  const reqA = { auth: { uid: "u1", token: { email: "a@x.id", auth_time: Date.now() / 1000 } } }, pg = (o) => ({ doc: () => ({ get: async () => ({ get: (f) => o[f] }) }) });
   eq("bolehKelola: admin aktif lolos; akses.mr 0 ditolak; bukan admin ditolak", [await kode(R.bolehKelola(reqA, pg({ peran: "admin", status: "aktif" }))), await kode(R.bolehKelola(reqA, pg({ peran: "admin", status: "aktif", akses: { mr: 0 } }))), await kode(R.bolehKelola(reqA, pg({ peran: "staf", status: "aktif" })))], ["ok", "permission-denied", "permission-denied"]);
   const ei = await R.bungkus(async () => { throw new Error("rahasia KUNCI"); })({}).catch((e) => e);
   eq("galat tak terduga: pesan generik tanpa detail", [ei.code, ei.message], ["internal", "Layanan rute sedang bermasalah. Coba lagi."]);

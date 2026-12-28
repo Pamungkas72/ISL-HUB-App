@@ -23,7 +23,7 @@ Bila tetap memakai repositori yang sama: semua riwayat terbuka. Hapus/pindahkan 
 - **Actions > General > Fork pull request workflows**: pilih *Require approval for all outside collaborators*. Workflow permissions: *Read repository contents*.
 - **Code security**: nyalakan *Secret scanning* dan *Push protection*, juga *Dependabot alerts*.
 - **Branches**: lindungi `main` (wajib PR, wajib CI hijau).
-- **Akun master**: nyalakan verifikasi 2 langkah di akun Google `codcodan1@gmail.com` dan di akun GitHub pemilik. Email master tampil di aturan dan kode, jadi waspada phishing.
+- **Akun master**: nyalakan verifikasi 2 langkah di akun Google master dan di akun GitHub pemilik. Email master tampil di aturan dan kode, jadi waspada phishing.
 
 ## Pengaturan Firebase / Google Cloud sebelum dibuka
 - Batasi kunci API web (Google Cloud > APIs & Services > Credentials) hanya untuk domain hosting aplikasi.

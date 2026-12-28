@@ -3,6 +3,7 @@ const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const admin = require("firebase-admin");
 const crypto = require("crypto");
 const U = require("./dailyjob-akun-util");
+const { wajibSesi } = require("./sesi");
 
 const BATAS = 10, JENDELA_MS = 10 * 60 * 1000, MIN_MS = 350; // 10 permintaan / 10 menit; respons minimal 350 ms agar waktu seragam
 const hash = (s) => crypto.createHash("sha256").update(String(s)).digest("hex").slice(0, 32);
@@ -38,7 +39,7 @@ const cariLogin = onCall({ region: "asia-southeast2" }, async (req) => {
 
 // Cek ketersediaan username saat kepala/admin mengubah akun (pengganti baca dj_login langsung). Wajib login.
 const cekUsernameDj = onCall({ region: "asia-southeast2" }, async (req) => {
-  if (!req.auth) throw new HttpsError("unauthenticated", "Masuk dulu.");
+  wajibSesi(req);
   const u = U.normalUsername(req.data && req.data.username), db = admin.firestore();
   if (!U.usernameValid(u)) throw new HttpsError("invalid-argument", "Username tidak valid.");
   await hitungBatas(db, `uid_${req.auth.uid}`, 120);

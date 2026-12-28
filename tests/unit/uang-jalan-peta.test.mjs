@@ -42,7 +42,7 @@ if (hasilDir) { fs.mkdirSync(hasilDir, { recursive: true }); fs.writeFileSync(ha
 const Module = require("module"), asli = Module._load; class HttpsError extends Error { constructor(c, m) { super(m); this.code = c; } }
 const toko = new Map(), snap = (p) => ({ exists: toko.has(p), get: (f) => (toko.get(p) || {})[f] });
 const db = { doc: (p) => ({ get: async () => snap(p), set: async (d) => { toko.set(p, d); } }) };
-Module._load = function (req, ...r) { return req === "firebase-functions/v2/https" ? { onCall: (o, f) => f || o, HttpsError } : req === "firebase-admin" ? { firestore: Object.assign(() => db, { Timestamp: { fromMillis: (ms) => ({ ms }) } }) } : asli.call(this, req, ...r); };
+Module._load = function (req, ...r) { return req === "firebase-functions/v2/https" ? { onCall: (o, f) => f || o, HttpsError } : req === "firebase-admin" ? { firestore: Object.assign(() => db, { FieldValue: { increment: (v) => v }, Timestamp: { fromMillis: (ms) => ({ ms }) } }) } : asli.call(this, req, ...r); };
 const S = require("../../functions/peta-rute.js"), kode = async (p) => { try { await p; return "ok"; } catch (e) { return e.code + "|" + e.message; } };
 const t = Array.from({ length: 3000 }, (_, i) => [-6.2 + i * 1e-4, 106.8 + i * 1.3e-4]), poly = S.encode(t);
 eq("encode/decode bolak-balik", S.decode(S.encode([[-6.2, 106.8], [-6.25, 106.9]])), [[-6.2, 106.8], [-6.25, 106.9]]);

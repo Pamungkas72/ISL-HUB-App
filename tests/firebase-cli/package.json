@@ -1,0 +1,7 @@
+{
+  "name": "isl-hub-firebase-cli",
+  "private": true,
+  "devDependencies": {
+    "firebase-tools": "13.35.1"
+  }
+}

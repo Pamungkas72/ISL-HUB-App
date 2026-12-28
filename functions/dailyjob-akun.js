@@ -5,16 +5,14 @@ const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const admin = require("firebase-admin");
 const U = require("./dailyjob-akun-util");
 
-const EMAIL_MASTER = "codcodan1@gmail.com"; // sama dengan isMaster() di firestore.rules
+const { EMAIL_MASTER, adalahMaster, wajibSesi, wajibMaster } = require("./sesi");
 const NAMA_MASTER = "Ega Mulya"; // hanya nama awal master bila profilnya belum bernama (sama dengan config-akses.js)
-const BATAS_SESI_DETIK = 87000;
 const OPSI = { region: "asia-southeast2" };
 const db = () => admin.firestore();
 
 async function pemanggil(req) {
-  const a = req.auth;
-  if (!a || Date.now() / 1000 - a.token.auth_time > BATAS_SESI_DETIK) throw new HttpsError("unauthenticated", "Masuk dulu.");
-  if (String(a.token.email || "").toLowerCase() === EMAIL_MASTER) return { uid: a.uid, nama: "Master", kelola: true };
+  const a = wajibSesi(req);
+  if (adalahMaster(a.token)) return { uid: a.uid, nama: "Master", kelola: true };
   const p = await db().doc(`pengguna/${a.uid}`).get();
   if (!p.exists || p.get("status") !== "aktif") throw new HttpsError("permission-denied", "Akun tidak aktif.");
   return { uid: a.uid, nama: p.get("nama") || a.token.email || "", kelola: p.get("peran") === "admin", kelompok: p.get("kelompokDJ") || null };
@@ -76,7 +74,7 @@ exports.akunAturAkses = onCall(OPSI, async (req) => {
   const d = req.data || {}, uid = String(d.uid || ""), masuk = d.akses && typeof d.akses === "object" ? d.akses : null, F = admin.firestore.FieldValue;
   if (!masuk) throw new HttpsError("invalid-argument", "Data akses tidak valid.");
   const ref = db().doc(`pengguna/${uid}`), s = await ref.get(), peran = s.exists ? s.get("peran") : null;
-  const adalahMasterPemanggil = String(req.auth.token.email || "").toLowerCase() === EMAIL_MASTER;
+  const adalahMasterPemanggil = adalahMaster(req.auth.token);
   if (!s.exists || peran === "master" || (peran === "admin" && !adalahMasterPemanggil)) throw new HttpsError("failed-precondition", "Akun tidak ada, atau akun admin (hanya master yang mengatur).");
   const bersih = {};
   for (const [k, v] of Object.entries(masuk)) {
@@ -169,7 +167,7 @@ exports.loginTeleponSinkron = onCall(OPSI, async (req) => {
 
 /** Nonaktifkan semua akun anggota lama yang dibuat dengan username (email @dj.isl-hub.app); anggota mendaftar ulang dengan email. Hanya master. { hitung: true } hanya menghitung. */
 exports.djNonaktifkanAkunUsername = onCall(OPSI, async (req) => {
-  const c = await pemanggil(req); if (String((req.auth.token.email) || "").toLowerCase() !== EMAIL_MASTER) throw new HttpsError("permission-denied", "Hanya master.");
+  wajibMaster(req); const c = await pemanggil(req);
   const s = await db().collection("pengguna").where("peran", "==", "dj").get(), target = s.docs.filter((x) => String(x.get("email") || "").toLowerCase().endsWith("@" + U.DOMAIN) && x.get("status") === "aktif");
   if (req.data && req.data.hitung) return { jumlah: target.length, nama: target.map((x) => x.get("nama") || x.get("username") || "").slice(0, 30) };
   for (const x of target) { await admin.auth().updateUser(x.id, { disabled: true }).catch(() => {}); await admin.auth().revokeRefreshTokens(x.id).catch(() => {}); await x.ref.update({ status: "nonaktif" }); await catat(c, x.id, x.get("email"), "dj-nonaktif-username"); }

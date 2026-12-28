@@ -12,7 +12,8 @@ const Q = require("./notif-kuota-jalan");
 const TTD = require("./tanda-tangan-email");
 
 const RESEND_API_KEY = defineSecret("RESEND_API_KEY");
-const EMAIL_MASTER = "codcodan1@gmail.com", REGION = "asia-southeast2", MIME = { xlsx: "xlsx", csv: "csv" };
+const { adalahMaster, wajibSesi } = require("./sesi");
+const REGION = "asia-southeast2", MIME = { xlsx: "xlsx", csv: "csv" };
 const db = () => admin.firestore();
 const custList = async () => (await db().collection("cu_customers").get()).docs.map((d) => ({ id: d.id, ...d.data() }));
 
@@ -55,9 +56,9 @@ exports.kirimLaporanBerkala = onSchedule({ schedule: "every 30 minutes", timeZon
 
 /** Pratinjau (10 baris pertama) dan kirim uji ke email pemanggil. Hanya master/admin. data: { kelompokId, customerId, lap, kirim } */
 exports.laporanUji = onCall({ region: REGION, secrets: [RESEND_API_KEY] }, async (req) => {
-  const a = req.auth; if (!a || !a.token.email) throw new HttpsError("unauthenticated", "Masuk dulu.");
+  const a = wajibSesi(req); if (!a.token.email) throw new HttpsError("unauthenticated", "Masuk dulu.");
   const email = String(a.token.email).toLowerCase();
-  if (email !== EMAIL_MASTER) { const p = await db().doc(`pengguna/${a.uid}`).get(); if (!p.exists || p.get("status") !== "aktif" || p.get("peran") !== "admin") throw new HttpsError("permission-denied", "Hanya master atau admin."); }
+  if (!adalahMaster(a.token)) { const p = await db().doc(`pengguna/${a.uid}`).get(); if (!p.exists || p.get("status") !== "aktif" || p.get("peran") !== "admin") throw new HttpsError("permission-denied", "Hanya master atau admin."); }
   const d = req.data || {}, lap = d.lap || {}, per = L.periode({ ...lap, jam: "00:00" }, Date.now(), true);
   if (!d.kelompokId || !d.customerId || !per) throw new HttpsError("invalid-argument", "Pilih kelompok dan customer.");
   let r; try { r = await isiLaporan({ kelompokId: String(d.kelompokId), customerId: String(d.customerId), lap, dari: per.dari, sampai: per.sampai }); } catch (er) { throw new HttpsError("failed-precondition", er.message); }

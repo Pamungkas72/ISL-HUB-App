@@ -4,7 +4,7 @@ const admin = require("firebase-admin");
 require("./admin-ns");
 const crypto = require("crypto");
 const { hitungBatas } = require("./login-cari");
-const { bungkus, bolehKelola, bacaKunci, galatKunci } = require("./hitung-rute");
+const { bungkus, bolehKelola, kunciBerkuota, galatKunci } = require("./hitung-rute");
 
 const URL_GEO = "https://maps.googleapis.com/maps/api/geocode/json", CACHE_MS = 90 * 24 * 3600 * 1000, BATAS_JAM = 120, JAM_MS = 3600 * 1000;
 const norm = (t) => String(t || "").trim().toLowerCase().replace(/\s+/g, " ").slice(0, 300);
@@ -17,7 +17,7 @@ async function geocode(db, d, { sekarang = Date.now(), ambil = fetch } = {}) {
   if (balik ? !(d.lat !== null && d.lng !== null && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) : !alamat) throw new HttpsError("invalid-argument", balik ? "Koordinat tidak valid." : "Isi alamat dulu.");
   const kunciC = balik ? `ll:${lat.toFixed(5)},${lng.toFixed(5)}` : `a:${norm(alamat)}`, ref = db.doc(`cache_geocode/${hash(kunciC)}`), c = await ref.get();
   if (c.exists && c.get("kedaluwarsa") > sekarang) return { ...c.get("hasil"), cache: true };
-  const apiKey = await bacaKunci(db), q = new URLSearchParams(balik ? { latlng: `${lat},${lng}` } : { address: alamat, region: "id" });
+  const apiKey = await kunciBerkuota(db, sekarang), q = new URLSearchParams(balik ? { latlng: `${lat},${lng}` } : { address: alamat, region: "id" });
   q.set("language", "id"); if (balik) q.set("region", "id"); q.set("key", apiKey);
   let res, j;
   try { res = await ambil(`${URL_GEO}?${q}`); j = await res.json(); } catch (er) { console.error(er); throw new HttpsError("unavailable", "Google Maps tidak bisa dihubungi. Coba lagi sebentar lagi."); }
