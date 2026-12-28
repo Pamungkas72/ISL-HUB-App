@@ -7,6 +7,8 @@ const { tokenTerbaru, TOKEN_MATI } = require("./dailyjob");
 const I = require("./absensi-inti");
 
 const EMAIL_MASTER = "codcodan1@gmail.com";
+// yang memulai lembur diberi waktu lebih panjang untuk pulang
+const batasDok = (s, tpl) => (s.get("lemburMulai") ? I.batasLemburMs : I.batasPulangMs)(s.get("tanggal"), tpl);
 const opsi = { region: "asia-southeast2", maxInstances: 2 }; // kecil: kuota CPU region project hampir habis
 const jadwal = (schedule) => ({ schedule, timeZone: "Asia/Jakarta", region: "asia-southeast2", maxInstances: 1 });
 const KANTOR = { id: "kantor", nama: "Kantor", mulai: "09:00", selesai: "17:00", hari: [1, 2, 3, 4, 5], zonaIds: [], bebasLokasi: false, semuaZona: true };
@@ -109,6 +111,7 @@ const absenMasuk = onCall(opsi, async (req) => {
     if (ada.exists && !ada.get("dibatalkan")) throw new HttpsError("already-exists", "Sudah absen masuk hari ini.");
     const toleransi = await ambilToleransi(db, t);
     if (!tpl.hari.includes(I.hariIso(tgl))) throw new HttpsError("failed-precondition", "libur");
+    if (I.terlaluPagi(menit, tpl.mulai)) throw new HttpsError("failed-precondition", "terlalu-pagi");
     const bebasTelat = !!(ada.exists && ada.get("dibatalkan")); // absen ulang setelah dinas ditolak di hari H: tidak dihitung terlambat
     const zona = tpl.bebasLokasi ? [] : await ambilZona(db, t, tpl), c = I.cekZona(d.lat, d.lng, zona);
     let status, telatMenit = 0, dinasId = null, dinasRef = null, dinasData = null, z = null, jarak = 0;
@@ -147,7 +150,9 @@ const absenPulang = onCall(opsi, async (req) => {
     if (!s) throw new HttpsError("already-exists", "Sudah absen pulang.");
     const tpl = await ambilTemplate(db, t, uid, s.get("templateId")), tglDok = s.get("tanggal"), awal = now < I.selesaiMs(tglDok, tpl);
     // lewat batas (selesai + 6 jam untuk shift malam, atau akhir hari) atau sudah ditutup "tidak_absen": jangan ditimpa
-    if (s.get("pulangStatus") === "tidak_absen" || now >= I.batasPulangMs(tglDok, tpl)) throw new HttpsError("failed-precondition", "Batas absen pulang sudah lewat.");
+    if (s.get("pulangStatus") === "tidak_absen" || now >= batasDok(s, tpl)) throw new HttpsError("failed-precondition", "Batas absen pulang sudah lewat.");
+    // pulang biasa akan menghapus kesempatan mengajukan lembur
+    if (s.get("lemburMulai")) throw new HttpsError("failed-precondition", "lembur-berjalan");
     if (awal && d.awal !== true) throw new HttpsError("failed-precondition", "pulang-awal");
     await cekFoto(d.foto, uid, "pulang", tglDok, now);
     const zona = tpl.bebasLokasi ? [] : await ambilZona(db, t, tpl), c = I.cekZona(d.lat, d.lng, zona);
@@ -218,7 +223,7 @@ const absenPengingat = onSchedule(jadwal("*/30 * * * *"), async () => {
   const db = admin.firestore(); if (!(await absensiAktif(db))) return;
   const now = Date.now(), tgl = I.tanggalWib(now), cache = new Map();
   const dokumen = [...(await db.collection("absensi").where("tanggal", "==", tgl).get()).docs, ...(await db.collection("absensi").where("tanggal", "==", I.tambahHari(tgl, -1)).get()).docs]
-    .filter((x) => x.get("masuk") && !x.get("pulang") && !x.get("dibatalkan"));
+    .filter((x) => x.get("masuk") && !x.get("pulang") && !x.get("dibatalkan") && !x.get("lemburMulai"));
   const perlu = [];
   for (const x of dokumen) {
     const id = x.get("templateId") || KANTOR.id;
@@ -226,7 +231,7 @@ const absenPengingat = onSchedule(jadwal("*/30 * * * *"), async () => {
     const no = I.noPengingat(now, I.selesaiMs(x.get("tanggal"), cache.get(id)));
     if (no) perlu.push(x.get("uid"));
   }
-  if (perlu.length) await kirimPush(db, [...new Set(perlu)], { title: "Jangan lupa absen pulang", body: "Jam kerja sudah selesai. Buka Absen untuk absen pulang.", tag: "absensi-pulang", url: "app.html#absen" });
+  if (perlu.length) await kirimPush(db, [...new Set(perlu)], { title: "Jangan lupa absen pulang", body: "Jam kerja sudah selesai. Buka Absen untuk pulang atau mulai lembur.", tag: "absensi-pulang", url: "app.html#absen" });
 });
 
 /** 06.00 WIB: tutup hari kemarin (tidak absen pulang; hari kerja tanpa masuk = tidak hadir). */
@@ -237,7 +242,7 @@ const absenTutupHari = onSchedule(jadwal("0 6 * * *"), async () => {
   // kemarin dan lusa: shift lewat tengah malam baru lewat batasnya (selesai + 6 jam) setelah lari 06.00 berikutnya
   for (const tgl of [I.tambahHari(kemarin, -1), kemarin]) {
     for (const x of (await db.collection("absensi").where("tanggal", "==", tgl).get()).docs) {
-      const lewat = () => tplDari(x.get("templateId") || KANTOR.id).then((tp) => now >= I.batasPulangMs(tgl, tp));
+      const lewat = () => tplDari(x.get("templateId") || KANTOR.id).then((tp) => now >= batasDok(x, tp));
       // dinas ditolak dan tidak absen ulang: hari itu tidak hadir (data masuk lama disimpan terpisah)
       if (x.get("dibatalkan")) { if (await lewat()) await x.ref.update({ status: "tidak_hadir", dibatalkan: false, masukDibatalkan: x.get("masuk"), masuk: null, pulang: null, pulangStatus: null, telatMenit: 0 }); continue; }
       if (!x.get("masuk") || x.get("pulang") || x.get("pulangStatus")) continue;
@@ -257,3 +262,5 @@ const absenTutupHari = onSchedule(jadwal("0 6 * * *"), async () => {
 });
 
 module.exports = { absenMasuk, absenPulang, ajukanDinas, putuskanDinas, absensiKaryawan, absenSetujuOtomatis, absenPengingat, absenTutupHari };
+// dipakai absensi-wifi.js; non-enumerable supaya index.js tidak mengekspornya sebagai fungsi
+Object.defineProperty(module.exports, "bantu", { value: { opsi, KANTOR, pemanggil, wajibAktif, ambilTemplate, ambilToleransi, ambilZona, bacaDb, cekTitik, kirimPush, uidPengurus, dokId, ts, input, batasDok, tglId } });

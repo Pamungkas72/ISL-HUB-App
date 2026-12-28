@@ -158,4 +158,13 @@ h3 + .abs-r { border-top: 0; }
 .abs-bd__aksi .abs-btn { width: 100%; min-height: 48px; }
 .abs-bd__aksi .abs-btn--garis { min-height: 44px; }
 @media (max-width: 760px) { .abs-bd { grid-template-columns: 1fr; } }
+/* absen WiFi: lingkaran status, lembar bawah, wizard lembur */
+.abs-bulat { width: 200px; height: 200px; margin: 6px auto 16px; border-radius: 50%; border: 12px solid var(--mr-ok); background: var(--surface); display: grid; place-content: center; justify-items: center; text-align: center; padding: 10px; }
+.abs-bulat b { font: 800 36px var(--font-head); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.abs-bulat span { font-weight: 700; } .abs-bulat small { color: var(--muted); font-size: 12px; }
+.abs-bulat--w { border-color: var(--accent); }
+.abs-lembar { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 16px; max-width: 520px; margin: 0 auto 14px; }
+.abs-langkah { display: flex; gap: 6px; margin-bottom: 12px; }
+.abs-langkah i { flex: 1; height: 4px; border-radius: 2px; background: var(--border); } .abs-langkah i.is-isi { background: var(--accent); }
+.abs-pil { min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: 600 13px var(--font-body); cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .abs * { transition: none !important; animation: none !important; } }

@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prototipe Absensi WiFi dan Lembur</title>
+<meta name="claude:search" content="Prototipe yang bisa diklik untuk absen lewat WiFi kantor dan pengajuan lembur, dengan tiga opsi desain, tema gelap terang, serta bahasa Indonesia dan Inggris. Semua data hanya contoh.">
+<style>
+:root{--navy:#0A3D66;--accent:#F7941D;--bg:#F3F7FB;--surface:#fff;--text:#13283D;--muted:#5D7085;--border:#DCE5EF;--success:#2E9E6D;--danger:#D64545;--okbg:#e6f5ee;--warnbg:#fdf0dc;--warn:#8a5a00;--infobg:#E8F4FD}
+:root[data-theme=dark]{--bg:#0e1622;--surface:#162131;--border:#263449;--text:#e6ecf3;--muted:#94a4b8;--navy:#4b82c4;--accent:#f2a65a;--success:#4cc38a;--danger:#ff7b6b;--okbg:#12301f;--warnbg:#33260f;--warn:#f0b765;--infobg:#14283f}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--text);font:14px/1.45 Inter,system-ui,sans-serif}
+.alat{display:flex;gap:6px;flex-wrap:wrap;padding:8px;background:var(--warnbg);color:var(--warn);font-size:12px;align-items:center}
+.alat[hidden]{display:none}
+.alat select,.alat button{font:inherit;padding:5px 8px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text)}
+main{max-width:1040px;margin:auto;padding:14px}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+header small{color:var(--muted);display:block}h2{font-size:20px}h3{font-size:15px;margin-bottom:8px}
+.jam{font-weight:700;font-size:18px}
+.k{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:12px;min-width:0}
+.ok{background:var(--okbg);border-color:var(--success)}.wn{background:var(--warnbg);border-color:var(--accent)}.in{background:var(--infobg)}
+.besar{font-size:38px;font-weight:800;line-height:1.1}.ket{color:var(--muted);font-size:13px}
+.chip{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:600;background:var(--okbg);color:var(--success);white-space:nowrap}
+.chip.w{background:var(--warnbg);color:var(--warn)}.chip.n{background:var(--bg);color:var(--muted)}
+.b{display:block;width:100%;padding:12px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:700 14px Inter,system-ui,sans-serif;margin-top:8px;cursor:pointer;text-align:center}
+.b.u{background:var(--accent);border-color:var(--accent);color:#1d1205}
+.r{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)}.r:last-child{border:0}.r>span:first-child{min-width:0}.r small{display:block;color:var(--muted)}
+label{display:block;font-size:12.5px;font-weight:600;margin:10px 0 4px}
+.in-f{width:100%;border:1px solid var(--border);border-radius:8px;padding:10px;background:var(--surface);color:var(--muted);font:inherit}
+.g{display:grid;gap:12px}@media(min-width:800px){.g{grid-template-columns:1fr 1fr;align-items:start}}
+.tl{list-style:none;padding:0}.tl li{position:relative;padding:0 0 18px 28px}
+.tl li:before{content:"";position:absolute;left:4px;top:3px;width:12px;height:12px;border-radius:50%;background:var(--border)}
+.tl li:after{content:"";position:absolute;left:9px;top:17px;bottom:0;width:2px;background:var(--border)}
+.tl li:last-child{padding-bottom:0}.tl li:last-child:after{display:none}.tl li.s:before{background:var(--success)}.tl li.n:before{background:var(--accent)}
+.bulat{width:190px;height:190px;border-radius:50%;margin:6px auto 14px;display:grid;place-content:center;text-align:center;border:12px solid var(--success);background:var(--surface)}
+.bulat.w{border-color:var(--accent)}
+.lembar{background:var(--surface);border:1px solid var(--border);border-radius:20px 20px 0 0;padding:10px 16px 16px;box-shadow:0 -10px 30px #0003}
+.pegang{width:40px;height:4px;border-radius:2px;background:var(--border);margin:0 auto 12px}
+.langkah{display:flex;gap:6px;margin-bottom:10px}.langkah i{height:4px;flex:1;border-radius:2px;background:var(--border)}.langkah i.s{background:var(--accent)}
+@media(min-width:800px){.lembar{max-width:520px;margin:auto;border-radius:16px}}
+</style>
+</head>
+<body>
+<div class="alat"><b>PROTOTIPE · data contoh</b><select id="o"><option value="a">Opsi A · Kartu status</option><option value="b">Opsi B · Linimasa</option><option value="c">Opsi C · Satu tombol</option></select><select id="s"></select><button id="t">Gelap/Terang</button><button id="l">ID/EN</button></div>
+<main id="m"></main>
+<script>
+const Q=new URLSearchParams(location.search);
+let o=Q.get('o')||'a',s=Q.get('s')||'hadir',en=Q.get('en')==='1';
+if(Q.get('d')==='1')document.documentElement.dataset.theme='dark';
+const T=(i,e)=>en?e:i;
+const chip=(t,c='')=>`<span class="chip ${c}">${t}</span>`;
+const tbl=(t,go,u)=>`<button class="b ${u?'u':''}" data-go="${go||''}">${t}</button>`;
+const kep=(j,jam)=>`<header><div><small>ISL Hub · ${T('Senin, 28 Des 2026','Mon, 28 Dec 2026')}</small><h2>${j}</h2></div><span class="jam">${jam}</span></header>`;
+const baris=(a,b,c='')=>`<div class="r"><span><b>${a}</b><small>${b}</small></span>${c}</div>`;
+const isian=(l,v,tinggi)=>`<label>${l}</label><div class="in-f" ${tinggi?'style="min-height:64px"':''}>${v}</div>`;
+const bukti=()=>baris(T('WiFi kantor · Lantai 2','Office WiFi · Floor 2'),T('Terakhir tersambung 19.42 (dari router)','Last connected 19:42 (from router)'),chip(T('Bukti','Proof')))+baris(T('Lokasi','Location'),T('Di dalam zona Kantor','Inside Office zone'),chip('GPS'));
+const fKerja=()=>isian(T('Pekerjaan yang dikerjakan','Work done'),T('Contoh: rekap dokumen ekspor','e.g. export document recap'),1)+isian(T('Ditugaskan oleh','Assigned by'),T('Ketik atau pilih: Inisiatif sendiri, nama atasan ▾','Type or choose: Own initiative, a name ▾'));
+const fBukti=()=>isian(T('Foto atau dokumen (maks. 5)','Photos or documents (max 5)'),T('＋ Tambah lampiran','＋ Add attachment'));
+const riwayat=()=>`<section class="k"><h3>${T('Riwayat minggu ini','This week')}</h3>${baris(T('Jumat','Friday'),'08.52–17.04',chip(T('Lengkap','Complete')))}${baris(T('Kamis','Thursday'),'09.21–17.10',chip(T('Terlambat','Late'),'w'))}${baris(T('Rabu','Wednesday'),'08.58–20.15',chip(T('Lembur disetujui','Overtime approved')))}</section>`;
+
+const L={
+a:{
+hadir:()=>kep(T('Absen hari ini','Today'),'08.47')+`<div class="g"><div><section class="k ok"><b>${T('Hadir tercatat otomatis','Checked in automatically')}</b><div class="besar">08.47</div><div class="ket">${T('WiFi kantor · Lantai 2 · tepat waktu','Office WiFi · Floor 2 · on time')}</div></section><section class="k"><h3>${T('Jam pulang','Clock out')}</h3><p class="ket">${T('Jadwal selesai 17.00. Anda akan diingatkan.','Shift ends 17:00. You will be reminded.')}</p>${tbl(T('Absen pulang sekarang','Clock out now'),'pulang')}</section></div>${riwayat()}</div>`,
+pulang:()=>kep(T('Sudah jam pulang','Shift ended'),'17.00')+`<section class="k wn"><h3>${T('Anda masih di kantor. Lembur?','Still at the office. Overtime?')}</h3><p class="ket">${T('Masuk 08.47 · WiFi kantor masih tersambung.','In 08:47 · office WiFi still connected.')}</p>${tbl(T('Tidak, absen pulang','No, clock out'),'hadir')}${tbl(T('Ya, saya lembur','Yes, overtime'),'lembur',1)}</section>`,
+lembur:()=>kep(T('Lembur','Overtime'),'19.45')+`<div class="g"><section class="k">${fKerja()}${fBukti()}</section><div><section class="k"><h3>${T('Jam pulang sebenarnya','Actual clock-out')}</h3><div class="besar">19.45</div><div class="ket">${T('Lembur 2 jam 45 menit · dicatat server','2 h 45 m overtime · server time')}</div>${bukti()}</section>${tbl(T('Absen pulang + kirim lembur','Clock out + submit'),'kirim',1)}</div></div>`},
+b:{
+hadir:()=>kep(T('Hari ini','Today'),'08.47')+`<div class="g"><section class="k"><ul class="tl"><li class="s"><b>08.47 · ${T('Masuk otomatis','Auto check-in')}</b><div class="ket">${T('WiFi kantor · Lantai 2 · tepat waktu','Office WiFi · Floor 2 · on time')}</div></li><li class="n"><b>17.00 · ${T('Jadwal selesai','Shift ends')}</b><div class="ket">${T('Pengingat pulang atau lembur','Reminder: leave or overtime')}</div></li><li><b>${T('Pulang','Clock out')}</b><div class="ket">${T('Belum','Not yet')}</div></li></ul>${tbl(T('Absen pulang','Clock out'),'pulang')}</section>${riwayat()}</div>`,
+pulang:()=>kep(T('Hari ini','Today'),'17.00')+`<section class="k"><ul class="tl"><li class="s"><b>08.47 · ${T('Masuk otomatis','Auto check-in')}</b></li><li class="n"><b>17.00 · ${T('Jadwal selesai','Shift ends')}</b><div class="ket">${T('Anda masih di kantor.','You are still at the office.')}</div>${tbl(T('Pulang sekarang','Clock out now'),'hadir')}${tbl(T('Mulai lembur','Start overtime'),'lembur',1)}</li><li><b>${T('Pulang','Clock out')}</b></li></ul></section>`,
+lembur:()=>kep(T('Lembur berjalan','Overtime running'),'19.45')+`<div class="g"><section class="k"><ul class="tl"><li class="s"><b>08.47 · ${T('Masuk','In')}</b></li><li class="n"><b>17.00 · ${T('Mulai lembur','Overtime start')}</b><div class="ket">${T('berjalan 2 jam 45 menit','running 2 h 45 m')}</div></li><li><b>19.45 · ${T('Pulang sekarang','Clock out now')}</b></li></ul>${bukti()}</section><section class="k">${fKerja()}${fBukti()}${tbl(T('Selesai lembur dan pulang','Finish and clock out'),'kirim',1)}</section></div>`},
+c:{
+hadir:()=>kep(T('Absen','Attendance'),'08.47')+`<div class="bulat"><div class="besar">08.47</div><b>${T('Hadir','Present')}</b><div class="ket">${T('WiFi Lantai 2','Floor 2 WiFi')}</div></div>${tbl(T('Absen pulang','Clock out'),'pulang')}<div style="height:12px"></div>${riwayat()}`,
+pulang:()=>kep(T('Absen','Attendance'),'17.00')+`<div class="bulat w"><div class="besar">17.00</div><b>${T('Waktunya pulang','Time to leave')}</b></div><div class="lembar"><div class="pegang"></div><h3>${T('Masih di kantor. Lembur?','Still here. Overtime?')}</h3>${tbl(T('Ya, saya lembur','Yes, overtime'),'lembur',1)}${tbl(T('Tidak, absen pulang','No, clock out'),'hadir')}</div>`,
+lembur:()=>kep(T('Lembur','Overtime'),'19.45')+`<div class="lembar"><div class="langkah"><i class="s"></i><i></i><i></i></div><h3>${T('1 dari 3 · Pekerjaan','1 of 3 · Work')}</h3>${fKerja()}${tbl(T('Lanjut: lampiran','Next: attachments'),'lembur2',1)}</div>`,
+lembur2:()=>kep(T('Lembur','Overtime'),'19.45')+`<div class="lembar"><div class="langkah"><i class="s"></i><i class="s"></i><i></i></div><h3>${T('2 dari 3 · Lampiran','2 of 3 · Attachments')}</h3>${fBukti()}${tbl(T('Lanjut: jam pulang','Next: clock-out'),'lembur3',1)}</div>`,
+lembur3:()=>kep(T('Lembur','Overtime'),'19.45')+`<div class="lembar"><div class="langkah"><i class="s"></i><i class="s"></i><i class="s"></i></div><h3>${T('3 dari 3 · Pulang 19.45','3 of 3 · Out 19:45')}</h3>${bukti()}${tbl(T('Absen pulang + kirim lembur','Clock out + submit'),'kirim',1)}</div>`}
+};
+const U={
+daftar:()=>kep(T('Daftarkan HP ini','Register this phone'),'')+`<section class="k"><p class="ket">${T('Satu HP untuk satu karyawan. Ganti HP perlu persetujuan HRD.','One phone per employee. Changing phones needs HR approval.')}</p>${baris(T('1. Izin lokasi','1. Location permission'),T('Dibaca saat absen dan saat masuk/keluar area kantor','Read at clock-in and when entering/leaving the office area'),chip(T('Izinkan','Allow'),'w'))}${baris(T('2. Notifikasi','2. Notifications'),T('Pengingat pulang','Clock-out reminder'),chip(T('Izinkan','Allow'),'w'))}${baris(T('3. Kunci HP ini','3. Bind this phone'),'Android · Redmi Note',chip(T('Siap','Ready'),'n'))}${tbl(T('Daftarkan','Register'),'hadir',1)}</section>`,
+luar:()=>kep(T('Absen masuk','Clock in'),'08.55')+`<section class="k wn"><h3>${T('Belum terdeteksi di kantor','Office not detected')}</h3><p class="ket">${T('Sambungkan ke WiFi lantai 1, 2, atau 3. Data seluler tidak dihitung.','Connect to the floor 1, 2 or 3 WiFi. Mobile data does not count.')}</p>${tbl(T('Periksa lagi','Check again'),'hadir',1)}${tbl(T('Absen dengan selfie + GPS','Use selfie + GPS'),'')}${tbl(T('Dinas luar','Off-site duty'),'')}</section>`,
+ditolak:()=>kep(T('Absen masuk','Clock in'),'08.55')+`<section class="k wn"><h3>${T('HP ini bukan HP terdaftar','This phone is not registered')}</h3><p class="ket">${T('Akun Anda terdaftar di HP lain.','Your account is bound to another phone.')}</p>${tbl(T('Ajukan ganti HP ke HRD','Request phone change'),'',1)}</section>`,
+kirim:()=>kep(T('Lembur terkirim','Overtime sent'),'19.45')+`<section class="k in"><b>${T('Menunggu persetujuan HRD','Waiting for HR approval')}</b><p class="ket">${T('Pulang tercatat 19.45. Lembur 2 jam 45 menit.','Clock-out 19:45. Overtime 2 h 45 m.')}</p>${tbl(T('Selesai','Done'),'hadir')}</section>`,
+hrdjaringan:()=>kep(T('HRD · Jaringan kantor','HR · Office networks'),'')+`<div class="g"><section class="k"><h3>${T('Daftarkan dari lokasi','Register on site')}</h3><p class="ket">${T('Sambungkan ke WiFi satu lantai, lalu tekan tombol.','Connect to a floor WiFi, then press the button.')}</p>${isian(T('Nama','Name'),T('Lantai 3','Floor 3'))}${tbl(T('Daftarkan jaringan ini','Register this network'),'',1)}</section><section class="k"><h3>${T('Terdaftar','Registered')}</h3>${baris(T('Lantai 1','Floor 1'),T('dipakai hari ini 12 orang','used today by 12'),chip(T('Aktif','Active')))}${baris(T('Lantai 2','Floor 2'),T('dipakai hari ini 9 orang','used today by 9'),chip(T('Aktif','Active')))}${baris(T('Lantai 3','Floor 3'),T('alamat internet berubah 2 hari lalu','internet address changed 2 days ago'),chip(T('Perlu daftar ulang','Re-register'),'w'))}</section></div>`,
+hrdlembur:()=>kep(T('HRD · Persetujuan lembur','HR · Overtime approval'),'')+`<div class="g">${[['Sari','17.00–19.45 · 2j 45m'],['Dimas',T('Sabtu 09.10–13.00 · 3j 50m','Sat 09:10–13:00 · 3h 50m')]].map(([n,j])=>`<section class="k">${baris(n,j,chip(T('Menunggu','Pending'),'w'))}${baris(T('Rekap dokumen ekspor','Export document recap'),T('Ditugaskan: Kepala BD · 2 lampiran','Assigned by: BD head · 2 attachments'))}${bukti()}${tbl(T('Setujui','Approve'),'',1)}${tbl(T('Tolak (wajib catatan)','Reject (note required)'),'')}</section>`).join('')}</div>`,
+hrdhp:()=>kep(T('HRD · HP karyawan','HR · Employee phones'),'')+`<section class="k">${baris('Sari','Android · Redmi Note',chip(T('Terdaftar','Registered')))}${baris('Dimas',T('minta ganti ke Samsung A55','asks to switch to Samsung A55'),chip(T('Setujui ganti','Approve'),'w'))}${baris('Rina',T('belum mendaftarkan HP','no phone registered'),chip(T('Belum','None'),'n'))}</section>`
+};
+function gambar(){
+const all={...L[o],...U};if(!all[s])s='hadir';
+document.getElementById('o').value=o;
+document.getElementById('s').innerHTML=Object.keys(all).map(k=>`<option ${k===s?'selected':''}>${k}</option>`).join('');
+document.getElementById('m').innerHTML=all[s]();
+}
+document.getElementById('o').onchange=e=>{o=e.target.value;gambar()};
+document.getElementById('s').onchange=e=>{s=e.target.value;gambar()};
+document.getElementById('t').onclick=()=>{const d=document.documentElement;d.dataset.theme=d.dataset.theme==='dark'?'':'dark'};
+document.getElementById('l').onclick=()=>{en=!en;gambar()};
+document.getElementById('m').onclick=e=>{const g=e.target.dataset.go;if(g){s=g;gambar()}};
+if(Q.get('bersih')==='1')document.querySelector('.alat').hidden=true;
+gambar();
+</script>
+</body>
+</html>
