@@ -1,7 +1,7 @@
 // Pengurus Absensi: tab Lembur (persetujuan) dan Jaringan dan HP. Semua perubahan lewat callable absensiWifiAdmin (docs/kesepakatan/absensi-wifi.md).
 import { e, toast } from "./ui.js";
 import { db } from "./firebase-config.js";
-import { collection, getDocs, query, where, limit } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
+import { collection, getDocs, query, where, limit, orderBy } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 import { K, panggil, urlBerkas } from "./absensi-admin-data.js";
 import { tglPenuh, jamWib } from "./absensi-admin-hitung.js";
 
@@ -14,7 +14,8 @@ export async function muatWifi(tab, gambar) {
   const tujuan = tab === "lembur" ? L : J; tujuan.galat = "";
   try {
     if (tab === "lembur") {
-      const kol = collection(db, "absensi_lembur"), s = await getDocs(L.saring === "semua" ? query(kol, limit(100)) : query(kol, where("status", "==", L.saring), limit(100)));
+      // shortcut: saringan status dibatasi 500 tanpa urutan; pakai indeks status+tanggal saat data mendekati itu
+      const kol = collection(db, "absensi_lembur"), s = await getDocs(L.saring === "semua" ? query(kol, orderBy("tanggal", "desc"), limit(100)) : query(kol, where("status", "==", L.saring), limit(500)));
       L.daftar = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => b.tanggal.localeCompare(a.tanggal));
     } else J.data = await panggil("absensiWifiAdmin", { aksi: "lihat" });
   } catch (er) { console.error(er); tujuan.galat = galatMuat(er); }

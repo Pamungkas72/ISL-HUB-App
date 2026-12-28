@@ -151,6 +151,8 @@ const absenPulang = onCall(opsi, async (req) => {
     const tpl = await ambilTemplate(db, t, uid, s.get("templateId")), tglDok = s.get("tanggal"), awal = now < I.selesaiMs(tglDok, tpl);
     // lewat batas (selesai + 6 jam untuk shift malam, atau akhir hari) atau sudah ditutup "tidak_absen": jangan ditimpa
     if (s.get("pulangStatus") === "tidak_absen" || now >= batasDok(s, tpl)) throw new HttpsError("failed-precondition", "Batas absen pulang sudah lewat.");
+    // pulang biasa akan menghapus kesempatan mengajukan lembur
+    if (s.get("lemburMulai")) throw new HttpsError("failed-precondition", "lembur-berjalan");
     if (awal && d.awal !== true) throw new HttpsError("failed-precondition", "pulang-awal");
     await cekFoto(d.foto, uid, "pulang", tglDok, now);
     const zona = tpl.bebasLokasi ? [] : await ambilZona(db, t, tpl), c = I.cekZona(d.lat, d.lng, zona);

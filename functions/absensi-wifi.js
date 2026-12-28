@@ -74,25 +74,30 @@ async function diKantor(db, p, d, aksi, wifi) {
       return { ...st, tanggal: tgl };
     }
     if (aksi === "pulang") {
-      const { s, tpl } = await dokTerbuka(db, t, p.uid, now), awal = now < I.selesaiMs(s.get("tanggal"), tpl);
+      const { s, tpl } = await dokTerbuka(db, t, p.uid, now);
+      if (s.get("lemburMulai")) throw gagal("lembur-berjalan");
+      const awal = now < I.selesaiMs(s.get("tanggal"), tpl);
       if (awal && d.awal !== true) throw gagal("pulang-awal");
       const pos = await posisi(db, t, tpl, d); if (!pos.dalam) throw gagal("di-luar-zona");
       t.update(s.ref, { pulang: titik(d, now, pos, wifi), pulangStatus: awal ? "awal" : "normal" });
       return { tanggal: s.get("tanggal") };
     }
-    // mulai lembur: di hari kerja menandai absen hari ini; di hari libur sekaligus membuat absen masuk
-    const tpl = await ambilTemplate(db, t, p.uid), tgl = I.tanggalWib(now), pos = await posisi(db, t, tpl, d);
-    if (!pos.dalam) throw gagal("di-luar-zona");
-    if (!tpl.hari.includes(I.hariIso(tgl))) {
-      const ref = db.doc(`absensi/${dokId(p.uid, tgl)}`);
-      if ((await t.get(ref)).exists) throw new HttpsError("already-exists", "Sudah ada absen hari ini.");
-      t.set(ref, baru(p, tgl, tpl, titik(d, now, pos, wifi), { status: "lembur", lemburMulai: ts(now) }));
-      return { tanggal: tgl };
+    // mulai lembur: absen yang masih terbuka ditandai dulu (termasuk shift malam); tanpa itu, hari libur membuat absen baru
+    const a = await dokTerbuka(db, t, p.uid, now).catch((e) => { if (e.message === "Belum absen masuk.") return null; throw e; });
+    if (a) {
+      if (!(await posisi(db, t, a.tpl, d)).dalam) throw gagal("di-luar-zona");
+      if (a.s.get("status") !== "lembur" && now < I.selesaiMs(a.s.get("tanggal"), a.tpl)) throw gagal("Lembur bisa dimulai setelah jam kerja selesai.");
+      if (!a.s.get("lemburMulai")) t.update(a.s.ref, { lemburMulai: ts(now) });
+      return { tanggal: a.s.get("tanggal") };
     }
-    const a = await dokTerbuka(db, t, p.uid, now);
-    if (now < I.selesaiMs(a.s.get("tanggal"), a.tpl)) throw gagal("Lembur bisa dimulai setelah jam kerja selesai.");
-    if (!a.s.get("lemburMulai")) t.update(a.s.ref, { lemburMulai: ts(now) });
-    return { tanggal: a.s.get("tanggal") };
+    const tpl = await ambilTemplate(db, t, p.uid), tgl = I.tanggalWib(now);
+    if (tpl.hari.includes(I.hariIso(tgl))) throw gagal("Belum absen masuk.");
+    const pos = await posisi(db, t, tpl, d);
+    if (!pos.dalam) throw gagal("di-luar-zona");
+    const ref = db.doc(`absensi/${dokId(p.uid, tgl)}`);
+    if ((await t.get(ref)).exists) throw new HttpsError("already-exists", "Sudah ada absen hari ini.");
+    t.set(ref, baru(p, tgl, tpl, titik(d, now, pos, wifi), { status: "lembur", lemburMulai: ts(now) }));
+    return { tanggal: tgl };
   });
 }
 
@@ -182,6 +187,8 @@ const absensiWifiAdmin = onCall(opsi, async (req) => {
       const m = s.get("minta");
       if (d.putusan === "lepas") return t.delete(ref);
       if (!m) throw gagal("Tidak ada permintaan ganti HP.");
+      // HP yang diminta bisa sudah didaftarkan orang lain sambil menunggu
+      if (d.putusan === "setuju" && (await t.get(db.collection("absensi_perangkat").where("hash", "==", m.hash))).docs.some((x) => x.id !== d.uid)) throw gagal("HP ini sudah terdaftar untuk karyawan lain.");
       t.update(ref, d.putusan === "setuju" ? { hash: m.hash, agen: m.agen, sejak: ts(now), minta: null } : { minta: null });
     });
     return { ok: true };

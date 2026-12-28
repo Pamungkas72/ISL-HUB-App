@@ -20,6 +20,7 @@ const kartu = (judul, ket, isi = "") => `<section class="abs-kartu"><h3>${judul}
 const lembar = (isi) => `<div class="abs-lembar">${isi}</div>`;
 const pesanGalat = (er) => {
   const m = String((er && er.message) || "");
+  if (/lembur-berjalan/.test(m)) return "Lembur sedang berjalan. Tutup lewat formulir lembur di HP terdaftar.";
   if (/di-luar-jaringan/.test(m)) return "Sambungkan ke WiFi kantor dulu. Data seluler tidak dihitung.";
   if (/di-luar-zona/.test(m)) return "Lokasi Anda di luar zona kantor.";
   if (/terlalu-pagi/.test(m)) return "Absen masuk paling awal 2 jam sebelum jam masuk.";
@@ -37,8 +38,11 @@ export async function layarWifi(ctx) {
   try { st = await api("status"); } catch (er) { console.warn(er); return false; }
   if (!C.masihAktif()) return true;
   if (!st || !st.jaringanAda) return false;
-  if (st.perangkat !== "ok") return tampilDaftar(), true;
   const B = C.B, d = B.dokPulang;
+  if (st.perangkat !== "ok") {
+    if (!d && ((B.hari && B.hari.masuk) || B.libur)) return false;
+    return tampilDaftar(d ? "lama-pulang" : "lama"), true;
+  }
   if (!d && B.hari && B.hari.masuk) return false;
   if (!d && B.libur) { if (!st.jaringan) return false; C.huruf(bulat(C.jam(new Date()), "Hari libur", jaringanKet()) + kartu("Masuk untuk lembur?", "Hari libur tidak tercatat otomatis.", tombol("mulai", "Mulai lembur", true)), "Absen"); await susulan(); return true; }
   if (!d) { await (st.jaringan ? masukOtomatis() : tampilLuar()); await susulan(); return true; }
@@ -57,24 +61,23 @@ async function masukOtomatis() {
     if (C.masihAktif()) C.muatUlang();
     return r;
   } catch (er) {
-    if (/already-exists/.test(String(er && er.code))) return C.muatUlang();
     if (C.masihAktif()) tampilLuar(pesanGalat(er));
   }
 }
 function tampilLuar(alasan) {
   C.huruf(bulat(C.jam(new Date()), "Belum hadir", jaringanKet(), "w") + kartu("Belum terdeteksi di kantor", `<span>${e(alasan || "Sambungkan ke WiFi kantor. Data seluler tidak dihitung.")}</span>`, tombol("ulang", "Periksa lagi", true) + tombol("lama", "Absen dengan selfie + GPS")), "Absen");
 }
-function tampilDaftar() {
-  const m = st.perangkat;
+function tampilDaftar(lama) {
+  const m = st.perangkat, cadangan = tombol(lama, lama === "lama" ? "Absen dengan selfie + GPS" : "Absen pulang dengan selfie + GPS");
   C.huruf(m === "belum"
-    ? kartu("Daftarkan HP ini", "Satu HP untuk satu karyawan. Ganti HP perlu persetujuan HRD. Lokasi hanya dibaca saat absen.", tombol("daftar", "Daftarkan HP ini", true) + tombol("lama", "Absen dengan selfie + GPS"))
-    : kartu("HP ini bukan HP terdaftar", m === "menunggu" ? "Permintaan ganti HP menunggu persetujuan HRD." : "Akun Anda terdaftar di HP lain.", (m === "lain" ? tombol("daftar", "Ajukan ganti HP", true) : "") + tombol("lama", "Absen dengan selfie + GPS")), "Absen");
+    ? kartu("Daftarkan HP ini", "Satu HP untuk satu karyawan. Ganti HP perlu persetujuan HRD. Lokasi hanya dibaca saat absen.", tombol("daftar", "Daftarkan HP ini", true) + cadangan)
+    : kartu("HP ini bukan HP terdaftar", m === "menunggu" ? "Permintaan ganti HP menunggu persetujuan HRD." : "Akun Anda terdaftar di HP lain.", (m === "lain" ? tombol("daftar", "Ajukan ganti HP", true) : "") + cadangan), "Absen");
 }
 /** Lembur yang lupa ditutup (maks. 7 hari): tawarkan isian susulan. */
 async function susulan() {
   const batas = C.tambahHari(C.B.tgl, -7), buka = C.B.dokPulang && C.B.dokPulang.tanggal;
   let docs = []; try { docs = await C.absenSaya(); } catch (er) { return console.warn(er); }
-  const d = docs.find((x) => x.lemburMulai && !x.pulang && !x.lembur && x.tanggal >= batas && x.tanggal !== buka);
+  const d = docs.find((x) => x.lemburMulai && !x.pulang && (!x.lembur || x.lembur === "ditolak") && x.tanggal >= batas && x.tanggal !== buka);
   const w = C.root.querySelector(".abs"); if (!d || !w || !C.masihAktif()) return;
   w.querySelector(".abs-kepala").insertAdjacentHTML("afterend", `<div class="abs-alert abs-alert--warn" role="status"><b>Lembur belum ditutup</b><span>${e(C.tglPanjang(d.tanggal))}</span>${tombol("susulan:" + d.tanggal, "Isi jam pulang susulan", true)}</div>`);
 }

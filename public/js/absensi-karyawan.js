@@ -322,6 +322,7 @@ async function galat(er) {
   const pesan = String((er && er.message) || ""), kode = String((er && er.code) || "");
   if (/perlu-dinas/.test(pesan)) { S.paksaDinas = true; aturForm(); gambarKirim(); return toast("<b>Di luar zona.</b><br>Lengkapi formulir dinas luar, lalu kirim lagi.", "bahaya"); }
   if (/akurasi/.test(pesan)) { toast("<b>Akurasi lokasi kurang.</b><br>Pindah ke area terbuka, lokasi diperbarui otomatis.", "bahaya"); return cariLokasi(); }
+  if (/lembur-berjalan/.test(pesan)) return toast("Lembur sedang berjalan. Tutup lewat formulir lembur di HP terdaftar.", "bahaya");
   if (/terlalu-pagi/.test(pesan)) return toast("<b>Belum waktunya absen.</b><br>Absen masuk paling awal 2 jam sebelum jam masuk.", "bahaya");
   if (/libur/.test(pesan)) { toast("<b>Hari ini libur.</b><br>Absen tidak diperlukan.", "bahaya"); return gambar(); }
   if (/pulang-awal/.test(pesan)) { if (await konfirmasi("Pulang lebih awal?", `Jam kerja baru selesai ${e(titik(S.B.tplPulang.selesai))}. Absen pulang akan dicatat sebagai pulang awal.`, "Ya, pulang awal", "Batal")) return kirim(true); return; }

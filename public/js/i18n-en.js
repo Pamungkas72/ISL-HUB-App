@@ -6,6 +6,7 @@
   Object.assign(k, {
 /*K-MULAI*/
     /* K-ABSEN-WIFI */
+    "Lembur sedang berjalan. Tutup lewat formulir lembur di HP terdaftar.": "Overtime is running. Close it with the overtime form on your registered phone.",
     "WiFi kantor": "Office WiFi",
     "Di luar WiFi kantor": "Outside office WiFi",
     "Masuk untuk lembur?": "Here for overtime?",
