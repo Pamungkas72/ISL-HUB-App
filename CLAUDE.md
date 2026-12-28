@@ -24,6 +24,14 @@ Versi, batasan, dan risiko: `docs/alat-claude.md`. **Aturan repo ini selalu mena
 - Pertanyaan dan pilihan kepada pemilik lewat pop-up pilihan, dengan jawaban yang direkomendasikan di urutan pertama. Untuk perubahan visual besar, tunjukkan 3 desain dalam bentuk gambar dulu.
 - **Setiap pilihan yang menyangkut UX atau isi tampilan wajib disertai gambar** (aturan pemilik, 2 Des 2026): tata letak, isian/kolom form, metrik atau kartu dashboard, label, urutan, dan juga **ide/rekomendasi fitur dari sesi**. Kirim gambar HP + desktop tiap opsi (`SendUserFile`) **sebelum** pop-up, dan pop-up menyebut opsi yang sama. Pilihan yang murni teknis/non-visual (penyedia API, aturan data) boleh tanpa gambar. Pemilik tidak perlu mengingatkan lagi.
 
+## Siklus hidup prototipe (aturan pemilik, 28 Des 2026; berlaku di DEPO ISL dan ISL HUB, untuk semua agen AI)
+- Revisi desain UI dan fungsi dikerjakan lewat **prototipe** (HTML atau kanvas) sampai pemilik setuju, baru dibangun di kode aplikasi.
+- Prototipe dianggap **selesai** bila fiturnya sudah dibangun, tergabung ke `main`, **dan pemilik sudah mencoba lalu menyatakan OK**. Belum ada pernyataan itu: jangan dihapus.
+- Setelah selesai, **hapus** prototipenya: berkas di `docs/kesepakatan/prototipe/` (folder `alat/` tetap) **dan** artefak pratinjaunya di claude.ai, di commit yang sama dengan pembaruan catatan status. Bila penghapusan artefak butuh tindakan pemilik, sebutkan judulnya.
+- Yang dipertahankan: dokumen kesepakatan (`docs/kesepakatan/*.md`; ganti tautan ke prototipe dengan keterangan "dihapus, lihat riwayat Git"), alat uji, dan apa pun yang dipakai aplikasi atau tes.
+- Hanya prototipe proyek ini. Dokumen lain milik pemilik tidak disentuh.
+- Prototipe lama (sebelum 28 Des 2026): **buat daftarnya dulu** dan hapus hanya yang pemilik setujui.
+
 ## Sepakati dulu, baru bangun (aturan pemilik, 2 Des 2026)
 Berlaku untuk **fitur, konsep, menu, atau logika baru** (bukan perbaikan bug kecil yang jelas). Tujuan: tidak membangun lalu merevisi ulang karena beda persepsi. Kode **tidak boleh ditulis** sebelum tahap 4.
 1. **Ringkasan pemahaman** (5–10 poin): tujuan, pengguna/peran, alur langkah demi langkah, aturan dan sumber data, **yang tidak termasuk**. Pemilik mengoreksi.
