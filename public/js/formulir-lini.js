@@ -777,7 +777,7 @@ const suSyarat = (t, o = {}) => {
 };
 FL.SU_SK = { lepas: suSyarat('lepas'), driver: suSyarat('driver'), operasional: suSyarat('operasional') };
 const SU_KOL = [
-  { k: 'tipe', nama: 'Tipe kendaraan', ph: 'CDD Long' }, { k: 'merek', nama: 'Merek', ph: 'Mitsubishi' }, { k: 'nopol', nama: 'Nopol', ph: 'B 9234 XYZ' }, { k: 'tahun', nama: 'Tahun', ph: '2022' }, { k: 'model', nama: 'Tipe box', ph: 'Box' }, { k: 'kub', nama: 'Kubikasi', ph: '20 m³' }, { k: 'tonase', nama: 'Tonase', ph: '4 ton' },
+  { k: 'tipe', nama: 'Tipe kendaraan', ph: 'CDD Long' }, { k: 'nopol', nama: 'Nopol', ph: 'B 9234 XYZ' }, { k: 'tahun', nama: 'Tahun', ph: '2022' }, { k: 'model', nama: 'Tipe box', ph: 'Box' }, { k: 'kub', nama: 'Kubikasi', ph: '20 m³' }, { k: 'tonase', nama: 'Tonase', ph: '4 ton' },
   { k: 'tarif', nama: 'Sewa per bulan (Rp)', num: true },
   { k: 'deposit', nama: 'Deposit (Rp)', num: true, u: ['lepas'] },
   { k: 'driver', nama: 'Driver / orang / bulan (Rp)', num: true, u: SU_DRV }, { k: 'jumlah', nama: 'Jumlah driver', ph: '1', u: SU_DRV },
@@ -796,7 +796,7 @@ LINI.sewa_unit = {
 
   opsiAwal: { masa: '12 bulan', tipeSewa: 'lepas', booking: 'tidak', bookingNom: '', asuransi: 'exclude', area: '', zona1: '', zona2: '', zona3: '' },
   bagian: [
-    { judul: 'Tarif sewa unit', kolom: SU_KOL, baris: [{ tipe: 'CDD Long', merek: '', nopol: '', tahun: '', model: '', kub: '', tonase: '', tarif: '', deposit: '', driver: '', jumlah: '', ket: '', _baru: true }] },
+    { judul: 'Tarif sewa unit', kolom: SU_KOL, baris: [{ tipe: 'CDD Long', nopol: '', tahun: '', model: '', kub: '', tonase: '', tarif: '', deposit: '', driver: '', jumlah: '', ket: '', _baru: true }] },
     { judul: 'Uang jalan per rute', sub: 'Variabel Cost: tarif per rit, kolom zona opsional (mis. Kalijati, Wanasari)', tampil: st => suTipe(st) === 'operasional',
       kolom: [{ k: 'rute', nama: 'Rute', ph: 'Port Patimban – GD VF Subang – Depo Retur Patimban' }, { k: 'unit', nama: 'Tipe unit', ph: 'CDD Long' }, { k: 'z1', nama: 'Tarif per rit (Rp)', num: true }, { k: 'z2', nama: 'Zona 2', num: true }, { k: 'z3', nama: 'Zona 3', num: true }], baris: [{ rute: '', unit: '', z1: '', z2: '', z3: '', _baru: true }] },
   ],
@@ -825,18 +825,16 @@ LINI.sewa_unit = {
     if (t === 'operasional') { const z = SU_ZONA(st); (st.rows[1] || []).forEach(r => ['z1', 'z2', 'z3'].forEach((k, i) => { if (String(r.rute || '').trim() && num(r[k]) > 0) out.push({ item: `Uang jalan ${r.rute}${z[i] ? ' (' + z[i] + ')' : ''}`, satuan: 'per rit', jual: num(r[k]), modal: null, bagian: 'Uang jalan' }); })); }
     return out;
   },
-  /* baris kartu membulat, satuan di bawah angka: A. Tarif sewa unit (No, Tipe, [Merek, Nopol, Tahun, Ton, CBM], Tarif, [Deposit | Driver], Keterangan), B. Uang jalan per rute (tipe operasional) */
+  /* baris kartu membulat, satuan di bawah angka: A. Tarif sewa unit (No, Tipe, [Nopol, Tahun, Ton, CBM], Tarif, [Deposit | Driver], Keterangan), B. Uang jalan per rute (tipe operasional) */
   dok(st) {
     const t = suTipe(st), op = t === 'operasional', dr = SU_DRV.includes(t), o = st.opsi || {}, units = (st.rows[0] || []).filter(r => num(r.tarif) > 0);
     const v = x => String(x || '').trim() || '—', harga = (x, sat) => ({ v: hargaSel(x), ...(num(x) > 0 ? { rp: true, sat } : {}), kotak: true, a: 'r' });
     const ada = (rows, k) => rows.some(r => String(r[k] || '').trim());
-    /* Merek, Nopol, Tahun, Ton, CBM hanya tampil bila ada isinya; Keterangan mengambil sisa lebar 674 */
-    const spek = [['Merek', 'Brand', 'merek', 86], ['Nopol', 'Plate no.', 'nopol', 78], ['Tahun', 'Year', 'tahun', 46], ['Ton', 'Ton', 'tonase', 40], ['CBM', 'CBM', 'kub', 40]].filter(x => ada(units, x[2]));
-    /* dengan Nopol, kolom lain dirapatkan supaya Keterangan tetap terbaca */
-    const rapat = ada(units, 'nopol'), lb = (w, k) => rapat ? k : w, sempit = { merek: 70, tahun: 44, tonase: 32, kub: 34 };
+    /* Nopol, Tahun, Ton, CBM hanya tampil bila ada isinya; Keterangan mengambil sisa lebar 674 */
+    const spek = [['Nopol', 'Plate no.', 'nopol', 78], ['Tahun', 'Year', 'tahun', 46], ['Ton', 'Ton', 'tonase', 40], ['CBM', 'CBM', 'kub', 40]].filter(x => ada(units, x[2]));
     const dp = t === 'lepas' && units.some(r => num(r.deposit) > 0);
-    const kolom = [{ h: 'No', hEn: 'No', w: 28, a: 'c' }, { h: 'Tipe', hEn: 'Type', w: lb(90, 72), a: 'c' }, ...spek.map(([h, hEn, k, w]) => ({ h, hEn, w: lb(w, sempit[k] || w), a: 'c' })),
-      { h: 'Tarif sewa', hEn: 'Rental rate', w: dp ? lb(126, 118) : lb(140, 118), a: 'c' }, ...(dp ? [{ h: 'Deposit', hEn: 'Deposit', w: lb(126, 118), a: 'c' }] : []), ...(dr ? [{ h: 'Driver', hEn: 'Driver', w: lb(136, 118), a: 'c' }] : [])];
+    const kolom = [{ h: 'No', hEn: 'No', w: 28, a: 'c' }, { h: 'Tipe', hEn: 'Type', w: 90, a: 'c' }, ...spek.map(([h, hEn, , w]) => ({ h, hEn, w, a: 'c' })),
+      { h: 'Tarif sewa', hEn: 'Rental rate', w: dp ? 126 : 140, a: 'c' }, ...(dp ? [{ h: 'Deposit', hEn: 'Deposit', w: 126, a: 'c' }] : []), ...(dr ? [{ h: 'Driver', hEn: 'Driver', w: 136, a: 'c' }] : [])];
     kolom.push({ h: 'Keterangan', hEn: 'Remarks', w: 674 - kolom.reduce((n, k) => n + k.w, 0), a: 'c' });
     const baris = units.map((r, i) => {
       const ket = [r.model, r.ket].map(x => String(x || '').trim()).filter(Boolean); if (dr && !/driver/i.test(ket.join(' '))) ket.push(`${num(r.jumlah) || 1} driver`);

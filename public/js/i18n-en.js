@@ -2758,7 +2758,6 @@
     "Unggah PDF quotation atau lampiran harga dari vendor sebagai dasar tarif. Riwayat penawaran tersimpan di sini.": "Upload a quotation PDF or vendor price attachment as the rate basis. The offer history is kept here.",
     "Unggah foto": "Upload photo",
     "Unit dan tarif sewa": "Units and rental rates",
-    "Merek": "Brand",
     "Nopol": "Plate number",
     "Tipe unit": "Unit type",
     "Tarif sewa unit": "Unit rental rates",
