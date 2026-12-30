@@ -52,8 +52,8 @@ function pilihEntitas(awal = 'isl', boleh = true, ctx = {}) {
 const DOC_CSS = `
 .isl-page{width:794px;height:1123px;background:#fff;position:relative;overflow:hidden;font-family:ISLInt,Arial,sans-serif;color:#1e2833;font-size:11.6px;line-height:1.55;padding:46px 54px 0;box-sizing:border-box;text-align:left}
 .isl-page *{box-sizing:border-box}
-.isl-top,.isl-bot{position:absolute;left:0;right:0;height:7px;background:#2B7BBF;z-index:3}.isl-top{top:0}.isl-bot{bottom:0}
-.isl-top:after{content:"";position:absolute;left:0;top:0;height:7px;width:150px;background:#F2994A}
+.isl-top,.isl-bot{position:absolute;left:0;right:0;height:7px;background:#1E8FC0;z-index:3}.isl-top{top:0}.isl-bot{bottom:0}
+.isl-top:after{content:"";position:absolute;left:0;top:0;height:7px;width:150px;background:#F89000}
 .isl-body>:last-child{margin-bottom:0 !important}
 .isl-body{height:1003px;overflow:hidden;position:relative}
 .isl-foot{position:absolute;left:54px;right:54px;bottom:30px;display:flex;justify-content:space-between;font-size:9px;color:#7a8794;border-top:1px solid #dfe4ea;padding-top:6px}
@@ -75,11 +75,11 @@ const DOC_CSS = `
 .isl-page.d1 .isl-kopA-garis{margin-bottom:14px}.isl-page.d2 .isl-kopA-garis{margin-bottom:8px}
 
 
-.isl-kop2{display:flex;align-items:center;gap:12px;padding:0 0 8px;border-bottom:2px solid #2B7BBF;margin-bottom:12px;height:46px;min-height:46px;max-height:46px;overflow:hidden;box-sizing:border-box}
+.isl-kop2{display:flex;align-items:center;gap:12px;padding:0 0 8px;border-bottom:2px solid #1E8FC0;margin-bottom:12px;height:46px;min-height:46px;max-height:46px;overflow:hidden;box-sizing:border-box}
 .isl-kop2 .lg2{height:28px;width:auto;flex:none}.isl-kop2 .k2{min-width:0}.isl-kop2 .k2>b,.isl-kop2 .k2>span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.isl-kop2 .k2{flex:1;text-align:right;font-size:10px;color:#4a5866;line-height:1.45}.isl-kop2 .k2 b{font-family:ISLPJS,Arial;font-weight:700;color:#10233F;font-size:10.5px}
 .isl-hd{display:flex;justify-content:space-between;align-items:flex-end;border-top:1px solid #dfe4ea;border-bottom:1px solid #dfe4ea;padding:16px 0 14px;margin:6px 0 18px}
 .isl-hd h1{margin:0;font-family:ISLPJS,Arial;font-weight:800;font-size:25px;letter-spacing:-.3px;color:#10233F;line-height:1}
-.isl-hd .s{font-size:9.5px;letter-spacing:2px;text-transform:uppercase;color:#F2994A;font-weight:700;margin-top:6px}
+.isl-hd .s{font-size:9.5px;letter-spacing:2px;text-transform:uppercase;color:#F89000;font-weight:700;margin-top:6px}
 .isl-hd .n{text-align:right}.isl-hd .n small{display:block;font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:#7a8794;font-weight:700}.isl-hd .n b{font-family:ISLPJS,Arial;font-size:13px;color:#10233F;font-weight:700}.isl-hd .n span{display:block;color:#4a5866;margin-top:3px}
 .isl-two{display:block;margin-bottom:16px}
 .isl-two .l{font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:#7a8794;font-weight:700;margin-bottom:3px}.isl-two b{font-family:ISLPJS,Arial;font-weight:700;color:#10233F;font-size:12px}.isl-two .up b{font-family:ISLInt,Arial;font-size:11.6px}
@@ -88,15 +88,15 @@ const DOC_CSS = `
 .isl-two__meta{display:flex;flex-wrap:wrap;gap:4px 28px;margin-top:6px;font-size:10.8px}.isl-two__meta .l{display:inline;margin:0 7px 0 0}.isl-two__meta b{font-family:ISLInt,Arial;font-size:11.4px}.isl-two__meta small{font-size:10.8px}
 .isl-p{text-align:justify;margin:0 0 12px}
 table.isl-t{width:100%;border-collapse:collapse;font-size:10.6px;margin-top:4px;table-layout:fixed}
-.isl-t th{background:#DCEAF7;color:#10233F;font-family:ISLPJS,Arial;font-weight:700;font-size:9.4px;letter-spacing:.5px;text-transform:uppercase;padding:8px;text-align:left;border:1px solid #fff;border-bottom:2px solid #2B7BBF}
+.isl-t th{background:#DCEAF7;color:#10233F;font-family:ISLPJS,Arial;font-weight:700;font-size:9.4px;letter-spacing:.5px;text-transform:uppercase;padding:8px;text-align:left;border:1px solid #fff;border-bottom:2px solid #1E8FC0}
 .isl-t td{padding:6px 8px;border-bottom:1px solid #DDE6EF;vertical-align:middle;word-wrap:break-word}
 .isl-t tbody tr:not(.bag):not(.sub):not(.tot):not(.terb):nth-child(even) td{background:#F6FAFD}
 .isl-t .r{text-align:right;white-space:nowrap}.isl-t .c{text-align:center}
 /* "Rp" ikut font dan warna angkanya (em bawaan browser miring); hanya untuk baris yang ditandai rpSama */
 .isl-page .isl-t em.rp.rp--sama{font:inherit;color:inherit;margin-right:3px}
-.isl-t tr.bag td{background:#EAF2FA;font-family:ISLPJS,Arial;font-weight:700;font-size:9.6px;letter-spacing:.6px;color:#10233F;border-left:3px solid #F2994A}
+.isl-t tr.bag td{background:#EAF2FA;font-family:ISLPJS,Arial;font-weight:700;font-size:9.6px;letter-spacing:.6px;color:#10233F;border-left:3px solid #F89000}
 .isl-t tr.sub td{font-family:ISLPJS,Arial;font-weight:700;font-size:10px;color:#10233F;background:#F1F7FC}
-.isl-t tr.tot td{background:#FDEBD3;color:#10233F;font-family:ISLPJS,Arial;font-weight:800;font-size:11.6px;padding:9px 8px;border:none;border-top:2px solid #F2994A}
+.isl-t tr.tot td{background:#FDEBD3;color:#10233F;font-family:ISLPJS,Arial;font-weight:800;font-size:11.6px;padding:9px 8px;border:none;border-top:2px solid #F89000}
 .isl-t tr.terb td{border:none;padding:8px 0 0;font-size:10px;color:#5b6977;font-style:italic}
 .isl-t .ket{font-size:9.6px;color:#6b7886}
 .isl-cc tbody tr td{background:none !important;border-bottom:1px solid #E7ECF2}
@@ -114,8 +114,8 @@ table.isl-t{width:100%;border-collapse:collapse;font-size:10.6px;margin-top:4px;
 .isl-cc td.cc-no{text-align:center;font-weight:700;color:#C86A12;width:34px}
 .isl-cc tr.cc-induk td.cc-uraian{font-weight:700;color:#10233F}
 .isl-cc tr.cc-anak td.cc-uraian{padding-left:22px;color:#33414f}
-.isl-cc tbody tr.cc-induk:not(:first-child) td{border-top:2px solid #F2994A}
-.isl-cc tbody tr:last-child td{border-bottom:2px solid #F2994A}
+.isl-cc tbody tr.cc-induk:not(:first-child) td{border-top:2px solid #F89000}
+.isl-cc tbody tr:last-child td{border-bottom:2px solid #F89000}
 .isl-mx caption{caption-side:top;text-align:left;font-family:ISLPJS,Arial;font-weight:800;font-size:11.5px;color:#10233F;padding:0 0 5px}
 .isl-mx th .su{display:block;font-weight:500;text-transform:none;letter-spacing:0;font-size:8.6px;color:#4a5866}
 .isl-mx td.c{text-align:center}
@@ -158,13 +158,13 @@ table.isl-t{width:100%;border-collapse:collapse;font-size:10.6px;margin-top:4px;
 .isl-page.d2 .isl-h4{margin:7px 0 2px;font-size:11.5px}.isl-page.d2 .isl-gt{margin:3px 0 1px;font-size:9.8px}.isl-page.d2 .isl-ti{font-size:10px;margin-bottom:0}
 .isl-page.d2 .isl-ttd{margin-top:8px;gap:30px}.isl-page.d2 .isl-ttd .lbl{height:30px;line-height:1.3}.isl-page.d2 .isl-ttd .sg{height:96px;margin:0}.isl-page.d2 .isl-ttd .sg .cap{height:76px}.isl-page.d2 .isl-ttd .sg .tt{height:50px}.isl-page.d2 .isl-ttd .rA{height:20px;line-height:18px}.isl-page.d2 .isl-ttd .rB{height:16px;line-height:16px;font-size:10px}.isl-page.d2 .isl-ttd .rC{height:18px;line-height:18px;margin-top:2px;font-size:10.4px}.isl-page.d2 .isl-note{margin-top:8px;font-size:8.6px}
 
-.isl-t th{background:#EEF3F8;color:#1B3556;font-size:8.2px;letter-spacing:.7px;padding:4px 8px;line-height:1.25;border:0;border-top:1.5px solid #2B7BBF;border-bottom:1px solid #C5D3E2}
+.isl-t th{background:#EEF3F8;color:#1B3556;font-size:8.2px;letter-spacing:.7px;padding:4px 8px;line-height:1.25;border:0;border-top:1.5px solid #1E8FC0;border-bottom:1px solid #C5D3E2}
 .isl-mx thead tr:nth-child(2) th{border-top:0;padding:3px 8px;background:#F5F8FC;color:#3C5575}
 .isl-t td{padding:5px 8px;font-size:10.2px;border-bottom:1px solid #E7EDF3}
 .isl-t tbody tr:not(.bag):not(.sub):not(.tot):not(.terb):nth-child(even) td{background:transparent}
-.isl-t tr.bag td{background:transparent;border-left:0;border-bottom:1px solid #C5D3E2;padding:8px 8px 3px;font-size:8.8px;letter-spacing:.9px;color:#2B7BBF;font-weight:800}
+.isl-t tr.bag td{background:transparent;border-left:0;border-bottom:1px solid #C5D3E2;padding:8px 8px 3px;font-size:8.8px;letter-spacing:.9px;color:#1E8FC0;font-weight:800}
 .isl-t tr.sub td{background:#F7FAFD;font-size:9.6px;padding:4px 8px}
-.isl-t tr.tot td{background:#FDEBD3;font-size:10.8px;padding:6px 8px;border-top:1.5px solid #F2994A}
+.isl-t tr.tot td{background:#FDEBD3;font-size:10.8px;padding:6px 8px;border-top:1.5px solid #F89000}
 .isl-mx caption{font-size:10.5px;padding:0 0 4px}.isl-mx th .su{font-size:7.8px}
 .isl-page.d1 .isl-t th{padding:3px 7px}.isl-page.d1 .isl-t td{padding:3.5px 7px}.isl-page.d2 .isl-t th{padding:3px 6px}.isl-page.d2 .isl-t td{padding:2.5px 6px}
 .isl-page.d1 .isl-t tr.bag td{padding:6px 7px 2px}.isl-page.d2 .isl-t tr.bag td{padding:4px 6px 2px}
@@ -219,7 +219,7 @@ table.isl-t.isl-kisi{border-collapse:collapse;margin-left:-1px}.isl-kisi th,.isl
 .isl-page.tema-b::before{width:100%;height:100%;background-size:100% 100%;background-position:0 0}
 .isl-page.tema-b table.isl-t:not(.isl-mx):not(.isl-kisi){background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 12px rgba(16,35,63,.07);border-collapse:separate;border-spacing:0}
 .isl-page.tema-b table.isl-t:not(.isl-mx):not(.isl-kisi) th{background:#4C9BD6;color:#fff;border:0}
-.isl-page.tema-b table.isl-t:not(.isl-mx):not(.isl-kisi) tr.bag td{background:#F0F6FC;color:#2B7BBF;font-weight:700;border-left:0;border-bottom:0}
+.isl-page.tema-b table.isl-t:not(.isl-mx):not(.isl-kisi) tr.bag td{background:#F0F6FC;color:#1E8FC0;font-weight:700;border-left:0;border-bottom:0}
 .isl-page.tema-b table.isl-t:not(.isl-mx):not(.isl-kisi) tbody tr:not(.bag):not(.sub):not(.tot):not(.terb):nth-child(even) td{background:#fff}
 .isl-page.tema-b table.isl-t:not(.isl-mx):not(.isl-kisi) td{border-color:#eef2f7}
 .isl-flinfo{display:grid;grid-template-columns:1fr 1fr;gap:4px 28px;margin:-6px 0 14px;font-size:11px}
@@ -231,7 +231,7 @@ table.isl-fl{margin-top:12px}
 .isl-fl caption{caption-side:top;text-align:left;font-family:ISLPJS,Arial;font-weight:800;font-size:11.5px;color:#10233F;padding:0 0 6px;background:transparent}
 .isl-fl caption .isl-fl-sub{font-family:ISLInt,Arial;font-weight:400;font-size:9.6px;color:#6b7886;margin-left:8px;letter-spacing:0}
 .isl-kv td{padding:5px 8px}.isl-kv td.k{color:#5b6977;font-weight:600;background:#F6FAFD !important}
-.isl-kv .lnk{color:#2B7BBF;word-break:break-all}
+.isl-kv .lnk{color:#1E8FC0;word-break:break-all}
 .isl-gal{margin-top:10px}.isl-gal__cap{font-family:ISLPJS,Arial;font-weight:800;font-size:11.5px;color:#10233F;padding:0 0 6px}
 .isl-gal__r{display:flex;gap:8px}.isl-gal__r figure{margin:0;flex:0 0 calc((100% - 16px) / 3);max-width:calc((100% - 16px) / 3)}
 .isl-gal__i{height:128px;border-radius:6px;overflow:hidden;background:#EAF2FA}.isl-gal__i img{width:100%;height:100%;object-fit:cover;display:block}
@@ -265,7 +265,7 @@ table.isl-fl{margin-top:12px}
    Satu kelompok = satu kartu putih bersudut membulat; judul kolom sekali per halaman; kolom 20 ft dan 40 ft diberi warna; satuan/keterangan sub-baris. */
 .isl-page.tema-b table.isl-t.isl-kartu:not(.isl-mx):not(.isl-kisi){background:none;border-radius:0;box-shadow:none;overflow:visible;border-collapse:separate;border-spacing:0;border:0;margin-top:0;margin-bottom:11px;table-layout:fixed}
 .isl-page.tema-b table.isl-t.isl-kartu caption{display:table-caption;caption-side:top;text-align:left;padding:0 0 5px;background:none;color:#10233F;font-family:ISLPJS,Arial;white-space:nowrap}
-.isl-kartu caption .bd{display:inline-block;width:21px;height:21px;line-height:21px;border-radius:50%;background:#F2994A;color:#fff;font-style:normal;font-weight:800;font-size:10.5px;text-align:center;vertical-align:middle;margin-right:8px}
+.isl-kartu caption .bd{display:inline-block;width:21px;height:21px;line-height:21px;border-radius:50%;background:#F89000;color:#fff;font-style:normal;font-weight:800;font-size:10.5px;text-align:center;vertical-align:middle;margin-right:8px}
 .isl-kartu caption b{font-weight:800;font-size:12px;vertical-align:middle}
 .isl-kartu caption small{font-family:ISLInt,Arial;font-weight:500;font-size:9.4px;color:#7a8794;margin-left:8px;vertical-align:middle}
 .isl-page.tema-b table.isl-t.isl-kartu:not(.isl-mx):not(.isl-kisi) thead th{background:none;color:#7a8794;border:0;font-size:8.6px;letter-spacing:1.2px;text-transform:uppercase;font-weight:700;padding:0 14px 5px}
@@ -288,7 +288,7 @@ table.isl-fl{margin-top:12px}
 .isl-page .isl-jalur.isl-jalur--kartu{display:flex;align-items:baseline;gap:8px;margin:12px 0 7px;padding:5px 12px;border-radius:8px;border-left:4px solid;text-transform:none;letter-spacing:0;font-size:12px}
 .isl-jalur--kartu b{font-weight:800}.isl-jalur--kartu small{font-family:ISLInt,Arial;font-weight:500;font-size:9.4px;color:#6b7a90}
 .isl-page .isl-jalur--k-hijau{background:#E6F4EC;border-left-color:#1A7A4D;color:#145C3A}.isl-page .isl-jalur--k-merah{background:#FBE9E7;border-left-color:#B3261E;color:#8C1D17}
-.isl-page .isl-jalur--k-biru{background:#E8F2FB;border-left-color:#2B7BBF;color:#14507F}.isl-page .isl-jalur--k-oranye{background:#FDF0E3;border-left-color:#F2994A;color:#9A4F0B}
+.isl-page .isl-jalur--k-biru{background:#E8F2FB;border-left-color:#1E8FC0;color:#14507F}.isl-page .isl-jalur--k-oranye{background:#FDF0E3;border-left-color:#F89000;color:#9A4F0B}
 .isl-page .isl-jalur--k-isl{background:linear-gradient(90deg,#1E8FC0,#3AA6D6);border-left-color:#F89000;color:#fff}.isl-jalur--k-isl small{color:#EAF6FC}
 /* Trailer: beberapa buntut dalam satu sel tarif (lencana berwarna; Rangka bawaan tanpa lencana) */
 .isl-kartu .ln{display:flex;justify-content:flex-end;align-items:center;gap:8px;padding:1px 0}.isl-kartu .ln+.ln{border-top:1px dashed #D5DEE8;margin-top:1px;padding-top:2px}
@@ -322,7 +322,7 @@ table.isl-fl{margin-top:12px}
 .isl-page.tema-b table.isl-t.isl-kartu--dst:not(.isl-mx):not(.isl-kisi) tbody tr td:nth-child(n+3):nth-child(even){background:#E8F2FB !important}
 .isl-page.tema-b table.isl-t.isl-kartu--dst:not(.isl-mx):not(.isl-kisi) tbody tr.bag td{background:#EEF5FC !important;color:#1c4a78;font-family:ISLPJS,Arial;font-weight:800;font-size:9.6px;letter-spacing:0;text-transform:uppercase;padding:5px 12px;border:0;border-top:7px solid #fff;border-radius:0 6px 6px 0 !important;box-shadow:inset 4px 0 0 #3C8DD0;background-clip:padding-box}
 .isl-page.tema-b table.isl-t.isl-kartu--dst:not(.isl-mx):not(.isl-kisi) tbody tr.bag:first-child td{border-top:0}
-.isl-page.tema-b table.isl-t.isl-kartu--dst:not(.isl-mx):not(.isl-kisi) tbody tr.bag--oranye td{background:#FEF3E7 !important;color:#9a5410;box-shadow:inset 4px 0 0 #F2994A}
+.isl-page.tema-b table.isl-t.isl-kartu--dst:not(.isl-mx):not(.isl-kisi) tbody tr.bag--oranye td{background:#FEF3E7 !important;color:#9a5410;box-shadow:inset 4px 0 0 #F89000}
 .isl-chip{display:inline-block;font-family:ISLInt,Arial;font-size:8.4px;font-weight:700;padding:1px 8px;border-radius:9px;letter-spacing:.2px}
 .isl-chip--rg{background:#E8F2FB;color:#1c5f9a}.isl-chip--ex{background:#FDEBD8;color:#b55d0e}.isl-chip--ok{background:#E6F4EC;color:#145C3A}
 .isl-chip--cap{margin-left:10px;vertical-align:middle}
@@ -347,13 +347,13 @@ table.isl-fl{margin-top:12px}
 .isl-page table.isl-t.dz tbody td.dp-nm{text-align:center !important;padding-left:2px !important;padding-right:2px !important;border-left:1px solid rgba(30,143,192,.28) !important}
 .isl-page table.isl-t.dz tbody td:last-child{border-right:1px solid rgba(30,143,192,.28) !important}.isl-page table.isl-t.dz tbody tr:last-child td{border-bottom:1px solid rgba(30,143,192,.28) !important}
 .isl-page table.isl-t.dz tbody tr:last-child td:first-child{border-radius:0 0 0 12px}.isl-page table.isl-t.dz tbody tr:last-child td:last-child{border-radius:0 0 12px 0}
-.dz .dp-no{font:800 13px ISLPJS,Arial;color:#10233F}.dz td .rp{font:700 8.5px ISLPJS,Arial;font-style:normal;color:#2B7BBF;margin-right:3px;vertical-align:3px}.dz-rapat td .rp{font-size:7px;margin-right:1px}
+.dz .dp-no{font:800 13px ISLPJS,Arial;color:#10233F}.dz td .rp{font:700 8.5px ISLPJS,Arial;font-style:normal;color:#1E8FC0;margin-right:3px;vertical-align:3px}.dz-rapat td .rp{font-size:7px;margin-right:1px}
 .dz-lb{display:inline-block;margin-left:8px;padding:0 7px;border:1px solid #1E8FC0;border-radius:99px;font:800 7.5px/13px ISLPJS,Arial;letter-spacing:.6px;text-transform:uppercase;color:#0E5A82;background:#fff;vertical-align:2px}.isl-page table.isl-t.dz-cc thead th.cc-g{background:#1F9D5F !important}.isl-page table.isl-t.dz-cc thead th.cc-r{background:#D64545 !important}.isl-page table.isl-t.dz-cc td small.isl-sat{display:block !important;background:none !important;border:0 !important;border-radius:0 !important;padding:1px 0 0 !important;text-align:right;font-family:ISLInt,Inter,Arial !important;font-style:italic;color:#0E5A82 !important;font-weight:400 !important;font-size:11px !important}.isl-page table.isl-t.dz-cc td small.isl-sat sup{font-size:inherit;vertical-align:baseline;margin-right:2px;top:0}.isl-page table.isl-t.dz-cc td small.isl-sat b{font-weight:700}.dz-rt b{font-weight:800}.dz-rt .dz-o{display:inline-block;white-space:nowrap}.dz-rt u{display:inline-block;text-decoration:none;color:#F89000;padding:0 6px}
-.dz-ex{display:inline-block;font:800 7.5px ISLPJS,Arial;letter-spacing:.6px;color:#fff;background:#F2994A;border-radius:20px;padding:2px 7px;margin-left:8px;vertical-align:middle}
+.dz-ex{display:inline-block;font:800 7.5px ISLPJS,Arial;letter-spacing:.6px;color:#fff;background:#F89000;border-radius:20px;padding:2px 7px;margin-left:8px;vertical-align:middle}
 .dz-nt{display:inline-block;margin-left:8px;font:600 10.5px ISLPJS,Arial;color:#5b6b80;vertical-align:middle}.dz-sup{font:800 9px ISLPJS,Arial;color:#F89000;margin-left:4px;vertical-align:top;top:0}.dz-via{font:500 10px/1.4 ISLInt,Arial;color:#6b7c93}
 .dzn{font-size:10px;line-height:1.7;color:#44556b;margin:0 0 6px}.dzn b{color:#F89000;margin-right:7px}.dzn-r{font-size:9.5px}
 /* ---- Quotation seragam (kesepakatan 14 Des 2026, docs/kesepakatan/quotation-seragam.md): kop B, kepala A, kaki berkontak, TTD kotak formulir, matriks CC, judul bagian Depo ---- */
-.isl-page{--nv:#10233F;--bl:#2B7BBF;--or:#F2994A;--ab:#7a8794;--gr:#dde6ef;--k1:#F3F8FD;--k2:#E8F2FB;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.isl-page{--nv:#10233F;--bl:#1E8FC0;--or:#F89000;--ab:#7a8794;--gr:#dde6ef;--k1:#F3F8FD;--k2:#E8F2FB;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* Kop B: alamat ringkas 2 baris (teks maks 290 px, bebas dari pita diagonal) + pita 7 layanan ISL di bawah garis */
 .isl-page .isl-kopA.kb{height:72px;min-height:72px;max-height:72px}.isl-page .isl-kopA.kb .lg{height:66px}.isl-page .isl-kopA.kb .ki{max-width:290px}
 .q2-ad{font-size:9px;line-height:1.45;color:#4a5866}.q2-ad span{white-space:nowrap}.q2-ad .al{white-space:normal}.q2-ad em{font-style:normal;color:#1E8FC0;margin:0 4px}
@@ -363,7 +363,7 @@ table.isl-fl{margin-top:12px}
 /* Kop lanjutan B: logo 44 px + garis pemisah + nama perusahaan di kiri, nomor dan customer di kanan */
 .isl-kop2.k2b{height:62px;min-height:62px;max-height:62px;gap:10px}.isl-kop2.k2b .lg2{height:44px}
 .isl-kop2 .nm{border-left:1px solid #dfe4ea;padding-left:10px;font:800 11px ISLPJS,Arial;color:#10233F;line-height:1.25;white-space:nowrap}
-.isl-kop2 .nm small{display:block;font:italic 600 8.5px ISLInt,Arial;color:#F2994A}
+.isl-kop2 .nm small{display:block;font:italic 600 8.5px ISLInt,Arial;color:#F89000}
 /* Kepala surat A: baris berlabel, tinggi mengikuti isi; NPWP dan UP rata kanan satu kolom; teks panjang mengecil (pasKop) lalu dipotong "…" */
 .q2-kp{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:16px;row-gap:5px;align-content:start;margin-bottom:10px;padding:9px 16px;border-radius:10px;background:#EEF8FD;border-left:5px solid #1E8FC0;font-size:11px;color:var(--nv)}
 .q2-kp .l{padding-top:2px;font-size:8.6px;letter-spacing:1.3px;text-transform:uppercase;color:#1E8FC0;font-weight:700;white-space:nowrap}
@@ -403,7 +403,7 @@ table.isl-fl{margin-top:12px}
 .q2-mx .gj .hj{background:#1F9D60}.q2-mx .gj .mr{background:#D64545}
 .q2-mx .gj th.pt{background:#fff;color:var(--nv);text-align:left;padding:4px 10px;border-left:4px solid var(--or);border-bottom:1px solid #e3eaf2}
 .o3{display:flex;gap:6px;align-items:center;white-space:nowrap}.o3 .ch{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font:800 10px ISLPJS,Arial;color:var(--nv);max-width:300px;overflow:hidden;text-overflow:ellipsis}
-.o3 .k{background:#E1EEF9}.o3 .k svg{color:#2B7BBF}.o3 .u{background:#FDEBD7}.o3 .u svg{color:#E8831F}
+.o3 .k{background:#E1EEF9}.o3 .k svg{color:#1E8FC0}.o3 .u{background:#FDEBD7}.o3 .u svg{color:#E8831F}
 .q2-mx .uk th{background:#fff;font:700 9.5px ISLInt,Arial;color:var(--ab);text-align:right}.q2-mx .uk th:first-child{text-align:left}
 .q2-mx td.r{text-align:right;font:800 11px ISLPJS,Arial;color:var(--nv);white-space:nowrap;font-variant-numeric:tabular-nums}
 .q2-mx td.r .rp{font:700 8px ISLPJS,Arial;color:var(--bl);margin-right:2px;vertical-align:5px;letter-spacing:.3px}
@@ -412,7 +412,7 @@ table.isl-fl{margin-top:12px}
 .q2-mx tr.bd td{background:#fff;color:var(--nv);padding:10px 12px 6px;border-bottom:2px solid var(--c);font:800 10px ISLPJS,Arial;letter-spacing:.8px;text-transform:uppercase}
 .q2-mx tr.bd td b{font:800 10px ISLPJS,Arial;color:var(--nv)}.q2-mx tr.bd small{font:500 9px ISLInt,Arial;letter-spacing:0;text-transform:none;color:var(--ab);margin-left:8px}
 .q2-mx tr.bd .bi{display:inline-flex;width:22px;height:22px;border-radius:50%;background:var(--c);color:#fff;align-items:center;justify-content:center;vertical-align:middle;margin-right:8px}
-.q2-mx tr.b1{--c:#2B7BBF}.q2-mx tr.b2{--c:#17A2B8}.q2-mx tr.b3{--c:#F2994A}.q2-mx tr.b4{--c:#7A5AD6}.q2-mx tr.b5{--c:#6B7B8C}
+.q2-mx tr.b1{--c:#1E8FC0}.q2-mx tr.b2{--c:#17A2B8}.q2-mx tr.b3{--c:#F89000}.q2-mx tr.b4{--c:#7A5AD6}.q2-mx tr.b5{--c:#6B7B8C}
 /* Tabel Trailer rute berpita (14 Des 2026): chip asal → tujuan, 20 ft biru dan 40 ft oranye lebar tetap, baris belang; lencana sasis berat satu warna oranye */
 .q2-mx.tq td{height:36px;padding:4px 10px}.q2-mx.tq td b{font:700 11px ISLPJS,Arial}
 .pn{color:var(--or);flex:none;vertical-align:-1px}
@@ -518,7 +518,7 @@ table.isl-fl{margin-top:12px}
 .dp-fn{font:600 9px ISLInt,Arial;color:var(--ab);margin:2px 0 6px}
 .dp-p .dp-fl,.dp-p .dp-fl div,.dp-p .dp-fl .dp-m{color:#000 !important;font-weight:800 !important}
 .dp-p .dp-fl em{color:rgba(0,0,0,.55) !important;font-weight:500 !important}.dp-fn{color:rgba(0,0,0,.55)}
-.dp-bj{display:inline-block;margin-top:3px;padding:1px 8px;border-radius:999px;border:1px solid #F2994A;font:800 8.5px ISLPJS,Arial;color:#000;background:#FFF4E8}
+.dp-bj{display:inline-block;margin-top:3px;padding:1px 8px;border-radius:999px;border:1px solid #F89000;font:800 8.5px ISLPJS,Arial;color:#000;background:#FFF4E8}
 .dc-ch{display:flex;flex-wrap:wrap;align-items:center;gap:3px}.dc-ch .cp{padding:2px 8px;border-radius:999px;background:#E1EEF9;font:800 10.5px ISLPJS,Arial;color:#000}.dc-s{font:800 13px ISLPJS,Arial;color:var(--or);font-style:normal}
 .dp-n7 th,.dp-n7 td.r{padding-left:3px !important;padding-right:4px !important}.dp-n7 td.r .rp{font-size:7px;margin-right:1px}
 .dp-p td.r .rp{font-weight:700 !important}
@@ -594,8 +594,7 @@ table.isl-fl{margin-top:12px}
 .q2fC .chip .it svg{display:block;margin:0;flex:none}
 .q2fC .chip .it.x,.q2fC .chip .x{display:inline-flex;align-items:center;line-height:1}
 .q2fC .chip .it svg{transform:translateY(-.5px)}
-/* garis kop satu warna biru, tanpa degradasi (19 Des), berlaku di semua quotation */
-.isl-page .isl-kopA-garis{background:#1E8FC0 !important}.isl-page .isl-kopA .dv{background:#1E8FC0 !important}
+
 `;
 /* kop LPCL lebih pendek (logo melebar, 50 px) dan nama di kop tidak berubah ukuran */
 const DOC_CSS_LPC = `.isl-page.lpc .isl-kopA .lg{height:50px}.isl-page.lpc .isl-kop2 .lg2{height:26px}.isl-page.lpc .isl-kop2.k2b .lg2{height:34px}.isl-page.lpc .isl-kopA .ki b{font-size:12px;letter-spacing:.7px}.isl-page.lpc .isl-kopA{gap:12px}.isl-page.lpc .isl-kopA .kk{column-gap:10px}`;
