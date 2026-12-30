@@ -825,19 +825,20 @@ LINI.sewa_unit = {
     if (t === 'operasional') { const z = SU_ZONA(st); (st.rows[1] || []).forEach(r => ['z1', 'z2', 'z3'].forEach((k, i) => { if (String(r.rute || '').trim() && num(r[k]) > 0) out.push({ item: `Uang jalan ${r.rute}${z[i] ? ' (' + z[i] + ')' : ''}`, satuan: 'per rit', jual: num(r[k]), modal: null, bagian: 'Uang jalan' }); })); }
     return out;
   },
-  /* baris kartu membulat, satuan di bawah angka: A. Tarif sewa unit (No, Tipe, [Merek, Tahun, Ton, CBM], Tarif, [Driver], Keterangan), B. Uang jalan per rute (tipe operasional) */
+  /* baris kartu membulat, satuan di bawah angka: A. Tarif sewa unit (No, Tipe, [Merek, Tahun, Ton, CBM], Tarif, [Deposit | Driver], Keterangan), B. Uang jalan per rute (tipe operasional) */
   dok(st) {
     const t = suTipe(st), op = t === 'operasional', dr = SU_DRV.includes(t), o = st.opsi || {}, units = (st.rows[0] || []).filter(r => num(r.tarif) > 0);
     const v = x => String(x || '').trim() || '—', harga = (x, sat) => ({ v: hargaSel(x), ...(num(x) > 0 ? { rp: true, sat } : {}), kotak: true, a: 'r' });
     const ada = (rows, k) => rows.some(r => String(r[k] || '').trim());
     /* Merek, Tahun, Ton, CBM hanya tampil bila ada isinya; Keterangan mengambil sisa lebar 674 */
     const spek = [['Merek', 'Brand', 'merek', 86], ['Tahun', 'Year', 'tahun', 46], ['Ton', 'Ton', 'tonase', 40], ['CBM', 'CBM', 'kub', 40]].filter(x => ada(units, x[2]));
+    const dp = t === 'lepas' && units.some(r => num(r.deposit) > 0);
     const kolom = [{ h: 'No', hEn: 'No', w: 28, a: 'c' }, { h: 'Tipe', hEn: 'Type', w: 90, a: 'c' }, ...spek.map(([h, hEn, , w]) => ({ h, hEn, w, a: 'c' })),
-      { h: 'Tarif sewa', hEn: 'Rental rate', w: 140, a: 'c' }, ...(dr ? [{ h: 'Driver', hEn: 'Driver', w: 136, a: 'c' }] : [])];
+      { h: 'Tarif sewa', hEn: 'Rental rate', w: dp ? 126 : 140, a: 'c' }, ...(dp ? [{ h: 'Deposit', hEn: 'Deposit', w: 126, a: 'c' }] : []), ...(dr ? [{ h: 'Driver', hEn: 'Driver', w: 136, a: 'c' }] : [])];
     kolom.push({ h: 'Keterangan', hEn: 'Remarks', w: 674 - kolom.reduce((n, k) => n + k.w, 0), a: 'c' });
     const baris = units.map((r, i) => {
       const ket = [r.model, r.ket].map(x => String(x || '').trim()).filter(Boolean); if (dr && !/driver/i.test(ket.join(' '))) ket.push(`${num(r.jumlah) || 1} driver`);
-      return { c: [String(i + 1), { v: v(r.tipe), b: true }, ...spek.map(x => v(r[x[2]])), harga(r.tarif, 'per bulan'), ...(dr ? [harga(r.driver, 'per orang / bulan')] : []), { v: ket.join(', ') || '—', a: 'k c' }] };
+      return { c: [String(i + 1), { v: v(r.tipe), b: true }, ...spek.map(x => v(r[x[2]])), harga(r.tarif, 'per bulan'), ...(dp ? [harga(r.deposit, 'per unit')] : []), ...(dr ? [harga(r.driver, 'per orang / bulan')] : []), { v: ket.join(', ') || '—', a: 'k c' }] };
     });
     const kls = 'isl-kartu su-t', blok = baris.length ? [{ jenis: 'tabel', q2: true, headSendiri: true, alir: true, kelas: kls, huruf: 'A', cap: judulTampil(st, 0, this.bagian[0]), sub: op ? 'Tarif tetap per unit' : 'Per unit', ...(op ? { tag: ['f', 'Fix Cost'] } : {}), kolom, baris }] : [];
     if (op) {

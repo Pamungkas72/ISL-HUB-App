@@ -555,7 +555,8 @@ table.isl-fl{margin-top:12px}
 .isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) :is(th,td).r{text-align:right}
 .isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) :is(th,td).c{text-align:center;padding-left:3px !important;padding-right:3px !important}
 .su-t td.k{font-size:10px;color:var(--ab)}
-.su-nil{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:baseline;column-gap:5px;background:#EEF5FB;border-radius:8px;padding:4px 8px;text-align:right;font:800 13px ISLPJS,Arial;color:var(--nv);white-space:nowrap}
+.isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) tbody tr td.r{padding-left:3px !important;padding-right:3px !important}
+.su-nil{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:baseline;column-gap:4px;background:#EEF5FB;border-radius:8px;padding:4px 6px;text-align:right;font:800 13px ISLPJS,Arial;color:var(--nv);white-space:nowrap}
 .su-nil em.rp{margin-right:auto;font:700 8.5px ISLPJS,Arial;font-style:normal;color:#1E8FC0}
 .su-nil small.isl-sat{flex-basis:100%;margin:0;font:500 8.5px ISLInt,Arial;color:#4a5b70}
 /* lencana Fix Cost / Variable Cost sejajar judul blok */
