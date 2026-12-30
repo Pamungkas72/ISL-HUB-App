@@ -548,14 +548,16 @@ table.isl-fl{margin-top:12px}
 /* Sewa Unit (27 Des 2026, opsi A): tiap baris kartu membulat, judul kolom polos, tabel unit dan uang jalan sama */
 .isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi){border-collapse:separate !important;border-spacing:0 4px !important;border:0 !important;border-radius:0 !important;width:100% !important;table-layout:fixed;margin-top:8px !important}
 .isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) thead th{background:transparent !important;border:0 !important;color:#000 !important;font-weight:800 !important;font-size:9px !important;letter-spacing:.8px !important;padding:0 3px 2px !important;white-space:nowrap;text-align:center !important}
-.isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) tbody tr td{background:#fff !important;border:0 !important;border-top:1px solid #D3DFEB !important;border-bottom:1px solid #D3DFEB !important;border-radius:0 !important;padding:6px 7px !important;font-weight:500;text-align:left;vertical-align:middle}
+.isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) tbody tr td{background:#fff !important;border:0 !important;border-top:1px solid #D3DFEB !important;border-bottom:1px solid #D3DFEB !important;border-radius:0 !important;padding:6px 5px !important;font-size:12.5px !important;font-weight:500;text-align:left;vertical-align:middle}
 .isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) tbody tr td:first-child{border-left:1px solid #D3DFEB !important;border-radius:10px 0 0 10px !important}
 .isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) tbody tr td:last-child{border-right:1px solid #D3DFEB !important;border-radius:0 10px 10px 0 !important}
 .isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) tbody tr td b{font-weight:800;color:var(--nv)}
 .isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) :is(th,td).r{text-align:right}
 .isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) :is(th,td).c{text-align:center;padding-left:3px !important;padding-right:3px !important}
-.su-t td.k{font-size:10px;color:var(--ab)}
-.su-nil{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:baseline;column-gap:5px;background:#EEF5FB;border-radius:8px;padding:4px 8px;text-align:right;font:800 13px ISLPJS,Arial;color:var(--nv);white-space:nowrap}
+.isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) tbody tr td.k{font-size:11.5px !important}
+.su-t td.k{color:var(--ab)}
+.isl-page.tema-b table.isl-t.isl-kartu.su-t:not(.isl-mx):not(.isl-kisi) tbody tr td.r{padding-left:3px !important;padding-right:3px !important}
+.su-nil{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:baseline;column-gap:4px;background:#EEF5FB;border-radius:8px;padding:4px 6px;text-align:right;font:800 13px ISLPJS,Arial;color:var(--nv);white-space:nowrap}
 .su-nil em.rp{margin-right:auto;font:700 8.5px ISLPJS,Arial;font-style:normal;color:#1E8FC0}
 .su-nil small.isl-sat{flex-basis:100%;margin:0;font:500 8.5px ISLInt,Arial;color:#4a5b70}
 /* lencana Fix Cost / Variable Cost sejajar judul blok */
