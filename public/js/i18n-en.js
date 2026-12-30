@@ -2759,6 +2759,7 @@
     "Unggah foto": "Upload photo",
     "Unit dan tarif sewa": "Units and rental rates",
     "Merek": "Brand",
+    "Nopol": "Plate number",
     "Tipe unit": "Unit type",
     "Tarif sewa unit": "Unit rental rates",
     "Untuk kontrak": "For the contract",
