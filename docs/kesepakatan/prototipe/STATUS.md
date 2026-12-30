@@ -1,6 +1,6 @@
 # Status prototipe ISL HUB
 
-Diperbarui 28 Des 2026. Aturan: `CLAUDE.md`, "Siklus hidup prototipe". Tidak ada yang dihapus tanpa konfirmasi pemilik. Artefak claude.ai pasangannya ikut dihapus bersama berkasnya.
+Diperbarui 30 Des 2026. Aturan: `CLAUDE.md`, "Siklus hidup prototipe". Tidak ada yang dihapus tanpa konfirmasi pemilik. Artefak claude.ai pasangannya ikut dihapus bersama berkasnya.
 
 | Prototipe | Isi | Status |
 |---|---|---|
@@ -9,5 +9,6 @@ Diperbarui 28 Des 2026. Aturan: `CLAUDE.md`, "Siklus hidup prototipe". Tidak ada
 | `master-rute.html` | Master rute trucking | Menunggu konfirmasi (sudah dibangun) |
 | `distribusi-alur.html` | Alur pengiriman Distribusi/Trailer | Menunggu konfirmasi (sudah dibangun); bagian Finance belum dibangun, periksa dulu |
 | `absensi-wifi.html` | Absen WiFi kantor dan lembur | Menunggu konfirmasi (tahap 1 sudah dibangun) |
+| Kanvas claude.ai "Sewa Unit, desain disepakati" | PDF Sewa Unit (acuan komentar revisi) | Aktif (revisi berjalan) |
 | `quotation-seragam/` | Cermin PDF quotation | Disimpan (dipakai sebagai cermin PDF dan masih berjalan) |
 | `alat/` | Alat uji | Bukan prototipe, tetap |
