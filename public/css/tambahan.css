@@ -3871,6 +3871,9 @@ input[data-rp]:not(.fl-ck__in *):not(.fl-minp__m *){background-image:url("data:i
 .ff-ubah>b{width:18px;text-align:center}
 .ff-pilih{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 @media(min-width:900px){.ff-pilih{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.ff-atcost{display:grid;gap:4px;align-content:center;justify-items:start}
+.ff-isi.is-atcost{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ff-isi.is-atcost>label:first-child{grid-column:auto}
 .ff-menu{position:relative;flex:none}
 .ff-menu summary{list-style:none;width:40px;height:44px;display:grid;place-items:center;border-radius:10px;cursor:pointer;color:var(--mr-muted);font-size:20px}
 .ff-menu summary::-webkit-details-marker{display:none}

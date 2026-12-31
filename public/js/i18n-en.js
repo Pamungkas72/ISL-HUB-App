@@ -54,6 +54,9 @@
     "delivery": "delivery",
     "Menu": "Menu",
     "Jenis muatan": "Load type",
+    "Jadikan at cost": "Mark as at cost",
+    "Isi tarif": "Enter a rate",
+    "Tanpa nominal, ditagih sesuai bukti": "No amount, billed against receipts",
     /* /K-FF */
     /* K-ABSEN-WIFI */
     "Lembur sedang berjalan. Tutup lewat formulir lembur di HP terdaftar.": "Overtime is running. Close it with the overtime form on your registered phone.",

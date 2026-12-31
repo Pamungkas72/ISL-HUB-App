@@ -2165,6 +2165,7 @@ const judulFF = (b, en) => b.judul && typeof b.judul === 'object' ? (en ? b.judu
 const curFF = (st, b, r) => asingFF(st, b.def) ? r.cur || 'IDR' : 'IDR';
 /* tarif belum diisi: pakai harga layanan yang sudah disetujui customer (rupiah), kosong bila tidak ada */
 function tarifFF(st, b, r) {
+  if (r.atCost) return 0;   /* angka lama tetap disimpan, dipakai lagi bila at cost dibatalkan */
   if (ada(r.tarif)) return num(r.tarif) || 0;
   if (curFF(st, b, r) !== 'IDR') return 0;
   const j = QT()._jualSetujui ? QT()._jualSetujui('freight_forwarding', namaFF(st, r, st.jenis === 'intl')) : null;
@@ -2186,7 +2187,7 @@ function hitungFF(st, b, r) {
   const cur = curFF(st, b, r), tarif = tarifFF(st, b, r), qty = qtyFF(st, r), satuanRp = Math.round(tarif * kursFF(st, cur));
   return { cur, tarif, qty, satuanRp, jumlah: Math.round(satuanRp * qty) };
 }
-const kursTampilFF = st => [...new Set(tampilFF(st).flatMap(x => x.rows.map(y => curFF(st, x.b, y.r))))].filter(c => c !== 'IDR');
+const kursTampilFF = st => [...new Set(tampilFF(st).flatMap(x => x.rows.filter(y => !y.r.atCost).map(y => curFF(st, x.b, y.r))))].filter(c => c !== 'IDR');
 const kursPakaiFF = st => [...new Set(tampilFF(st).flatMap(x => x.rows.filter(y => tarifFF(st, x.b, y.r) > 0).map(y => curFF(st, x.b, y.r))))].filter(c => c !== 'IDR');
 const kemasFF = (st, en) => { const k = String(st.info.kemas || '').trim(), baku = Object.keys(KEMAS_FF).find(x => x.toLowerCase() === k.toLowerCase()); if (baku === 'Curah') return en ? 'Bulk' : 'Curah'; return `${st.info.koli || ''} ${en && baku ? KEMAS_FF[baku] : k.toLowerCase()}`.trim(); };
 /* jenis kemasan yang pernah diketik di penawaran lain ikut jadi pilihan */
@@ -2195,6 +2196,8 @@ function daftarKemasFF() {
   return [...Object.keys(KEMAS_FF), ...lain].filter((v, i, a) => a.findIndex(x => x.toLowerCase() === v.toLowerCase()) === i).slice(0, 12);
 }
 
+const adaAtCostFF = st => tampilFF(st).some(x => x.rows.some(y => y.r.atCost));
+const SK_ATCOST_FF = { teks: 'Layanan bertanda “At cost” tidak termasuk dalam total dan ditagih sebesar biaya aktual pihak ketiga sesuai bukti.', en: 'Items marked “At cost” are not included in the total and are billed at actual third-party cost against evidence.' };
 /* S&K bawaan ringkas (satu daftar berurutan); teks sendiri dari Pengaturan menggantikannya */
 function syaratFF(st) {
   const tp = tipeFF(st), darat = st.moda === 'Darat', udara = st.moda === 'Udara', intl = st.jenis === 'intl', eks = intl && st.arah === 'Ekspor', ddp = intl && termFF(st).toUpperCase() === 'DDP';
@@ -2212,6 +2215,7 @@ function syaratFF(st) {
     darat ? x('Toleransi muat/bongkar 6 jam; inap truk hari pertama 50%, kedua 75%, ketiga dan seterusnya 100% dari tarif. Muatan overload/ODOL tidak diangkut.', 'Loading and unloading free time is 6 hours; truck overnight is 50% of the rate on day one, 75% on day two and 100% from day three. Overloaded or oversized (ODOL) cargo is not carried.')
       : x(`Berat, volume, dan jumlah mengikuti aktual${tp === 'LCL' || udara ? ' (tarif atas berat tertagih)' : ''}. Pembatalan setelah pemesanan: biaya yang sudah timbul ditagih.`, `Actual weight, volume and quantity apply${tp === 'LCL' || udara ? ' (on chargeable weight)' : ''}. On cancellation after booking, costs incurred are billed.`),
     x(`Biaya pihak ketiga di luar tabel ditagih sebagai reimbursement sesuai bukti, antara lain ${reimb[0]}, dan biaya lain yang timbul.`, `Third-party costs not listed in the table are reimbursed against evidence, including ${reimb[1]} and any other costs incurred.`),
+    adaAtCostFF(st) && SK_ATCOST_FF,
     x(`Customer menjamin data, dokumen, dan isi barang benar serta lengkap${intl ? ', dan mengurus izin serta lartas' : ''}. Denda, biaya, dan klaim akibat kesalahan atau keterlambatannya ditanggung customer.`,
       `The customer warrants correct and complete data, documents and cargo descriptions, obtains all permits, ${eks ? 'delivers cargo and documents before closing time' : 'sends documents at least 3 working days before arrival'}, and bears all costs, fines and claims caused by error or delay.`),
     pabean,
@@ -2260,10 +2264,10 @@ MESIN.ff = {
     const baris = (x, y) => {
       const b = x.b, r = y.r, p = `susun.${k}.${x.bi}.rows.${y.ri}`, h = hitungFF(st, b, r), nm = namaFF(st, r, intl), di = kat.find(z => normT(z.nama) === normT(nm));
       const id = `${x.bi}.${y.ri}`, ket = ada(r.ket) || r.pakaiKet;
-      return `<div class="ff-baris"><div class="ff-ubah"><input data-fl="${esc(p)}.nama" value="${esc(nm)}" placeholder="Nama layanan" aria-label="Nama layanan" autocomplete="off" list="ff-dl-kat">${menu(`${ket ? '' : butir('ff-ket', id, 'Tambah keterangan')}${bisaKatalog() && nm && !di ? butir('ff-simpan-item', id, 'Simpan ke katalog') : ''}${butir('ff-hapus', id, 'Hapus baris')}${di && katalogHapusBoleh() ? butir('kat-hapus', di.id, 'Hapus dari katalog') : ''}`)}</div>
-        <div class="ff-isi${asingFF(st, b.def) ? ' is-asing' : ''}">${asingFF(st, b.def) ? `<div class="fl-f ff-kombo"><span>Mata uang</span><input data-ffcur="${x.bi}.${y.ri}" value="${esc(h.cur)}" maxlength="3" autocomplete="off" placeholder="Ketik atau pilih" aria-label="Mata uang"><div class="ff-saran">${Object.entries(CUR_FF).map(([c, n]) => `<button type="button" data-fla="ff-cur" data-flx="${x.bi}.${y.ri}.${c}" data-no-i18n>${c} · ${n}</button>`).join('')}</div></div>` : ''}<label class="fl-f"><span>Tarif (${h.cur === 'IDR' ? 'Rp' : h.cur})</span>${inpAngka(`${p}.tarif`, h.tarif || '', '0', h.cur === 'IDR' ? '' : 'data-asing')}</label>
+      return `<div class="ff-baris"><div class="ff-ubah"><input data-fl="${esc(p)}.nama" value="${esc(nm)}" placeholder="Nama layanan" aria-label="Nama layanan" autocomplete="off" list="ff-dl-kat">${menu(`${ket ? '' : butir('ff-ket', id, 'Tambah keterangan')}${bisaKatalog() && nm && !di ? butir('ff-simpan-item', id, 'Simpan ke katalog') : ''}${butir('ff-atcost', id, r.atCost ? 'Isi tarif' : 'Jadikan at cost')}${butir('ff-hapus', id, 'Hapus baris')}${di && katalogHapusBoleh() ? butir('kat-hapus', di.id, 'Hapus dari katalog') : ''}`)}</div>
+        ${r.atCost ? `<div class="ff-isi is-atcost"><div class="ff-atcost"><span class="fl-badge">At cost</span><span class="fl-mut">Tanpa nominal, ditagih sesuai bukti</span></div><label class="fl-f"><span>Satuan</span>${inpTeks(`${p}.satuan`, r.satuan, 'Per Shipment', 'list="ff-dl-sat"')}</label></div>` : `<div class="ff-isi${asingFF(st, b.def) ? ' is-asing' : ''}">${asingFF(st, b.def) ? `<div class="fl-f ff-kombo"><span>Mata uang</span><input data-ffcur="${x.bi}.${y.ri}" value="${esc(h.cur)}" maxlength="3" autocomplete="off" placeholder="Ketik atau pilih" aria-label="Mata uang"><div class="ff-saran">${Object.entries(CUR_FF).map(([c, n]) => `<button type="button" data-fla="ff-cur" data-flx="${x.bi}.${y.ri}.${c}" data-no-i18n>${c} · ${n}</button>`).join('')}</div></div>` : ''}<label class="fl-f"><span>Tarif (${h.cur === 'IDR' ? 'Rp' : h.cur})</span>${inpAngka(`${p}.tarif`, h.tarif || '', '0', h.cur === 'IDR' ? '' : 'data-asing')}</label>
           <label class="fl-f"><span>Satuan</span>${inpTeks(`${p}.satuan`, r.satuan, 'Per Shipment', 'list="ff-dl-sat"')}</label><label class="fl-f"><span>Qty</span>${inpAngka(`${p}.qty`, num(r.qty) || '', fmt(qtyFF(st, { ...r, qty: null })), 'data-asing')}</label></div>
-        ${h.cur === 'IDR' ? '' : `<div class="fl-mut" data-flo>${kursFF(st, h.cur) ? `Setara ${fmtRp(h.satuanRp)} (1 ${h.cur} = ${fmtRp(kursFF(st, h.cur))})` : `Isi kurs ${h.cur} di kartu Kurs`}</div>`}
+        ${h.cur === 'IDR' ? '' : `<div class="fl-mut" data-flo>${kursFF(st, h.cur) ? `Setara ${fmtRp(h.satuanRp)} (1 ${h.cur} = ${fmtRp(kursFF(st, h.cur))})` : `Isi kurs ${h.cur} di kartu Kurs`}</div>`}`}
         ${ket ? inpTeks(`${p}.ket`, r.ket, 'Keterangan (opsional)', 'aria-label="Keterangan"') : ''}</div>`;
     };
     const biaya = tampilFF(st).map((x, n) => `<div class="ff-blok"><div class="ff-ubah"><b>${String.fromCharCode(65 + n)}</b><input data-fl="susun.${esc(k)}.${x.bi}.judul" value="${esc(judulFF(x.b, intl))}" placeholder="Judul blok" aria-label="Judul blok" autocomplete="off">${menu(butir('ff-blok-hapus', x.bi, 'Hapus blok'))}</div>
@@ -2288,6 +2292,7 @@ MESIN.ff = {
   },
   aksi(a, x, st, cfg, root) {
     const blok = susunFF(st), [bi, ri] = String(x).split('.').map(Number);
+    if (a === 'ff-atcost') { const r = blok[bi].rows[ri]; r.atCost = !r.atCost; return true; }
     if (a === 'ff-ket') { blok[bi].rows[ri].pakaiKet = true; return true; }
     if (a === 'ff-titik') { const t = [...titikFF(st)]; t[+x] = t[+x] ? 0 : 1; if (t.includes(1)) st.titik = t; return true; }
     if (a === 'ff-kemas') { st.info.kemas = String(x); if (document.activeElement) document.activeElement.blur(); return true; }
@@ -2329,12 +2334,12 @@ MESIN.ff = {
     const kolom = [['No', 'c', 5], [L('Komponen biaya', 'Cost component'), 'l', 30], [L('Tarif', 'Rate'), 'r', 18], [L('Basis', 'Basis'), 'l', 16], ['Qty', 'c', 9], [L('Jumlah (Rp)', 'Amount (IDR)'), 'r', 22]].map(([h, a, w]) => ({ h, a, w }));
     const blok = []; let no = 0, total = 0;
     tampilFF(st).forEach(x => {
-      const isi = x.rows.map(y => ({ r: y.r, h: hitungFF(st, x.b, y.r) })).filter(z => z.h.jumlah > 0); if (!isi.length) return;
+      const isi = x.rows.map(y => ({ r: y.r, h: hitungFF(st, x.b, y.r) })).filter(z => z.h.jumlah > 0 || (z.r.atCost && namaFF(st, z.r, en))); if (!isi.length) return;
       const huruf = String.fromCharCode(65 + blok.length), sub = isi.reduce((s, z) => s + z.h.jumlah, 0); total += sub;
-      blok.push({ jenis: 'tabel', ff: true, kelas: 'isl-trl', cap: `${huruf}. ${judulFF(x.b, en)}`, jumlah: st.total ? angkaDok(sub) : '', kolom,
-        baris: [...isi.map(({ r, h }) => ({ c: [String(++no), r.ket ? `${namaFF(st, r, en)} (${r.ket})` : namaFF(st, r, en), `${h.cur === 'IDR' ? 'Rp' : h.cur} ${fmt(h.tarif)}`, r.satuan || '—', fmt(h.qty), angkaDok(h.jumlah)] })), ...(st.total ? [{ sub: [`Subtotal ${huruf}`, angkaDok(sub)] }] : [])] });
+      blok.push({ jenis: 'tabel', ff: true, kelas: 'isl-trl', cap: `${huruf}. ${judulFF(x.b, en)}`, jumlah: st.total && sub ? angkaDok(sub) : '', kolom,
+        baris: [...isi.map(({ r, h }) => ({ c: [String(++no), r.ket ? `${namaFF(st, r, en)} (${r.ket})` : namaFF(st, r, en), r.atCost ? 'At cost' : `${h.cur === 'IDR' ? 'Rp' : h.cur} ${fmt(h.tarif)}`, r.satuan || '—', r.atCost ? '—' : fmt(h.qty), r.atCost ? '—' : angkaDok(h.jumlah)] })), ...(st.total && sub ? [{ sub: [`Subtotal ${huruf}`, angkaDok(sub)] }] : [])] });
     });
-    if (blok.length && st.total) blok[blok.length - 1].baris.push({ tot: [L('TOTAL BIAYA PENGIRIMAN', 'TOTAL SHIPPING COST'), angkaDok(total)] });
+    if (total && st.total) blok[blok.length - 1].baris.push({ tot: [L('TOTAL BIAYA PENGIRIMAN', 'TOTAL SHIPPING COST'), angkaDok(total)] });
     const kurs = kursPakaiFF(st).filter(c => kursFF(st, c));
     /* kurs wajib tertera setiap ada mata uang asing (pemilik, 31 Des 2026) */
     const teksKurs = kurs.length ? `${L('Kurs yang dipakai', 'Exchange rate applied')}: ${kurs.map(c => `1 ${c} = Rp ${fmt(kursFF(st, c), 2)}`).join(' · ')}. ${L('Nilai rupiah dihitung dengan kurs ini.', 'Rupiah amounts are calculated at this rate.')}` : '';
@@ -2343,7 +2348,7 @@ MESIN.ff = {
   tncGanti(st) {
     normalFF(st);
     const sendiri = ((FL.ffMaster().sk2 || {})[skKunciFF(st)] || []);
-    const items = sendiri.length ? sendiri.map(t => ({ teks: t, en: t })) : syaratFF(st);
+    const items = sendiri.length ? [...sendiri.map(t => ({ teks: t, en: t })), ...(adaAtCostFF(st) ? [SK_ATCOST_FF] : [])] : syaratFF(st);
     return Object.assign([{ judul: '', items }], { tanpaUmum: true });
   },
   cek(st) {
