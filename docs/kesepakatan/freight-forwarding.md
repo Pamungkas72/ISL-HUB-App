@@ -49,3 +49,12 @@ Jenis kemasan: diketik langsung atau dipilih dari pop-up (Palet, Karton, Curah, 
 
 ## Tidak termasuk
 Langkah Biaya (selain yang disebut), sumber tarif, hak akses, lini lain.
+
+## Syarat dan ketentuan bawaan (komentar prototipe, 31 Des 2026; menunggu persetujuan)
+Teks lengkap ID/EN ada di fungsi `syarat()` prototipe. Empat kelompok: biaya dan pembayaran; cakupan dan biaya tambahan; kewajiban customer; tanggung jawab dan klaim. Lalu kalimat penutup baku.
+
+Butir umum untuk **semua lini** (belum diterapkan ke template lain): PPN, TOP 30 hari, rekening Mandiri, denda 2% per bulan, reimbursement 7 hari kerja, tanpa potong tagihan, perubahan tarif, pembatalan, kerugian tidak langsung, batas waktu klaim, persetujuan.
+
+Perlu dikonfirmasi pemilik: tarif PPN 1,1% (akuntan); batas ganti rugi mengikuti STC ALFI/ILFA 2016 (Rp10.000 per kg; Rp50 juta untuk klaim lain); batas klaim 7 hari lebih ketat dari STC; tinjauan ahli hukum sebelum dipakai.
+
+Sumber: [STC ALFI/ILFA 2016](https://hartrodt.com/dl/AH_ID_Standard-Trading-Condition-ALFI-ILFA.pdf), [PPN freight forwarding, PMK 11/2025](https://ortax.org/PMK-11-2025-jasa-kirim-paket-dan-freight-forwarding-pakai-tarif-ppn-1-koma-1-persen), [syarat penawaran ocean freight DHL](https://www.dhl.com/content/dam/dhl/local/us/dhl-global-forwarding/documents/pdf/ocean_freight_quote_disclaimer_2013.pdf).

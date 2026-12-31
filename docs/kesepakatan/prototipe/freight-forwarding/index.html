@@ -60,6 +60,9 @@ h2 small{font-weight:400;font-size:12px;color:var(--muted)}
 .alur b,.bar b{display:block;font-size:11px;line-height:1.35}.alur em{display:block;font-size:11px;color:#8c9bab}
 .bar{background:#F4F9FD;border-top:1px solid #d9e6f2;padding-top:8px;padding-bottom:8px}.bar div{overflow-wrap:anywhere}
 .bar b.term{color:#D97706}.bar small{display:block;font-size:9.4px;color:#5f6b7a}
+.sk{position:absolute;left:62px;width:686px;top:90px}.sk h3{margin:0 0 4px;font-size:12.5px;color:#0E5A82;border-left:5px solid #F89000;padding-left:9px}
+.sk h4{margin:6px 0 1px;font-size:9.6px;text-transform:uppercase;letter-spacing:.6px;color:#0E5A82}.sk ol{margin:0;padding-left:22px;font-size:9.8px;line-height:1.38;text-align:justify}.sk p{margin:9px 0;font-size:10.8px;text-align:justify}
+.lembar .sk img{position:static;display:block;width:100%}
 .kombo{position:relative}
 .saran{display:none;position:absolute;z-index:5;left:0;right:0;top:100%;margin-top:4px;max-height:236px;overflow-y:auto;background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:0 10px 24px rgba(0,0,0,.18);padding:4px}
 .kombo:focus-within .saran{display:block}
@@ -122,6 +125,58 @@ function isiMuat() {
 }
 const infoTagih = () => { const t = tagih(); return t ? `Dihitung: ${t[0].toLocaleString('id-ID')} ${t[1]} (terbesar antara berat dan volume)` : ''; };
 
+// syarat bawaan; tiap butir [Indonesia, English]. Butir umum (semua lini) ditandai komentar "umum".
+function syarat() {
+  const en = S.jenis === 'intl', tp = tipe(), darat = S.moda === 'Darat', udara = S.moda === 'Udara', term = en ? S.term.intl : '';
+  const eks = en && S.arah === 'Ekspor', ddp = term === 'DDP';
+  const pilih = a => a.filter(Boolean).map(x => x[en ? 1 : 0]);
+  return [
+    [en ? 'Charges and payment' : 'Biaya dan pembayaran', pilih([
+      ['Tarif belum termasuk PPN dan pajak lain; dikenakan sesuai ketentuan yang berlaku (jasa pengurusan transportasi dengan biaya angkut: PPN 1,1%).', 'Rates exclude VAT and other taxes, which are charged under prevailing regulations (freight forwarding including transport charges: 1.1% VAT).'], // umum
+      ['Pembayaran TOP 30 hari sejak invoice diterima, hanya ke Bank Mandiri No. 120-001117384-1 a.n. PT Indo Sukses Logistik.', 'Payment is due 30 days after the invoice is received, only to Bank Mandiri Account No. 120-001117384-1, PT Indo Sukses Logistik.'], // umum
+      ['Keterlambatan pembayaran dikenakan denda administrasi 2% per bulan dari nilai tagihan.', 'Late payment is subject to an administrative penalty of 2% per month of the invoice value.'], // umum
+      ['Biaya pihak ketiga (reimbursement) ditagih sesuai bukti dan dibayar paling lambat 7 hari kerja setelah dokumen diterima.', 'Third-party costs (reimbursements) are billed against evidence and are payable within 7 working days of receipt of the documents.'], // umum
+      ['Pembayaran tidak boleh ditunda atau dipotong dengan alasan klaim.', 'Payment may not be withheld or set off on account of any claim.'], // umum
+      ['Tarif dapat berubah bila tarif pelayaran, maskapai, atau vendor, BBM, surcharge, kurs, atau kebijakan pemerintah berubah.', 'Rates may change if carrier or vendor rates, fuel prices, surcharges, exchange rates or government policy change.'], // umum
+    ])],
+    [en ? 'Scope and additional costs' : 'Cakupan dan biaya tambahan', pilih([
+      ['Penawaran hanya mencakup pos pada tabel. Biaya lain ditagih sesuai realisasi dan bukti; biaya mendesak untuk mencegah kerugian lebih besar tetap ditagihkan.', 'This quotation covers only the items in the table. Other costs are billed at actual against evidence, including urgent costs incurred to prevent greater loss.'],
+      darat ? ['Toleransi waktu muat/bongkar 6 jam. Inap truk: hari pertama 50%, kedua 75%, ketiga dan seterusnya 100% dari tarif.', ''] : ['Demurrage, detention, penumpukan (storage), lembur, biaya tunggu, inap truk, jaminan, perbaikan dan pembersihan kontainer ditanggung customer sesuai tagihan.', 'Demurrage, detention, storage, overtime, waiting and truck overnight charges, deposits, and container repair and cleaning are for the customer\'s account as invoiced.'],
+      en && !ddp && !eks && ['Bea masuk, PDRI, cukai, dan pajak impor tidak termasuk.', 'Import duty, import taxes and excise are excluded.'],
+      en && !eks && ['Jalur merah, behandle, pemeriksaan fisik, karantina, SPTNP, denda, dan sanksi pabean ditanggung customer.', 'Red-lane inspection, behandle, physical examination, quarantine, duty reassessment (SPTNP), fines and customs sanctions are for the customer\'s account.'],
+      eks && !ddp && term !== 'DDU' && ['Bea keluar, bea dan pajak di negara tujuan, serta biaya di tujuan tidak termasuk.', 'Export duty, destination duties and taxes, and destination charges are excluded.'],
+      ddp && ['Term DDP: bea dan pajak impor ditagih at cost dan dibayar di muka oleh customer.', 'DDP terms: import duties and taxes are billed at cost and paid in advance by the customer.'],
+      ['Asuransi kargo tidak termasuk dan hanya ditutup atas permintaan tertulis. Tanpa asuransi, risiko barang ada pada customer.', 'Cargo insurance is excluded and arranged only on written request. Uninsured cargo is at the customer\'s risk.'],
+      ['Berat, volume, dan jumlah mengikuti hasil aktual; selisih dihitung ulang.' + (tp === 'LCL' || tp === 'LTL' || udara ? ' Tarif dihitung dari berat tertagih (mana yang lebih besar antara berat dan volume).' : ''), 'Weight, volume and quantity follow actual measurements and differences are recalculated.' + (tp === 'LCL' || udara ? ' Rates apply to the chargeable weight (the greater of weight and volume).' : '')],
+      ['Pembatalan setelah pemesanan ruang atau armada: seluruh biaya yang sudah timbul ditagihkan.', 'On cancellation after space or a vehicle is booked, all costs already incurred are billed.'], // umum
+    ])],
+    [en ? 'Customer obligations' : 'Kewajiban customer', pilih([
+      ['Customer menjamin data, dokumen, dan isi barang benar dan lengkap. Denda, klaim, dan biaya akibat kesalahan atau keterlambatannya ditanggung customer.', 'The customer warrants that data, documents and cargo descriptions are correct and complete, and bears all fines, claims and costs caused by errors or delay.'],
+      en && ['Izin, lisensi, dan larangan/pembatasan (lartas) menjadi tanggung jawab customer.', 'Permits, licences and import or export restrictions are the customer\'s responsibility.'],
+      en && !eks && !udara && ['Dokumen lengkap diterima paling lambat 3 hari kerja sebelum kapal tiba.', 'Complete documents must be received at least 3 working days before vessel arrival.'],
+      en && eks && ['Barang dan dokumen siap sebelum closing time; biaya roll over ditanggung customer.', 'Cargo and documents must be ready before closing time; roll-over costs are for the customer\'s account.'],
+      ['Barang berbahaya (DG), mudah rusak, bernilai tinggi, dan hewan hidup tidak diterima tanpa persetujuan tertulis.', 'Dangerous goods, perishables, valuables and live animals are not accepted without written agreement.'],
+      ['Pengemasan dan penandaan yang memadai menjadi tanggung jawab customer.' + (en ? '' : darat ? ' Muatan melebihi kapasitas (overload/ODOL) tidak diangkut.' : ''), 'Adequate packing and marking are the customer\'s responsibility.' + (udara ? '' : ' Wood packaging must comply with ISPM 15.')],
+      ['Barang yang tidak diambil disimpan atas biaya dan risiko customer. ISL berhak menahan barang dan dokumen sampai seluruh tagihan lunas.', 'Uncollected cargo is stored at the customer\'s cost and risk. ISL may retain cargo and documents until all invoices are paid.'],
+    ])],
+    [en ? 'Liability and claims' : 'Tanggung jawab dan klaim', pilih([
+      ['Ganti rugi barang rusak atau hilang paling tinggi Rp10.000 per kg berat kotor atau senilai barang, mana yang lebih rendah; klaim lain paling tinggi Rp50.000.000 per transaksi.', 'Liability for loss or damage is limited to IDR 10,000 per kg gross weight or the cargo value, whichever is lower; other claims are limited to IDR 50,000,000 per transaction.'],
+      ['ISL tidak menanggung kerugian tidak langsung, termasuk kehilangan keuntungan atau terhentinya produksi.', 'ISL is not liable for indirect or consequential loss, including lost profit or production stoppage.'], // umum
+      ['Jadwal bersifat perkiraan. ISL tidak bertanggung jawab atas keterlambatan karena pengangkut, pelabuhan, instansi, cuaca, atau keadaan kahar.', 'Schedules are estimates. ISL is not liable for delay caused by carriers, ports, authorities, weather or force majeure.'],
+      ['Klaim diajukan tertulis paling lambat 7 hari setelah barang diterima, disertai bukti; gugatan paling lambat 1 tahun.', 'Claims must be made in writing with evidence within 7 days of delivery; legal action within 1 year.'], // umum
+      ['Hal lain tunduk pada Standard Trading Conditions ALFI/ILFA dan hukum Indonesia; sengketa diselesaikan musyawarah, lalu BANI atau pengadilan di Jakarta.', 'Other matters follow the ALFI/ILFA Standard Trading Conditions and Indonesian law; disputes are settled amicably, then by BANI or the Jakarta courts.'],
+      ['Persetujuan atas penawaran ini berarti menyetujui seluruh syarat dan ketentuan.', 'Acceptance of this quotation constitutes agreement to all terms and conditions.'], // umum
+    ])],
+  ];
+}
+function hal2(k, L) {
+  let n = 0;
+  return `<div class="lembar"><div><img src="atas2-${k}.jpg" alt="Kop lanjutan" style="top:0"><div class="sk"><h3>${L('Terms and Conditions', 'Syarat dan Ketentuan')}</h3>
+    ${syarat().map(([judul, butir]) => `<h4>${judul}</h4><ol start="${n + 1}">${butir.map(x => (n++, `<li>${x}</li>`)).join('')}</ol>`).join('')}
+    <p>${L('This quotation is valid until <b>5 January 2027</b>. We trust the above meets your requirements and look forward to working with you. Should you have any questions, please do not hesitate to contact us. Thank you for your attention and trust.', 'Penawaran ini berlaku sampai dengan <b>5 Januari 2027</b>. Demikian penawaran ini kami sampaikan. Besar harapan kami dapat bekerja sama dengan Bapak. Apabila ada hal yang perlu didiskusikan, silakan menghubungi kami. Atas perhatian dan kepercayaannya, kami ucapkan terima kasih.')}</p>
+    <img src="ttd-${k}.jpg" alt="Tanda tangan"></div><img src="bawah2-${k}.jpg" alt="Kaki halaman" style="top:1060px"></div></div>`;
+}
+
 function isian() {
   const on = titik(), intl = S.jenis === 'intl', lok = S.lok[S.jenis], m = S.muat[S.jenis];
   const nama = ['Pickup', 'Pelabuhan asal', 'Pelabuhan tujuan', 'Delivery'];
@@ -176,7 +231,7 @@ function pdf() {
     <table><colgroup>${[34,226,126,96,40,104].map(w => `<col style="width:${w}px">`).join('')}</colgroup><thead><tr>${kepala.map((h, i) => `<th class="${'clrlcr'[i]}">${h}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>
     ${S.total ? `<div class="tot"><span>${L('TOTAL SHIPPING COST', 'TOTAL BIAYA PENGIRIMAN')}</span><span>Rp ${rp(total)}</span></div>` : ''}</div>
     <img src="kaki-${k}.jpg" alt="Kaki halaman" style="top:1048px"></div></div>
-  <div class="lembar"><div><img src="hal2-${k}.jpg" alt="Halaman 2: syarat, penutup, tanda tangan" style="top:0"></div></div>`;
+  ${hal2(k, L)}`;
 }
 
 const skala = () => document.querySelectorAll('.lembar').forEach(e => e.firstElementChild.style.transform = `scale(${e.clientWidth / 794})`);
