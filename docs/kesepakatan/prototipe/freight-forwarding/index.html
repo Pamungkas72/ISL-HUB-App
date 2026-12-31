@@ -51,14 +51,15 @@ h2 small{font-weight:400;font-size:12px;color:var(--muted)}
 .lembar tr.bag td{background:#E8F2FB;font-weight:800;color:#0E5A82}
 .r{text-align:right}.c{text-align:center}.l{text-align:left}
 .tot{display:flex;justify-content:space-between;background:#0E5A82;color:#fff;border-radius:8px;padding:8px 14px;font-weight:800;font-size:12px;margin-top:6px}
-.alur{display:grid;grid-template-columns:repeat(4,1fr);position:relative;text-align:center;margin-bottom:8px}
-.alur s{position:absolute;top:6px;width:25%;height:2px;text-decoration:none}
-.alur div{position:relative}.alur i{display:block;width:8px;height:8px;margin:0 auto 4px;border-radius:50%;box-sizing:content-box;border:3px solid}
-.alur span{display:block;font-size:8.6px;letter-spacing:.8px;text-transform:uppercase;font-weight:700;color:#7a8794}.alur b{display:block;font-size:11.2px}
-.bar{display:flex;align-items:center;background:#EEF7FD;border-radius:9px;padding:0 10px;margin-bottom:10px}
-.bar .chip{background:#F89000;color:#fff;border-radius:6px;padding:3px 11px;font-weight:800;font-size:11px}
-.bar div{padding:6px 11px}.bar div span{display:block;font-size:8.6px;letter-spacing:.8px;text-transform:uppercase;font-weight:700;color:#7a8794}.bar div b{font-size:11.2px}
-.bar .kanan{margin-left:auto;display:flex;padding:0}.bar .kanan div{border-left:1px solid #d9e3ee}
+.info{border:1px solid #d9e6f2;border-radius:10px;margin-bottom:12px;overflow:hidden}
+.alur,.bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:14px;padding:0 14px}
+.alur{position:relative;padding-top:11px;padding-bottom:9px}
+.alur div{position:relative;overflow-wrap:anywhere}.alur i{display:block;width:9px;height:9px;border-radius:50%;border:2px solid;box-sizing:border-box;margin-bottom:5px}
+.alur s{position:absolute;left:13px;top:4px;height:1.5px;text-decoration:none}
+.alur span,.bar span{display:block;font-size:8.4px;letter-spacing:.7px;text-transform:uppercase;font-weight:700;color:#7a8794}
+.alur b,.bar b{display:block;font-size:11px;line-height:1.35}.alur em{display:block;font-size:11px;color:#8c9bab}
+.bar{background:#F4F9FD;border-top:1px solid #d9e6f2;padding-top:8px;padding-bottom:8px}.bar div{overflow-wrap:anywhere}
+.bar b.term{color:#D97706}.bar small{display:block;font-size:9.4px;color:#5f6b7a}
 .kombo{position:relative}
 .saran{display:none;position:absolute;z-index:5;left:0;right:0;top:100%;margin-top:4px;max-height:236px;overflow-y:auto;background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:0 10px 24px rgba(0,0,0,.18);padding:4px}
 .kombo:focus-within .saran{display:block}
@@ -145,12 +146,14 @@ function isian() {
 function pdf() {
   const on = titik(), en = S.jenis === 'intl', lok = S.lok[S.jenis], m = S.muat[S.jenis], L = (a, b) => en ? a : b, udara = S.moda === 'Udara';
   const nama = L(['Pickup', udara ? 'Airport of loading' : 'Port of loading', udara ? 'Airport of discharge' : 'Port of discharge', 'Delivery'], ['Pickup', udara ? 'Bandara asal' : 'Pelabuhan asal', udara ? 'Bandara tujuan' : 'Pelabuhan tujuan', 'Delivery']);
-  const alur = `<div class="alur">${[0,1,2].map(i => `<s style="left:${12.5 + i * 25}%;${on[i] && on[i+1] ? `background:linear-gradient(90deg,${WARNA[i]},${WARNA[i+1]})` : 'height:0;border-top:2px dashed #b6c2cf'}"></s>`).join('')}${nama.map((n, i) => `<div style="${on[i] ? '' : 'color:#8c9bab'}"><i style="border-color:${on[i] ? WARNA[i] : '#b6c2cf'};background:${on[i] ? WARNA[i] : '#fff'}"></i><span style="${on[i] ? '' : 'color:#b6c2cf'}">${n}</span>${on[i] ? `<b>${esc(lok[i])}</b>` : `<em style="display:block;font-size:11.2px;color:#7a8794">${L('Not included', 'Tidak termasuk')}</em>`}</div>`).join('')}</div>`;
+  // garis dari titik i ke titik berikutnya: lebar satu kolom ditambah jarak antar kolom
+  const garis = (nyala, i, j, lompat = 1) => `<s style="width:calc(${lompat * 100}% + ${lompat * 14 - 17}px);${nyala ? `background:linear-gradient(90deg,${WARNA[i]},${WARNA[j]})` : 'border-top:1.5px dashed #b6c2cf;height:0'}"></s>`;
+  const titikPdf = (i, garisnya = '') => `<div>${garisnya}<i style="border-color:${on[i] ? WARNA[i] : '#b6c2cf'};background:${on[i] ? WARNA[i] : '#fff'}"></i><span>${nama[i]}</span>${on[i] ? `<b>${esc(lok[i])}</b>` : `<em>${L('Not included', 'Tidak termasuk')}</em>`}</div>`;
   const sel = (k, v) => `<div><span>${k}</span><b>${esc(v)}</b></div>`;
   const tp = tipe(), darat = S.moda === 'Darat', t = tagih();
   const moda = en ? (udara ? 'Air freight' : `Sea freight · ${tp}`) + ' · ' + (S.arah === 'Impor' ? 'Import' : 'Export') : `${S.moda}${udara ? '' : ' · ' + tp} · Domestik`;
   const unit = tp === 'FCL' ? sel(L('Container', 'Kontainer'), m[1]) : tp === 'FTL' ? sel(L('Truck', 'Armada'), S.truk) : sel(L('Packing', 'Kemasan'), kemasan(en));
-  const bar = `<div class="bar"><span class="chip">${darat ? 'Door to Door' : S.term[S.jenis]}</span>${sel(L('Shipment type', 'Jenis pengiriman'), moda)}<div class="kanan">${sel(L('Commodity', 'Komoditas'), m[0])}${sel(L('Weight / volume', 'Berat / volume'), `${m[2]} KG · ${m[3]} CBM`)}${unit}</div></div>`;
+  const bar = `<div class="bar"><div><span>${L('Service', 'Layanan')}</span><b class="term">${darat ? 'Door to Door' : S.term[S.jenis]}</b><small>${moda}</small></div>${sel(L('Commodity', 'Komoditas'), m[0])}${sel(L('Weight / volume', 'Berat / volume'), `${m[2]} KG · ${m[3]} CBM`)}${unit}</div>`;
   // harga contoh per tipe muatan: [freight, pickup, THC asal, handling/THC tujuan, dokumen, delivery]
   const H = { FCL: [en ? 10725000 : 7500000, en ? 4620000 : 1850000, en ? 3135000 : 1100000, en ? 1500000 : 1150000, 2000000, en ? 3200000 : 1400000],
     LCL: [en ? 650000 : 420000, 1500000, 210000, 150000, 2000000, 1800000], Udara: [en ? 58000 : 24000, 900000, 3000, 2500, 750000, 950000],
@@ -162,15 +165,14 @@ function pdf() {
     : [['Freight', [it(`Freight ${S.moda.toLowerCase()} ${lok[1]} - ${lok[2]}`, H[0], unitB)]], ['Biaya asal', [on[0] && it('Trucking ke pelabuhan', H[1], tp === 'FCL' ? unitB : kirim), on[1] && it('THC dan dokumen asal', H[2], unitB)]], ['Biaya tujuan', [on[2] && it('THC dan dokumen tujuan', H[3], unitB), on[3] && it('Trucking ke penerima', H[5], tp === 'FCL' ? unitB : kirim)]]];
   barang.forEach(b => b[1] = b[1].filter(Boolean));
   if (darat || udara) nama.forEach((n, i) => { if (darat && (i === 0 || i === 3)) nama[i] = i ? 'Lokasi bongkar' : 'Lokasi muat'; });
-  const idx = darat ? [0, 3] : [0, 1, 2, 3];
-  const alurD = darat ? `<div class="alur" style="grid-template-columns:1fr 1fr"><s style="left:25%;width:50%;background:linear-gradient(90deg,${WARNA[0]},${WARNA[3]})"></s>${idx.map(i => `<div><i style="border-color:${WARNA[i]};background:${WARNA[i]}"></i><span>${nama[i]}</span><b>${esc(lok[i])}</b></div>`).join('')}</div>` : alur;
+  const rute = darat ? `${titikPdf(0, garis(true, 0, 3, 3))}<div></div><div></div>${titikPdf(3)}` : [0, 1, 2, 3].map(i => titikPdf(i, i < 3 ? garis(on[i] && on[i + 1], i, i + 1) : '')).join('');
   const rp = n => n.toLocaleString('id-ID'), akt = blokAktif(on); let no = 0, total = 0, huruf = 0, body = '';
   barang.forEach(([j, it], b) => { if (!akt[b] || !it.length) return; const sub = it.reduce((s, x) => s + x[1] * x[3], 0); total += sub;
     body += `<tr class="bag"><td colspan="5">${'ABC'[huruf++]}. ${j}</td><td class="r">${S.total ? rp(sub) : ''}</td></tr>` + it.map(x => `<tr><td class="c">${++no}</td><td>${esc(x[0])}</td><td class="r"><b>Rp ${rp(x[1])}</b></td><td>${x[2]}</td><td class="c">${rp(x[3])}</td><td class="r"><b>${rp(x[1] * x[3])}</b></td></tr>`).join(''); });
   const kepala = L(['No', 'Cost component', 'Rate', 'Basis', 'Qty', 'Amount (IDR)'], ['No', 'Komponen biaya', 'Tarif', 'Basis', 'Qty', 'Jumlah (Rp)']);
   const k = en ? 'en' : 'id';
   return `<div class="lembar"><div><img src="kepala-${k}.jpg" alt="Kepala surat" style="top:0">
-    <div class="tengah">${alurD}${bar}<p style="margin:0 0 10px;font-size:11.4px">${L('Dear Sir/Madam,<br>Thank you for your trust in PT Indo Sukses Logistik. Further to your request, we are pleased to submit our freight forwarding service rates as detailed below:', 'Dengan hormat,<br>Terima kasih atas kepercayaan Bapak kepada PT Indo Sukses Logistik. Menindaklanjuti permintaan penawaran Anda, bersama ini kami sampaikan tarif jasa freight forwarding sebagai berikut:')}</p>
+    <div class="tengah"><div class="info"><div class="alur">${rute}</div>${bar}</div><p style="margin:0 0 10px;font-size:11.4px">${L('Dear Sir/Madam,<br>Thank you for your trust in PT Indo Sukses Logistik. Further to your request, we are pleased to submit our freight forwarding service rates as detailed below:', 'Dengan hormat,<br>Terima kasih atas kepercayaan Bapak kepada PT Indo Sukses Logistik. Menindaklanjuti permintaan penawaran Anda, bersama ini kami sampaikan tarif jasa freight forwarding sebagai berikut:')}</p>
     <table><colgroup>${[34,226,126,96,40,104].map(w => `<col style="width:${w}px">`).join('')}</colgroup><thead><tr>${kepala.map((h, i) => `<th class="${'clrlcr'[i]}">${h}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>
     ${S.total ? `<div class="tot"><span>${L('TOTAL SHIPPING COST', 'TOTAL BIAYA PENGIRIMAN')}</span><span>Rp ${rp(total)}</span></div>` : ''}</div>
     <img src="kaki-${k}.jpg" alt="Kaki halaman" style="top:1048px"></div></div>

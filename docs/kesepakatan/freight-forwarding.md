@@ -5,6 +5,7 @@ Status: **menunggu persetujuan bangun** (31 Des 2026). Gambar: kanvas claude.ai 
 ## Keputusan pemilik
 - PDF: kepala, kalimat pembuka dan penutup, tanda tangan sama dengan lini lain. Hanya isi yang berubah.
 - Blok info: **alur titik** (pickup, pelabuhan asal, pelabuhan tujuan, delivery); titik yang tidak ditangani **redup** dengan "Tidak termasuk", tanpa nama lokasi.
+- Blok info (komentar prototipe, 31 Des 2026): satu kartu; rute di atas, Layanan, Komoditas, Berat/volume, Kontainer di bawah, sejajar 4 kolom.
 - Tabel biaya: **satu tabel**, blok sebagai baris pemisah.
 - Total: bisa dimatikan per penawaran, awalnya tampil; saat mati, total dan subtotal hilang.
 - Isian: **form adalah rute** (HP menurun, desktop mendatar). Titik otomatis dari term, bisa diubah per titik.
