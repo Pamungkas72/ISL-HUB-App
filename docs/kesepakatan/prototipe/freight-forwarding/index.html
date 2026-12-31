@@ -81,7 +81,7 @@ const TERM = {
   dom: { 'Door to Door': [1,1,1,1], 'Door to Port': [1,1,1,0], 'Port to Door': [0,1,1,1], 'Port to Port': [0,1,1,0], 'Pickup saja': [1,0,0,0], 'Delivery saja': [0,0,0,1] }
 };
 const EKSPOR = { EXW: [1,1,1,0], FOB: [1,1,0,0], CIF: [1,1,1,0], DDP: [1,1,1,1], DDU: [1,1,1,1] };
-const S = { jenis: 'dom', arah: 'Impor', moda: 'Laut', term: { intl: 'EXW', dom: 'Port to Door' }, on: null, total: true, muatan: { Laut: 'FCL', Darat: 'FTL' }, koli: '40', kemas: 'Koli', kemasLain: '', truk: '1 × CDD Long',
+const S = { jenis: 'dom', arah: 'Impor', moda: 'Laut', term: { intl: 'EXW', dom: 'Port to Door' }, on: null, total: true, muatan: { Laut: 'FCL', Darat: 'FTL' }, koli: '40', kemas: 'Koli', kemasBaru: '', daftar: [], truk: '1 × CDD Long',
   lok: { intl: ['Shanghai', 'Shanghai, China', 'Jakarta, Indonesia', 'Cikarang, Bekasi'], dom: ['Cakung, Jakarta', 'Tanjung Priok', 'Makassar', 'KIMA, Makassar'] },
   muat: { intl: ['Machine spare parts', '1 × 20ft', '8.500', '28'], dom: ['Bahan bangunan', '1 × 20ft', '14.000', '28'] } };
 // tipe muatan menentukan isian, basis tarif, dan qty; Udara tidak punya pilihan
@@ -96,12 +96,20 @@ const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const seg = (k, opsi, isi) => `<div class="seg">${opsi.map(([v, l]) => `<button type="button" data-set="${k}" data-v="${v}" aria-pressed="${v === isi}">${l}</button>`).join('')}</div>`;
 
 // jenis kemasan: nilai Indonesia untuk isian, padanan English untuk dokumen
-const KEMAS = { Koli: 'packages', Karton: 'cartons', Pcs: 'pcs', Palet: 'pallets', Lainnya: '' };
-const kemasan = en => `${S.koli} ${S.kemas === 'Lainnya' ? S.kemasLain : en ? KEMAS[S.kemas] : S.kemas.toLowerCase()}`.trim();
+const KEMAS = { Koli: 'packages', Karton: 'cartons', Pcs: 'pcs', Palet: 'pallets' }, BARU = '+ Ketik sendiri';
+// jenis yang diketik disimpan di browser ini (di aplikasi nanti: database)
+try { S.daftar = JSON.parse(localStorage.getItem('ffKemas')) || []; } catch {}
+function simpanKemas(teks) {
+  const t = teks.trim().slice(0, 30); if (!t) return;
+  const ada = [...Object.keys(KEMAS), ...S.daftar].find(x => x.toLowerCase() === t.toLowerCase());
+  if (!ada) { S.daftar.push(t); try { localStorage.setItem('ffKemas', JSON.stringify(S.daftar)); } catch {} }
+  S.kemas = ada || t; S.kemasBaru = '';
+}
+const kemasan = en => `${S.koli} ${S.kemas === BARU ? S.kemasBaru : en && KEMAS[S.kemas] || S.kemas.toLowerCase()}`.trim();
 function isiMuat() {
   const m = S.muat[S.jenis], f = i => `data-muat="${i}"`;
   const unit = tipe() === 'FCL' ? ['Kontainer', m[1], f(1)] : tipe() === 'FTL' ? ['Jenis dan jumlah truk', S.truk, 'data-isi="truk"'] : null;
-  const paket = [['Jumlah kemasan', S.koli, 'data-isi="koli" inputmode="numeric"'], ['Jenis kemasan', S.kemas, 'data-isi="kemas"', Object.keys(KEMAS)], ...(S.kemas === 'Lainnya' ? [['Nama kemasan', S.kemasLain, 'data-isi="kemasLain"']] : [])];
+  const paket = [['Jumlah kemasan', S.koli, 'data-isi="koli" inputmode="numeric"'], ['Jenis kemasan', S.kemas, 'data-isi="kemas"', [...Object.keys(KEMAS), ...S.daftar, BARU]], ...(S.kemas === BARU ? [['Nama kemasan baru', S.kemasBaru, 'data-isi="kemasBaru" maxlength="30" placeholder="misal: drum"']] : [])];
   return [['Komoditas', m[0], f(0)], ...(unit ? [unit] : paket), ['Berat (KG)', m[2], f(2)], ['Volume (CBM)', m[3], f(3)]];
 }
 const infoTagih = () => { const t = tagih(); return t ? `Dihitung: ${t[0].toLocaleString('id-ID')} ${t[1]} (terbesar antara berat dan volume)` : ''; };
@@ -122,7 +130,7 @@ function isian() {
       ? `<span class="ubah"><input class="in" id="lok${i}" data-lok="${i}" value="${esc(lok[i])}" aria-label="${n}">${S.moda === 'Darat' ? '' : `<button type="button" class="kecil" data-titik="${i}" aria-label="Keluarkan ${n}">×</button>`}</span>`
       : `<button type="button" class="tambah" data-titik="${i}">Tidak termasuk<b>+ Tambah</b></button>`}</div></div>`).join('')}</div></section>
   <section class="kartu"><h2>Muatan<small>${tipe()}</small></h2><div class="dua">${isiMuat().map(([l, v, attr, opsi], i, a) => { const id = attr.split(' ')[0].replace(/\W/g, ''), penuh = i === 0 && a.length % 2 ? ' style="grid-column:1/-1"' : '';
-      return `<label${penuh}><span class="lb">${l}</span>${opsi ? `<select class="in" id="${id}" ${attr}>${opsi.map(o => `<option${o === v ? ' selected' : ''}>${o}</option>`).join('')}</select>` : `<input class="in" id="${id}" ${attr} value="${esc(v)}">`}</label>`; }).join('')}</div><small id="tagih" style="color:var(--muted)">${infoTagih()}</small></section>
+      return `<label${penuh}><span class="lb">${l}</span>${opsi ? `<select class="in" id="${id}" ${attr}>${opsi.map(o => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>` : `<input class="in" id="${id}" ${attr} value="${esc(v)}">`}</label>`; }).join('')}</div><small id="tagih" style="color:var(--muted)">${infoTagih()}</small></section>
   <section class="kartu"><button type="button" class="saklar" role="switch" aria-checked="${S.total}" data-total><span><b>Total di PDF</b><br><small style="color:var(--muted)">${S.total ? 'Total dan subtotal ditampilkan' : 'Total dan subtotal disembunyikan'}</small></span><span class="sw"></span></button></section>`;
 }
 
@@ -185,6 +193,10 @@ addEventListener('input', e => {
   if (d.isi === 'kemas') return gambar();
   document.getElementById('tagih').textContent = infoTagih();
   document.getElementById('pdf').innerHTML = pdf(); skala();
+});
+addEventListener('change', e => {
+  if (e.target.dataset.isi !== 'kemasBaru') return;
+  simpanKemas(e.target.value); setTimeout(gambar, 200); // jeda agar ketukan berikutnya tidak hilang
 });
 addEventListener('resize', skala);
 const mulai = d => { if (d && d.S) Object.assign(S, d.S); gambar(); };
