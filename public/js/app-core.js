@@ -3357,6 +3357,12 @@ function perbaikiRowspan(tabel) {
   });
 }
 
+/* Kop dikunci: bila deskripsi kop lebih tinggi dari ruang kop (alamat panjang, ada web dan NPWP), tulisannya diperkecil sampai muat. Tinggi kop dan posisi garis tidak berubah. */
+const kunciKop = pg => {
+  const kop = pg.querySelector('.isl-kopA'), ki = kop && kop.querySelector('.ki'); if (!ki) return;
+  ki.style.transform = ''; const ruang = kop.clientHeight - 4, h = ki.offsetHeight;
+  if (h > ruang && h > 0) ki.style.transform = `scale(${Math.max(0.62, ruang / h).toFixed(3)})`;
+};
 function chipKontak(m) {
   const kop = m.kop || {}, kt = { wa: String((m.kontak || {}).wa || kop.telp || '').trim(), email: String((m.kontak || {}).email || kop.email || '').trim() };
   const ikK = { tl: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"></path>', em: '<rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3 7 9 6 9-6"></path>' }, ikS = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ikK[k]}</svg>`;
@@ -3372,12 +3378,6 @@ async function renderDok(m, aset, o = {}) {
   const kopFull = kopSuratHtml(kop, aset.logo, ent, m.bahasa === 'en', q2);
   const kopRingkas = q2 ? kopLanjutHtml(aset.logo, ent, `${esc(m.judulDok)} No. ${esc(m.nomor)}`, `${esc(m.kepada.nama)} · ${esc(L.lanjut)}`)
     : `<div class="isl-kop2"><img class="lg2" src="${aset.logo}" alt=""><div class="k2"><b>${esc(m.judulDok)} No. ${esc(m.nomor)}</b><span>${esc(m.kepada.nama)} · ${esc(L.lanjut)}</span></div></div>`;
-  /* Kop dikunci: bila deskripsi kop lebih tinggi dari ruang kop (alamat panjang, ada web dan NPWP), tulisannya diperkecil sampai muat. Tinggi kop dan posisi garis tidak berubah. */
-  const kunciKop = pg => {
-    const kop = pg.querySelector('.isl-kopA'), ki = kop && kop.querySelector('.ki'); if (!ki) return;
-    ki.style.transform = ''; const ruang = kop.clientHeight - 4, h = ki.offsetHeight;
-    if (h > ruang && h > 0) ki.style.transform = `scale(${Math.max(0.62, ruang / h).toFixed(3)})`;
-  };
   const halBerisi = () => body.children.length > (pages.length > 1 ? 1 : 0);
   const lewat = () => { const last = body.lastElementChild; return !!last && last.getBoundingClientRect().bottom > body.getBoundingClientRect().bottom + 0.5; };
   function halamanBaru() {
@@ -6608,7 +6608,7 @@ async function latarDocx(m, aset) {
   const host = document.createElement('div'); host.className = 'isl-host'; host.style.cssText = 'position:absolute;left:-12000px;top:0;width:794px;pointer-events:none'; document.body.appendChild(host);
   try {
     const pg = htmlEl(`<div class="isl-page d0 tema-b${ent === 'lpc' ? ' lpc' : ''}"><div class="isl-top"></div><div class="isl-body">${kopSuratHtml(m.kop, await logoEntitas(ent, aset.logo), ent, m.bahasa === 'en', !!m.q2)}</div><div class="isl-foot${m.q2 ? ' q2fC' : ''}">${m.q2 ? '<span></span>' + chipKontak(m) : ''}</div><div class="isl-bot"></div></div>`);
-    host.appendChild(pg); pasKop(pg); await tungguGambar(host);
+    host.appendChild(pg); kunciKop(pg); pasKop(pg); await tungguGambar(host);
     const body = pg.querySelector('.isl-body'), kopPx = Math.ceil(body.lastElementChild.getBoundingClientRect().bottom - pg.getBoundingClientRect().top);
     const foto = async () => Uint8Array.from(atob((await window.html2canvas(pg, { scale: 2.2, backgroundColor: '#ffffff', logging: false, useCORS: true, windowWidth: 794, scrollX: 0, scrollY: 0 })).toDataURL('image/png').split(',')[1]), c => c.charCodeAt(0));
     const awal = await foto(); body.innerHTML = ''; pg.classList.add('isl-lanjut');
@@ -6639,7 +6639,7 @@ async function buatDocx(m, aset) {
     cell([para(run(L.no.toUpperCase(), { size: 15, color: WN.abu, cs: 40 }), { al: AlignmentType.RIGHT }), para(new TextRun({ text: '  ' + m.nomor + '  ', font: FH, bold: true, size: 24, color: 'FFFFFF', shading: { type: ShadingType.CLEAR, fill: WN.oranye, color: 'auto' } }), { al: AlignmentType.RIGHT }), para(run(m.tanggalTeks, { size: 19, color: '4A5866' }), { al: AlignmentType.RIGHT })], WLEBAR - 5600, { mr: 0, va: VerticalAlign.BOTTOM })] })]);
   /* kotak Perihal/Kepada/Alamat sama dengan PDF: label, isi, lalu NPWP dan UP di kanan */
   const kp = m.kepada || {}, kanan = (l, v) => para(v ? [run(l + '  ', { size: 14, bold: 1, h: 1 }), run(v, { bold: 1 })] : run(''), { al: AlignmentType.RIGHT });
-  const brs = [[L.subj, run(m.perihal, { bold: 1, size: 19 }), kanan(L.npwp, kp.npwp || '—')], [L.to, run(kp.nama, { bold: 1, size: 19 }), kanan(L.up, kp.up && kp.up + (kp.jabatan ? ` (${kp.jabatan})` : ''))]];
+  const brs = [[L.subj, run(m.perihal, { bold: 1, size: 19 }), kanan(L.npwp, kp.npwp || (m.q2 ? '—' : ''))], [L.to, run(kp.nama, { bold: 1, size: 19 }), kanan(L.up, kp.up && kp.up + (kp.jabatan ? ` (${kp.jabatan})` : ''))]];
   if (kp.alamat) brs.push([b2 === 'en' ? 'Address' : 'Alamat', run(kp.alamat, { size: 16 }), para(run(''))]);
   const kepadaTbl = tabel([1500, 5580, 3000], brs.map(([l, v, r], i) => new TableRow({ cantSplit: true, children: [[para(run(String(l).toUpperCase(), { size: 14, bold: 1, h: 1 })), 1500], [para(v), 5580], [r, 3000]].map(([p, w], j) => cell(p, w, { fill: 'EEF8FD', ml: j ? 60 : 200, mt: i ? 20 : 100, mb: i === brs.length - 1 ? 100 : 20, b: j ? undefined : { left: sisi(WN.biru, 36) } })) })));
   const isi = [judulTbl, para(run(''), { sa: 100 }), kepadaTbl, para(run(''), { sa: 100 }),
@@ -6769,14 +6769,14 @@ async function buatDocx(m, aset) {
   /* ---- header lanjutan dan footer ---- */
   const latarHal = d => new ImageRun({ type: 'png', data: d, transformation: { width: 794, height: 1123 }, floating: { horizontalPosition: { relative: HorizontalPositionRelativeFrom.PAGE, offset: 0 }, verticalPosition: { relative: VerticalPositionRelativeFrom.PAGE, offset: 0 }, behindDocument: true, allowOverlap: true }, altText: { title: 'kop', description: 'kop dan bingkai', name: 'kop' } });
   const kecil = gLogo ? para([gambar(gLogo, 26), run('  ' + (lpc ? ENTITAS.lpc.kop : 'PT INDO SUKSES LOGISTIK'), { h: 1, bold: 1, size: 17, color: WN.navy }), run(`\t${m.judulDok} No. ${m.nomor}`, { h: 1, bold: 1, size: 17, color: WN.navy })], { tabs: [{ type: TabStopType.RIGHT, position: WLEBAR }], sa: 40, border: { bottom: sisi(WN.biru, 8) } }) : para(run(`${m.judulDok} No. ${m.nomor}`, { h: 1, bold: 1, size: 17 }), { border: { bottom: sisi(WN.biru, 8) } });
-  const footer = new Footer({ children: [para([run(`${m.judulDok} No. ${m.nomor} · ${m.bahasa === 'en' ? 'Page ' : 'Hal '}`, { size: 14, color: WN.abu }), new TextRun({ children: [PageNumber.CURRENT, '/', PageNumber.TOTAL_PAGES], font: FB, size: 14, color: WN.abu })], { border: m.q2 ? undefined : { top: sisi(WN.oranye, 8) } })] });
+  const footer = new Footer({ children: [para([run(`${m.judulDok} No. ${m.nomor} · ${m.bahasa === 'en' ? 'Page ' : 'Hal '}`, { size: 14, color: WN.abu }), new TextRun({ children: [PageNumber.CURRENT, '/', PageNumber.TOTAL_PAGES], font: FB, size: 14, color: WN.abu })])] });
   /* ruang halaman 1 setinggi kop PDF supaya judul mulai tepat di bawahnya */
   const ruangKop = new Paragraph({ children: [latarHal(latar.awal)], spacing: { line: latar.kopPx * 15 - 420, lineRule: 'exact' } });
   const doc = new Document({
     creator: ENTITAS[ent].nama, title: `${m.judulDok} ${m.nomor}`, description: m.perihal,
     fonts: [{ name: FB, data: b64ke8(WORD_FONT.lato), characterSet: CharacterSet.ANSI }, { name: FH, data: b64ke8(WORD_FONT.pjs), characterSet: CharacterSet.ANSI }],
     styles: { default: { document: { run: { font: FB, size: 17, color: WN.teks } } } },
-    numbering: { config: [{ reference: 'tnc', levels: [{ level: 0, format: LevelFormat.DECIMAL, text: '%1.', alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 440, hanging: 360 } }, run: { font: FB, size: 18 } } }] }] },
+    numbering: { config: [{ reference: 'tnc', levels: [{ level: 0, format: LevelFormat.DECIMAL, text: '%1.', alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 440, hanging: 360 } }, run: { font: FB, size: 16 } } }] }] },
     sections: [{ properties: { titlePage: true, page: { size: { width: 11906, height: 16838 }, margin: { top: 1250, bottom: 1150, left: 913, right: 913, header: 500, footer: 560 } } },
       headers: { first: new Header({ children: [ruangKop] }), default: new Header({ children: [para(latarHal(latar.lanjut)), kecil] }) }, footers: { default: footer, first: footer }, children: isi }]
   });
