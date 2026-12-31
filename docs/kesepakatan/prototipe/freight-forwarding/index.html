@@ -45,23 +45,25 @@ h2 small{font-weight:400;font-size:12px;color:var(--muted)}
 .lembar>div{position:absolute;left:0;top:0;width:794px;height:1123px;transform-origin:0 0;font-family:Lato,Inter,system-ui,sans-serif;color:#10233F;font-size:10.8px;line-height:1.45;background:linear-gradient(90deg,#1e8fc0 0 12px,#fff 12px)}
 .lembar img{position:absolute;left:0;width:794px}
 .tengah{position:absolute;left:62px;width:686px;top:297px}
-.tabel{border:1px solid rgba(14,90,130,.28);border-radius:4px;overflow:hidden;margin-bottom:4px}
+.tabel{border:1px solid rgba(14,90,130,.28);border-radius:5px;overflow:hidden;margin-bottom:5px}
 .lembar table{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
 .lembar th,.lembar td{border-right:1px solid rgba(14,90,130,.16)}.lembar th{border-right-color:rgba(255,255,255,.28)}.lembar tr>:last-child{border-right:0}.lembar tbody tr:last-child td{border-bottom:0}
-.lembar th{background:#0E5A82;color:#fff;font-size:8.4px;letter-spacing:.3px;text-transform:uppercase;padding:4px 7px;line-height:1.35;white-space:nowrap}
-.lembar td{padding:3px 7px;font-size:10.2px;line-height:1.35;border-bottom:1px solid rgba(14,90,130,.16)}
+.lembar th{background:#0E5A82;color:#fff;font-size:9px;letter-spacing:.3px;text-transform:uppercase;padding:5px 8px;line-height:1.35;white-space:nowrap}
+.lembar td{padding:4.5px 8px;font-size:10.9px;line-height:1.35;border-bottom:1px solid rgba(14,90,130,.16)}
 .lembar tr.bag td{font-weight:800;color:#0E5A82;border-bottom-color:rgba(14,90,130,.28)}
 .r{text-align:right}.c{text-align:center}.l{text-align:left}
-.tot{display:flex;justify-content:space-between;background:#0E5A82;color:#fff;border-radius:4px;padding:5px 9px;font-weight:800;font-size:11px;margin-top:0}
+.tot{display:flex;justify-content:space-between;background:#0E5A82;color:#fff;border-radius:5px;padding:7px 12px;font-weight:800;font-size:12px;margin-top:0}
 .info{border:1px solid #d9e6f2;border-radius:10px;margin-bottom:12px;overflow:hidden}
-.alur,.bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:14px;padding:0 14px}
+.alur,.bar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,2fr) minmax(0,1fr);padding:0 14px}
+.alur>div:nth-child(2),.alur>div:nth-child(3),.bar>div:nth-child(2),.bar>div:nth-child(3){text-align:center;padding:0 6px}.alur>div:nth-child(4),.bar>div:nth-child(4){text-align:right}
+.alur>div:nth-child(2) i,.alur>div:nth-child(3) i{margin-inline:auto}.alur>div:nth-child(4) i{margin-left:auto}
 .alur{position:relative;padding-top:11px;padding-bottom:9px}
 .alur div{position:relative;overflow-wrap:anywhere}.alur i{display:block;width:9px;height:9px;border-radius:50%;border:2px solid;box-sizing:border-box;margin-bottom:5px}
-.alur s{position:absolute;left:13px;top:4px;height:1.5px;text-decoration:none}
+.alur s{position:absolute;top:15px;height:1.5px;text-decoration:none}
 .alur span,.bar span{display:block;font-size:8.4px;letter-spacing:.7px;text-transform:uppercase;font-weight:700;color:#7a8794}
 .alur b,.bar b{display:block;font-size:11px;line-height:1.35}.alur em{display:block;font-size:11px;color:#8c9bab}
 .bar{background:#F4F9FD;border-top:1px solid #d9e6f2;padding-top:8px;padding-bottom:8px}.bar div{overflow-wrap:anywhere}
-.bar b.term{color:#D97706}.bar small{display:block;font-size:9.4px;color:#5f6b7a}
+.bar b.term{color:#D97706}.bar small{display:block;font-size:9px;color:#5f6b7a;white-space:nowrap}
 .sk{position:absolute;left:62px;width:686px;top:90px}.sk h3{margin:0 0 4px;font-size:12.5px;color:#0E5A82;border-left:5px solid #F89000;padding-left:9px}
 .sk ol{margin:6px 0 0;padding-left:22px;font-size:10.8px;line-height:1.45;text-align:justify}.sk li{margin-bottom:3px}.sk p{margin:11px 0;font-size:10.8px;text-align:justify}
 .lembar .sk img{position:static;display:block;width:100%}
@@ -272,16 +274,17 @@ function isian() {
 function pdf() {
   const on = titik(), en = S.jenis === 'intl', lok = S.lok[S.jenis], m = S.muat[S.jenis], L = (a, b) => en ? a : b, udara = S.moda === 'Udara';
   const nama = L(['Pickup', udara ? 'Airport of loading' : 'Port of loading', udara ? 'Airport of discharge' : 'Port of discharge', 'Delivery'], ['Pickup', udara ? 'Bandara asal' : 'Pelabuhan asal', udara ? 'Bandara tujuan' : 'Pelabuhan tujuan', 'Delivery']);
-  // garis dari titik i ke titik berikutnya: lebar satu kolom ditambah jarak antar kolom
-  const garis = (nyala, i, j, lompat = 1) => `<s style="width:calc(${lompat * 100}% + ${lompat * 14 - 17}px);${nyala ? `background:linear-gradient(90deg,${WARNA[i]},${WARNA[j]})` : 'border-top:1.5px dashed #b6c2cf;height:0'}"></s>`;
-  const titikPdf = (i, garisnya = '') => `<div>${garisnya}<i style="border-color:${on[i] ? WARNA[i] : '#b6c2cf'};background:${on[i] ? WARNA[i] : '#fff'}"></i><span>${nama[i]}</span>${on[i] ? `<b>${esc(lok[i])}</b>` : `<em>${L('Not included', 'Tidak termasuk')}</em>`}</div>`;
+  // garis antar titik: pusat titik berada di 0, 1/3, 2/3, dan ujung lebar isi
+  const pusat = i => i === 0 ? '18.5px' : i === 3 ? '100% - 18.5px' : `14px + (100% - 28px) * ${i} / 3`;
+  const garis = (nyala, i, j) => `<s style="left:calc(${pusat(i)} + 9px);right:calc(100% - (${pusat(j)}) + 9px);${nyala ? `background:linear-gradient(90deg,${WARNA[i]},${WARNA[j]})` : 'border-top:1.5px dashed #b6c2cf;height:0'}"></s>`;
+  const titikPdf = i => `<div><i style="border-color:${on[i] ? WARNA[i] : '#b6c2cf'};background:${on[i] ? WARNA[i] : '#fff'}"></i><span>${nama[i]}</span>${on[i] ? `<b>${esc(lok[i])}</b>` : `<em>${L('Not included', 'Tidak termasuk')}</em>`}</div>`;
   const sel = (k, v) => `<div><span>${k}</span><b>${esc(v)}</b></div>`;
   const tp = tipe(), darat = S.moda === 'Darat';
   const moda = en ? (udara ? 'Air freight' : `Sea freight · ${tp}`) + ' · ' + (S.arah === 'Impor' ? 'Import' : 'Export') : `${S.moda}${udara ? '' : ' · ' + tp} · Domestik`;
   const unit = tp === 'FCL' ? sel(L('Container', 'Kontainer'), m[1]) : tp === 'FTL' ? sel(L('Truck', 'Armada'), S.truk) : sel(L('Packing', 'Kemasan'), kemasan(en));
   const bar = `<div class="bar"><div><span>${L('Service', 'Layanan')}</span><b class="term">${darat ? 'Door to Door' : S.term[S.jenis]}</b><small>${moda}</small></div>${sel(L('Commodity', 'Komoditas'), m[0])}${sel(L('Weight / volume', 'Berat / volume'), `${m[2]} KG · ${m[3]} CBM`)}${unit}</div>`;
   if (darat || udara) nama.forEach((n, i) => { if (darat && (i === 0 || i === 3)) nama[i] = i ? 'Lokasi bongkar' : 'Lokasi muat'; });
-  const rute = darat ? `${titikPdf(0, garis(true, 0, 3, 3))}<div></div><div></div>${titikPdf(3)}` : [0, 1, 2, 3].map(i => titikPdf(i, i < 3 ? garis(on[i] && on[i + 1], i, i + 1) : '')).join('');
+  const rute = darat ? `${titikPdf(0)}<div></div><div></div>${titikPdf(3)}${garis(true, 0, 3)}` : [0, 1, 2, 3].map(titikPdf).join('') + [0, 1, 2].map(i => garis(on[i] && on[i + 1], i, i + 1)).join('');
   const kol = `<colgroup>${[34,206,124,100,62,104].map(w => `<col style="width:${w}px">`).join('')}</colgroup>`, tabel = isi => `<div class="tabel"><table>${kol}${isi}</table></div>`;
   const rp = n => n.toLocaleString('id-ID'); let no = 0, total = 0, huruf = 0, body = ''; const asing = new Set();
   tampil().forEach(b => { if (!b.r.length) return; const sub = b.r.reduce((s, x) => s + rupiah(b, x) * qty(x), 0); total += sub; b.r.forEach(x => cur(b, x) !== 'IDR' && asing.add(x.c));
