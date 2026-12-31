@@ -3877,6 +3877,10 @@ input[data-rp]:not(.fl-ck__in *):not(.fl-minp__m *){background-image:url("data:i
 .ff-isi.is-asing{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(min-width:900px){.ff-isi.is-asing{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:899px){.ff-isi:not(.is-asing){grid-template-columns:repeat(2,minmax(0,1fr))}.ff-isi:not(.is-asing)>label:first-child{grid-column:1/-1}}
+.ff-ubah>button{width:40px;min-width:40px;height:44px;flex:none;padding:0;display:inline-grid;place-items:center}
+/* HP: kurangi bingkai berlapis supaya satuan dan nama layanan tidak terpotong */
+@media(max-width:600px){.ff-blok{padding:8px 6px}.fl-kartu .ff-blok input,.fl-kartu .ff-blok select{padding-left:6px !important;padding-right:6px !important}.ff-ubah{gap:4px}.ff-ubah>button{width:36px;min-width:36px}.ff-isi{gap:6px}.ff-blok>.ff-ubah>b{width:14px}
+.fl-kartu:has(>.ff-blok){padding-left:8px;padding-right:8px}}
 .ff-link{font:inherit;font-size:12.5px;font-weight:700;color:var(--mr-muted);background:none;border:0;padding:0;min-height:40px;cursor:pointer;text-decoration:underline;justify-self:start}
 .ff-kombo{position:relative}
 .ff-saran{display:none;position:absolute;z-index:6;left:0;right:0;top:100%;margin-top:4px;max-height:232px;overflow-y:auto;background:var(--mr-surface);border:1px solid var(--mr-border);border-radius:12px;box-shadow:0 10px 24px rgba(0,0,0,.18);padding:4px}
