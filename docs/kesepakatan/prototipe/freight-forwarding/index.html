@@ -59,6 +59,7 @@ h2 small{font-weight:400;font-size:12px;color:var(--muted)}
 .bar .chip{background:#F89000;color:#fff;border-radius:6px;padding:3px 11px;font-weight:800;font-size:11px}
 .bar div{padding:6px 11px}.bar div span{display:block;font-size:8.6px;letter-spacing:.8px;text-transform:uppercase;font-weight:700;color:#7a8794}.bar div b{font-size:11.2px}
 .bar .kanan{margin-left:auto;display:flex;padding:0}.bar .kanan div{border-left:1px solid #d9e3ee}
+.saran{display:flex;flex-wrap:wrap;gap:8px}.saran button{min-height:44px;min-width:64px;padding:0 14px;border-radius:22px;border:1px solid var(--border);font-weight:700;font-size:13px;overflow-wrap:anywhere}.saran button[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
 .tab{display:grid}
 @media(max-width:899px){[data-tab="isi"] .pdf,[data-tab="pdf"] .isian{display:none}}
 @media(min-width:900px){.tab{display:none}.belah{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}.pdf{position:sticky;top:12px}}
@@ -81,7 +82,7 @@ const TERM = {
   dom: { 'Door to Door': [1,1,1,1], 'Door to Port': [1,1,1,0], 'Port to Door': [0,1,1,1], 'Port to Port': [0,1,1,0], 'Pickup saja': [1,0,0,0], 'Delivery saja': [0,0,0,1] }
 };
 const EKSPOR = { EXW: [1,1,1,0], FOB: [1,1,0,0], CIF: [1,1,1,0], DDP: [1,1,1,1], DDU: [1,1,1,1] };
-const S = { jenis: 'dom', arah: 'Impor', moda: 'Laut', term: { intl: 'EXW', dom: 'Port to Door' }, on: null, total: true, muatan: { Laut: 'FCL', Darat: 'FTL' }, koli: '40', kemas: 'Koli', kemasBaru: '', daftar: [], truk: '1 × CDD Long',
+const S = { jenis: 'dom', arah: 'Impor', moda: 'Laut', term: { intl: 'EXW', dom: 'Port to Door' }, on: null, total: true, muatan: { Laut: 'FCL', Darat: 'FTL' }, koli: '40', kemas: 'Koli', daftar: [], truk: '1 × CDD Long',
   lok: { intl: ['Shanghai', 'Shanghai, China', 'Jakarta, Indonesia', 'Cikarang, Bekasi'], dom: ['Cakung, Jakarta', 'Tanjung Priok', 'Makassar', 'KIMA, Makassar'] },
   muat: { intl: ['Machine spare parts', '1 × 20ft', '8.500', '28'], dom: ['Bahan bangunan', '1 × 20ft', '14.000', '28'] } };
 // tipe muatan menentukan isian, basis tarif, dan qty; Udara tidak punya pilihan
@@ -96,20 +97,21 @@ const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const seg = (k, opsi, isi) => `<div class="seg">${opsi.map(([v, l]) => `<button type="button" data-set="${k}" data-v="${v}" aria-pressed="${v === isi}">${l}</button>`).join('')}</div>`;
 
 // jenis kemasan: nilai Indonesia untuk isian, padanan English untuk dokumen
-const KEMAS = { Koli: 'packages', Karton: 'cartons', Pcs: 'pcs', Palet: 'pallets' }, BARU = '+ Ketik sendiri';
+const KEMAS = { Koli: 'packages', Karton: 'cartons', Pcs: 'pcs', Palet: 'pallets' };
+const samaKemas = t => [...Object.keys(KEMAS), ...S.daftar].find(x => x.toLowerCase() === t.toLowerCase());
 // jenis yang diketik disimpan di browser ini (di aplikasi nanti: database)
 try { S.daftar = JSON.parse(localStorage.getItem('ffKemas')) || []; } catch {}
 function simpanKemas(teks) {
   const t = teks.trim().slice(0, 30); if (!t) return;
-  const ada = [...Object.keys(KEMAS), ...S.daftar].find(x => x.toLowerCase() === t.toLowerCase());
+  const ada = samaKemas(t);
   if (!ada) { S.daftar.push(t); try { localStorage.setItem('ffKemas', JSON.stringify(S.daftar)); } catch {} }
-  S.kemas = ada || t; S.kemasBaru = '';
+  S.kemas = ada || t;
 }
-const kemasan = en => `${S.koli} ${S.kemas === BARU ? S.kemasBaru : en && KEMAS[S.kemas] || S.kemas.toLowerCase()}`.trim();
+const kemasan = en => `${S.koli} ${en && KEMAS[samaKemas(S.kemas)] || S.kemas.toLowerCase()}`.trim();
 function isiMuat() {
   const m = S.muat[S.jenis], f = i => `data-muat="${i}"`;
   const unit = tipe() === 'FCL' ? ['Kontainer', m[1], f(1)] : tipe() === 'FTL' ? ['Jenis dan jumlah truk', S.truk, 'data-isi="truk"'] : null;
-  const paket = [['Jumlah kemasan', S.koli, 'data-isi="koli" inputmode="numeric"'], ['Jenis kemasan', S.kemas, 'data-isi="kemas"', [...Object.keys(KEMAS), ...S.daftar, BARU]], ...(S.kemas === BARU ? [['Nama kemasan baru', S.kemasBaru, 'data-isi="kemasBaru" maxlength="30" placeholder="misal: drum"']] : [])];
+  const paket = [['Jumlah kemasan', S.koli, 'data-isi="koli" inputmode="numeric"'], ['Jenis kemasan', S.kemas, 'data-isi="kemas" maxlength="30" autocomplete="off" placeholder="Ketik atau pilih"']];
   return [['Komoditas', m[0], f(0)], ...(unit ? [unit] : paket), ['Berat (KG)', m[2], f(2)], ['Volume (CBM)', m[3], f(3)]];
 }
 const infoTagih = () => { const t = tagih(); return t ? `Dihitung: ${t[0].toLocaleString('id-ID')} ${t[1]} (terbesar antara berat dan volume)` : ''; };
@@ -130,7 +132,7 @@ function isian() {
       ? `<span class="ubah"><input class="in" id="lok${i}" data-lok="${i}" value="${esc(lok[i])}" aria-label="${n}">${S.moda === 'Darat' ? '' : `<button type="button" class="kecil" data-titik="${i}" aria-label="Keluarkan ${n}">×</button>`}</span>`
       : `<button type="button" class="tambah" data-titik="${i}">Tidak termasuk<b>+ Tambah</b></button>`}</div></div>`).join('')}</div></section>
   <section class="kartu"><h2>Muatan<small>${tipe()}</small></h2><div class="dua">${isiMuat().map(([l, v, attr, opsi], i, a) => { const id = attr.split(' ')[0].replace(/\W/g, ''), penuh = i === 0 && a.length % 2 ? ' style="grid-column:1/-1"' : '';
-      return `<label${penuh}><span class="lb">${l}</span>${opsi ? `<select class="in" id="${id}" ${attr}>${opsi.map(o => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>` : `<input class="in" id="${id}" ${attr} value="${esc(v)}">`}</label>`; }).join('')}</div><small id="tagih" style="color:var(--muted)">${infoTagih()}</small></section>
+      return `<label${penuh}><span class="lb">${l}</span>${opsi ? `<select class="in" id="${id}" ${attr}>${opsi.map(o => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>` : `<input class="in" id="${id}" ${attr} value="${esc(v)}">`}</label>` + (id === 'dataisikemas' ? `<div class="saran" style="grid-column:1/-1">${[...Object.keys(KEMAS), ...S.daftar].map(o => `<button type="button" data-kemas="${esc(o)}" aria-pressed="${o === samaKemas(S.kemas)}">${esc(o)}</button>`).join('')}</div>` : ''); }).join('')}</div><small id="tagih" style="color:var(--muted)">${infoTagih()}</small></section>
   <section class="kartu"><button type="button" class="saklar" role="switch" aria-checked="${S.total}" data-total><span><b>Total di PDF</b><br><small style="color:var(--muted)">${S.total ? 'Total dan subtotal ditampilkan' : 'Total dan subtotal disembunyikan'}</small></span><span class="sw"></span></button></section>`;
 }
 
@@ -184,18 +186,18 @@ addEventListener('click', e => {
   else if (d.set === 'muatan') S.muatan[S.moda] = d.v;
   else if (d.set) { S[d.set] = d.v; S.on = null; if (S.jenis === 'intl' && S.moda === 'Darat') S.moda = 'Laut'; }
   else if (d.titik) { const on = [...titik()]; on[+d.titik] = on[+d.titik] ? 0 : 1; if (on.includes(1)) S.on = on; }
+  else if ('kemas' in d) S.kemas = d.kemas;
   else if ('total' in d) S.total = !S.total;
   gambar();
 });
 addEventListener('input', e => {
   const d = e.target.dataset;
   if (d.lok) S.lok[S.jenis][+d.lok] = e.target.value; else if (d.muat) S.muat[S.jenis][+d.muat] = e.target.value; else if (d.isi) S[d.isi] = e.target.value; else return;
-  if (d.isi === 'kemas') return gambar();
   document.getElementById('tagih').textContent = infoTagih();
   document.getElementById('pdf').innerHTML = pdf(); skala();
 });
 addEventListener('change', e => {
-  if (e.target.dataset.isi !== 'kemasBaru') return;
+  if (e.target.dataset.isi !== 'kemas') return;
   simpanKemas(e.target.value); setTimeout(gambar, 200); // jeda agar ketukan berikutnya tidak hilang
 });
 addEventListener('resize', skala);
