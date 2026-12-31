@@ -2089,7 +2089,7 @@ LINI.open_yard = { key: 'open_yard', mesin: 'oy', liniKey: 'open_yard', nama: 'O
 
 /* ============================ MESIN 7: FREIGHT FORWARDING ============================ */
 /* Disepakati 31 Des 2026 (docs/kesepakatan/freight-forwarding.md): cakupan menentukan titik rute dan blok biaya; blok/baris bisa diedit. */
-const CUR_FF = { IDR: 'Rupiah', USD: 'US Dollar', EUR: 'Euro', SGD: 'Singapore Dollar', CNY: 'Yuan China', JPY: 'Yen Jepang', AUD: 'Australian Dollar', GBP: 'Pound Sterling', HKD: 'Hong Kong Dollar', MYR: 'Ringgit Malaysia', THB: 'Baht Thailand' };
+const CUR_FF = { IDR: 'Rupiah', USD: 'US Dollar', EUR: 'Euro', SGD: 'Singapore Dollar', CNY: 'Yuan', JPY: 'Yen', AUD: 'Australian Dollar', GBP: 'Pound Sterling', HKD: 'Hong Kong Dollar', MYR: 'Ringgit', THB: 'Baht' };
 const WARNA_FF = ['#1E8FC0', '#1E8FC0', '#F89000', '#F89000'];
 /* titik: pickup, asal, tujuan, delivery */
 const TERM_FF = {
@@ -2228,6 +2228,12 @@ function syaratFF(st) {
 }
 const skKunciFF = st => st.jenis === 'dom' ? 'dom' : st.arah === 'Ekspor' ? 'ekspor' : 'impor';
 
+/* angka lama tidak berlaku di mata uang baru, jadi tarif dikosongkan */
+function gantiCurFF(st, r, kode) {
+  const c = String(kode || '').trim().toUpperCase(); if (!/^[A-Z]{3}$/.test(c)) return false;
+  if (c !== (r.cur || 'IDR')) { r.cur = c; r.tarif = 0; if (c !== 'IDR' && !st.kurs[c]) st.kurs[c] = { ref: '' }; }
+  return true;
+}
 MESIN.ff = {
   awal() { return { v2: true, jenis: 'intl', arah: 'Impor', moda: 'Laut', muatan: { Laut: 'FCL', Darat: 'FTL' }, term: { intl: 'EXW', dom: 'Port to Door' }, titik: null, total: true, info: { pickup: '', pol: '', pod: '', delivery: '', commodity: '', berat: '', volume: '', kontainer: '1 × 20ft', koli: '', kemas: 'Koli', truk: '1 × CDD Long' }, kurs: {}, susun: {} }; },
   labelBlok() { return null; },
@@ -2251,7 +2257,7 @@ MESIN.ff = {
     const baris = (x, y) => {
       const b = x.b, r = y.r, p = `susun.${k}.${x.bi}.rows.${y.ri}`, h = hitungFF(st, b, r), nm = namaFF(st, r, intl), di = kat.find(z => normT(z.nama) === normT(nm));
       return `<div class="ff-baris"><div class="ff-ubah"><input data-fl="${esc(p)}.nama" value="${esc(nm)}" placeholder="Nama layanan" aria-label="Nama layanan" autocomplete="off" list="ff-dl-kat">${bisaKatalog() && nm && !di ? `<button type="button" class="fl-ikon" data-fla="ff-simpan-item" data-flx="${x.bi}.${y.ri}" title="Simpan item ke katalog" aria-label="Simpan item ke katalog">${IKON_SIMPAN}</button>` : ''}<button type="button" class="fl-x" data-fla="ff-hapus" data-flx="${x.bi}.${y.ri}" aria-label="Hapus baris">×</button></div>
-        <div class="ff-isi${asingFF(st, b.def) ? ' is-asing' : ''}">${asingFF(st, b.def) ? `<label class="fl-f"><span>Mata uang</span>${pilihan(`${p}.cur`, Object.keys(CUR_FF), h.cur)}</label>` : ''}<label class="fl-f"><span>Tarif (${h.cur === 'IDR' ? 'Rp' : h.cur})</span>${inpAngka(`${p}.tarif`, h.tarif || '', '0', h.cur === 'IDR' ? '' : 'data-asing')}</label>
+        <div class="ff-isi${asingFF(st, b.def) ? ' is-asing' : ''}">${asingFF(st, b.def) ? `<div class="fl-f ff-kombo"><span>Mata uang</span><input data-ffcur="${x.bi}.${y.ri}" value="${esc(h.cur)}" maxlength="3" autocomplete="off" placeholder="Ketik atau pilih" aria-label="Mata uang"><div class="ff-saran">${Object.entries(CUR_FF).map(([c, n]) => `<button type="button" data-fla="ff-cur" data-flx="${x.bi}.${y.ri}.${c}" data-no-i18n>${c} · ${n}</button>`).join('')}</div></div>` : ''}<label class="fl-f"><span>Tarif (${h.cur === 'IDR' ? 'Rp' : h.cur})</span>${inpAngka(`${p}.tarif`, h.tarif || '', '0', h.cur === 'IDR' ? '' : 'data-asing')}</label>
           <label class="fl-f"><span>Satuan</span>${inpTeks(`${p}.satuan`, r.satuan, 'Per Shipment', 'list="ff-dl-sat"')}</label><label class="fl-f"><span>Qty</span>${inpAngka(`${p}.qty`, num(r.qty) || '', fmt(qtyFF(st, { ...r, qty: null })), 'data-asing')}</label></div>
         ${h.cur === 'IDR' ? '' : `<div class="fl-mut" data-flo>${kursFF(st, h.cur) ? `Setara ${fmtRp(h.satuanRp)} (1 ${h.cur} = ${fmtRp(kursFF(st, h.cur))})` : `Isi kurs ${h.cur} di kartu Kurs`}</div>`}
         ${inpTeks(`${p}.ket`, r.ket, 'Keterangan (opsional)', 'aria-label="Keterangan"')}${di && katalogHapusBoleh() ? `<button type="button" class="ff-link" data-fla="kat-hapus" data-flx="${esc(di.id)}">Hapus dari katalog</button>` : ''}</div>`;
@@ -2280,6 +2286,7 @@ MESIN.ff = {
     if (a === 'ff-set') { const [p, v] = String(x).split('~'); setPath(st, p, v); st.titik = null; if (st.jenis === 'intl' && st.moda === 'Darat') st.moda = 'Laut'; return true; }
     if (a === 'ff-titik') { const t = [...titikFF(st)]; t[+x] = t[+x] ? 0 : 1; if (t.includes(1)) st.titik = t; return true; }
     if (a === 'ff-kemas') { st.info.kemas = String(x); if (document.activeElement) document.activeElement.blur(); return true; }
+    if (a === 'ff-cur') { const r = blok[bi].rows[ri]; return !!r && gantiCurFF(st, r, String(x).split('.')[2]); }
     if (a === 'ff-baris') { blok[+x].rows.push(barisFF('', 'Per Shipment')); return true; }
     if (a === 'ff-hapus') { blok[bi].rows.splice(ri, 1); return true; }
     if (a === 'ff-blok') { blok.push(blokFF(st.jenis === 'intl' ? 'Additional services' : 'Layanan tambahan', null, [barisFF('', 'Per Shipment')])); return true; }
@@ -2292,8 +2299,7 @@ MESIN.ff = {
   ubah(path, st) {
     const m = /^susun\.([^.]+)\.(\d+)\.rows\.(\d+)\.(\w+)$/.exec(path); if (!m) return /^term\./.test(path) ? (st.titik = null, false) : false;
     const r = st.susun[m[1]][+m[2]].rows[+m[3]];
-    if (m[4] === 'cur') { r.tarif = 0; if (r.cur !== 'IDR' && !st.kurs[r.cur]) st.kurs[r.cur] = { ref: '' }; return true; }   /* angka lama tidak berlaku di mata uang baru */
-    if (m[4] === 'nama') { const k = katalogLini('freight_forwarding').find(z => normT(z.nama) === normT(r.nama)); if (k) { r.satuan = k.satuan || r.satuan; if (k.cur && k.cur !== (r.cur || 'IDR')) { r.cur = k.cur; r.tarif = 0; if (r.cur !== 'IDR' && !st.kurs[r.cur]) st.kurs[r.cur] = { ref: '' }; } return true; } }
+    if (m[4] === 'nama') { const k = katalogLini('freight_forwarding').find(z => normT(z.nama) === normT(r.nama)); if (k) { r.satuan = k.satuan || r.satuan; if (k.cur) gantiCurFF(st, r, k.cur); return true; } }
     return false;
   },
   katItem(cfg, grup, v) { if (!v.nama) throw new Error('Nama item wajib diisi.'); return { grup, nama: v.nama, satuan: v.satuan || 'Per Shipment', cur: v.cur || 'IDR', label: v.nama }; },
@@ -2692,6 +2698,11 @@ document.addEventListener('change', ev => {
   const t = ev.target; if (!dalamForm(t)) return; const e = editAktif(); if (!e) return; const st = e.formLini.s, cfg = cfgDari(e.formLini), M = mesinDari(cfg);
   if (t.dataset.fl !== undefined && t.type === 'checkbox') { setPath(st, t.dataset.fl, t.checked); gambarUlang(); return; }
   if (t.dataset.fl !== undefined && t.dataset.fn && isian(t)) { const n = num(t.value); if (document.activeElement !== t) t.value = fmt(n); }
+  if (t.dataset.ffcur !== undefined) {
+    const [bi, ri] = t.dataset.ffcur.split('.').map(Number), r = (susunFF(st)[bi] || { rows: [] }).rows[ri];
+    if (r && !gantiCurFF(st, r, t.value)) toast('Kode mata uang 3 huruf, misalnya USD.', 'bahaya');
+    setTimeout(() => { gambarUlang(); kabari(); }, 0); return;
+  }
   if (t.dataset.flfoto) { tambahFoto(t, st); return; }
   if (t.dataset.flprofil !== undefined) { if (t.value && M.profil) { M.profil(st, t.value); toast('Spesifikasi, fasilitas, dan foto diisi dari profil fasilitas. Periksa lagi sebelum diterbitkan.'); } gambarUlang(); return; }
   if (t.dataset.fla === 'kat-pilih') { const c = FL.katalog.find(k => k.id === t.dataset.flx); if (!c) return; if (M.katPilih) M.katPilih(st, c, t.checked); else M.aksi(t.checked ? 'kat-pilih-on' : 'kat-pilih-off', c.id, st, cfg, rootEl(), t.dataset.flg); gambarUlang(); return; }
@@ -2701,6 +2712,7 @@ document.addEventListener('focusout', ev => {
   if (!dalamForm(ev.target)) return;
   setTimeout(() => { const a = document.activeElement; if (perluGambar && !(isian(a) && dalamForm(a))) { perluGambar = false; gambarUlang(); } else if (isian(ev.target) && ev.target.dataset.fn && document.activeElement !== ev.target) ev.target.value = fmt(num(ev.target.value)); }, 60);
 });
+document.addEventListener('focusin', ev => { if (ev.target.dataset && ev.target.dataset.ffcur !== undefined) ev.target.select(); });
 ['pointerdown', 'mousedown'].forEach(n => document.addEventListener(n, ev => { if (ev.target.closest && ev.target.closest('.ff-saran')) ev.preventDefault(); }));
 document.addEventListener('click', ev => {
   const b = ev.target.closest && ev.target.closest('button[data-fla]'); if (!b || !dalamForm(b)) return;

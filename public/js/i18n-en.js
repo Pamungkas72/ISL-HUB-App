@@ -42,6 +42,7 @@
     "Item disimpan ke katalog. Muncul sebagai saran nama di penawaran berikutnya.": "Item saved to the catalog. It appears as a name suggestion in later quotations.",
     "Rincian muatan": "Cargo details",
     "Kurs": "Exchange rate",
+    "Kode mata uang 3 huruf, misalnya USD.": "Currency code is 3 letters, e.g. USD.",
     /* /K-FF */
     /* K-ABSEN-WIFI */
     "Lembur sedang berjalan. Tutup lewat formulir lembur di HP terdaftar.": "Overtime is running. Close it with the overtime form on your registered phone.",
