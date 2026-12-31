@@ -81,29 +81,43 @@ const TERM = {
   dom: { 'Door to Door': [1,1,1,1], 'Door to Port': [1,1,1,0], 'Port to Door': [0,1,1,1], 'Port to Port': [0,1,1,0], 'Pickup saja': [1,0,0,0], 'Delivery saja': [0,0,0,1] }
 };
 const EKSPOR = { EXW: [1,1,1,0], FOB: [1,1,0,0], CIF: [1,1,1,0], DDP: [1,1,1,1], DDU: [1,1,1,1] };
-const S = { jenis: 'dom', arah: 'Impor', moda: 'Laut', term: { intl: 'EXW', dom: 'Port to Door' }, on: null, total: true,
+const S = { jenis: 'dom', arah: 'Impor', moda: 'Laut', term: { intl: 'EXW', dom: 'Port to Door' }, on: null, total: true, muatan: { Laut: 'FCL', Darat: 'FTL' }, koli: '40 koli', truk: '1 × CDD Long',
   lok: { intl: ['Shanghai', 'Shanghai, China', 'Jakarta, Indonesia', 'Cikarang, Bekasi'], dom: ['Cakung, Jakarta', 'Tanjung Priok', 'Makassar', 'KIMA, Makassar'] },
   muat: { intl: ['Machine spare parts', '1 × 20ft', '8.500', '28'], dom: ['Bahan bangunan', '1 × 20ft', '14.000', '28'] } };
-const titik = () => S.on || (S.jenis === 'intl' && S.arah === 'Ekspor' ? EKSPOR : TERM[S.jenis])[S.term[S.jenis]];
-const blokAktif = on => { const dom = S.jenis === 'dom', eks = S.arah === 'Ekspor';
+// tipe muatan menentukan isian, basis tarif, dan qty; Udara tidak punya pilihan
+const tipe = () => S.moda === 'Udara' ? 'Udara' : S.muatan[S.moda];
+const angka = t => parseFloat(String(t).replace(/\./g, '').replace(',', '.')) || 0;
+const tagih = () => { const m = S.muat[S.jenis], kg = angka(m[2]), cbm = angka(m[3]);
+  return { LCL: [Math.max(cbm, kg / 1000), 'CBM'], LTL: [Math.max(kg, cbm * 250), 'KG'], Udara: [Math.max(kg, cbm * 167), 'KG'] }[tipe()] || null; };
+const titik = () => S.moda === 'Darat' ? [1,0,0,1] : S.on || (S.jenis === 'intl' && S.arah === 'Ekspor' ? EKSPOR : TERM[S.jenis])[S.term[S.jenis]];
+const blokAktif = on => { if (S.moda === 'Darat') return [true, true, true]; const dom = S.jenis === 'dom', eks = S.arah === 'Ekspor';
   return [on[1] && on[2], on[0] || ((dom || eks) && on[1]), on[3] || ((dom || !eks) && on[2])]; };
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const seg = (k, opsi, isi) => `<div class="seg">${opsi.map(([v, l]) => `<button type="button" data-set="${k}" data-v="${v}" aria-pressed="${v === isi}">${l}</button>`).join('')}</div>`;
 
+function isiMuat() {
+  const m = S.muat[S.jenis], f = i => `data-muat="${i}"`;
+  const unit = tipe() === 'FCL' ? ['Kontainer', m[1], f(1)] : tipe() === 'FTL' ? ['Jenis dan jumlah truk', S.truk, 'data-isi="truk"'] : ['Jumlah koli', S.koli, 'data-isi="koli"'];
+  return [['Komoditas', m[0], f(0)], unit, ['Berat (KG)', m[2], f(2)], ['Volume (CBM)', m[3], f(3)]];
+}
+const infoTagih = () => { const t = tagih(); return t ? `Dihitung: ${t[0].toLocaleString('id-ID')} ${t[1]} (terbesar antara berat dan volume)` : ''; };
+
 function isian() {
   const on = titik(), intl = S.jenis === 'intl', lok = S.lok[S.jenis], m = S.muat[S.jenis];
   const nama = ['Pickup', 'Pelabuhan asal', 'Pelabuhan tujuan', 'Delivery'];
+  if (S.moda === 'Darat') { nama[0] = 'Lokasi muat'; nama[3] = 'Lokasi bongkar'; }
   if (S.moda === 'Udara') { nama[1] = 'Bandara asal'; nama[2] = 'Bandara tujuan'; }
   const kartuTerm = Object.keys(TERM[S.jenis]).map(t => { const d = (intl && S.arah === 'Ekspor' ? EKSPOR : TERM[S.jenis])[t];
     return `<button type="button" class="t" data-set="term" data-v="${t}" aria-pressed="${S.term[S.jenis] === t}">${t}<span class="mini">${d.map((o, i) => (i ? `<u style="${o && d[i-1] ? 'background:' + WARNA[i] : ''}"></u>` : '') + `<i style="${o ? 'background:' + WARNA[i] : ''}"></i>`).join('')}</span></button>`; }).join('');
   return `<section class="kartu"><h2>Jenis penawaran</h2>
     ${seg('jenis', [['intl', 'Internasional'], ['dom', 'Domestik']], S.jenis)}
-    <div class="${intl ? 'dua' : ''}">${intl ? seg('arah', [['Impor', 'Impor'], ['Ekspor', 'Ekspor']], S.arah) : ''}${seg('moda', [['Laut', 'Laut'], ['Udara', 'Udara']], S.moda)}</div>
-    <div class="tm">${kartuTerm}</div></section>
-  <section class="kartu"><h2>Rute<small>${S.on ? 'Diubah manual' : 'Terisi dari cakupan'}</small></h2><div>${nama.map((n, i) => `<div class="pt${on[i] ? '' : ' off'}" style="--c:${WARNA[i]}"><i></i><div><span class="lb">${n}</span>${on[i]
-      ? `<span class="ubah"><input class="in" id="lok${i}" data-lok="${i}" value="${esc(lok[i])}" aria-label="${n}"><button type="button" class="kecil" data-titik="${i}" aria-label="Keluarkan ${n}">×</button></span>`
+    <div class="${intl ? 'dua' : ''}">${intl ? seg('arah', [['Impor', 'Impor'], ['Ekspor', 'Ekspor']], S.arah) : ''}${seg('moda', intl ? [['Laut', 'Laut'], ['Udara', 'Udara']] : [['Laut', 'Laut'], ['Udara', 'Udara'], ['Darat', 'Darat']], S.moda)}</div>
+    ${S.moda === 'Laut' ? seg('muatan', [['FCL', 'FCL · kontainer'], ['LCL', 'LCL · tanpa kontainer']], tipe()) : S.moda === 'Darat' ? seg('muatan', [['FTL', 'FTL · satu truk'], ['LTL', 'LTL · gabung muatan']], tipe()) : ''}
+    ${S.moda === 'Darat' ? '' : `<div class="tm">${kartuTerm}</div>`}</section>
+  <section class="kartu"><h2>Rute<small>${S.on ? 'Diubah manual' : 'Terisi dari cakupan'}</small></h2><div>${nama.map((n, i) => S.moda === 'Darat' && (i === 1 || i === 2) ? '' : `<div class="pt${on[i] ? '' : ' off'}" style="--c:${WARNA[i]}"><i></i><div><span class="lb">${n}</span>${on[i]
+      ? `<span class="ubah"><input class="in" id="lok${i}" data-lok="${i}" value="${esc(lok[i])}" aria-label="${n}">${S.moda === 'Darat' ? '' : `<button type="button" class="kecil" data-titik="${i}" aria-label="Keluarkan ${n}">×</button>`}</span>`
       : `<button type="button" class="tambah" data-titik="${i}">Tidak termasuk<b>+ Tambah</b></button>`}</div></div>`).join('')}</div></section>
-  <section class="kartu"><h2>Muatan</h2><div class="dua">${['Komoditas', 'Kontainer', 'Berat (KG)', 'Volume (CBM)'].map((l, i) => `<label><span class="lb">${l}</span><input class="in" id="m${i}" data-muat="${i}" value="${esc(m[i])}"></label>`).join('')}</div></section>
+  <section class="kartu"><h2>Muatan<small>${tipe()}</small></h2><div class="dua">${isiMuat().map(([l, v, attr]) => `<label><span class="lb">${l}</span><input class="in" id="${attr.replace(/\W/g, '')}" ${attr} value="${esc(v)}"></label>`).join('')}</div><small id="tagih" style="color:var(--muted)">${infoTagih()}</small></section>
   <section class="kartu"><button type="button" class="saklar" role="switch" aria-checked="${S.total}" data-total><span><b>Total di PDF</b><br><small style="color:var(--muted)">${S.total ? 'Total dan subtotal ditampilkan' : 'Total dan subtotal disembunyikan'}</small></span><span class="sw"></span></button></section>`;
 }
 
@@ -112,22 +126,30 @@ function pdf() {
   const nama = L(['Pickup', udara ? 'Airport of loading' : 'Port of loading', udara ? 'Airport of discharge' : 'Port of discharge', 'Delivery'], ['Pickup', udara ? 'Bandara asal' : 'Pelabuhan asal', udara ? 'Bandara tujuan' : 'Pelabuhan tujuan', 'Delivery']);
   const alur = `<div class="alur">${[0,1,2].map(i => `<s style="left:${12.5 + i * 25}%;${on[i] && on[i+1] ? `background:linear-gradient(90deg,${WARNA[i]},${WARNA[i+1]})` : 'height:0;border-top:2px dashed #b6c2cf'}"></s>`).join('')}${nama.map((n, i) => `<div style="${on[i] ? '' : 'color:#8c9bab'}"><i style="border-color:${on[i] ? WARNA[i] : '#b6c2cf'};background:${on[i] ? WARNA[i] : '#fff'}"></i><span style="${on[i] ? '' : 'color:#b6c2cf'}">${n}</span><b>${esc(lok[i])}</b>${on[i] ? '' : `<em style="font-size:8.6px;color:#7a8794">${L('Not included', 'Tidak termasuk')}</em>`}</div>`).join('')}</div>`;
   const sel = (k, v) => `<div><span>${k}</span><b>${esc(v)}</b></div>`;
-  const bar = `<div class="bar"><span class="chip">${S.term[S.jenis]}</span>${sel(L('Shipment type', 'Jenis pengiriman'), L((udara ? 'Air' : 'Sea') + ' freight · ' + (S.arah === 'Impor' ? 'Import' : 'Export'), S.moda + ' · Domestik'))}<div class="kanan">${sel(L('Commodity', 'Komoditas'), m[0])}${sel(L('Weight / volume', 'Berat / volume'), `${m[2]} KG · ${m[3]} CBM`)}${sel(L('Container', 'Kontainer'), m[1])}</div></div>`;
-  const C = 'Per Container';
-  const barang = en ? [['Freight charge', [[udara ? 'Air freight' : 'Ocean freight', 'Rp 10.725.000', C, 10725000]]], ['Origin local charges', [['Pickup charge', 'Rp 4.620.000', 'Per Set', 4620000], ['Origin THC and documents', 'Rp 3.135.000', C, 3135000]]], ['Destination, customs clearance and trucking', [['Handling container', 'Rp 1.500.000', C, 1500000], ['Import declaration and DO fee', 'Rp 2.000.000', 'Per Shipment', 2000000], ['Delivery', 'Rp 3.200.000', C, 3200000]]]]
-    : [['Freight', [[`Freight ${S.moda.toLowerCase()} ${lok[1]} - ${lok[2]}`, 'Rp 7.500.000', C, 7500000]]], ['Biaya asal', [['Trucking ke pelabuhan', 'Rp 1.850.000', C, 1850000], ['THC dan dokumen asal', 'Rp 1.100.000', C, 1100000]]], ['Biaya tujuan', [['THC dan dokumen tujuan', 'Rp 1.150.000', C, 1150000], ['Trucking ke penerima', 'Rp 1.400.000', C, 1400000]]]];
-  // baris trucking hanya bila titik pickup/delivery aktif
-  if (!on[0]) barang[1][1] = barang[1][1].filter(x => !/^(Pickup|Trucking ke pel)/.test(x[0]));
-  if (!on[3]) barang[2][1] = barang[2][1].filter(x => !/^(Delivery|Trucking ke pen)/.test(x[0]));
-  if (!on[1]) barang[1][1] = barang[1][1].filter(x => !/THC/.test(x[0]));
-  if (!on[2]) barang[2][1] = barang[2][1].filter(x => /^(Delivery|Trucking)/.test(x[0]));
+  const tp = tipe(), darat = S.moda === 'Darat', t = tagih();
+  const moda = en ? (udara ? 'Air freight' : `Sea freight · ${tp}`) + ' · ' + (S.arah === 'Impor' ? 'Import' : 'Export') : `${S.moda}${udara ? '' : ' · ' + tp} · Domestik`;
+  const unit = tp === 'FCL' ? sel(L('Container', 'Kontainer'), m[1]) : tp === 'FTL' ? sel(L('Truck', 'Armada'), S.truk) : sel(L('Packages', 'Jumlah koli'), S.koli);
+  const bar = `<div class="bar"><span class="chip">${darat ? 'Door to Door' : S.term[S.jenis]}</span>${sel(L('Shipment type', 'Jenis pengiriman'), moda)}<div class="kanan">${sel(L('Commodity', 'Komoditas'), m[0])}${sel(L('Weight / volume', 'Berat / volume'), `${m[2]} KG · ${m[3]} CBM`)}${unit}</div></div>`;
+  // harga contoh per tipe muatan: [freight, pickup, THC asal, handling/THC tujuan, dokumen, delivery]
+  const H = { FCL: [en ? 10725000 : 7500000, en ? 4620000 : 1850000, en ? 3135000 : 1100000, en ? 1500000 : 1150000, 2000000, en ? 3200000 : 1400000],
+    LCL: [en ? 650000 : 420000, 1500000, 210000, 150000, 2000000, 1800000], Udara: [en ? 58000 : 24000, 900000, 3000, 2500, 750000, 950000],
+    FTL: [6500000, 0, 350000, 350000], LTL: [2500, 0, 150000, 150000] }[tp];
+  const unitB = t ? 'Per ' + t[1] : tp === 'FCL' ? 'Per Container' : 'Per Trip', kirim = 'Per Shipment';
+  const it = (n, h, basis) => [n, h, basis, /CBM|KG/.test(basis) ? t[0] : 1];
+  const barang = darat ? [['Freight', [it(`Trucking ${tp} ${lok[0]} - ${lok[3]}`, H[0], unitB)]], ['Biaya asal', [it('Tenaga muat', H[2], kirim)]], ['Biaya tujuan', [it('Tenaga bongkar', H[3], kirim)]]]
+    : en ? [['Freight charge', [it(udara ? 'Air freight' : 'Ocean freight', H[0], unitB)]], ['Origin local charges', [on[0] && it('Pickup charge', H[1], tp === 'FCL' ? 'Per Set' : kirim), on[1] && it('Origin THC and documents', H[2], unitB)]], ['Destination, customs clearance and trucking', [on[2] && it(tp === 'FCL' ? 'Handling container' : 'Cargo handling', H[3], unitB), on[2] && it('Import declaration and DO fee', H[4], kirim), on[3] && it('Delivery', H[5], tp === 'FCL' ? unitB : kirim)]]]
+    : [['Freight', [it(`Freight ${S.moda.toLowerCase()} ${lok[1]} - ${lok[2]}`, H[0], unitB)]], ['Biaya asal', [on[0] && it('Trucking ke pelabuhan', H[1], tp === 'FCL' ? unitB : kirim), on[1] && it('THC dan dokumen asal', H[2], unitB)]], ['Biaya tujuan', [on[2] && it('THC dan dokumen tujuan', H[3], unitB), on[3] && it('Trucking ke penerima', H[5], tp === 'FCL' ? unitB : kirim)]]];
+  barang.forEach(b => b[1] = b[1].filter(Boolean));
+  if (darat || udara) nama.forEach((n, i) => { if (darat && (i === 0 || i === 3)) nama[i] = i ? 'Lokasi bongkar' : 'Lokasi muat'; });
+  const idx = darat ? [0, 3] : [0, 1, 2, 3];
+  const alurD = darat ? `<div class="alur" style="grid-template-columns:1fr 1fr"><s style="left:25%;width:50%;background:linear-gradient(90deg,${WARNA[0]},${WARNA[3]})"></s>${idx.map(i => `<div><i style="border-color:${WARNA[i]};background:${WARNA[i]}"></i><span>${nama[i]}</span><b>${esc(lok[i])}</b></div>`).join('')}</div>` : alur;
   const rp = n => n.toLocaleString('id-ID'), akt = blokAktif(on); let no = 0, total = 0, huruf = 0, body = '';
-  barang.forEach(([j, it], b) => { if (!akt[b] || !it.length) return; const sub = it.reduce((s, x) => s + x[3], 0); total += sub;
-    body += `<tr class="bag"><td colspan="5">${'ABC'[huruf++]}. ${j}</td><td class="r">${S.total ? rp(sub) : ''}</td></tr>` + it.map(x => `<tr><td class="c">${++no}</td><td>${esc(x[0])}</td><td class="r"><b>${x[1]}</b></td><td>${x[2]}</td><td class="c">1</td><td class="r"><b>${rp(x[3])}</b></td></tr>`).join(''); });
+  barang.forEach(([j, it], b) => { if (!akt[b] || !it.length) return; const sub = it.reduce((s, x) => s + x[1] * x[3], 0); total += sub;
+    body += `<tr class="bag"><td colspan="5">${'ABC'[huruf++]}. ${j}</td><td class="r">${S.total ? rp(sub) : ''}</td></tr>` + it.map(x => `<tr><td class="c">${++no}</td><td>${esc(x[0])}</td><td class="r"><b>Rp ${rp(x[1])}</b></td><td>${x[2]}</td><td class="c">${rp(x[3])}</td><td class="r"><b>${rp(x[1] * x[3])}</b></td></tr>`).join(''); });
   const kepala = L(['No', 'Cost component', 'Rate', 'Basis', 'Qty', 'Amount (IDR)'], ['No', 'Komponen biaya', 'Tarif', 'Basis', 'Qty', 'Jumlah (Rp)']);
   const k = en ? 'en' : 'id';
   return `<div class="lembar"><div><img src="kepala-${k}.jpg" alt="Kepala surat" style="top:0">
-    <div class="tengah">${alur}${bar}<p style="margin:0 0 10px;font-size:11.4px">${L('Dear Sir/Madam,<br>Thank you for your trust in PT Indo Sukses Logistik. Further to your request, we are pleased to submit our freight forwarding service rates as detailed below:', 'Dengan hormat,<br>Terima kasih atas kepercayaan Bapak kepada PT Indo Sukses Logistik. Menindaklanjuti permintaan penawaran Anda, bersama ini kami sampaikan tarif jasa freight forwarding sebagai berikut:')}</p>
+    <div class="tengah">${alurD}${bar}<p style="margin:0 0 10px;font-size:11.4px">${L('Dear Sir/Madam,<br>Thank you for your trust in PT Indo Sukses Logistik. Further to your request, we are pleased to submit our freight forwarding service rates as detailed below:', 'Dengan hormat,<br>Terima kasih atas kepercayaan Bapak kepada PT Indo Sukses Logistik. Menindaklanjuti permintaan penawaran Anda, bersama ini kami sampaikan tarif jasa freight forwarding sebagai berikut:')}</p>
     <table><colgroup>${[34,226,126,96,40,104].map(w => `<col style="width:${w}px">`).join('')}</colgroup><thead><tr>${kepala.map((h, i) => `<th class="${'clrlcr'[i]}">${h}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>
     ${S.total ? `<div class="tot"><span>${L('TOTAL SHIPPING COST', 'TOTAL BIAYA PENGIRIMAN')}</span><span>Rp ${rp(total)}</span></div>` : ''}</div>
     <img src="kaki-${k}.jpg" alt="Kaki halaman" style="top:1048px"></div></div>
@@ -146,14 +168,16 @@ addEventListener('click', e => {
   const d = b.dataset;
   if (d.buka) document.body.dataset.tab = d.buka;
   else if (d.set === 'term') { S.term[S.jenis] = d.v; S.on = null; }
-  else if (d.set) { S[d.set] = d.v; S.on = null; }
+  else if (d.set === 'muatan') S.muatan[S.moda] = d.v;
+  else if (d.set) { S[d.set] = d.v; S.on = null; if (S.jenis === 'intl' && S.moda === 'Darat') S.moda = 'Laut'; }
   else if (d.titik) { const on = [...titik()]; on[+d.titik] = on[+d.titik] ? 0 : 1; if (on.includes(1)) S.on = on; }
   else if ('total' in d) S.total = !S.total;
   gambar();
 });
 addEventListener('input', e => {
   const d = e.target.dataset;
-  if (d.lok) S.lok[S.jenis][+d.lok] = e.target.value; else if (d.muat) S.muat[S.jenis][+d.muat] = e.target.value; else return;
+  if (d.lok) S.lok[S.jenis][+d.lok] = e.target.value; else if (d.muat) S.muat[S.jenis][+d.muat] = e.target.value; else if (d.isi) S[d.isi] = e.target.value; else return;
+  document.getElementById('tagih').textContent = infoTagih();
   document.getElementById('pdf').innerHTML = pdf(); skala();
 });
 addEventListener('resize', skala);

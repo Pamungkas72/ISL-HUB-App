@@ -10,6 +10,17 @@ Status: **menunggu persetujuan bangun** (31 Des 2026). Gambar: kanvas claude.ai 
 - Isian: **form adalah rute** (HP menurun, desktop mendatar). Titik otomatis dari term, bisa diubah per titik.
 - Term domestik: Door to Door, Door to Port, Port to Door, Port to Port, Pickup saja, Delivery saja.
 
+## Tipe muatan (komentar prototipe, 31 Des 2026; menunggu konfirmasi)
+| Jika | Isian muatan | Basis tarif dan qty |
+|---|---|---|
+| Laut FCL | kontainer | per kontainer |
+| Laut LCL | jumlah koli, berat, volume | per CBM; qty = terbesar antara CBM dan ton |
+| Udara | jumlah koli, berat, volume | per KG; qty = terbesar antara KG dan CBM × 167 |
+| Darat FTL (domestik) | jenis dan jumlah truk | per trip |
+| Darat LTL (domestik) | jumlah koli, berat, volume | per KG; qty = terbesar antara KG dan CBM × 250 |
+
+Darat: hanya lokasi muat dan lokasi bongkar (Door to Door).
+
 ## Tabel logika
 | Jika | Maka titik ditangani (pickup, asal, tujuan, delivery) | Blok biaya |
 |---|---|---|
