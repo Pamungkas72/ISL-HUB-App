@@ -1,0 +1,37 @@
+# Penawaran Freight Forwarding: internasional dan domestik
+
+Status: **menunggu persetujuan bangun** (31 Des 2026). Gambar: kanvas claude.ai "PDF penawaran freight forwarding, 3 opsi".
+
+## Keputusan pemilik
+- PDF: kepala, kalimat pembuka dan penutup, tanda tangan sama dengan lini lain. Hanya isi yang berubah.
+- Blok info: **alur titik** (pickup, pelabuhan asal, pelabuhan tujuan, delivery); titik yang tidak ditangani **redup** dengan "Tidak termasuk".
+- Tabel biaya: **satu tabel**, blok sebagai baris pemisah.
+- Total: bisa dimatikan per penawaran, awalnya tampil; saat mati, total dan subtotal hilang.
+- Isian: **form adalah rute** (HP menurun, desktop mendatar). Titik otomatis dari term, bisa diubah per titik.
+- Term domestik: Door to Door, Door to Port, Port to Door, Port to Port, Pickup saja, Delivery saja.
+
+## Tabel logika
+| Jika | Maka titik ditangani (pickup, asal, tujuan, delivery) | Blok biaya |
+|---|---|---|
+| EXW impor; DDU/DDP impor atau ekspor | semua | A B C |
+| FOB impor | asal, tujuan, delivery | A C |
+| CIF impor | tujuan, delivery | C |
+| EXW ekspor; CIF ekspor | pickup, asal, tujuan | A B |
+| FOB ekspor | pickup, asal | B |
+| Term lain yang diketik sendiri | semua | A B C |
+| Door to Door | semua | A B C |
+| Door to Port | pickup, asal, tujuan | A B C |
+| Port to Door | asal, tujuan, delivery | A B C |
+| Port to Port | asal, tujuan | A B C |
+| Pickup saja / Delivery saja | pickup / delivery | B / C |
+
+- Titik diubah manual: blok mengikuti titik. A = asal dan tujuan aktif. B = pickup aktif (ekspor dan domestik: atau asal aktif). C = delivery aktif (impor dan domestik: atau tujuan aktif).
+- Blok tanpa baris bertarif tidak tampil (seperti sekarang).
+- Internasional: bahasa dokumen awal English. Domestik: Indonesia. Keduanya tetap bisa diganti.
+- Domestik: tanpa incoterm, kurs tetap tersedia bila ada item valas, S&K domestik sendiri (draf: tanpa bea masuk dan pajak impor), bisa diubah di template.
+- Kolom tarif: tarif dari harga layanan yang disetujui customer berupa rupiah, ditulis "Rp", tidak lagi berlabel USD.
+- Quotation English: tidak ada teks Indonesia (nama blok, item bawaan, S&K).
+- Penawaran yang sudah terbit tidak berubah.
+
+## Tidak termasuk
+Langkah Biaya (selain yang disebut), sumber tarif, hak akses, lini lain.
