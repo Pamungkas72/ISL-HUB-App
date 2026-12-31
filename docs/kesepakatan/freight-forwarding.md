@@ -51,7 +51,7 @@ Jenis kemasan: diketik langsung atau dipilih dari pop-up (Palet, Karton, Curah, 
 Langkah Biaya (selain yang disebut), sumber tarif, hak akses, lini lain.
 
 ## Syarat dan ketentuan bawaan (komentar prototipe, 31 Des 2026; menunggu persetujuan)
-Teks lengkap ID/EN ada di fungsi `syarat()` prototipe. Empat kelompok: biaya dan pembayaran; cakupan dan biaya tambahan; kewajiban customer; tanggung jawab dan klaim. Lalu kalimat penutup baku.
+Teks lengkap ID/EN ada di fungsi `syarat()` prototipe: satu daftar berurutan (9 butir domestik, 10 internasional), termasuk reimbursement biaya pihak ketiga (THC, pelabuhan, co-loader, dan lainnya), lalu kalimat penutup baku.
 
 Butir umum untuk **semua lini** (belum diterapkan ke template lain): PPN, TOP 30 hari, rekening Mandiri, denda 2% per bulan, reimbursement 7 hari kerja, tanpa potong tagihan, perubahan tarif, pembatalan, kerugian tidak langsung, batas waktu klaim, persetujuan.
 
