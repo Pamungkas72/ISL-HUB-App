@@ -58,3 +58,10 @@ Butir umum untuk **semua lini** (belum diterapkan ke template lain): PPN, TOP 30
 Perlu dikonfirmasi pemilik: tarif PPN 1,1% (akuntan); batas ganti rugi mengikuti STC ALFI/ILFA 2016 (Rp10.000 per kg; Rp50 juta untuk klaim lain); batas klaim 7 hari lebih ketat dari STC; tinjauan ahli hukum sebelum dipakai.
 
 Sumber: [STC ALFI/ILFA 2016](https://hartrodt.com/dl/AH_ID_Standard-Trading-Condition-ALFI-ILFA.pdf), [PPN freight forwarding, PMK 11/2025](https://ortax.org/PMK-11-2025-jasa-kirim-paket-dan-freight-forwarding-pakai-tarif-ppn-1-koma-1-persen), [syarat penawaran ocean freight DHL](https://www.dhl.com/content/dam/dhl/local/us/dhl-global-forwarding/documents/pdf/ocean_freight_quote_disclaimer_2013.pdf).
+
+## Isian biaya (fleksibel, seperti quotation lain)
+- Blok dan baris bawaan terisi otomatis; semuanya bisa diedit, ditambah, dan dihapus (judul blok, nama layanan, tarif, satuan, qty, keterangan). "Kembalikan bawaan" mengulang dari awal.
+- Qty kosong = otomatis (berat/volume tertagih untuk Per CBM/KG, selain itu 1).
+- Blok dan baris bawaan mengikuti cakupan titik; blok dan baris tambahan selalu tampil.
+- Isi yang melewati halaman pindah ke lembar berikutnya; total ikut blok terakhir.
+- Di aplikasi: mata uang dan kurs per baris mengikuti form freight forwarding yang ada (tidak disimulasikan di prototipe).

@@ -72,6 +72,12 @@ h2 small{font-weight:400;font-size:12px;color:var(--muted)}
 .saran button[hidden]{display:none}
 .saran button:hover,.saran button[aria-selected="true"]{background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
 .tab{display:grid}
+.blok{display:grid;gap:8px;border:1px solid var(--border);border-radius:12px;padding:10px}
+.huruf{flex:none;align-self:center;width:20px;text-align:center}
+.baris{display:grid;gap:8px;border-top:1px solid var(--border);padding-top:10px}
+.tiga{display:grid;grid-template-columns:1.15fr 1.65fr .6fr;gap:6px}.tiga .in{padding:8px}
+.reset{min-height:32px;color:var(--accent);font-weight:700;font-size:12px}
+.ket{display:block;font-size:9.4px;color:#5f6b7a}
 @media(max-width:899px){[data-tab="isi"] .pdf,[data-tab="pdf"] .isian{display:none}}
 @media(min-width:900px){.tab{display:none}.belah{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}.pdf{position:sticky;top:12px}}
 </style>
@@ -93,7 +99,7 @@ const TERM = {
   dom: { 'Door to Door': [1,1,1,1], 'Door to Port': [1,1,1,0], 'Port to Door': [0,1,1,1], 'Port to Port': [0,1,1,0], 'Pickup saja': [1,0,0,0], 'Delivery saja': [0,0,0,1] }
 };
 const EKSPOR = { EXW: [1,1,1,0], FOB: [1,1,0,0], CIF: [1,1,1,0], DDP: [1,1,1,1], DDU: [1,1,1,1] };
-const S = { jenis: 'dom', arah: 'Impor', moda: 'Laut', term: { intl: 'EXW', dom: 'Port to Door' }, on: null, total: true, muatan: { Laut: 'FCL', Darat: 'FTL' }, koli: '40', kemas: 'Koli', daftar: [], truk: '1 × CDD Long',
+const S = { biaya: {}, jenis: 'dom', arah: 'Impor', moda: 'Laut', term: { intl: 'EXW', dom: 'Port to Door' }, on: null, total: true, muatan: { Laut: 'FCL', Darat: 'FTL' }, koli: '40', kemas: 'Koli', daftar: [], truk: '1 × CDD Long',
   lok: { intl: ['Shanghai', 'Shanghai, China', 'Jakarta, Indonesia', 'Cikarang, Bekasi'], dom: ['Cakung, Jakarta', 'Tanjung Priok', 'Makassar', 'KIMA, Makassar'] },
   muat: { intl: ['Machine spare parts', '1 × 20ft', '8.500', '28'], dom: ['Bahan bangunan', '1 × 20ft', '14.000', '28'] } };
 // tipe muatan menentukan isian, basis tarif, dan qty; Udara tidak punya pilihan
@@ -126,6 +132,56 @@ function isiMuat() {
   return [['Komoditas', m[0], f(0)], ...(unit ? [unit] : paket), ['Berat (KG)', m[2], f(2)], ['Volume (CBM)', m[3], f(3)]];
 }
 const infoTagih = () => { const t = tagih(); return t ? `Dihitung: ${t[0].toLocaleString('id-ID')} ${t[1]} (terbesar antara berat dan volume)` : ''; };
+
+// biaya per susunan layanan: bawaan dihitung ulang sampai diubah; setelah diubah disimpan utuh
+const kunci = () => [S.jenis, S.jenis === 'intl' ? S.arah : '', S.moda, tipe()].join('|');
+function bawaan() {
+  const en = S.jenis === 'intl', udara = S.moda === 'Udara', darat = S.moda === 'Darat', tp = tipe(), t = tagih();
+  // harga contoh: [freight, pickup, THC asal, handling tujuan, dokumen, delivery]
+  const H = { FCL: [en ? 10725000 : 7500000, en ? 4620000 : 1850000, en ? 3135000 : 1100000, en ? 1500000 : 1150000, 2000000, en ? 3200000 : 1400000],
+    LCL: [en ? 650000 : 420000, 1500000, 210000, 150000, 2000000, 1800000], Udara: [en ? 58000 : 24000, 900000, 3000, 2500, 750000, 950000],
+    FTL: [6500000, 0, 350000, 350000], LTL: [2500, 0, 150000, 150000] }[tp];
+  const u = t ? 'Per ' + t[1] : tp === 'FCL' ? 'Per Container' : 'Per Trip', kirim = 'Per Shipment', ikut = tp === 'FCL' ? u : kirim;
+  const it = (n, h, s, p = null) => ({ n, h, s, p, q: null, ket: '' }); // n null = nama freight mengikuti rute
+  const blok = (j, def, r) => ({ j, def, r });
+  if (darat) return [blok('Freight', 0, [it(null, H[0], u)]), blok('Biaya asal', 1, [it('Tenaga muat', H[2], kirim)]), blok('Biaya tujuan', 2, [it('Tenaga bongkar', H[3], kirim)])];
+  if (en) return [blok('Freight charge', 0, [it(udara ? 'Air freight' : 'Ocean freight', H[0], u)]),
+    blok('Origin local charges', 1, [it('Pickup charge', H[1], tp === 'FCL' ? 'Per Set' : kirim, 0), it('Origin THC and documents', H[2], u, 1)]),
+    blok('Destination, customs clearance and trucking', 2, [it(tp === 'FCL' ? 'Handling container' : 'Cargo handling', H[3], u, 2), it('Import declaration and DO fee', H[4], kirim, 2), it('Delivery', H[5], ikut, 3)])];
+  return [blok('Freight', 0, [it(null, H[0], u)]), blok('Biaya asal', 1, [it('Trucking ke pelabuhan', H[1], ikut, 0), it('THC dan dokumen asal', H[2], u, 1)]),
+    blok('Biaya tujuan', 2, [it('THC dan dokumen tujuan', H[3], u, 2), it('Trucking ke penerima', H[5], ikut, 3)])];
+}
+const dataBiaya = () => S.biaya[kunci()] || bawaan();
+const namaFreight = () => { const l = S.lok[S.jenis]; return S.moda === 'Darat' ? `Trucking ${tipe()} ${l[0]} - ${l[3]}` : `Freight ${S.moda.toLowerCase()} ${l[1]} - ${l[2]}`; };
+const qty = x => { const t = tagih(); return x.q ?? (t && /CBM|KG/.test(x.s) ? t[0] : 1); };
+// blok bawaan ikut cakupan titik; blok dan baris tambahan selalu tampil
+function tampil() {
+  const on = titik(), akt = blokAktif(on);
+  return dataBiaya().map((b, bi) => ({ ...b, bi, r: b.r.map((x, ri) => ({ ...x, ri, n: x.n ?? namaFreight() })).filter(x => x.p === null || on[x.p]) })).filter(b => b.def === null || akt[b.def]);
+}
+function kartuBiaya() {
+  const inp = (label, f, v, extra = '') => `<label><span class="lb">${label}</span><input class="in" data-f="${f}" value="${esc(v)}" ${extra}></label>`;
+  return `<section class="kartu"><h2>Biaya<small>${S.biaya[kunci()] ? '<button type="button" class="reset" data-aksi="bawaan">Kembalikan bawaan</button>' : 'Terisi otomatis'}</small></h2>
+    ${tampil().map((b, i) => `<div class="blok"><div class="ubah"><b class="huruf">${String.fromCharCode(65 + i)}</b><input class="in" data-f="${b.bi},,j" value="${esc(b.j)}" aria-label="Judul blok" placeholder="Judul blok"><button type="button" class="kecil" data-aksi="hapusblok" data-b="${b.bi}" aria-label="Hapus blok ${esc(b.j)}">×</button></div>
+      ${b.r.map(x => `<div class="baris"><div class="ubah"><input class="in" data-f="${b.bi},${x.ri},n" value="${esc(x.n)}" aria-label="Nama layanan" placeholder="Nama layanan"><button type="button" class="kecil" data-aksi="hapus" data-b="${b.bi}" data-r="${x.ri}" aria-label="Hapus baris ${esc(x.n)}">×</button></div>
+        <div class="tiga">${inp('Tarif (Rp)', `${b.bi},${x.ri},h`, x.h ? x.h.toLocaleString('id-ID') : '', 'inputmode="numeric" placeholder="0"')}${inp('Satuan', `${b.bi},${x.ri},s`, x.s, 'list="satuan"')}${inp('Qty', `${b.bi},${x.ri},q`, x.q === null ? '' : x.q.toLocaleString('id-ID'), `inputmode="decimal" placeholder="${qty({ ...x, q: null }).toLocaleString('id-ID')}"`)}</div>
+        <input class="in" data-f="${b.bi},${x.ri},ket" value="${esc(x.ket)}" aria-label="Keterangan" placeholder="Keterangan (opsional)"></div>`).join('')}
+      <button type="button" class="tambah" data-aksi="baris" data-b="${b.bi}">Baris layanan<b>+ Tambah</b></button></div>`).join('')}
+    <button type="button" class="tambah" data-aksi="blok">Blok biaya<b>+ Tambah blok</b></button>
+    <datalist id="satuan">${['Per Shipment', 'Per Container', 'Per Set', 'Per Trip', 'Per CBM', 'Per KG', 'Per Document'].map(o => `<option value="${o}">`).join('')}</datalist></section>`;
+}
+function aksiBiaya(d) {
+  if (d.aksi === 'bawaan') { delete S.biaya[kunci()]; return; }
+  const data = S.biaya[kunci()] ||= bawaan(), kosong = () => ({ n: '', h: 0, s: 'Per Shipment', p: null, q: null, ket: '' });
+  if (d.aksi === 'baris') data[+d.b].r.push(kosong());
+  if (d.aksi === 'blok') data.push({ j: S.jenis === 'intl' ? 'Additional services' : 'Layanan tambahan', def: null, r: [kosong()] });
+  if (d.aksi === 'hapus') data[+d.b].r.splice(+d.r, 1);
+  if (d.aksi === 'hapusblok') data.splice(+d.b, 1);
+}
+function isiBiaya(f, v) {
+  const [b, r, k] = f.split(','), data = S.biaya[kunci()] ||= bawaan();
+  if (k === 'j') data[+b].j = v; else data[+b].r[+r][k] = k === 'h' ? angka(v) : k === 'q' ? (v.trim() ? angka(v) : null) : v;
+}
 
 // syarat bawaan ringkas: satu daftar berurutan; tiap butir dirakit dalam bahasa dokumen
 function syarat() {
@@ -188,6 +244,7 @@ function isian() {
   <section class="kartu"><h2>Muatan<small>${tipe()}</small></h2><div class="dua">${isiMuat().map(([l, v, attr, opsi], i, a) => { const id = attr.split(' ')[0].replace(/\W/g, ''), penuh = i === 0 && a.length % 2 ? ' style="grid-column:1/-1"' : '';
       if (id === 'dataisikemas') return `<div class="kombo"><label class="lb" for="${id}">${l}</label><input class="in" id="${id}" ${attr} value="${esc(v)}" role="combobox" aria-controls="saran"><div class="saran" id="saran" role="listbox">${[...Object.keys(KEMAS), ...S.daftar].map(o => `<button type="button" role="option" data-kemas="${esc(o)}" aria-selected="${o === samaKemas(v)}">${esc(o)}</button>`).join('')}</div></div>`;
       return `<label${penuh}><span class="lb">${l}</span><input class="in" id="${id}" ${attr} value="${esc(v)}"></label>`; }).join('')}</div><small id="tagih" style="color:var(--muted)">${infoTagih()}</small></section>
+  ${kartuBiaya()}
   <section class="kartu"><button type="button" class="saklar" role="switch" aria-checked="${S.total}" data-total><span><b>Total di PDF</b><br><small style="color:var(--muted)">${S.total ? 'Total dan subtotal ditampilkan' : 'Total dan subtotal disembunyikan'}</small></span><span class="sw"></span></button></section>`;
 }
 
@@ -198,26 +255,16 @@ function pdf() {
   const garis = (nyala, i, j, lompat = 1) => `<s style="width:calc(${lompat * 100}% + ${lompat * 14 - 17}px);${nyala ? `background:linear-gradient(90deg,${WARNA[i]},${WARNA[j]})` : 'border-top:1.5px dashed #b6c2cf;height:0'}"></s>`;
   const titikPdf = (i, garisnya = '') => `<div>${garisnya}<i style="border-color:${on[i] ? WARNA[i] : '#b6c2cf'};background:${on[i] ? WARNA[i] : '#fff'}"></i><span>${nama[i]}</span>${on[i] ? `<b>${esc(lok[i])}</b>` : `<em>${L('Not included', 'Tidak termasuk')}</em>`}</div>`;
   const sel = (k, v) => `<div><span>${k}</span><b>${esc(v)}</b></div>`;
-  const tp = tipe(), darat = S.moda === 'Darat', t = tagih();
+  const tp = tipe(), darat = S.moda === 'Darat';
   const moda = en ? (udara ? 'Air freight' : `Sea freight · ${tp}`) + ' · ' + (S.arah === 'Impor' ? 'Import' : 'Export') : `${S.moda}${udara ? '' : ' · ' + tp} · Domestik`;
   const unit = tp === 'FCL' ? sel(L('Container', 'Kontainer'), m[1]) : tp === 'FTL' ? sel(L('Truck', 'Armada'), S.truk) : sel(L('Packing', 'Kemasan'), kemasan(en));
   const bar = `<div class="bar"><div><span>${L('Service', 'Layanan')}</span><b class="term">${darat ? 'Door to Door' : S.term[S.jenis]}</b><small>${moda}</small></div>${sel(L('Commodity', 'Komoditas'), m[0])}${sel(L('Weight / volume', 'Berat / volume'), `${m[2]} KG · ${m[3]} CBM`)}${unit}</div>`;
-  // harga contoh per tipe muatan: [freight, pickup, THC asal, handling/THC tujuan, dokumen, delivery]
-  const H = { FCL: [en ? 10725000 : 7500000, en ? 4620000 : 1850000, en ? 3135000 : 1100000, en ? 1500000 : 1150000, 2000000, en ? 3200000 : 1400000],
-    LCL: [en ? 650000 : 420000, 1500000, 210000, 150000, 2000000, 1800000], Udara: [en ? 58000 : 24000, 900000, 3000, 2500, 750000, 950000],
-    FTL: [6500000, 0, 350000, 350000], LTL: [2500, 0, 150000, 150000] }[tp];
-  const unitB = t ? 'Per ' + t[1] : tp === 'FCL' ? 'Per Container' : 'Per Trip', kirim = 'Per Shipment';
-  const it = (n, h, basis) => [n, h, basis, /CBM|KG/.test(basis) ? t[0] : 1];
-  const barang = darat ? [['Freight', [it(`Trucking ${tp} ${lok[0]} - ${lok[3]}`, H[0], unitB)]], ['Biaya asal', [it('Tenaga muat', H[2], kirim)]], ['Biaya tujuan', [it('Tenaga bongkar', H[3], kirim)]]]
-    : en ? [['Freight charge', [it(udara ? 'Air freight' : 'Ocean freight', H[0], unitB)]], ['Origin local charges', [on[0] && it('Pickup charge', H[1], tp === 'FCL' ? 'Per Set' : kirim), on[1] && it('Origin THC and documents', H[2], unitB)]], ['Destination, customs clearance and trucking', [on[2] && it(tp === 'FCL' ? 'Handling container' : 'Cargo handling', H[3], unitB), on[2] && it('Import declaration and DO fee', H[4], kirim), on[3] && it('Delivery', H[5], tp === 'FCL' ? unitB : kirim)]]]
-    : [['Freight', [it(`Freight ${S.moda.toLowerCase()} ${lok[1]} - ${lok[2]}`, H[0], unitB)]], ['Biaya asal', [on[0] && it('Trucking ke pelabuhan', H[1], tp === 'FCL' ? unitB : kirim), on[1] && it('THC dan dokumen asal', H[2], unitB)]], ['Biaya tujuan', [on[2] && it('THC dan dokumen tujuan', H[3], unitB), on[3] && it('Trucking ke penerima', H[5], tp === 'FCL' ? unitB : kirim)]]];
-  barang.forEach(b => b[1] = b[1].filter(Boolean));
   if (darat || udara) nama.forEach((n, i) => { if (darat && (i === 0 || i === 3)) nama[i] = i ? 'Lokasi bongkar' : 'Lokasi muat'; });
   const rute = darat ? `${titikPdf(0, garis(true, 0, 3, 3))}<div></div><div></div>${titikPdf(3)}` : [0, 1, 2, 3].map(i => titikPdf(i, i < 3 ? garis(on[i] && on[i + 1], i, i + 1) : '')).join('');
   const kol = `<colgroup>${[34,206,124,100,62,104].map(w => `<col style="width:${w}px">`).join('')}</colgroup>`, tabel = isi => `<div class="tabel"><table>${kol}${isi}</table></div>`;
-  const rp = n => n.toLocaleString('id-ID'), akt = blokAktif(on); let no = 0, total = 0, huruf = 0, body = '';
-  barang.forEach(([j, it], b) => { if (!akt[b] || !it.length) return; const sub = it.reduce((s, x) => s + x[1] * x[3], 0); total += sub;
-    body += tabel(`<tbody><tr class="bag"><td colspan="5">${'ABC'[huruf++]}. ${j}</td><td class="r">${S.total ? rp(sub) : ''}</td></tr>` + it.map(x => `<tr><td class="c">${++no}</td><td>${esc(x[0])}</td><td class="r"><b>Rp ${rp(x[1])}</b></td><td>${x[2]}</td><td class="c">${rp(x[3])}</td><td class="r"><b>${rp(x[1] * x[3])}</b></td></tr>`).join('') + '</tbody>'); });
+  const rp = n => n.toLocaleString('id-ID'); let no = 0, total = 0, huruf = 0, body = '';
+  tampil().forEach(b => { if (!b.r.length) return; const sub = b.r.reduce((s, x) => s + x.h * qty(x), 0); total += sub;
+    body += tabel(`<tbody><tr class="bag"><td colspan="5">${String.fromCharCode(65 + huruf++)}. ${esc(b.j)}</td><td class="r">${S.total ? rp(sub) : ''}</td></tr>` + b.r.map(x => `<tr><td class="c">${++no}</td><td>${esc(x.n)}${x.ket ? `<small class="ket">${esc(x.ket)}</small>` : ''}</td><td class="r"><b>Rp ${rp(x.h)}</b></td><td>${esc(x.s)}</td><td class="c">${rp(qty(x))}</td><td class="r"><b>${rp(x.h * qty(x))}</b></td></tr>`).join('') + '</tbody>'); });
   const kepala = L(['No', 'Cost component', 'Rate', 'Basis', 'Qty', 'Amount (IDR)'], ['No', 'Komponen biaya', 'Tarif', 'Basis', 'Qty', 'Jumlah (Rp)']);
   const k = en ? 'en' : 'id';
   return `<div class="lembar"><div><img src="kepala-${k}.jpg" alt="Kepala surat" style="top:0">
@@ -229,11 +276,22 @@ function pdf() {
 }
 
 const skala = () => document.querySelectorAll('.lembar').forEach(e => e.firstElementChild.style.transform = `scale(${e.clientWidth / 794})`);
+// shortcut: pindah per blok; satu blok yang lebih tinggi dari selembar belum dipecah per baris (di aplikasi dipecah)
+function bagiHalaman() {
+  const satu = document.querySelector('#pdf .lembar>div'), t = satu?.querySelector('.tengah');
+  const lewat = e => e.offsetTop + e.offsetHeight > 1040; if (!t || !lewat(t)) return;
+  const k = S.jenis === 'intl' ? 'en' : 'id', baru = document.createElement('div');
+  baru.className = 'lembar';
+  baru.innerHTML = `<div><img src="atas2-${k}.jpg" alt="Kop lanjutan" style="top:0"><div class="tengah" style="top:90px"></div><img src="bawah2-${k}.jpg" alt="Kaki halaman" style="top:1060px"></div>`;
+  const isi = baru.querySelector('.tengah');
+  while (lewat(t) && t.querySelectorAll('.tabel').length > 1) { const x = t.lastElementChild; isi.prepend(x); }
+  if (isi.firstElementChild) satu.parentElement.after(baru);
+}
+function gambarPdf() { document.getElementById('pdf').innerHTML = pdf(); bagiHalaman(); skala(); }
 function gambar() {
   document.getElementById('tab').innerHTML = [['isi', 'Isian'], ['pdf', 'Pratinjau PDF']].map(([v, l]) => `<button type="button" data-buka="${v}" aria-pressed="${document.body.dataset.tab === v}">${l}</button>`).join('');
   document.getElementById('isian').innerHTML = isian();
-  document.getElementById('pdf').innerHTML = pdf();
-  skala();
+  gambarPdf();
 }
 addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -244,15 +302,16 @@ addEventListener('click', e => {
   else if (d.set) { S[d.set] = d.v; S.on = null; if (S.jenis === 'intl' && S.moda === 'Darat') S.moda = 'Laut'; }
   else if (d.titik) { const on = [...titik()]; on[+d.titik] = on[+d.titik] ? 0 : 1; if (on.includes(1)) S.on = on; }
   else if ('kemas' in d) { S.kemas = d.kemas; document.getElementById('dataisikemas').value = d.kemas; }
+  else if (d.aksi) aksiBiaya(d);
   else if ('total' in d) S.total = !S.total;
   gambar();
 });
 addEventListener('input', e => {
   const d = e.target.dataset;
-  if (d.lok) S.lok[S.jenis][+d.lok] = e.target.value; else if (d.muat) S.muat[S.jenis][+d.muat] = e.target.value; else if (d.isi) S[d.isi] = e.target.value; else return;
+  if (d.lok) S.lok[S.jenis][+d.lok] = e.target.value; else if (d.muat) S.muat[S.jenis][+d.muat] = e.target.value; else if (d.isi) S[d.isi] = e.target.value; else if (d.f) isiBiaya(d.f, e.target.value); else return;
   if (d.isi === 'kemas') document.querySelectorAll('.saran button').forEach(x => x.hidden = !x.textContent.toLowerCase().includes(e.target.value.toLowerCase()));
   document.getElementById('tagih').textContent = infoTagih();
-  document.getElementById('pdf').innerHTML = pdf(); skala();
+  gambarPdf();
 });
 addEventListener('change', e => {
   if (e.target.dataset.isi !== 'kemas') return;
