@@ -3855,3 +3855,31 @@ input[data-rp]:not(.fl-ck__in *):not(.fl-minp__m *){background-image:url("data:i
 .fl-mx--satu .fl-mx__j--r,.fl-mx--satu .fl-mx__hd .r{display:none}
 .fl-mx--satu .fl-mx__j--g{grid-column:1/-1}
 @media (min-width:721px){.fl-mx--satu .fl-mx__j--g{grid-column:2}}
+
+/* Formulir Freight Forwarding: form adalah rute */
+.ff-rute{display:grid}
+.ff-pt{display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px}
+.ff-pt>i{position:relative}
+.ff-pt>i::before{content:"";position:absolute;left:3px;top:3px;width:12px;height:12px;border-radius:50%;background:var(--c);z-index:1}
+.ff-pt>i::after{content:"";position:absolute;left:8px;top:15px;bottom:-3px;border-left:2px solid var(--c)}
+.ff-pt:last-child>i::after{display:none}
+.ff-pt.is-off>i::before{background:var(--mr-surface);border:2px solid var(--mr-border)}
+.ff-pt.is-off>i::after{border-left:2px dashed var(--mr-border)}
+.ff-pt>div{padding-bottom:10px}
+.ff-ubah{display:flex;gap:6px;align-items:center}
+.ff-ubah>input{flex:1;min-width:0}
+.ff-ubah>b{width:18px;text-align:center}
+.ff-mini{display:inline-flex;gap:3px;margin-left:8px;vertical-align:middle}
+.ff-mini i{width:6px;height:6px;border-radius:50%;background:var(--mr-border)}
+.ff-blok{display:grid;gap:8px;border:1px solid var(--mr-border);border-radius:12px;padding:10px}
+.ff-baris{display:grid;gap:8px;border-top:1px solid var(--mr-border);padding-top:8px}
+.ff-isi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ff-isi.is-asing{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:900px){.ff-isi.is-asing{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:899px){.ff-isi:not(.is-asing){grid-template-columns:repeat(2,minmax(0,1fr))}.ff-isi:not(.is-asing)>label:first-child{grid-column:1/-1}}
+.ff-link{font:inherit;font-size:12.5px;font-weight:700;color:var(--mr-muted);background:none;border:0;padding:0;min-height:40px;cursor:pointer;text-decoration:underline;justify-self:start}
+.ff-kombo{position:relative}
+.ff-saran{display:none;position:absolute;z-index:6;left:0;right:0;top:100%;margin-top:4px;max-height:232px;overflow-y:auto;background:var(--mr-surface);border:1px solid var(--mr-border);border-radius:12px;box-shadow:0 10px 24px rgba(0,0,0,.18);padding:4px}
+.ff-kombo:focus-within .ff-saran{display:block}
+.ff-saran button{display:block;width:100%;min-height:40px;padding:0 12px;border:0;border-radius:8px;background:none;color:var(--mr-ink);font:inherit;text-align:left;cursor:pointer;overflow-wrap:anywhere}
+.ff-saran button:hover{background:var(--mr-info-bg,#eef5fc)}

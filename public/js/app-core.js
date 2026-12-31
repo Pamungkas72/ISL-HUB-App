@@ -3602,8 +3602,31 @@ async function renderDok(m, aset, o = {}) {
       const baris = l => { const [nm, ket, un, harga] = l.c; return htmlEl(`<div style="display:flex;align-items:baseline;gap:8px;padding:6px 16px 6px 2px">${t(`font-weight:800;font-size:12.5px;color:${N}`, esc(nm.v))}${t('font-size:10px;color:#5b6b80', esc(ket.v))}<div style="flex:1;border-bottom:2px dotted #B9D3E6"></div>${t('font-size:11px;color:#5b6b80', esc(un.v))}${t(`font-weight:800;font-size:14px;color:${N};min-width:92px;text-align:right`, rp(harga.v))}</div>`); };
       lay.forEach((l, i) => taruh([i ? baris(l) : kepala(sec(en ? 'Handling and value added' : 'Handling dan value added') + (sto.length ? '' : chip), baris(l))]));
     };
+    /* FF: judul kolom sekali per halaman, tiap blok biaya berkotak sendiri, dipecah per baris bila tidak muat */
+    const taruhFF = bk => {
+      const W = lebar(), cg = `<colgroup>${bk.kolom.map(k => `<col style="width:${Math.floor(W * k.w / 100)}px">`).join('')}</colgroup>`, kl = a => a === 'l' ? '' : a;
+      const tr = r => htmlTr(`<tr>${r.c.map((v, i) => `<td class="${kl(bk.kolom[i].a)}">${esc(v)}</td>`).join('')}</tr>`);
+      let tb = null, lanjut = false;
+      bk.baris.filter(r => r.c).forEach(r => {
+        const baris = tr(r);
+        const pasang = () => {
+          if (tb) { tb.tBodies[0].appendChild(baris); return [baris]; }
+          const baru = [];
+          if (!body.querySelector('.isl-ff--h')) baru.push(htmlEl(`<table class="isl-t isl-ff isl-ff--h">${cg}<thead><tr>${bk.kolom.map(k => `<th class="${kl(k.a)}">${esc(k.h)}</th>`).join('')}</tr></thead></table>`));
+          tb = htmlEl(`<table class="isl-t isl-ff">${cg}<tbody><tr class="bag"><td colspan="5">${esc(bk.cap)}${lanjut ? ` (${esc(L.lanjut.toLowerCase())})` : ''}</td><td class="r">${esc(bk.jumlah)}</td></tr></tbody></table>`);
+          tb.tBodies[0].appendChild(baris); baru.push(tb); baru.forEach(n => body.appendChild(n)); return baru;
+        };
+        const sudah = !!tb, masuk = pasang();
+        if (lewat() && body.querySelectorAll('.isl-ff tbody tr:not(.bag)').length > 1) {
+          masuk.forEach(n => n.remove()); if (sudah) lanjut = true;
+          halamanBaru(); tb = null; pasang();
+        }
+      });
+      const tot = bk.baris.find(r => r.tot); if (tot) taruh([htmlEl(`<div class="isl-fftot"><span>${esc(tot.tot[0])}</span><span>Rp ${esc(tot.tot[1])}</span></div>`)]);
+    };
     fl.blok.forEach(bk => {
-      if (bk.jenis === 'gd') taruhGd(bk);
+      if (bk.ff) taruhFF(bk);
+      else if (bk.jenis === 'gd') taruhGd(bk);
       else if (bk.jenis === 'mx') taruhMx(bk);
       else if (bk.jenis === 'rt') taruhRt(bk);
       else if (bk.jenis === 'tabel') tabelFL(bk, false);
@@ -3621,7 +3644,9 @@ async function renderDok(m, aset, o = {}) {
           : htmlEl(`<div class="isl-jalur${bk.warna === 'merah' ? ' isl-jalur--merah' : ''}">${esc(teks)}</div>`); taruh([bandTunda]);
       }
     });
-    const cat = [...(fl.catatan || []), m.catBawah].filter(Boolean);
+    const kursFF = fl.ffInfo && fl.ffInfo.kurs;
+    if (kursFF) taruh([htmlEl(`<div class="isl-ffkurs">${esc(kursFF)}</div>`)]);
+    const cat = [...(kursFF ? [] : fl.catatan || []), m.catBawah].filter(Boolean);
     if (cat.length) taruh([htmlEl(`<p class="isl-flcat">${cat.map(esc).join(' ')}</p>`)]);
   }
   halamanBaru();
@@ -3634,7 +3659,16 @@ async function renderDok(m, aset, o = {}) {
     const metaK = [m.kepada.up ? `<span><span class="l">${esc(L.up)}</span><b>${esc(m.kepada.up)}</b>${m.kepada.jabatan ? ' <small>(' + esc(m.kepada.jabatan) + ')</small>' : ''}</span>` : '', m.kepada.npwp ? `<span><span class="l">${esc(L.npwp)}</span><small>${esc(m.kepada.npwp)}</small></span>` : ''].filter(Boolean);
     taruh([htmlEl(`<div class="isl-two"><div class="isl-two__pr"><span class="l">${esc(L.subj)}</span><b>${esc(m.perihal)}</b></div><div class="l">${esc(L.to)}</div><b>${esc(m.kepada.nama)}</b>${m.kepada.alamat ? '<div class="isl-two__al">' + esc(m.kepada.alamat) + '</div>' : ''}${metaK.length ? `<div class="isl-two__meta">${metaK.join('')}</div>` : ''}</div>`)]);
   }
-  if (m.fl && m.fl.info && m.fl.info.length && !m.fl.infoChip) taruh([htmlEl(`<div class="isl-flinfo">${m.fl.info.map(x => `<div><span>${esc(x.k)}</span><b>${esc(x.v)}</b></div>`).join('')}</div>`)]);
+  if (m.fl && m.fl.ffInfo) {
+    /* rute dan rincian FF: titik berjarak sama, ujung menempel tepi kiri dan kanan */
+    const { titik, rinci } = m.fl.ffInfo, dua = titik.length === 2, pos = dua ? [0, 3] : [0, 1, 2, 3];
+    const pusat = n => n === 0 ? '18.5px' : n === 3 ? '100% - 18.5px' : `14px + (100% - 28px) * ${n} / 3`;
+    const garis = k => { const a = titik[k], b = titik[k + 1]; return `<s style="left:calc(${pusat(pos[k])} + 9px);right:calc(100% - (${pusat(pos[k + 1])}) + 9px);${a.on && b.on ? `background:linear-gradient(90deg,${esc(a.w)},${esc(b.w)})` : 'border-top:1.5px dashed #b6c2cf;height:0'}"></s>`; };
+    const sel = t => `<div><i style="border-color:${t.on ? esc(t.w) : '#b6c2cf'};background:${t.on ? esc(t.w) : '#fff'}"></i><span>${esc(t.l)}</span>${t.on ? `<b>${esc(t.v)}</b>` : `<em>${esc(t.v)}</em>`}</div>`;
+    const sels = titik.map(sel); if (dua) sels.splice(1, 0, '<div></div><div></div>');
+    taruh([htmlEl(`<div class="isl-ffinfo"><div class="alur">${sels.join('')}${titik.slice(1).map((_, k) => garis(k)).join('')}</div><div class="bar">${rinci.map(r => `<div><span>${esc(r.l)}</span><b${r.term ? ' class="term"' : ''}>${esc(r.v)}</b>${r.kecil ? `<small>${esc(r.kecil)}</small>` : ''}</div>`).join('')}</div></div>`)]);
+  }
+  if (m.fl && m.fl.info && m.fl.info.length && !m.fl.infoChip && !m.fl.ffInfo) taruh([htmlEl(`<div class="isl-flinfo">${m.fl.info.map(x => `<div><span>${esc(x.k)}</span><b>${esc(x.v)}</b></div>`).join('')}</div>`)]);
   taruh([htmlEl(`<p class="isl-p">${esc(m.salam)}<br>${m.pembuka}</p>`)]);
   if (m.fl && m.fl.info && m.fl.info.length && m.fl.infoChip && !(m.fl.blok || []).some(b => b.jenis === 'gd')) taruh([htmlEl(`<div class="q2-info">${m.fl.info.map(x => `<span>${esc(x.k)} <b>${esc(x.v)}</b></span>`).join('')}</div>`)]);   /* chip info sesudah kalimat pembuka (prototipe) */
   if (m.fas && m.fas.kartu.length) taruh([htmlEl(`<div class="isl-fas"><div class="fh">${esc(L.fasR)}</div><div class="fg">${m.fas.kartu.map(k => `<div class="fk"><small>${esc(k.jenis)}${k.nama ? ' · ' + esc(k.nama) : ''}</small><b>${esc(k.luas || '–')}</b>${k.suhu ? `<span>${esc(k.suhu)}</span>` : ''}${k.catatan ? `<em>${esc(k.catatan)}</em>` : ''}</div>`).join('')}</div></div>`)]);
@@ -8784,7 +8818,9 @@ const normJualQ = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ')
 const jualSetujuiTertinggi = (liniKey, nama) => { const n = normJualQ(nama); if (!n) return null; let best = null; (DB.list || []).forEach(q => { if (q.status !== 'disetujui') return; (q.baris || []).forEach(b => { if (b.liniKey !== liniKey || normJualQ(b.item) !== n) return; const j = Number(b.jual); if (j > 0 && (best === null || j > best)) best = j; }); }); return best; };
 window.__qt = {
   _jualSetujui: (l, n) => jualSetujuiTertinggi(l, n),
-  _ubahFL: () => { Q.kotor = true; const j = document.getElementById('qt-judul'); if (j && Q.edit && j !== document.activeElement) j.value = Q.edit.judul || ''; segarTurunan(); }, _aset: () => asetSekarang(),
+  _ubahFL: () => { Q.kotor = true; const j = document.getElementById('qt-judul'); if (j && Q.edit && j !== document.activeElement) j.value = Q.edit.judul || ''; segarTurunan();
+    /* FF mengganti bahasa dan S&K dari formulirnya: segarkan sebelum bacaForm membaca isian lama */
+    if (Q.edit && Q.edit.formLini && Q.edit.formLini.lini === 'freight_forwarding') { setIn('qt-bahasa', Q.edit.bahasa); segarTncDet(); } }, _aset: () => asetSekarang(),
   terkaitCustomer, orderTerkait, gambar, tabCustomer, tabOrder, jumlahOrder, laporanGambar, lembarGambar, panelTambahRate: cid => panelTambahRate(cid), jumlahCust: cid => DB.list.filter(q => q.customerId === cid).length, daftarCust: cid => DB.list.filter(q => q.customerId === cid).map(x => ({ id: x.id, nama: namaQ(x), judul: x.judul, status: x.status, tgl: x.dikirim || String(x.diubahPada || '').slice(0, 10) })),
   buka: bukaId, baru: mulaiBaru, _hargaTarifSekarang: hargaTarifSekarang, _MR: MR, _kunciTarif: kunciTarif, _Q: Q, _R: R, _Repo: Repo, _riwayatQ: rwSeperQ, _AQ: AQ, _renderDok: renderDok, _renderFit: renderDokFit, unduhRatePdf, _buatDocx: buatDocx, _namaFileWord: namaFileWord, _f: { barisDariLayanan, mrLayananLini, layananByKunci, modalTertinggiDepo, templateBaris, templateKunci, liniPunyaTemplate, liniBerTemplate, kolomLini, kolomBawaan, kolomTersimpan, cariMirip, terkaitCustomer, orderTerkait, cariCustomer, periodeAtur, periodeBaru, periodeTerakhir, statusPeriode, rkBangun, versiRatePeriode, LAP, imTgl, imNum, angkaRp, fmtRpIn, imCariCust, imCocok, belumDipakai, realisasiQ, rateBerlakuPada, senin, tambahHariIso, akhirBulan, DB, pastikanCustomer, kunciGrup }, _util: { senin, tambahHariIso, akhirBulan, hariAntara, periodeBaru, periodeAtur, periodeSebelumnya, periodeTerakhir, imTgl, imNum, angkaRp, angkaDok, versiRatePeriode }, _taruh: taruhPratinjau, _PENG: PENG, _buatPdf: buatPdf, _tungguGambar: tungguGambar
 };

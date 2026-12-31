@@ -1,6 +1,6 @@
 # Penawaran Freight Forwarding: internasional dan domestik
 
-Status: **menunggu persetujuan bangun** (31 Des 2026). Gambar: kanvas claude.ai "PDF penawaran freight forwarding, 3 opsi".
+Status: **disetujui dan dibangun** (31 Des 2026); menunggu pemilik mencoba di aplikasi. Gambar: kanvas claude.ai "PDF penawaran freight forwarding, 3 opsi".
 
 ## Keputusan pemilik
 - PDF: kepala, kalimat pembuka dan penutup, tanda tangan sama dengan lini lain. Hanya isi yang berubah.
@@ -10,6 +10,11 @@ Status: **menunggu persetujuan bangun** (31 Des 2026). Gambar: kanvas claude.ai 
 - Total: bisa dimatikan per penawaran, awalnya tampil; saat mati, total dan subtotal hilang.
 - Isian: **form adalah rute** (HP menurun, desktop mendatar). Titik otomatis dari term, bisa diubah per titik.
 - Term domestik: Door to Door, Door to Port, Port to Door, Port to Port, Pickup saja, Delivery saja.
+
+## Keputusan saat membangun (pemilik, 31 Des 2026)
+- Baris judul kolom di PDF **sama dengan bilah total** (warna #0E5A82, sudut 5px, tinggi, lebar, tanpa garis pemisah).
+- Mata uang asing: kurs **wajib tercetak** di bawah total; saklar "Kurs tampil di PDF" dihapus.
+- Tarif bisa diisi, diubah, ditambah, dan dihapus; bawaan = harga layanan yang sudah disetujui customer bila ada.
 
 ## Tipe muatan (komentar prototipe, 31 Des 2026; menunggu konfirmasi)
 | Jika | Isian muatan | Basis tarif dan qty |
