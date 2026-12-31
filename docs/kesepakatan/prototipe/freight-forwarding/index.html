@@ -133,13 +133,15 @@ function syarat() {
   const eks = en && S.arah === 'Ekspor', ddp = en && S.term.intl === 'DDP';
   const reimb = darat ? L('TKBM, tol, parkir, portal, inap truk', '') : udara ? L('biaya bandara dan gudang kargo, DO, dokumen, penumpukan, lembur', 'airport and cargo terminal charges, DO, documentation, storage, overtime')
     : L('THC, biaya pelabuhan/TPS, DO, dokumen, co-loader/CFS, lift on/off, storage, demurrage, detention, jaminan dan perbaikan kontainer, lembur, inap truk', 'THC, port and terminal charges, DO, documentation, co-loader/CFS, lift on/off, storage, demurrage, detention, container deposit and repair, overtime, truck overnight');
-  return [
+  const [tarif, reimburse, bayar, rekening, pabean, data, aktual, barang, asuransi, jadwal, klaim] = [
     L('Tarif belum termasuk PPN dan pajak lain (jasa pengurusan transportasi dengan biaya angkut: PPN 1,1%), dan dapat berubah mengikuti tarif pengangkut atau vendor, BBM, kurs, surcharge, atau kebijakan pemerintah.',
       'Rates exclude VAT and other taxes (freight forwarding including transport charges: 1.1% VAT) and may change with carrier or vendor rates, fuel, exchange rate, surcharges or government policy.'),
     L(`Biaya pihak ketiga di luar tabel ditagih sebagai reimbursement sesuai bukti, antara lain ${reimb}, dan biaya lain yang timbul.`,
       `Third-party costs not listed in the table are reimbursed against evidence, including ${reimb} and any other costs incurred.`),
-    L('Pembayaran jasa TOP 30 hari dan reimbursement 7 hari kerja sejak dokumen diterima, ke Bank Mandiri 120-001117384-1 a.n. PT Indo Sukses Logistik. Terlambat dikenakan denda 2% per bulan; tagihan tidak boleh dipotong klaim, dan ISL berhak menahan barang atau dokumen sampai lunas.',
-      'Service invoices are due in 30 days and reimbursements in 7 working days from receipt of documents, to Bank Mandiri 120-001117384-1, PT Indo Sukses Logistik. Late payment bears 2% per month; no set-off for claims, and ISL may retain cargo or documents until paid.'),
+    L('Pembayaran jasa TOP 30 hari dan reimbursement 7 hari kerja sejak dokumen diterima. Terlambat dikenakan denda 2% per bulan; tagihan tidak boleh dipotong klaim, dan ISL berhak menahan barang atau dokumen sampai lunas.',
+      'Service invoices are due in 30 days and reimbursements in 7 working days from receipt of documents. Late payment bears 2% per month; no set-off for claims, and ISL may retain cargo or documents until paid.'),
+    L('Pembayaran hanya melalui transfer ke Bank Mandiri, No. Rekening 120-001117384-1 a.n. PT Indo Sukses Logistik.',
+      'Payment is made only by transfer to Bank Mandiri, Account No. 120-001117384-1, in the name of PT Indo Sukses Logistik.'),
     en && (eks ? L('', `Export duty${ddp ? '' : ', destination duties, taxes and charges'} excluded${ddp ? '; DDP duties and taxes are billed at cost in advance' : ''}; inspection, quarantine and customs penalties are for the customer's account.`)
       : L(`${ddp ? 'Term DDP: bea dan pajak impor ditagih at cost dan dibayar di muka' : 'Bea masuk, cukai, dan pajak impor tidak termasuk'}. Jalur kuning atau merah: tarif hanya biaya jasa; biaya tambahan di lapangan (behandle, pemeriksaan, penumpukan, dan lainnya) dikonfirmasi sebelum kegiatan dan ditagih sesuai bukti. SPTNP, denda, dan sanksi ditanggung customer.`,
           `${ddp ? 'DDP import duties and taxes are billed at cost and paid in advance' : 'Import duty, excise and import taxes are excluded'}. Yellow or red lane: our rate covers service fees only; additional on-site costs (behandle, inspection, storage and others) are confirmed before the activity and billed against evidence. Duty reassessment (SPTNP), fines and penalties are for the customer's account.`)),
@@ -156,7 +158,9 @@ function syarat() {
       'Schedules are estimates; ISL is not liable for delay by carriers, ports, authorities, weather or force majeure.'),
     L('Klaim tertulis paling lambat 7 hari setelah barang diterima, gugatan 1 tahun. Berlaku STC ALFI/ILFA dan hukum Indonesia (BANI/Jakarta). Persetujuan penawaran berarti menyetujui seluruh ketentuan ini.',
       'Claims in writing within 7 days of delivery, suits within 1 year. ALFI/ILFA STC and Indonesian law apply (BANI/Jakarta). Accepting this quotation means accepting these terms.'),
-  ].filter(Boolean);
+  ];
+  // urutan: tarif dan cakupan, kewajiban, tanggung jawab, lalu pembayaran dan rekening paling bawah
+  return [tarif, aktual, reimburse, data, pabean, barang, asuransi, jadwal, klaim, bayar, rekening].filter(Boolean);
 }
 function hal2(k, L) {
   let n = 0;
