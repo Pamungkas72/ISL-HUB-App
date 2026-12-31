@@ -21,7 +21,7 @@ Status: **menunggu persetujuan bangun** (31 Des 2026). Gambar: kanvas claude.ai 
 
 Darat: hanya lokasi muat dan lokasi bongkar (Door to Door).
 
-Jenis kemasan: Koli, Karton, Pcs, Palet, atau diketik sendiri; ketikan disimpan dan muncul di pilihan berikutnya (di aplikasi: database, dipakai bersama tim).
+Jenis kemasan: diketik langsung atau dipilih dari pop-up (Palet, Karton, Curah, Pcs, Koli); curah tanpa jumlah; ketikan disimpan dan muncul di pilihan berikutnya (di aplikasi: database, dipakai bersama tim).
 
 ## Tabel logika
 | Jika | Maka titik ditangani (pickup, asal, tujuan, delivery) | Blok biaya |
