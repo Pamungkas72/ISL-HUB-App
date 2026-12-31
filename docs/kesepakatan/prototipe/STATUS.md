@@ -12,5 +12,5 @@ Diperbarui 31 Des 2026. Aturan: `CLAUDE.md`, "Siklus hidup prototipe". Tidak ada
 | Kanvas claude.ai "Sewa Unit, desain disepakati" | PDF Sewa Unit (acuan komentar revisi) | Aktif (revisi berjalan) |
 | `quotation-seragam/` | Cermin PDF quotation | Disimpan (dipakai sebagai cermin PDF dan masih berjalan) |
 | Kanvas claude.ai "PDF penawaran freight forwarding, 3 opsi" | Desain ulang PDF FF, internasional (EN) dan domestik (ID) | Desain dipilih: alur titik redup, satu tabel (belum dibangun) |
-| `freight-forwarding/` dan artefak claude.ai "Prototipe penawaran freight forwarding" | Isian dan pratinjau PDF FF, bisa diklik | Aktif (direvisi lewat komentar; belum dibangun) |
+| `freight-forwarding/` dan artefak claude.ai "Prototipe penawaran freight forwarding" | Isian dan pratinjau PDF FF, bisa diklik | Menunggu konfirmasi (dibangun 31 Des 2026; pemilik belum mencoba) |
 | `alat/` | Alat uji | Bukan prototipe, tetap |
