@@ -77,6 +77,7 @@ h2 small{font-weight:400;font-size:12px;color:var(--muted)}
 .baris{display:grid;gap:8px;border-top:1px solid var(--border);padding-top:10px}
 .tiga{display:grid;grid-template-columns:1.15fr 1.65fr .6fr;gap:6px}.tiga .in{padding:8px}
 .reset{min-height:32px;color:var(--accent);font-weight:700;font-size:12px}
+.setara{color:var(--muted)}.lembar p.kurs{margin:6px 0 0;font-size:9.4px;color:#5f6b7a;text-align:right}
 .ket{display:block;font-size:9.4px;color:#5f6b7a}
 @media(max-width:899px){[data-tab="isi"] .pdf,[data-tab="pdf"] .isian{display:none}}
 @media(min-width:900px){.tab{display:none}.belah{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}.pdf{position:sticky;top:12px}}
@@ -99,7 +100,7 @@ const TERM = {
   dom: { 'Door to Door': [1,1,1,1], 'Door to Port': [1,1,1,0], 'Port to Door': [0,1,1,1], 'Port to Port': [0,1,1,0], 'Pickup saja': [1,0,0,0], 'Delivery saja': [0,0,0,1] }
 };
 const EKSPOR = { EXW: [1,1,1,0], FOB: [1,1,0,0], CIF: [1,1,1,0], DDP: [1,1,1,1], DDU: [1,1,1,1] };
-const S = { biaya: {}, jenis: 'dom', arah: 'Impor', moda: 'Laut', term: { intl: 'EXW', dom: 'Port to Door' }, on: null, total: true, muatan: { Laut: 'FCL', Darat: 'FTL' }, koli: '40', kemas: 'Koli', daftar: [], truk: '1 × CDD Long',
+const S = { biaya: {}, kurs: { USD: 16500, EUR: 18000, SGD: 12500, CNY: 2300, JPY: 110, AUD: 11000, GBP: 21000, HKD: 2100 }, kursPdf: true, jenis: 'dom', arah: 'Impor', moda: 'Laut', term: { intl: 'EXW', dom: 'Port to Door' }, on: null, total: true, muatan: { Laut: 'FCL', Darat: 'FTL' }, koli: '40', kemas: 'Koli', daftar: [], truk: '1 × CDD Long',
   lok: { intl: ['Shanghai', 'Shanghai, China', 'Jakarta, Indonesia', 'Cikarang, Bekasi'], dom: ['Cakung, Jakarta', 'Tanjung Priok', 'Makassar', 'KIMA, Makassar'] },
   muat: { intl: ['Machine spare parts', '1 × 20ft', '8.500', '28'], dom: ['Bahan bangunan', '1 × 20ft', '14.000', '28'] } };
 // tipe muatan menentukan isian, basis tarif, dan qty; Udara tidak punya pilihan
@@ -133,6 +134,13 @@ function isiMuat() {
 }
 const infoTagih = () => { const t = tagih(); return t ? `Dihitung: ${t[0].toLocaleString('id-ID')} ${t[1]} (terbesar antara berat dan volume)` : ''; };
 
+// mata uang asing hanya internasional; sisi lokal Indonesia (impor: tujuan, ekspor: asal) selalu rupiah
+const MATA = ['IDR', 'USD', 'EUR', 'SGD', 'CNY', 'JPY', 'AUD', 'GBP', 'HKD'];
+const bisaAsing = def => S.jenis === 'intl' && def !== (S.arah === 'Impor' ? 2 : 1);
+const cur = (b, x) => bisaAsing(b.def) && x.c || 'IDR';
+const angkaId = n => n.toLocaleString('id-ID');
+const rupiah = (b, x) => Math.round(x.h * (cur(b, x) === 'IDR' ? 1 : S.kurs[x.c] || 0)); // tarif satuan dalam rupiah
+const setara = (b, x) => cur(b, x) === 'IDR' ? '' : S.kurs[x.c] ? `Setara Rp ${angkaId(rupiah(b, x))} (1 ${x.c} = Rp ${angkaId(S.kurs[x.c])})` : `Isi kurs ${x.c} di kartu Kurs`;
 // biaya per susunan layanan: bawaan dihitung ulang sampai diubah; setelah diubah disimpan utuh
 const kunci = () => [S.jenis, S.jenis === 'intl' ? S.arah : '', S.moda, tipe()].join('|');
 function bawaan() {
@@ -142,8 +150,10 @@ function bawaan() {
     LCL: [en ? 650000 : 420000, 1500000, 210000, 150000, 2000000, 1800000], Udara: [en ? 58000 : 24000, 900000, 3000, 2500, 750000, 950000],
     FTL: [6500000, 0, 350000, 350000], LTL: [2500, 0, 150000, 150000] }[tp];
   const u = t ? 'Per ' + t[1] : tp === 'FCL' ? 'Per Container' : 'Per Trip', kirim = 'Per Shipment', ikut = tp === 'FCL' ? u : kirim;
-  const it = (n, h, s, p = null) => ({ n, h, s, p, q: null, ket: '' }); // n null = nama freight mengikuti rute
-  const blok = (j, def, r) => ({ j, def, r });
+  // tarif contoh dalam USD untuk biaya yang terbit di luar negeri
+  const F = { FCL: [650, 280, 190, 90, 120, 190], LCL: [40, 90, 13, 9, 120, 110], Udara: [3.5, 55, 0.2, 0.15, 45, 58] }[tp];
+  const it = (n, h, s, p = null) => ({ n, h, s, p, q: null, ket: '', c: 'IDR' }); // n null = nama freight mengikuti rute
+  const blok = (j, def, r) => ({ j, def, r: bisaAsing(def) ? r.map(x => ({ ...x, c: 'USD', h: F[H.indexOf(x.h)] })) : r });
   if (darat) return [blok('Freight', 0, [it(null, H[0], u)]), blok('Biaya asal', 1, [it('Tenaga muat', H[2], kirim)]), blok('Biaya tujuan', 2, [it('Tenaga bongkar', H[3], kirim)])];
   if (en) return [blok('Freight charge', 0, [it(udara ? 'Air freight' : 'Ocean freight', H[0], u)]),
     blok('Origin local charges', 1, [it('Pickup charge', H[1], tp === 'FCL' ? 'Per Set' : kirim, 0), it('Origin THC and documents', H[2], u, 1)]),
@@ -159,12 +169,19 @@ function tampil() {
   const on = titik(), akt = blokAktif(on);
   return dataBiaya().map((b, bi) => ({ ...b, bi, r: b.r.map((x, ri) => ({ ...x, ri, n: x.n ?? namaFreight() })).filter(x => x.p === null || on[x.p]) })).filter(b => b.def === null || akt[b.def]);
 }
+function kartuKurs() {
+  if (S.jenis !== 'intl') return '';
+  const pakai = [...new Set(tampil().flatMap(b => b.r.map(x => cur(b, x))))].filter(m => m !== 'IDR');
+  if (!pakai.length) return '';
+  return `<section class="kartu"><h2>Kurs<small>Rupiah per 1 satuan</small></h2><div class="dua">${pakai.map(m => `<label><span class="lb">1 ${m} = Rp</span><input class="in" data-kurs="${m}" inputmode="decimal" value="${S.kurs[m] ? angkaId(S.kurs[m]) : ''}" placeholder="isi kurs"></label>`).join('')}</div><button type="button" class="saklar" role="switch" aria-checked="${S.kursPdf}" data-kurspdf><span><b>Kurs tampil di PDF</b></span><span class="sw"></span></button></section>`;
+}
 function kartuBiaya() {
   const inp = (label, f, v, extra = '') => `<label><span class="lb">${label}</span><input class="in" data-f="${f}" value="${esc(v)}" ${extra}></label>`;
   return `<section class="kartu"><h2>Biaya<small>${S.biaya[kunci()] ? '<button type="button" class="reset" data-aksi="bawaan">Kembalikan bawaan</button>' : 'Terisi otomatis'}</small></h2>
     ${tampil().map((b, i) => `<div class="blok"><div class="ubah"><b class="huruf">${String.fromCharCode(65 + i)}</b><input class="in" data-f="${b.bi},,j" value="${esc(b.j)}" aria-label="Judul blok" placeholder="Judul blok"><button type="button" class="kecil" data-aksi="hapusblok" data-b="${b.bi}" aria-label="Hapus blok ${esc(b.j)}">×</button></div>
       ${b.r.map(x => `<div class="baris"><div class="ubah"><input class="in" data-f="${b.bi},${x.ri},n" value="${esc(x.n)}" aria-label="Nama layanan" placeholder="Nama layanan"><button type="button" class="kecil" data-aksi="hapus" data-b="${b.bi}" data-r="${x.ri}" aria-label="Hapus baris ${esc(x.n)}">×</button></div>
-        <div class="tiga">${inp('Tarif (Rp)', `${b.bi},${x.ri},h`, x.h ? x.h.toLocaleString('id-ID') : '', 'inputmode="numeric" placeholder="0"')}${inp('Satuan', `${b.bi},${x.ri},s`, x.s, 'list="satuan"')}${inp('Qty', `${b.bi},${x.ri},q`, x.q === null ? '' : x.q.toLocaleString('id-ID'), `inputmode="decimal" placeholder="${qty({ ...x, q: null }).toLocaleString('id-ID')}"`)}</div>
+        <div class="${bisaAsing(b.def) ? 'dua' : 'tiga'}">${bisaAsing(b.def) ? `<label><span class="lb">Mata uang</span><select class="in" data-f="${b.bi},${x.ri},c">${MATA.map(m => `<option${m === cur(b, x) ? ' selected' : ''}>${m}</option>`).join('')}</select></label>` : ''}${inp(`Tarif (${cur(b, x) === 'IDR' ? 'Rp' : x.c})`, `${b.bi},${x.ri},h`, x.h ? angkaId(x.h) : '', 'inputmode="decimal" placeholder="0"')}${inp('Satuan', `${b.bi},${x.ri},s`, x.s, 'list="satuan"')}${inp('Qty', `${b.bi},${x.ri},q`, x.q === null ? '' : angkaId(x.q), `inputmode="decimal" placeholder="${angkaId(qty({ ...x, q: null }))}"`)}</div>
+        ${bisaAsing(b.def) ? `<small class="setara" data-setara="${b.bi},${x.ri}">${setara(b, x)}</small>` : ''}
         <input class="in" data-f="${b.bi},${x.ri},ket" value="${esc(x.ket)}" aria-label="Keterangan" placeholder="Keterangan (opsional)"></div>`).join('')}
       <button type="button" class="tambah" data-aksi="baris" data-b="${b.bi}">Baris layanan<b>+ Tambah</b></button></div>`).join('')}
     <button type="button" class="tambah" data-aksi="blok">Blok biaya<b>+ Tambah blok</b></button>
@@ -172,7 +189,7 @@ function kartuBiaya() {
 }
 function aksiBiaya(d) {
   if (d.aksi === 'bawaan') { delete S.biaya[kunci()]; return; }
-  const data = S.biaya[kunci()] ||= bawaan(), kosong = () => ({ n: '', h: 0, s: 'Per Shipment', p: null, q: null, ket: '' });
+  const data = S.biaya[kunci()] ||= bawaan(), kosong = () => ({ n: '', h: 0, s: 'Per Shipment', p: null, q: null, ket: '', c: 'IDR' });
   if (d.aksi === 'baris') data[+d.b].r.push(kosong());
   if (d.aksi === 'blok') data.push({ j: S.jenis === 'intl' ? 'Additional services' : 'Layanan tambahan', def: null, r: [kosong()] });
   if (d.aksi === 'hapus') data[+d.b].r.splice(+d.r, 1);
@@ -180,7 +197,10 @@ function aksiBiaya(d) {
 }
 function isiBiaya(f, v) {
   const [b, r, k] = f.split(','), data = S.biaya[kunci()] ||= bawaan();
-  if (k === 'j') data[+b].j = v; else data[+b].r[+r][k] = k === 'h' ? angka(v) : k === 'q' ? (v.trim() ? angka(v) : null) : v;
+  if (k === 'j') { data[+b].j = v; return; }
+  const x = data[+b].r[+r];
+  if (k === 'c') x.h = 0; // angka lama tidak berlaku di mata uang baru
+  x[k] = k === 'h' ? angka(v) : k === 'q' ? (v.trim() ? angka(v) : null) : v;
 }
 
 // syarat bawaan ringkas: satu daftar berurutan; tiap butir dirakit dalam bahasa dokumen
@@ -244,6 +264,7 @@ function isian() {
   <section class="kartu"><h2>Muatan<small>${tipe()}</small></h2><div class="dua">${isiMuat().map(([l, v, attr, opsi], i, a) => { const id = attr.split(' ')[0].replace(/\W/g, ''), penuh = i === 0 && a.length % 2 ? ' style="grid-column:1/-1"' : '';
       if (id === 'dataisikemas') return `<div class="kombo"><label class="lb" for="${id}">${l}</label><input class="in" id="${id}" ${attr} value="${esc(v)}" role="combobox" aria-controls="saran"><div class="saran" id="saran" role="listbox">${[...Object.keys(KEMAS), ...S.daftar].map(o => `<button type="button" role="option" data-kemas="${esc(o)}" aria-selected="${o === samaKemas(v)}">${esc(o)}</button>`).join('')}</div></div>`;
       return `<label${penuh}><span class="lb">${l}</span><input class="in" id="${id}" ${attr} value="${esc(v)}"></label>`; }).join('')}</div><small id="tagih" style="color:var(--muted)">${infoTagih()}</small></section>
+  ${kartuKurs()}
   ${kartuBiaya()}
   <section class="kartu"><button type="button" class="saklar" role="switch" aria-checked="${S.total}" data-total><span><b>Total di PDF</b><br><small style="color:var(--muted)">${S.total ? 'Total dan subtotal ditampilkan' : 'Total dan subtotal disembunyikan'}</small></span><span class="sw"></span></button></section>`;
 }
@@ -262,15 +283,15 @@ function pdf() {
   if (darat || udara) nama.forEach((n, i) => { if (darat && (i === 0 || i === 3)) nama[i] = i ? 'Lokasi bongkar' : 'Lokasi muat'; });
   const rute = darat ? `${titikPdf(0, garis(true, 0, 3, 3))}<div></div><div></div>${titikPdf(3)}` : [0, 1, 2, 3].map(i => titikPdf(i, i < 3 ? garis(on[i] && on[i + 1], i, i + 1) : '')).join('');
   const kol = `<colgroup>${[34,206,124,100,62,104].map(w => `<col style="width:${w}px">`).join('')}</colgroup>`, tabel = isi => `<div class="tabel"><table>${kol}${isi}</table></div>`;
-  const rp = n => n.toLocaleString('id-ID'); let no = 0, total = 0, huruf = 0, body = '';
-  tampil().forEach(b => { if (!b.r.length) return; const sub = b.r.reduce((s, x) => s + x.h * qty(x), 0); total += sub;
-    body += tabel(`<tbody><tr class="bag"><td colspan="5">${String.fromCharCode(65 + huruf++)}. ${esc(b.j)}</td><td class="r">${S.total ? rp(sub) : ''}</td></tr>` + b.r.map(x => `<tr><td class="c">${++no}</td><td>${esc(x.n)}${x.ket ? `<small class="ket">${esc(x.ket)}</small>` : ''}</td><td class="r"><b>Rp ${rp(x.h)}</b></td><td>${esc(x.s)}</td><td class="c">${rp(qty(x))}</td><td class="r"><b>${rp(x.h * qty(x))}</b></td></tr>`).join('') + '</tbody>'); });
+  const rp = n => n.toLocaleString('id-ID'); let no = 0, total = 0, huruf = 0, body = ''; const asing = new Set();
+  tampil().forEach(b => { if (!b.r.length) return; const sub = b.r.reduce((s, x) => s + rupiah(b, x) * qty(x), 0); total += sub; b.r.forEach(x => cur(b, x) !== 'IDR' && asing.add(x.c));
+    body += tabel(`<tbody><tr class="bag"><td colspan="5">${String.fromCharCode(65 + huruf++)}. ${esc(b.j)}</td><td class="r">${S.total ? rp(sub) : ''}</td></tr>` + b.r.map(x => `<tr><td class="c">${++no}</td><td>${esc(x.n)}${x.ket ? `<small class="ket">${esc(x.ket)}</small>` : ''}</td><td class="r"><b>${cur(b, x) === 'IDR' ? 'Rp' : x.c} ${rp(x.h)}</b></td><td>${esc(x.s)}</td><td class="c">${rp(qty(x))}</td><td class="r"><b>${x.h && !rupiah(b, x) ? '—' : rp(Math.round(rupiah(b, x) * qty(x)))}</b></td></tr>`).join('') + '</tbody>'); });
   const kepala = L(['No', 'Cost component', 'Rate', 'Basis', 'Qty', 'Amount (IDR)'], ['No', 'Komponen biaya', 'Tarif', 'Basis', 'Qty', 'Jumlah (Rp)']);
   const k = en ? 'en' : 'id';
   return `<div class="lembar"><div><img src="kepala-${k}.jpg" alt="Kepala surat" style="top:0">
     <div class="tengah"><div class="info"><div class="alur">${rute}</div>${bar}</div><p style="margin:0 0 10px;font-size:11.4px">${L('Dear Sir/Madam,<br>Thank you for your trust in PT Indo Sukses Logistik. Further to your request, we are pleased to submit our freight forwarding service rates as detailed below:', 'Dengan hormat,<br>Terima kasih atas kepercayaan Bapak kepada PT Indo Sukses Logistik. Menindaklanjuti permintaan penawaran Anda, bersama ini kami sampaikan tarif jasa freight forwarding sebagai berikut:')}</p>
     ${tabel(`<thead><tr>${kepala.map((h, i) => `<th class="${'clrlcr'[i]}">${h}</th>`).join('')}</tr></thead>`)}${body}
-    ${S.total ? `<div class="tot"><span>${L('TOTAL SHIPPING COST', 'TOTAL BIAYA PENGIRIMAN')}</span><span>Rp ${rp(total)}</span></div>` : ''}</div>
+    ${S.total ? `<div class="tot"><span>${L('TOTAL SHIPPING COST', 'TOTAL BIAYA PENGIRIMAN')}</span><span>Rp ${rp(Math.round(total))}</span></div>` : ''}${S.kursPdf && asing.size ? `<p class="kurs">${L('Exchange rate', 'Kurs')}: ${[...asing].map(m => `${m} 1 = IDR ${S.kurs[m] ? rp(S.kurs[m]) : '—'}`).join(' · ')}</p>` : ''}</div>
     <img src="kaki-${k}.jpg" alt="Kaki halaman" style="top:1048px"></div></div>
   ${hal2(k, L)}`;
 }
@@ -303,12 +324,15 @@ addEventListener('click', e => {
   else if (d.titik) { const on = [...titik()]; on[+d.titik] = on[+d.titik] ? 0 : 1; if (on.includes(1)) S.on = on; }
   else if ('kemas' in d) { S.kemas = d.kemas; document.getElementById('dataisikemas').value = d.kemas; }
   else if (d.aksi) aksiBiaya(d);
+  else if ('kurspdf' in d) S.kursPdf = !S.kursPdf;
   else if ('total' in d) S.total = !S.total;
   gambar();
 });
 addEventListener('input', e => {
   const d = e.target.dataset;
-  if (d.lok) S.lok[S.jenis][+d.lok] = e.target.value; else if (d.muat) S.muat[S.jenis][+d.muat] = e.target.value; else if (d.isi) S[d.isi] = e.target.value; else if (d.f) isiBiaya(d.f, e.target.value); else return;
+  if (d.lok) S.lok[S.jenis][+d.lok] = e.target.value; else if (d.muat) S.muat[S.jenis][+d.muat] = e.target.value; else if (d.isi) S[d.isi] = e.target.value; else if (d.f) isiBiaya(d.f, e.target.value); else if (d.kurs) S.kurs[d.kurs] = angka(e.target.value); else return;
+  if (d.f?.endsWith(',c')) return gambar();
+  const bl = tampil(); document.querySelectorAll('[data-setara]').forEach(el => { const [bi, ri] = el.dataset.setara.split(',').map(Number), b = bl.find(y => y.bi === bi); el.textContent = setara(b, b.r.find(y => y.ri === ri)); });
   if (d.isi === 'kemas') document.querySelectorAll('.saran button').forEach(x => x.hidden = !x.textContent.toLowerCase().includes(e.target.value.toLowerCase()));
   document.getElementById('tagih').textContent = infoTagih();
   gambarPdf();

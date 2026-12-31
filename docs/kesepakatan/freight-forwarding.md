@@ -64,4 +64,6 @@ Sumber: [STC ALFI/ILFA 2016](https://hartrodt.com/dl/AH_ID_Standard-Trading-Cond
 - Qty kosong = otomatis (berat/volume tertagih untuk Per CBM/KG, selain itu 1).
 - Blok dan baris bawaan mengikuti cakupan titik; blok dan baris tambahan selalu tampil.
 - Isi yang melewati halaman pindah ke lembar berikutnya; total ikut blok terakhir.
-- Di aplikasi: mata uang dan kurs per baris mengikuti form freight forwarding yang ada (tidak disimulasikan di prototipe).
+- Mata uang (internasional saja): IDR, USD, EUR, SGD, CNY, JPY, AUD, GBP, HKD per baris untuk freight dan sisi luar negeri (impor: asal; ekspor: tujuan). Sisi lokal Indonesia selalu rupiah.
+- Kartu Kurs (rupiah per 1 satuan) hanya muncul bila cakupan term memakai mata uang asing (mis. impor CIF: tidak muncul).
+- PDF menampilkan tarif asli (mis. USD 650), jumlah dalam rupiah, dan baris kurs (bisa dimatikan).
