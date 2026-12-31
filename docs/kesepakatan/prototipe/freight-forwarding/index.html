@@ -10,7 +10,7 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1622;--surface:#172132;--border:#29374d;--ink:#e8eef6;--muted:#97a6ba;--navy:#3d6fb0;--accent:#f2a654;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#0f1622;--surface:#172132;--border:#29374d;--ink:#e8eef6;--muted:#97a6ba;--navy:#3d6fb0;--accent:#f2a654;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif}
+body{-webkit-text-size-adjust:100%;text-size-adjust:100%;margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;background:none;border:0;padding:0}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -230,7 +230,7 @@ function pdf() {
   const k = en ? 'en' : 'id';
   return `<div class="lembar"><div><img src="kepala-${k}.jpg" alt="Kepala surat" style="top:0">
     <div class="tengah"><div class="info"><div class="alur">${rute}</div>${bar}</div><p style="margin:0 0 10px;font-size:11.4px">${L('Dear Sir/Madam,<br>Thank you for your trust in PT Indo Sukses Logistik. Further to your request, we are pleased to submit our freight forwarding service rates as detailed below:', 'Dengan hormat,<br>Terima kasih atas kepercayaan Bapak kepada PT Indo Sukses Logistik. Menindaklanjuti permintaan penawaran Anda, bersama ini kami sampaikan tarif jasa freight forwarding sebagai berikut:')}</p>
-    <div class="tabel"><table><colgroup>${[34,226,126,96,40,104].map(w => `<col style="width:${w}px">`).join('')}</colgroup><thead><tr>${kepala.map((h, i) => `<th class="${'clrlcr'[i]}">${h}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>
+    <div class="tabel"><table><colgroup>${[34,206,124,100,62,104].map(w => `<col style="width:${w}px">`).join('')}</colgroup><thead><tr>${kepala.map((h, i) => `<th class="${'clrlcr'[i]}">${h}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>
     ${S.total ? `<div class="tot"><span>${L('TOTAL SHIPPING COST', 'TOTAL BIAYA PENGIRIMAN')}</span><span>Rp ${rp(total)}</span></div>` : ''}</div>
     <img src="kaki-${k}.jpg" alt="Kaki halaman" style="top:1048px"></div></div>
   ${hal2(k, L)}`;
