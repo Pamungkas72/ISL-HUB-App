@@ -3357,6 +3357,11 @@ function perbaikiRowspan(tabel) {
   });
 }
 
+function chipKontak(m) {
+  const kop = m.kop || {}, kt = { wa: String((m.kontak || {}).wa || kop.telp || '').trim(), email: String((m.kontak || {}).email || kop.email || '').trim() };
+  const ikK = { tl: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"></path>', em: '<rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3 7 9 6 9-6"></path>' }, ikS = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ikK[k]}</svg>`;
+  return kt.wa || kt.email ? `<div class="chip">${kt.wa ? `<span class="it">${ikS('tl')}${esc(kt.wa)}</span>` : ''}${kt.email ? `<span class="it x" title="${esc(kt.email)}">${ikS('em')}${esc(kt.email)}</span>` : ''}</div>` : '';
+}
 async function renderDok(m, aset, o = {}) {
   const ent = entDari(m.entitas); pasangCssDok(ent); await siapkanFont(); aset = { ...aset, logo: await logoEntitas(ent, aset.logo) };
   const L = LBL[m.bahasa], proj = m.tipe === 'project', uni = m.uni, subOn = m.subTampil !== false, kop = m.kop;
@@ -3690,8 +3695,7 @@ async function renderDok(m, aset, o = {}) {
   pages.forEach(pg => pg.querySelectorAll('table.isl-t').forEach(perbaikiRowspan));
   const n = pages.length;
   /* kaki: kiri nomor + halaman, kanan chip WA dan email marketing akun penerbit (m.kontak); model lama tanpa kontak memakai telepon/email kantor dari kop */
-  const kt = { wa: String((m.kontak || {}).wa || kop.telp || '').trim(), email: String((m.kontak || {}).email || kop.email || '').trim() }, ikK = { tl: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"></path>', em: '<rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3 7 9 6 9-6"></path>' }, ikS = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ikK[k]}</svg>`;
-  pages.forEach((pg, i) => { const ft = pg.querySelector('.isl-foot'); if (!q2) { ft.innerHTML = `<span>${esc(ENTITAS[ent].nama)} · ${esc(m.judulDok)} No. ${esc(m.nomor)}</span><span>${esc(L.hal(i + 1, n))}</span>`; return; } ft.classList.add('q2fC'); ft.innerHTML = `<span class="kl">${esc(m.judulDok)} No. ${esc(m.nomor)} · ${esc(L.halF(i + 1, n))}</span>${kt.wa || kt.email ? `<div class="chip">${kt.wa ? `<span class="it">${ikS('tl')}${esc(kt.wa)}</span>` : ''}${kt.email ? `<span class="it x" title="${esc(kt.email)}">${ikS('em')}${esc(kt.email)}</span>` : ''}</div>` : ''}`; pasKop(pg); });
+  pages.forEach((pg, i) => { const ft = pg.querySelector('.isl-foot'); if (!q2) { ft.innerHTML = `<span>${esc(ENTITAS[ent].nama)} · ${esc(m.judulDok)} No. ${esc(m.nomor)}</span><span>${esc(L.hal(i + 1, n))}</span>`; return; } ft.classList.add('q2fC'); ft.innerHTML = `<span class="kl">${esc(m.judulDok)} No. ${esc(m.nomor)} · ${esc(L.halF(i + 1, n))}</span>${chipKontak(m)}`; pasKop(pg); });
   return { host, pages, n };
 }
 /* otomatis memilih kerapatan tata letak (normal, rapat, sangat rapat) supaya dokumen pendek tetap muat di satu halaman dan tidak ada celah kosong yang janggal */
@@ -6575,7 +6579,7 @@ const WORD_FONT = { lato: 'AAEAAAANAIAAAwBQR1BPU90ZCbMAAFNQAAAQ9EdTVUK4+rj0AABkR
 /* =============================== R. PEMBUAT FILE WORD (.docx) =============================== */
 /* Desain mengikuti PDF. Tabel dan syarat berupa isi Word biasa (bisa diedit), penomoran syarat otomatis. Dibuat di browser dengan pustaka docx. */
 const WN0 = { navy: '0E5A82', biru: '1E8FC0', oranye: 'F89000', teks: '1B2733', abu: '6B7886', judulIsi: '1E8FC0', banner: 'FFF1DC', garis: 'DDE6EF', garis2: 'C5D3E2', sub: 'E4F3FB', total: 'F89000' };
-const WLEBAR = 9638;
+const WLEBAR = 10080; /* 672 px, lebar isi halaman PDF */
 const b64ke8 = b64 => { const s = atob(b64.replace(/^data:[^,]*,/, '')), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
 function infoGambar(dataUrl) {
   if (!dataUrl) return null; const mm = /^data:image\/(png|jpe?g|gif)/i.exec(dataUrl); if (!mm) return null; const t = mm[1].toLowerCase().replace('jpeg', 'jpg'), u = b64ke8(dataUrl); let w = 0, h = 0;
@@ -6597,29 +6601,27 @@ async function gabungTtdCap(cap, ttd) {
 }
 const htmlTeks = s => String(s ?? '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;|&#x27;/g, "'");
 const dxa = px => Math.round(px * WLEBAR / 686);
-/* hiasan diagonal desain dokumen, dirender dari SVG ke PNG supaya ikut sebagai gambar latar di Word */
-async function pngDariSvg(svg, w, h, skala = 2) {
-  return new Promise((res, rej) => { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); c.width = w * skala; c.height = h * skala; const x = c.getContext('2d'); x.drawImage(img, 0, 0, c.width, c.height); c.toBlob(async b => res(new Uint8Array(await b.arrayBuffer())), 'image/png'); }; img.onerror = () => rej(new Error('seni gagal dibuat')); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
-}
-async function seniDocx(lpc = false) {
-  const W = h => lpc ? warnaLpc(h) : h, BL = W('#1E8FC0'), OR = W('#F89000'), defs = `<defs><linearGradient id='d' x1='0' y1='0' x2='1' y2='0'><stop offset='0' stop-color='${W('#2FA3D6')}'/><stop offset='1' stop-color='${BL}'/></linearGradient><linearGradient id='s' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='${BL}'/><stop offset='.7' stop-color='${W('#5FB9E2')}'/><stop offset='1' stop-color='${OR}'/></linearGradient></defs>`;
-  const kotak = (x, y, w, h, isi) => `<svg xmlns='http://www.w3.org/2000/svg' viewBox='${x} ${y} ${w} ${h}' width='${w * 2}' height='${h * 2}'>${defs}${isi}</svg>`;
+/* kop, bingkai, dan kaki Word = tangkapan CSS dokumen yang sama dengan PDF (terkunci, di belakang teks); isi tetap teks Word */
+async function latarDocx(m, aset) {
+  if (!window.html2canvas) throw new Error('Pustaka PDF tidak termuat.');
+  const ent = entDari(m.entitas); pasangCssDok(ent); await siapkanFont();
+  const host = document.createElement('div'); host.className = 'isl-host'; host.style.cssText = 'position:absolute;left:-12000px;top:0;width:794px;pointer-events:none'; document.body.appendChild(host);
   try {
-    return {
-      atas1: { d: await pngDariSvg(kotak(518, 0, 276, 132, `<polygon points='604,0 794,0 794,132 556,132' fill='url(#d)'/><polygon points='566,0 590,0 542,132 518,132' fill='${OR}'/><polygon points='620,0 634,0 586,132 572,132' fill='${W('#9FD3EE')}' opacity='.7'/>`), 276, 132), w: 276, h: 132, x: 518 },
-      atas2: { d: await pngDariSvg(kotak(656, 0, 138, 40, `<polygon points='694,0 794,0 794,40 682,40' fill='url(#d)'/><polygon points='668,0 684,0 672,40 656,40' fill='${OR}'/>`), 138, 40), w: 138, h: 40, x: 656 },
-      bawah: { d: await pngDariSvg(kotak(12, 1101, 404, 22, `<polygon points='12,1123 360,1123 380,1101 12,1101' fill='url(#d)'/><polygon points='380,1101 360,1123 382,1123 402,1101' fill='${OR}'/>`), 404, 22), w: 404, h: 22, x: 12, y: 1101 },
-      sisi: { d: await pngDariSvg(kotak(0, 0, 12, 1123, `<rect x='0' y='0' width='12' height='1123' fill='url(#s)'/>`), 12, 1123, 1), w: 12, h: 1123, x: 0 }
-    };
-  } catch (e) { return null; }
+    const pg = htmlEl(`<div class="isl-page d0 tema-b${ent === 'lpc' ? ' lpc' : ''}"><div class="isl-top"></div><div class="isl-body">${kopSuratHtml(m.kop, await logoEntitas(ent, aset.logo), ent, m.bahasa === 'en', !!m.q2)}</div><div class="isl-foot${m.q2 ? ' q2fC' : ''}">${m.q2 ? '<span></span>' + chipKontak(m) : ''}</div><div class="isl-bot"></div></div>`);
+    host.appendChild(pg); pasKop(pg); await tungguGambar(host);
+    const body = pg.querySelector('.isl-body'), kopPx = Math.ceil(body.lastElementChild.getBoundingClientRect().bottom - pg.getBoundingClientRect().top);
+    const foto = async () => Uint8Array.from(atob((await window.html2canvas(pg, { scale: 2.2, backgroundColor: '#ffffff', logging: false, useCORS: true, windowWidth: 794, scrollX: 0, scrollY: 0 })).toDataURL('image/png').split(',')[1]), c => c.charCodeAt(0));
+    const awal = await foto(); body.innerHTML = ''; pg.classList.add('isl-lanjut');
+    return { kopPx, awal, lanjut: await foto() };
+  } finally { host.remove(); }
 }
 async function buatDocx(m, aset) {
   const D = window.docx; if (!D) throw new Error('Pustaka Word (docx) belum termuat. Muat ulang halaman lalu coba lagi.');
   const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, ImageRun, Header, Footer, AlignmentType, BorderStyle, WidthType, ShadingType, VerticalAlign, PageNumber, TabStopType, LevelFormat, CharacterSet, Tab, LeaderType, HorizontalPositionRelativeFrom, VerticalPositionRelativeFrom } = D;
   const ent = entDari(m.entitas), lpc = ent === 'lpc', W = h => lpc ? warnaLpc(h) : h, WN = Object.fromEntries(Object.entries(WN0).map(([k, v]) => [k, W(v)]));
-  const seni = await seniDocx(lpc);
+  const latar = await latarDocx(m, aset || {});
   const b2 = m.bahasa || 'id', L = LBL[m.bahasa || 'id'], FB = 'Lato', FH = 'Plus Jakarta Sans', proj = m.tipe === 'project';
-  const run = (t, o = {}) => new TextRun({ text: String(t ?? ''), font: o.h ? FH : FB, size: o.size || 19, bold: !!o.bold, italics: !!o.i, color: (KISI && o.color === 'FFFFFF') ? '0B2545' : W(o.color || WN.teks), characterSpacing: o.cs, allCaps: !!o.caps });
+  const run = (t, o = {}) => new TextRun({ text: String(t ?? ''), font: o.h ? FH : FB, size: o.size || 17, bold: !!o.bold, italics: !!o.i, color: (KISI && o.color === 'FFFFFF') ? '0B2545' : W(o.color || WN.teks), characterSpacing: o.cs, allCaps: !!o.caps });
   const para = (children, o = {}) => new Paragraph({ children: Array.isArray(children) ? children : [children], alignment: o.al, spacing: { before: o.sb ?? 0, after: o.sa ?? 0, line: o.line }, border: o.border, keepNext: o.keepNext, keepLines: o.keepLines, numbering: o.num, indent: o.indent, tabStops: o.tabs });
   const htmlRuns = (html, o = {}) => { const r = []; let tebal = false; String(html ?? '').split(/(<\/?b>|<br>)/g).forEach(p => { if (p === '<b>') tebal = true; else if (p === '</b>') tebal = false; else if (p === '<br>') r.push(new TextRun({ break: 1, font: FB, size: o.size || 19 })); else if (p) r.push(run(htmlTeks(p), { ...o, bold: tebal || o.bold })); }); return r; };
   const tanpa = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' }, tanpaSemua = { top: tanpa, left: tanpa, bottom: tanpa, right: tanpa };
@@ -6631,36 +6633,21 @@ async function buatDocx(m, aset) {
   const gLogo = infoGambar(await logoEntitas(ent, ASET_LOGO())), gTanda = infoGambar(await gabungTtdCap(m.pakaiCap ? aset && aset.cap : null, m.pakaiTtd ? aset && aset.ttd : null));
   const gambar = (g, tinggi) => g ? new ImageRun({ type: g.t, data: g.u, transformation: { width: Math.round(tinggi * g.w / g.h), height: tinggi }, altText: { title: 'gambar', description: 'gambar', name: 'gambar' } }) : null;
 
-  /* ---- kop surat: sama dengan PDF tema-b sebisa Word (logo, garis pemisah, nama, tagline, alamat, garis gradien biru-oranye / marun-merah) ---- */
-  const kop = m.kop || {}, kopKanan = [para(run(lpc ? ENTITAS.lpc.kop : (kop.nama || 'PT INDO SUKSES LOGISTIK'), { h: 1, bold: 1, size: lpc ? 17 : 25, color: WN.navy, cs: lpc ? 10 : 40 }), { al: AlignmentType.LEFT, sa: 20 })];
-  const tgW = window.ISLDokInti.tagKop(kop, lpc ? 'lpc' : 'isl'); if (tgW) kopKanan.push(para(run(tgW, { bold: 1, i: 1, size: 17, color: 'E07F00' }), { al: AlignmentType.LEFT, sa: 20 }));
-  if (kop.alamat) kopKanan.push(para(run(kop.alamat, { size: 17, color: '4A5866' }), { al: AlignmentType.LEFT, sa: 10 }));
-  const kontak = [kop.telp ? 'Telp. ' + kop.telp : '', kop.email || '', kop.web || ''].filter(Boolean).join('  ·  '); if (kontak) kopKanan.push(para(run(kontak, { size: 17, color: '4A5866' }), { al: AlignmentType.LEFT }));
-  const wLg = lpc ? 2000 : 2100, wDv = 120, wArt = lpc ? 3000 : 2880, wKi = WLEBAR - wLg - wDv - wArt;   /* wArt: ruang hiasan diagonal kanan atas */
-  const kopTbl = tabel([wLg, wDv, wKi, wArt], [new TableRow({ children: [cell(gLogo ? para(gambar(gLogo, lpc ? 36 : 62)) : para(run('')), wLg, { ml: 0 }), cell(para(run('')), wDv, { b: { left: sisi(WN.biru, 18) }, ml: 0, mr: 0 }), cell(kopKanan, wKi, { ml: 100 }), cell(para(run('')), wArt)] })]);
-  /* garis gradien kop: strip PNG dari canvas, selebar area teks */
-  const garisPng = async () => { const w = 1200, h = 8, k = document.createElement('canvas'); k.width = w; k.height = h; const x = k.getContext('2d'), g = x.createLinearGradient(0, 0, w, 0); g.addColorStop(0, '#' + WN.biru); g.addColorStop(.62, '#' + W('5FB9E2')); g.addColorStop(1, '#' + WN.oranye); x.fillStyle = g; x.fillRect(0, 0, w, h); return new Uint8Array(await new Promise(r => k.toBlob(async b => r(await b.arrayBuffer()), 'image/png'))); };
-  const gGaris = await garisPng().catch(() => null), pxLebar = Math.round(WLEBAR / 15);
-  const garisKop = gGaris ? para(new ImageRun({ type: 'png', data: gGaris, transformation: { width: pxLebar, height: 3 }, altText: { title: 'garis', description: 'garis', name: 'garis' } }), { sb: 80, sa: 160 }) : para(run(''), { sa: 160, border: { bottom: sisi(WN.oranye, 12) } });
-
   /* ---- judul dan nomor ---- */
   const judulTbl = tabel([5600, WLEBAR - 5600], [new TableRow({ children: [
     cell([para(run(String(m.judulDok).toUpperCase(), { h: 1, bold: 1, size: 40, color: WN.navy, cs: 20 })), para(run((m.subDok || '').toUpperCase(), { size: 15, color: 'E07F00', bold: 1, cs: 60 }))], 5600, { ml: 200, b: { left: sisi(WN.biru, 36) } }),
     cell([para(run(L.no.toUpperCase(), { size: 15, color: WN.abu, cs: 40 }), { al: AlignmentType.RIGHT }), para(new TextRun({ text: '  ' + m.nomor + '  ', font: FH, bold: true, size: 24, color: 'FFFFFF', shading: { type: ShadingType.CLEAR, fill: WN.oranye, color: 'auto' } }), { al: AlignmentType.RIGHT }), para(run(m.tanggalTeks, { size: 19, color: '4A5866' }), { al: AlignmentType.RIGHT })], WLEBAR - 5600, { mr: 0, va: VerticalAlign.BOTTOM })] })]);
-  /* Kotak Kepada/Perihal sama dengan PDF (desain C): Perihal di baris atas, Kepada dan alamat selebar kotak, UP dan NPWP satu baris di bawah */
-  const kp = m.kepada || {}, kiri = [para(run(L.to.toUpperCase(), { size: 15, color: WN.abu, cs: 40 }), { sa: 20 }), para(run(kp.nama, { bold: 1, size: 21, color: WN.navy }))];
-  if (kp.alamat) kiri.push(para(run(kp.alamat)));
-  const metaK = [kp.up ? [run(`${L.up}: `, { size: 17, color: WN.abu }), run(kp.up, { bold: 1 }), ...(kp.jabatan ? [run(` (${kp.jabatan})`)] : [])] : null, kp.npwp ? [run(`${L.npwp}: `, { size: 17, color: WN.abu }), run(kp.npwp)] : null].filter(Boolean);
-  if (metaK.length) kiri.push(para(metaK.flatMap((x, i) => i ? [run('     '), ...x] : x), { sb: 40 }));
-  const kepadaTbl = tabel([WLEBAR], [
-    new TableRow({ children: [cell([para([run(L.subj.toUpperCase() + '   ', { size: 15, color: WN.abu, cs: 40 }), run(m.perihal, { bold: 1, size: 21, color: WN.navy })])], WLEBAR, { ml: 200, mt: 80, mb: 80, fill: 'FFFFFF', va: VerticalAlign.CENTER, b: { left: sisi(WN.biru, 36), bottom: sisi('D5E7F2', 6) } })] }),
-    new TableRow({ children: [cell(kiri, WLEBAR, { ml: 200, mt: 120, mb: 120, fill: 'EEF8FD', va: VerticalAlign.TOP, b: { left: sisi(WN.biru, 36) } })] })]);
-  const isi = [kopTbl, garisKop, judulTbl, para(run(''), { sa: 100 }), kepadaTbl, para(run(''), { sa: 100 }),
+  /* kotak Perihal/Kepada/Alamat sama dengan PDF: label, isi, lalu NPWP dan UP di kanan */
+  const kp = m.kepada || {}, kanan = (l, v) => para(v ? [run(l + '  ', { size: 14, bold: 1, h: 1 }), run(v, { bold: 1 })] : run(''), { al: AlignmentType.RIGHT });
+  const brs = [[L.subj, run(m.perihal, { bold: 1, size: 19 }), kanan(L.npwp, kp.npwp || '—')], [L.to, run(kp.nama, { bold: 1, size: 19 }), kanan(L.up, kp.up && kp.up + (kp.jabatan ? ` (${kp.jabatan})` : ''))]];
+  if (kp.alamat) brs.push([b2 === 'en' ? 'Address' : 'Alamat', run(kp.alamat, { size: 16 }), para(run(''))]);
+  const kepadaTbl = tabel([1500, 5580, 3000], brs.map(([l, v, r], i) => new TableRow({ cantSplit: true, children: [[para(run(String(l).toUpperCase(), { size: 14, bold: 1, h: 1 })), 1500], [para(v), 5580], [r, 3000]].map(([p, w], j) => cell(p, w, { fill: 'EEF8FD', ml: j ? 60 : 200, mt: i ? 20 : 100, mb: i === brs.length - 1 ? 100 : 20, b: j ? undefined : { left: sisi(WN.biru, 36) } })) })));
+  const isi = [judulTbl, para(run(''), { sa: 100 }), kepadaTbl, para(run(''), { sa: 100 }),
     para(run(m.salam), { sa: 30 }), para(htmlRuns(m.pembuka), { al: AlignmentType.JUSTIFIED, sa: 140 })];
 
   /* ---- tabel layanan ---- */
   const th = (t, w, o = {}) => cell(para(run(t, { h: 1, bold: 1, size: 15, color: 'FFFFFF', caps: 1, cs: 30 }), { al: o.al }), w, { fill: WN.judulIsi, span: o.span, rowSpan: o.rowSpan, b: { bottom: sisi(WN.oranye, o.dua ? 6 : 18), ...(o.bk || {}) }, mt: 60, mb: 60, ml: w < 700 ? 30 : 110, mr: w < 700 ? 30 : 110 });
-  const td = (t, w, o = {}) => cell(para(t instanceof Object && !Array.isArray(t) && t.constructor && t.constructor.name !== 'String' ? t : run(t, { bold: o.bold, size: o.size || 19, color: o.color }), { al: o.al }), w, { span: o.span, fill: o.fill, b: { bottom: sisi(WN.garis, 4), ...(o.b || {}) } });
+  const td = (t, w, o = {}) => cell(para(t instanceof Object && !Array.isArray(t) && t.constructor && t.constructor.name !== 'String' ? t : run(t, { bold: o.bold, size: o.size || 17, color: o.color }), { al: o.al }), w, { span: o.span, fill: o.fill, b: { bottom: sisi(WN.garis, 4), ...(o.b || {}) } });
   const rpD = n => 'Rp\u00A0' + angkaDok(n);
   const rcpx = g => { /* lebar kolom (px, total 686) seperti di PDF */
     const desk = (g.kolom && g.kolom.length) ? g.kolom : [{ src: 'uraian', label: L.thS[1] }, { src: 'satuan', label: L.thS[2] }], adaKet = !proj && (g.adaKet !== undefined ? !!g.adaKet : !!m.adaKet);
@@ -6760,7 +6747,7 @@ async function buatDocx(m, aset) {
   if (m.tnc && m.tnc.length) {
     isi.push(para(run(L.tnc, { h: 1, bold: 1, size: 22, color: WN.navy }), { sb: 80, sa: 60, keepNext: true, indent: { left: 160 }, border: { left: { style: BorderStyle.SINGLE, size: 36, color: WN.oranye, space: 8 } } }));
     m.tnc.forEach(g => { if (g.judul) isi.push(para(run(g.judul, { h: 1, bold: 1, size: 18, color: WN.navy }), { sb: 80, sa: 20, keepNext: true }));
-      g.items.forEach(it => isi.push(para(tebalBagian(it.teks).map(x => run(x.t, { size: 18, bold: !!x.b })), { num: { reference: 'tnc', level: 0 }, sa: 20, al: AlignmentType.LEFT }))); });
+      g.items.forEach(it => isi.push(para(tebalBagian(it.teks).map(x => run(x.t, { size: 16, bold: !!x.b })), { num: { reference: 'tnc', level: 0 }, sa: 20, al: AlignmentType.LEFT }))); });
   }
 
   /* ---- kalimat penutup: tepat di atas tanda tangan ---- */
@@ -6776,22 +6763,22 @@ async function buatDocx(m, aset) {
     ...(m.tglRingkas
       ? [para([run(L.capnm, { color: '4A5866' }), new TextRun({ children: [new Tab()], font: FB, size: 19 }), run(L.tg + ' '), new TextRun({ children: [new Tab()], font: FB, size: 19 })], { al: AlignmentType.LEFT, tabs: [{ type: TabStopType.LEFT, position: 2450 }, { type: TabStopType.LEFT, position: 4100, leader: LeaderType.UNDERSCORE }] })]
       : [para(run(L.capnm, { color: '4A5866' }), { al: tengah }), para([run(L.tg + ' '), new TextRun({ children: [new Tab()], font: FB, size: 19 })], { al: tengah, tabs: [{ type: TabStopType.LEFT, position: 2200, leader: LeaderType.UNDERSCORE }] })])];
-  isi.push(para(run(''), { sa: 160 }), tabel([4819, 4819], [new TableRow({ cantSplit: true, children: [cell(kiriTtd, 4819, { va: VerticalAlign.TOP, ml: 240, mr: 240 }), cell(kananTtd, 4819, { va: VerticalAlign.TOP, ml: 240, mr: 240 })] })]),
+  isi.push(para(run(''), { sa: 160 }), tabel([WLEBAR / 2, WLEBAR / 2], [new TableRow({ cantSplit: true, children: [cell(kiriTtd, WLEBAR / 2, { va: VerticalAlign.TOP, ml: 240, mr: 240 }), cell(kananTtd, WLEBAR / 2, { va: VerticalAlign.TOP, ml: 240, mr: 240 })] })]),
     ...(m.catatan ? [para([run(L.note + ': ', { i: 1, bold: 1, size: 16, color: WN.abu }), run(m.catatan, { i: 1, size: 16, color: WN.abu })], { sb: 160 })] : []));
 
   /* ---- header lanjutan dan footer ---- */
-  const apung = (s, x, y) => s ? new ImageRun({ type: 'png', data: s.d, transformation: { width: s.w, height: s.h }, floating: { horizontalPosition: { relative: HorizontalPositionRelativeFrom.PAGE, offset: Math.round(x * 9525) }, verticalPosition: { relative: VerticalPositionRelativeFrom.PAGE, offset: Math.round(y * 9525) }, behindDocument: true, allowOverlap: true, lockAnchor: true }, altText: { title: 'hiasan', description: 'hiasan', name: 'hiasan' } }) : null;
-  const seniHeader = pilih => seni ? [apung(seni[pilih], seni[pilih].x, 0), apung(seni.sisi, 0, 0)].filter(Boolean) : [];
-  const seniFooter = seni ? [apung(seni.bawah, seni.bawah.x, seni.bawah.y)].filter(Boolean) : [];
-  const kecil = gLogo ? para([gambar(gLogo, 26), run(`\t${m.judulDok} No. ${m.nomor}`, { h: 1, bold: 1, size: 17, color: WN.navy })], { tabs: [{ type: TabStopType.RIGHT, position: WLEBAR }], sa: 40, border: { bottom: sisi(WN.biru, 8) } }) : para(run(`${m.judulDok} No. ${m.nomor}`, { h: 1, bold: 1, size: 17 }), { border: { bottom: sisi(WN.biru, 8) } });
-  const footer = new Footer({ children: [para(seniFooter.length ? seniFooter : run('')), para([run(`${ENTITAS[ent].nama} · ${m.judulDok} No. ${m.nomor}`, { size: 15, color: WN.abu }), run('\t' + (m.bahasa === 'en' ? 'Page ' : 'Halaman '), { size: 15, color: WN.abu }), new TextRun({ children: [PageNumber.CURRENT], font: FB, size: 15, color: WN.abu }), run(m.bahasa === 'en' ? ' of ' : ' dari ', { size: 15, color: WN.abu }), new TextRun({ children: [PageNumber.TOTAL_PAGES], font: FB, size: 15, color: WN.abu })], { tabs: [{ type: TabStopType.RIGHT, position: WLEBAR }], border: { top: sisi(WN.oranye, 8) } })] });
+  const latarHal = d => new ImageRun({ type: 'png', data: d, transformation: { width: 794, height: 1123 }, floating: { horizontalPosition: { relative: HorizontalPositionRelativeFrom.PAGE, offset: 0 }, verticalPosition: { relative: VerticalPositionRelativeFrom.PAGE, offset: 0 }, behindDocument: true, allowOverlap: true }, altText: { title: 'kop', description: 'kop dan bingkai', name: 'kop' } });
+  const kecil = gLogo ? para([gambar(gLogo, 26), run('  ' + (lpc ? ENTITAS.lpc.kop : 'PT INDO SUKSES LOGISTIK'), { h: 1, bold: 1, size: 17, color: WN.navy }), run(`\t${m.judulDok} No. ${m.nomor}`, { h: 1, bold: 1, size: 17, color: WN.navy })], { tabs: [{ type: TabStopType.RIGHT, position: WLEBAR }], sa: 40, border: { bottom: sisi(WN.biru, 8) } }) : para(run(`${m.judulDok} No. ${m.nomor}`, { h: 1, bold: 1, size: 17 }), { border: { bottom: sisi(WN.biru, 8) } });
+  const footer = new Footer({ children: [para([run(`${m.judulDok} No. ${m.nomor} · ${m.bahasa === 'en' ? 'Page ' : 'Hal '}`, { size: 14, color: WN.abu }), new TextRun({ children: [PageNumber.CURRENT, '/', PageNumber.TOTAL_PAGES], font: FB, size: 14, color: WN.abu })], { border: m.q2 ? undefined : { top: sisi(WN.oranye, 8) } })] });
+  /* ruang halaman 1 setinggi kop PDF supaya judul mulai tepat di bawahnya */
+  const ruangKop = new Paragraph({ children: [latarHal(latar.awal)], spacing: { line: latar.kopPx * 15 - 420, lineRule: 'exact' } });
   const doc = new Document({
     creator: ENTITAS[ent].nama, title: `${m.judulDok} ${m.nomor}`, description: m.perihal,
     fonts: [{ name: FB, data: b64ke8(WORD_FONT.lato), characterSet: CharacterSet.ANSI }, { name: FH, data: b64ke8(WORD_FONT.pjs), characterSet: CharacterSet.ANSI }],
-    styles: { default: { document: { run: { font: FB, size: 19, color: WN.teks } } } },
+    styles: { default: { document: { run: { font: FB, size: 17, color: WN.teks } } } },
     numbering: { config: [{ reference: 'tnc', levels: [{ level: 0, format: LevelFormat.DECIMAL, text: '%1.', alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 440, hanging: 360 } }, run: { font: FB, size: 18 } } }] }] },
-    sections: [{ properties: { titlePage: true, page: { size: { width: 11906, height: 16838 }, margin: { top: 1250, bottom: 1000, left: 1134, right: 1134, header: 500, footer: 500 } } },
-      headers: { first: new Header({ children: [para(seniHeader('atas1').length ? seniHeader('atas1') : run(''))] }), default: new Header({ children: [para(seniHeader('atas2').length ? seniHeader('atas2') : run('')), kecil] }) }, footers: { default: footer, first: footer }, children: isi }]
+    sections: [{ properties: { titlePage: true, page: { size: { width: 11906, height: 16838 }, margin: { top: 1250, bottom: 1150, left: 913, right: 913, header: 500, footer: 560 } } },
+      headers: { first: new Header({ children: [ruangKop] }), default: new Header({ children: [para(latarHal(latar.lanjut)), kecil] }) }, footers: { default: footer, first: footer }, children: isi }]
   });
   return await Packer.toBlob(doc);
 }
