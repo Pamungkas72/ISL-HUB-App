@@ -43,6 +43,17 @@
     "Rincian muatan": "Cargo details",
     "Kurs": "Exchange rate",
     "Kode mata uang 3 huruf, misalnya USD.": "Currency code is 3 letters, e.g. USD.",
+    "Arah": "Direction",
+    "Tambah keterangan": "Add note",
+    "Simpan ke katalog": "Save to catalog",
+    "pelabuhan asal": "port of loading",
+    "pelabuhan tujuan": "port of discharge",
+    "bandara asal": "airport of loading",
+    "bandara tujuan": "airport of discharge",
+    "pickup": "pickup",
+    "delivery": "delivery",
+    "Menu": "Menu",
+    "Jenis muatan": "Load type",
     /* /K-FF */
     /* K-ABSEN-WIFI */
     "Lembur sedang berjalan. Tutup lewat formulir lembur di HP terdaftar.": "Overtime is running. Close it with the overtime form on your registered phone.",
@@ -5141,6 +5152,7 @@
     [/^Isi kurs ([A-Z]{3}) di kartu Kurs(\.?)$/, "Enter the $1 rate in the Exchange rate card$2"],
     [/^Blok “(.+)” beserta barisnya dihapus dari penawaran ini\.$/, "Block “$1” and its rows are removed from this quotation."],
     [/^Tarif \(([A-Z]{3})\)$/, "Rate ($1)"],
+    [/^([A-Z]{3}) · (.+) sampai (.+)$/, function (m, tr) { return m[1] + " · " + tr(m[2]) + " to " + tr(m[3]); }],
     /* /K-FF-POLA */
     /*POLA-AKHIR*/
   ];

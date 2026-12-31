@@ -2240,9 +2240,10 @@ MESIN.ff = {
   html(st) {
     normalFF(st);
     const intl = st.jenis === 'intl', darat = st.moda === 'Darat', udara = st.moda === 'Udara', tp = tipeFF(st), on = titikFF(st), i = st.info, t = tagihFF(st);
-    const chip = (path, v, cur, label = v) => `<button type="button" class="fl-chipbtn" data-fla="ff-set" data-flx="${path}~${v}" aria-pressed="${String(cur) === String(v)}">${label}</button>`;
-    const chips = (path, opsi, cur) => `<div class="fl-chips">${opsi.map(([v, l]) => chip(path, v, cur, l)).join('')}</div>`;
-    const terms = Object.keys(TERM_FF[st.jenis]), mini = k => { const d = (intl && st.arah === 'Ekspor' ? TERM_EKS_FF : TERM_FF[st.jenis])[k]; return `<span class="ff-mini" aria-hidden="true">${d.map((o, n) => `<i style="${o ? 'background:' + WARNA_FF[n] : ''}"></i>`).join('')}</span>`; };
+    const pil = (label, path, opsi, v) => `<label class="fl-f"><span>${label}</span>${pilihan(path, opsi, v)}</label>`;
+    const terms = Object.keys(TERM_FF[st.jenis]), baku = terms.find(k => k.toUpperCase() === termFF(st).toUpperCase());
+    /* cakupan intl diberi keterangan titik awal sampai akhir, supaya tidak perlu hafal Incoterm */
+    const ujung = k => { const d = (st.arah === 'Ekspor' ? TERM_EKS_FF : TERM_FF.intl)[k], n = ['pickup', udara ? 'bandara asal' : 'pelabuhan asal', udara ? 'bandara tujuan' : 'pelabuhan tujuan', 'delivery'].filter((_, x) => d[x]); return `${k} · ${n[0]} sampai ${n[n.length - 1]}`; };
     const nama = [darat ? 'Lokasi muat' : 'Pickup', udara ? 'Bandara asal' : 'Pelabuhan asal', udara ? 'Bandara tujuan' : 'Pelabuhan tujuan', darat ? 'Lokasi bongkar' : 'Delivery'];
     const isi = (label, path, v, ph = '', extra = '') => `<label class="fl-f"><span>${label}</span>${inpTeks(path, v, ph, extra)}</label>`;
     const angka = (label, path, v, ph = '0') => `<label class="fl-f"><span>${label}</span>${inpAngka(path, v, ph, 'data-asing')}</label>`;
@@ -2254,22 +2255,26 @@ MESIN.ff = {
       : `${angka('Jumlah kemasan', 'info.koli', i.koli)}<div class="fl-f ff-kombo"><span>Jenis kemasan</span>${inpTeks('info.kemas', i.kemas, 'Ketik atau pilih', 'maxlength="30" aria-label="Jenis kemasan"')}<div class="ff-saran">${daftarKemasFF().map(k => `<button type="button" data-fla="ff-kemas" data-flx="${esc(k)}" data-no-i18n>${esc(k)}</button>`).join('')}</div></div>`}
       ${angka('Berat (KG)', 'info.berat', i.berat)}${angka('Volume (CBM)', 'info.volume', i.volume)}</div><div class="fl-mut" data-flo>${t ? `Dihitung: ${fmt(t[0])} ${t[1]} (terbesar antara berat dan volume)` : ''}</div>`;
     const kat = katalogLini('freight_forwarding'), k = kunciFF(st);
+    const menu = isiMenu => `<details class="ff-menu"><summary aria-label="Menu">⋯</summary><div>${isiMenu}</div></details>`;
+    const butir = (aksi, x, label) => `<button type="button" data-fla="${aksi}" data-flx="${esc(x)}">${label}</button>`;
     const baris = (x, y) => {
       const b = x.b, r = y.r, p = `susun.${k}.${x.bi}.rows.${y.ri}`, h = hitungFF(st, b, r), nm = namaFF(st, r, intl), di = kat.find(z => normT(z.nama) === normT(nm));
-      return `<div class="ff-baris"><div class="ff-ubah"><input data-fl="${esc(p)}.nama" value="${esc(nm)}" placeholder="Nama layanan" aria-label="Nama layanan" autocomplete="off" list="ff-dl-kat">${bisaKatalog() && nm && !di ? `<button type="button" class="fl-ikon" data-fla="ff-simpan-item" data-flx="${x.bi}.${y.ri}" title="Simpan item ke katalog" aria-label="Simpan item ke katalog">${IKON_SIMPAN}</button>` : ''}<button type="button" class="fl-x" data-fla="ff-hapus" data-flx="${x.bi}.${y.ri}" aria-label="Hapus baris">×</button></div>
+      const id = `${x.bi}.${y.ri}`, ket = ada(r.ket) || r.pakaiKet;
+      return `<div class="ff-baris"><div class="ff-ubah"><input data-fl="${esc(p)}.nama" value="${esc(nm)}" placeholder="Nama layanan" aria-label="Nama layanan" autocomplete="off" list="ff-dl-kat">${menu(`${ket ? '' : butir('ff-ket', id, 'Tambah keterangan')}${bisaKatalog() && nm && !di ? butir('ff-simpan-item', id, 'Simpan ke katalog') : ''}${butir('ff-hapus', id, 'Hapus baris')}${di && katalogHapusBoleh() ? butir('kat-hapus', di.id, 'Hapus dari katalog') : ''}`)}</div>
         <div class="ff-isi${asingFF(st, b.def) ? ' is-asing' : ''}">${asingFF(st, b.def) ? `<div class="fl-f ff-kombo"><span>Mata uang</span><input data-ffcur="${x.bi}.${y.ri}" value="${esc(h.cur)}" maxlength="3" autocomplete="off" placeholder="Ketik atau pilih" aria-label="Mata uang"><div class="ff-saran">${Object.entries(CUR_FF).map(([c, n]) => `<button type="button" data-fla="ff-cur" data-flx="${x.bi}.${y.ri}.${c}" data-no-i18n>${c} · ${n}</button>`).join('')}</div></div>` : ''}<label class="fl-f"><span>Tarif (${h.cur === 'IDR' ? 'Rp' : h.cur})</span>${inpAngka(`${p}.tarif`, h.tarif || '', '0', h.cur === 'IDR' ? '' : 'data-asing')}</label>
           <label class="fl-f"><span>Satuan</span>${inpTeks(`${p}.satuan`, r.satuan, 'Per Shipment', 'list="ff-dl-sat"')}</label><label class="fl-f"><span>Qty</span>${inpAngka(`${p}.qty`, num(r.qty) || '', fmt(qtyFF(st, { ...r, qty: null })), 'data-asing')}</label></div>
         ${h.cur === 'IDR' ? '' : `<div class="fl-mut" data-flo>${kursFF(st, h.cur) ? `Setara ${fmtRp(h.satuanRp)} (1 ${h.cur} = ${fmtRp(kursFF(st, h.cur))})` : `Isi kurs ${h.cur} di kartu Kurs`}</div>`}
-        ${inpTeks(`${p}.ket`, r.ket, 'Keterangan (opsional)', 'aria-label="Keterangan"')}${di && katalogHapusBoleh() ? `<button type="button" class="ff-link" data-fla="kat-hapus" data-flx="${esc(di.id)}">Hapus dari katalog</button>` : ''}</div>`;
+        ${ket ? inpTeks(`${p}.ket`, r.ket, 'Keterangan (opsional)', 'aria-label="Keterangan"') : ''}</div>`;
     };
-    const biaya = tampilFF(st).map((x, n) => `<div class="ff-blok"><div class="ff-ubah"><b>${String.fromCharCode(65 + n)}</b><input data-fl="susun.${esc(k)}.${x.bi}.judul" value="${esc(judulFF(x.b, intl))}" placeholder="Judul blok" aria-label="Judul blok" autocomplete="off"><button type="button" class="fl-x" data-fla="ff-blok-hapus" data-flx="${x.bi}" aria-label="Hapus blok">×</button></div>
-      ${x.rows.map(y => baris(x, y)).join('')}<button type="button" class="fl-tambah fl-tambah--kecil" data-fla="ff-baris" data-flx="${x.bi}">+ Tambah baris layanan</button></div>`).join('');
+    const biaya = tampilFF(st).map((x, n) => `<div class="ff-blok"><div class="ff-ubah"><b>${String.fromCharCode(65 + n)}</b><input data-fl="susun.${esc(k)}.${x.bi}.judul" value="${esc(judulFF(x.b, intl))}" placeholder="Judul blok" aria-label="Judul blok" autocomplete="off">${menu(butir('ff-blok-hapus', x.bi, 'Hapus blok'))}</div>
+      ${x.rows.map(y => baris(x, y)).join('')}<button type="button" class="ff-link ff-link--tambah" data-fla="ff-baris" data-flx="${x.bi}">+ Tambah baris</button></div>`).join('');
     const ff = FL.ffMaster(), sk = ff.sk2 || {};
     const skIsi = (label, key) => `<label class="fl-f"><span>${label} (satu butir per baris; kosong = otomatis)</span><textarea data-ffm="${key}" rows="4">${esc((sk[key] || []).join('\n'))}</textarea></label>`;
-    return `<div class="fl-kartu"><div class="fl-sub-h">Jenis penawaran</div>${chips('jenis', [['intl', 'Internasional'], ['dom', 'Domestik']], st.jenis)}
-        ${intl ? chips('arah', [['Impor', 'Impor'], ['Ekspor', 'Ekspor']], st.arah) : ''}${chips('moda', intl ? [['Laut', 'Laut'], ['Udara', 'Udara']] : [['Laut', 'Laut'], ['Udara', 'Udara'], ['Darat', 'Darat']], st.moda)}
-        ${st.moda === 'Laut' ? chips('muatan.Laut', [['FCL', 'FCL · kontainer'], ['LCL', 'LCL · tanpa kontainer']], tp) : darat ? chips('muatan.Darat', [['FTL', 'FTL · satu truk'], ['LTL', 'LTL · gabung muatan']], tp) : ''}
-        ${darat ? '' : `<div class="fl-f"><span>Cakupan layanan</span><div class="fl-chips">${terms.map(x => chip(`term.${st.jenis}`, x, termFF(st), x + mini(x))).join('')}</div>${intl ? inpTeks('term.intl', terms.includes(termFF(st)) ? '' : st.term.intl, 'Term lain, misalnya FCA', 'aria-label="Term lain"') : ''}</div>`}</div>
+    return `<div class="fl-kartu"><div class="fl-sub-h">Jenis penawaran</div><div class="ff-pilih">
+        ${pil('Jenis', 'jenis', [['intl', 'Internasional'], ['dom', 'Domestik']], st.jenis)}${intl ? pil('Arah', 'arah', ['Impor', 'Ekspor'], st.arah) : ''}${pil('Moda', 'moda', intl ? ['Laut', 'Udara'] : ['Laut', 'Udara', 'Darat'], st.moda)}
+        ${udara ? '' : pil('Jenis muatan', `muatan.${st.moda}`, darat ? ['FTL', 'LTL'] : ['FCL', 'LCL'], tp)}</div>
+        ${darat ? '' : pil('Cakupan layanan', `term.${st.jenis}`, [...terms.map(k => [k, intl ? ujung(k) : k]), ...(intl ? [['__', 'Term lain']] : [])], baku || '__')}
+        ${intl && !baku ? inpTeks('term.intl', st.term.intl, 'Term lain, misalnya FCA', 'aria-label="Term lain"') : ''}</div>
       <div class="fl-kartu"><div class="fl-sub-h">Rute <span class="fl-opsi">${st.titik ? 'diubah manual' : 'terisi dari cakupan'}</span></div>${rute}</div>
       <div class="fl-kartu"><div class="fl-sub-h">Rincian muatan <span class="fl-opsi">${tp}</span></div>${muat}</div>
       ${kurs.length ? `<div class="fl-kartu"><div class="fl-sub-h">Kurs <span class="fl-opsi">rupiah per 1 satuan</span></div><div class="fl-grid2">${kurs.map(c => angka(`1 ${c} = Rp`, `kurs.${c}.ref`, (st.kurs[c] || {}).ref, 'isi kurs')).join('')}</div><div class="fl-mut">Kurs ini tercetak di penawaran.</div></div>` : ''}
@@ -2283,7 +2288,7 @@ MESIN.ff = {
   },
   aksi(a, x, st, cfg, root) {
     const blok = susunFF(st), [bi, ri] = String(x).split('.').map(Number);
-    if (a === 'ff-set') { const [p, v] = String(x).split('~'); setPath(st, p, v); st.titik = null; if (st.jenis === 'intl' && st.moda === 'Darat') st.moda = 'Laut'; return true; }
+    if (a === 'ff-ket') { blok[bi].rows[ri].pakaiKet = true; return true; }
     if (a === 'ff-titik') { const t = [...titikFF(st)]; t[+x] = t[+x] ? 0 : 1; if (t.includes(1)) st.titik = t; return true; }
     if (a === 'ff-kemas') { st.info.kemas = String(x); if (document.activeElement) document.activeElement.blur(); return true; }
     if (a === 'ff-cur') { const r = blok[bi].rows[ri]; return !!r && gantiCurFF(st, r, String(x).split('.')[2]); }
@@ -2297,7 +2302,11 @@ MESIN.ff = {
     return false;
   },
   ubah(path, st) {
-    const m = /^susun\.([^.]+)\.(\d+)\.rows\.(\d+)\.(\w+)$/.exec(path); if (!m) return /^term\./.test(path) ? (st.titik = null, false) : false;
+    if (/^(jenis|arah|moda|muatan\.|term\.)/.test(path)) {
+      st.titik = null; if (st.jenis === 'intl' && st.moda === 'Darat') st.moda = 'Laut'; if (st.term.intl === '__') st.term.intl = '';
+      return false;
+    }
+    const m = /^susun\.([^.]+)\.(\d+)\.rows\.(\d+)\.(\w+)$/.exec(path); if (!m) return false;
     const r = st.susun[m[1]][+m[2]].rows[+m[3]];
     if (m[4] === 'nama') { const k = katalogLini('freight_forwarding').find(z => normT(z.nama) === normT(r.nama)); if (k) { r.satuan = k.satuan || r.satuan; if (k.cur) gantiCurFF(st, r, k.cur); return true; } }
     return false;

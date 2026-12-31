@@ -14,6 +14,7 @@ Status: **disetujui dan dibangun** (31 Des 2026); menunggu pemilik mencoba di ap
 ## Keputusan saat membangun (pemilik, 31 Des 2026)
 - Baris judul kolom di PDF **sama dengan bilah total** (warna #0E5A82, sudut 5px, tinggi, lebar, tanpa garis pemisah).
 - Mata uang asing: kurs **wajib tercetak** di bawah total; saklar "Kurs tampil di PDF" dihapus.
+- Form ringkas (opsi B): jenis, arah, moda, muatan, cakupan berupa tarik-turun; simpan/hapus baris dan blok lewat menu ⋯; keterangan muncul bila diisi.
 - Tarif bisa diisi, diubah, ditambah, dan dihapus; bawaan = harga layanan yang sudah disetujui customer bila ada.
 
 ## Tipe muatan (komentar prototipe, 31 Des 2026; menunggu konfirmasi)
