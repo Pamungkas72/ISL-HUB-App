@@ -134,7 +134,7 @@ const awal = () => ({
       baris: [['Storage indoor', '12.000', '65.000'], ['Storage outdoor', '8.000', '45.000']].map(([n, a, m]) => ({ n, c: UNIT[0], c2: UNIT[1], h: [a, m] })),
       sk: 'Tarif bulanan (per m²) berlaku untuk sewa dedicated dengan luas area dikunci. Tanpa penguncian luas area, berlaku tarif harian per revenue ton (tonase atau CBM, mana yang lebih tinggi), indoor maupun outdoor.' },
     B('Trucking', 'Pelabuhan ke gudang PLB atau sebaliknya', ['20 ft (Rp)', '40 ft (Rp)'], [['Pelabuhan → Gudang PLB → Depo', 'per trip', 1600000, 1900000], ['Gudang PLB → Tanjung Priok', 'per trip'], ['Pelabuhan lain → Gudang PLB', 'per trip']]),
-    B('Trucking LCL', 'Pelabuhan ke gudang PLB', ['Tarif (Rp)'], [['Trucking LCL, minimum 3 CBM', 'per trip', 800000], ['Trucking LCL tambahan', 'per CBM', 90000]]),
+    B('Trucking LCL', 'Pelabuhan ke gudang PLB', ['Pertama (Rp)', 'Berikutnya (Rp)'], [['Trucking LCL', 'revenue ton', 800000, 300000]]),
     B('Lainnya', 'Layanan pendukung', ['Tarif (Rp)'], [['Lartas surveyor inspection', 'per kegiatan', 500000], ['Inventory management (inbound dan outbound)', 'per bulan', 2500000], ['Pemeriksaan fisik barang', 'per kegiatan'], ['Laporan mutasi barang', 'per laporan']]),
     B('Overtime', 'Di luar jam kerja operasional', ['Hari kerja (Rp)', 'Hari libur (Rp)'], [['Overtime', 'per jam', 350000, 400000]])] },
   sce: { info: ['Depo Marunda', 'Jakarta Utara', 'Jl. Contoh Pelabuhan No. 1'], blok: [
@@ -157,7 +157,8 @@ const gambarRail = () => {
 /* blok "Pertama/Berikutnya": keterangan tiap harga mengikuti jenisnya; LCL punya minimum CBM */
 const bertingkat = b => b.kol.length === 2 && /pertama/i.test(b.kol[0]);
 const lcl = r => /lcl/i.test(r.n);
-const ket = (b, r, h) => !bertingkat(b) ? '' : /breakbulk/i.test(r.n) ? (h ? 'per revenue ton di atas 3' : '1–3 revenue ton') : lcl(r) ? (h ? 'per CBM berikutnya' : `${r.min || 2} CBM pertama`) : (h ? 'per kontainer berikutnya' : 'kontainer pertama');
+const unitMin = r => r.c === 'revenue ton' ? 'revenue ton' : 'CBM';
+const ket = (b, r, h) => !bertingkat(b) ? '' : /breakbulk/i.test(r.n) ? (h ? 'per revenue ton di atas 3' : '1–3 revenue ton') : lcl(r) ? (h ? `per ${unitMin(r)} berikutnya` : `${r.min || 2} ${unitMin(r)} pertama`) : (h ? 'per kontainer berikutnya' : 'kontainer pertama');
 const hitung = () => L().blok.filter(b => !b.off).reduce((s, b) => s + b.baris.filter(r => r.h.some(Boolean)).length, 0);
 const gambar = () => {
   let n = 0;
@@ -177,7 +178,7 @@ const gambar = () => {
     ${b.off ? '' : `<div class="tb${sce() ? ' tu' : ''}" style="--n:${b.kol.length}"><div class="kol k${b.kol.length}"><span>Nama layanan</span>${sce() ? '' : '<span>Satuan</span>'}${b.kol.map((k, j) => `<input data-p="blok.${i}.kol.${j}" value="${esc(k)}" aria-label="Judul kolom harga ${j + 1}">`).join('')}<span></span></div>
     ${b.baris.map((r, j) => `<div class="rw${b.kol.length > 1 ? ' multi' : ''}">
       <div class="nma"><textarea class="s" rows="1" data-p="blok.${i}.baris.${j}.n" placeholder="Nama layanan" aria-label="Nama layanan">${esc(r.n)}</textarea></div>
-      ${sce() ? '' : `<div class="cat">${bertingkat(b) && lcl(r) ? `<label class="min">Minimum<input inputmode="numeric" data-p="blok.${i}.baris.${j}.min" value="${esc(r.min ?? 2)}" aria-label="Minimum CBM">CBM</label>` : (b.dua ? ['c', 'c2'] : ['c']).map(f => `<input data-p="blok.${i}.baris.${j}.${f}" value="${esc(r[f])}" placeholder="Satuan, mis. per dokumen" aria-label="Satuan">`).join('')}</div>`}
+      ${sce() ? '' : `<div class="cat">${bertingkat(b) && lcl(r) ? `<label class="min">Minimum<input inputmode="numeric" data-p="blok.${i}.baris.${j}.min" value="${esc(r.min ?? 2)}" aria-label="Minimum ${unitMin(r)}">${unitMin(r)}</label>` : (b.dua ? ['c', 'c2'] : ['c']).map(f => `<input data-p="blok.${i}.baris.${j}.${f}" value="${esc(r[f])}" placeholder="Satuan, mis. per dokumen" aria-label="Satuan">`).join('')}</div>`}
       ${b.kol.map((k, h) => `<div class="hg"><span class="lb">${esc(k)}</span>${(b.dua ? [0, 1] : [h]).map(x => `<input class="n${samar(r, x)}" inputmode="numeric" data-p="blok.${i}.baris.${j}.h.${x}" value="${esc(r.h[x])}" placeholder="0" aria-label="${esc(b.dua ? r[x ? 'c2' : 'c'] : k)}">`).join('')}${ket(b, r, h) ? `<small>${esc(ket(b, r, h))}</small>` : ''}</div>`).join('')}
       <div class="act"><button type="button" class="ic${r.cat?.trim() ? ' ada' : ''}" data-a="cat-tambah" data-x="${i}.${j}" title="Catatan (opsional)" aria-label="Catatan ${esc(r.n)}">✎</button><button type="button" class="ic" data-a="baris-hapus" data-x="${i}.${j}" aria-label="Hapus layanan ${esc(r.n)}">✕</button></div>
       ${r.cat === undefined ? '' : `<div class="note"><textarea rows="1" data-p="blok.${i}.baris.${j}.cat" placeholder="Catatan (opsional)" aria-label="Catatan ${esc(r.n)}">${esc(r.cat)}</textarea></div>`}</div>`).join('') || '<div class="mu" style="padding:10px 0">Belum ada layanan di blok ini.</div>'}
@@ -227,7 +228,7 @@ document.addEventListener('input', e => {
   if (akhir === 'cat') e.target.closest('.rw').querySelector('[data-a=cat-tambah]').classList.toggle('ada', !!e.target.value.trim());
   if (akhir === 'cat' || akhir === 'n' || k.includes('h')) { const i = k[1], isi = daftarCatatan(L().blok[i]); $('#pdf' + i).hidden = !isi; $(`#pdf${i} ol`).innerHTML = isi; }
   $('#terisi').textContent = hitung();
-  if (akhir === 'min') e.target.closest('.rw').querySelector('.hg small').textContent = `${e.target.value || 2} CBM pertama`;
+  if (akhir === 'min') e.target.closest('.rw').querySelector('.hg small').textContent = `${e.target.value || 2} ${unitMin(k.reduce((o, x) => o[x], L()))} pertama`;
 });
 document.addEventListener('focusout', e => {
   const m = e.target.dataset?.p?.match(/^blok\.(\d+)\.baris\.(\d+)\.cat$/); if (!m || e.target.value.trim()) return;
@@ -235,8 +236,8 @@ document.addEventListener('focusout', e => {
   e.target.closest('.rw').querySelector('.ada')?.classList.remove('ada'); e.target.parentElement.remove();
 });
 /* isian tidak hilang saat prototipe diterbitkan ulang */
-const hot = window.claude?.hot, mulai = d => { if (d?.S) { tab = d.tab; if (d.v >= 2) { S = d.S; if (d.v < 9) tandaiBawaan(S); if (d.v < 10) S.plb.blok = bawaanAwal().plb.blok; if (d.v < 8) { keCatatan(S); S.plb.blok.forEach(b => b.baris.forEach(x => { x.c = String(x.c || '').replace(/, (in atau out|sesuai rute)$/, ''); })); } if (d.v < 7) S.plb.blok = S.plb.blok.map(b => b.nama === 'Storage' ? awal().plb.blok.find(x => x.nama === 'Storage') : b); if (d.v < 5) S.plb.blok.filter(b => /^Lift on/.test(b.nama)).forEach(b => b.baris.forEach(x => { if (x.c === 'per revenue ton') x.c = 'per container'; })); if (d.v < 4) S.plb.blok = S.plb.blok.map(b => /^Handling( gudang)?$/.test(b.nama) ? awal().plb.blok[2] : b); } else ['plb', 'sce'].forEach(t => { S[t].cust = d.S[t]?.cust; }); } gambar(); };
-hot?.snapshot?.(() => ({ v: 10, S, tab }));
+const hot = window.claude?.hot, mulai = d => { if (d?.S) { tab = d.tab; if (d.v >= 2) { S = d.S; if (d.v < 9) tandaiBawaan(S); if (d.v < 10) S.plb.blok = bawaanAwal().plb.blok; if (d.v < 11) S.plb.blok = S.plb.blok.map(b => b.nama === 'Trucking LCL' ? bawaanAwal().plb.blok.find(x => x.nama === 'Trucking LCL') : b); if (d.v < 8) { keCatatan(S); S.plb.blok.forEach(b => b.baris.forEach(x => { x.c = String(x.c || '').replace(/, (in atau out|sesuai rute)$/, ''); })); } if (d.v < 7) S.plb.blok = S.plb.blok.map(b => b.nama === 'Storage' ? awal().plb.blok.find(x => x.nama === 'Storage') : b); if (d.v < 5) S.plb.blok.filter(b => /^Lift on/.test(b.nama)).forEach(b => b.baris.forEach(x => { if (x.c === 'per revenue ton') x.c = 'per container'; })); if (d.v < 4) S.plb.blok = S.plb.blok.map(b => /^Handling( gudang)?$/.test(b.nama) ? awal().plb.blok[2] : b); } else ['plb', 'sce'].forEach(t => { S[t].cust = d.S[t]?.cust; }); } gambar(); };
+hot?.snapshot?.(() => ({ v: 11, S, tab }));
 hot?.ready ? hot.ready(mulai) : mulai(hot?.data);
 </script>
 </body>
