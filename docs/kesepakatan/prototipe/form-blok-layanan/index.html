@@ -97,16 +97,19 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 const rp = v => { const d = String(v).replace(/\D/g, ''); return d ? Number(d).toLocaleString('id-ID') : ''; };
 /* baris: [nama, catatan/satuan, harga...] */
 const B = (nama, sub, kol, baris) => ({ nama, sub, kol, off: false, baris: baris.map(([n, c, ...h]) => ({ n, c, h: kol.map((_, i) => rp(h[i] || '')) })) });
+/* harga di bawah hanya contoh; harga bawaan asli ditetapkan pemilik */
 const awal = () => ({
   plb: { info: ['Gudang PLB Marunda', 'Jakarta Utara', 'Kawasan Berikat Marunda Center, Blok B No. 12'], blok: [
     B('PLB administrasi service', 'Dokumen kepabeanan dan segel', ['Tarif (Rp)'], [['Pemasukan barang (BC 1.6 / 2.7 / 4.0 / 4.1)', 'per dokumen', 1250000], ['Pengeluaran barang (BC 2.8 / 3.3 / P3BET)', 'per dokumen', 1250000], ['E-Seal', 'per container', 150000]]),
     B('Customs clearance handling', 'Per kontainer atau LCL', ['Pertama (Rp)', 'Selanjutnya (Rp)'], [['Handling 20 ft', 'per container', 450000, 300000], ['Handling 40 ft', 'per container', 700000, 450000], ['Handling LCL', 'per ton / CBM', 600000, 250000]]),
     B('Handling', 'Bongkar muat', ['Tarif (Rp)'], [['Handling container 20 ft', 'per container 20 ft', 650000], ['Handling container 40 ft', 'per container 40 ft', 950000], ['Handling in', 'per revenue ton', 85000], ['Handling out', 'per revenue ton', 75000]]),
-    B('Storage', 'Indoor atau outdoor', ['Harian (Rp)', 'Bulanan (Rp)'], [['Storage indoor', 'per revenue ton', 12000, 300000], ['Storage outdoor', 'per revenue ton', 8000, 200000]]),
-    B('Trucking', 'Pelabuhan ke gudang PLB atau sebaliknya', ['20 ft (Rp)', '40 ft (Rp)'], [['Tanjung Priok → Gudang PLB', 'per trip', 750000, 950000], ['Gudang PLB → Tanjung Priok', 'per trip', 750000, 950000]]),
-    B('Lainnya', 'Layanan pendukung', ['Tarif (Rp)'], [['Lartas', 'per dokumen', 1500000], ['Surveyor', 'per kegiatan', 1200000]])] },
+    B('Lift on / lift off dan moving', 'Pemindahan container dan kargo', ['Tarif (Rp)'], [['Lift on / lift off 20 ft', 'per revenue ton', 90000], ['Lift on / lift off 40 ft', 'per revenue ton', 120000], ['Moving / shifting', 'per revenue ton', 60000]]),
+    B('Storage', 'Indoor atau outdoor', ['Harian (Rp)', 'Bulanan (Rp)'], [['Storage indoor', 'per revenue ton', 12000, 300000], ['Storage outdoor', 'per revenue ton', 8000, 200000], ['Storage curah indoor', 'per revenue ton', 10000, 250000], ['Storage curah outdoor', 'per revenue ton', 6000, 160000]]),
+    B('Trucking', 'Pelabuhan ke gudang PLB atau sebaliknya', ['20 ft (Rp)', '40 ft (Rp)'], [['Tanjung Priok → Gudang PLB', 'per trip', 750000, 950000], ['Gudang PLB → Tanjung Priok', 'per trip', 750000, 950000], ['Pelabuhan lain → Gudang PLB', 'per trip, sesuai rute', 900000, 1150000]]),
+    B('Lainnya', 'Layanan pendukung', ['Tarif (Rp)'], [['Lartas', 'per dokumen', 1500000], ['Surveyor', 'per kegiatan', 1200000], ['Inspection', 'per kegiatan', 750000], ['Inventory management (inbound dan outbound)', 'per bulan', 2500000], ['Pemeriksaan fisik barang', 'per kegiatan', 750000], ['Laporan mutasi barang', 'per laporan', 500000]]),
+    B('Overtime', 'Di luar jam kerja operasional', ['Hari kerja (Rp)', 'Hari libur (Rp)'], [['Overtime', 'per jam', 350000, 400000]])] },
   sce: { info: ['Depo Marunda', 'Jakarta Utara', 'Jl. Contoh Pelabuhan No. 1'], blok: [
-    B('Tarif sewa container', 'Per unit', ['Harian (Rp)', 'Mingguan (Rp)', 'Bulanan (Rp)'], [['Dry standard 20 ft', 'Kondisi cargo worthy', 35000, 210000, 750000], ['Dry standard 40 ft', '', 50000, 300000, 1100000], ['Reefer 20 ft', 'Termasuk genset', 250000, 1500000, 5500000]])] }
+    B('Tarif sewa container', 'Per unit', ['Harian (Rp)', 'Mingguan (Rp)', 'Bulanan (Rp)'], [['Dry standard 20 ft', 'Kondisi cargo worthy', 35000, 210000, 750000], ['Dry standard 40 ft', '', 50000, 300000, 1100000], ['Dry high cube 40 ft', '', 55000, 330000, 1200000], ['Reefer 20 ft', 'Termasuk genset', 250000, 1500000, 5500000], ['Reefer 40 ft', 'Termasuk genset', 350000, 2100000, 7500000]])] }
 });
 let S = awal(), tab = 'plb', lalu = null, tunda;
 const L = () => S[tab], huruf = i => String.fromCharCode(65 + i), sce = () => tab === 'sce';
@@ -119,7 +122,8 @@ const gambarRail = () => {
 const gambar = () => {
   let n = 0;
   const d = L(), info = sce() ? ['Nama depo', 'Kota', 'Alamat depo'] : ['Nama gudang PLB', 'Kota', 'Alamat'];
-  $('#isi').innerHTML = `<div class="card"><h2>${sce() ? 'Lokasi' : 'Gudang'}</h2><div class="g2">${info.map((t, i) => `<label class="f">${t}<input id="i-${tab}-${i}" data-p="info.${i}" value="${esc(d.info[i])}"></label>`).join('')}</div></div>` +
+  const terisi = d.blok.filter(b => !b.off).reduce((s, b) => s + b.baris.filter(r => r.h.some(Boolean)).length, 0);
+  $('#isi').innerHTML = `<div class="card"><h2>Customer</h2><div class="g2">${['Nama customer', 'UP (penerima)', 'Alamat customer', 'Tujuan / lokasi kegiatan'].map((t, i) => `<label class="f">${t}<input id="c-${tab}-${i}" data-p="cust.${i}" value="${esc(d.cust?.[i])}" placeholder="Isi ${t.toLowerCase()}"></label>`).join('')}</div><div class="mu" style="margin-top:8px"><b id="terisi">${terisi}</b> layanan bawaan sudah berharga, siap dicetak. Harga di prototipe ini contoh.</div></div><div class="card"><h2>${sce() ? 'Lokasi' : 'Gudang'}</h2><div class="g2">${info.map((t, i) => `<label class="f">${t}<input id="i-${tab}-${i}" data-p="info.${i}" value="${esc(d.info[i])}"></label>`).join('')}</div></div>` +
   d.blok.map((b, i) => `<section class="card${b.off ? ' off' : ''}" id="b${i}">
     <div class="bh"><span class="hrf">${b.off ? '–' : huruf(n++)}</span>
       <div><input class="nm" data-p="blok.${i}.nama" value="${esc(b.nama)}" placeholder="Nama blok" aria-label="Nama blok"><input class="sb" data-p="blok.${i}.sub" value="${esc(b.sub)}" placeholder="Keterangan blok (opsional)" aria-label="Keterangan blok"></div>
@@ -165,7 +169,7 @@ const aksi = {
   'baris-hapus': x => { simpan(); const [i, j] = x.split('.'), r = L().blok[i].baris.splice(j, 1)[0]; toast(`Layanan "${r.n || 'tanpa nama'}" dihapus`); },
   'blok-hapus': x => { const b = L().blok[x]; tanya(`Hapus blok "${b.nama || 'Tanpa nama'}"?`, `${b.baris.length} layanan di dalamnya ikut terhapus.`, 'Hapus blok', () => { simpan(); L().blok.splice(x, 1); toast(`Blok "${b.nama}" dihapus`); gambar(); }); return false; },
   'blok-tambah': () => { tanya('Tambah blok', `<div style="display:grid;gap:10px"><label class="f">Nama blok<input id="bn" required placeholder="Mis. Value added service"></label><label class="f">Kolom harga<select id="bk"><option value="Tarif (Rp)">1 harga (Tarif)</option><option value="Pertama (Rp)|Selanjutnya (Rp)">2 harga (mis. pertama, selanjutnya)</option><option value="Harian (Rp)|Mingguan (Rp)|Bulanan (Rp)" ${sce() ? 'selected' : ''}>3 harga (harian, mingguan, bulanan)</option></select></label></div>`, 'Tambah blok', d => { const kol = d.querySelector('#bk').value.split('|'); L().blok.push({ nama: d.querySelector('#bn').value.trim(), sub: '', kol, off: false, baris: [{ n: '', c: '', h: kol.map(() => '') }] }); gambar(); $('#b' + (L().blok.length - 1)).scrollIntoView({ block: 'center' }); }); return false; },
-  bawaan: () => { tanya('Kembalikan bawaan?', 'Semua blok dan layanan di lini ini diulang dari awal.', 'Kembalikan', () => { simpan(); S[tab] = awal()[tab]; toast('Dikembalikan ke bawaan'); gambar(); }); return false; },
+  bawaan: () => { tanya('Kembalikan bawaan?', 'Semua blok dan layanan di lini ini diulang dari awal.', 'Kembalikan', () => { simpan(); S[tab] = { ...awal()[tab], cust: S[tab].cust }; toast('Dikembalikan ke bawaan'); gambar(); }); return false; },
   urung: () => { if (lalu) S = JSON.parse(lalu); lalu = null; $('#toast').hidden = true; }
 };
 document.addEventListener('click', e => {
@@ -176,7 +180,7 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => {
   const p = e.target.dataset.p; if (!p) return;
   if (e.target.classList.contains('n')) e.target.value = rp(e.target.value);
-  const k = p.split('.'), akhir = k.pop(); k.reduce((o, x) => o[x], L())[akhir] = e.target.value;
+  const k = p.split('.'), akhir = k.pop(); k.reduce((o, x) => o[x] ??= [], L())[akhir] = e.target.value;
   if (e.target.matches('textarea')) tinggi(e.target);
   gambarRail();
 });

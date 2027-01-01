@@ -57,6 +57,12 @@ Berlaku untuk **fitur, konsep, menu, atau logika baru** (bukan perbaikan bug kec
 - **Semua tautan berbagi** (driver, pantau customer, bagikan job, dan tautan publik baru apa pun) **wajib pendek dan tidak menampilkan sumber**: bentuk `<domain>/<huruf>/<token>` (`/d/` driver, `/p/` pantau, `/j/` job), tanpa nama berkas `.html`, `?t=`, nama project Firebase, Firestore, atau Storage. Buat lewat `tautanBagi()` di `public/js/tautan-pendek.js`; rewrite di `firebase.json`; halaman publik memakai `<base href="/">`. Jangan membangun URL berbagi sendiri.
 - Domain `*.web.app` masih memuat nama project; domain kustom pendek (tugas pemilik) membuat tautan tersamar penuh tanpa ubah kode.
 
+## Layanan bawaan di setiap quotation (aturan baku pemilik, 1 Jan 2027)
+- **Setiap lini bisnis** (PLB, Gudang, Sewa Container, dan lini lain yang ada maupun baru) membuka formulir quotation dengan **blok dan layanan bawaan yang sudah terisi**, seperti Depo Container: pengguna tinggal mengisi customer, tujuan, alamat, dan yang berbeda, lalu cetak.
+- Isi bawaan tetap bisa diganti nama, ditambah, dan dihapus per quotation; dokumen yang sudah terbit tidak ikut berubah.
+- Harga bawaan hanya dari angka yang pemilik berikan atau tetapkan, **jangan dikarang**; data contoh hanya untuk prototipe. Belum ada angkanya: tanyakan.
+- Revisi form atau lini baru belum selesai bila formulirnya masih kosong saat dibuka.
+
 ## Bahasa dokumen (aturan pemilik, 4 Nov 2026)
 - **Bila bahasa quotation diganti ke English, SEMUA yang tampil di dokumen (PDF, pratinjau, Word) harus English, di semua lini dan semua quotation yang terbit**: S&K, judul blok, label kolom, satuan, catatan, info, kalimat pembuka/penutup, judul dokumen (tanpa subjudul Indonesia). Hanya isian bebas user (nama customer, rute, lokasi, nama layanan buatan sendiri) yang boleh tetap apa adanya.
 - Teks statis lini yang baru ditambahkan di `formulir-lini.js` atau `app-core.js` **wajib punya terjemahan** di `DOK_EN` / `DOK_EN_POLA` (app-core.js) atau `FL.TNC_LINI_EN` (S&K bawaan lini). Uji asap `tests/asap/uji-asap.js` merender dokumen English tiap lini dan gagal bila masih ada teks Indonesia; tambahkan kata Indonesia baru ke pola `ID` di tes itu bila perlu.

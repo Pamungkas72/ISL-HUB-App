@@ -10,3 +10,4 @@ Aturan kerja repo ini ada di **`CLAUDE.md`** dan berlaku untuk agen AI mana pun.
 6. Jangan melonggarkan aturan akses, uji, CSP, atau batas laju supaya pekerjaan lolos. Fitur baru mengikuti `docs/keamanan/aturan-fitur-baru.md`.
 7. Siklus hidup prototipe: hapus sesudah pemilik menyatakan OK (rincian di `CLAUDE.md`, bagian "Siklus hidup prototipe").
 8. Kualitas dan kebersihan perubahan kode: periksa perintah gagal, audit diff, uji batas, laporan apa adanya (rincian di `CLAUDE.md`, bagian "Kualitas dan kebersihan perubahan kode").
+9. Setiap quotation lini bisnis terbuka dengan layanan bawaan yang sudah terisi (rincian di `CLAUDE.md`, bagian "Layanan bawaan di setiap quotation").
