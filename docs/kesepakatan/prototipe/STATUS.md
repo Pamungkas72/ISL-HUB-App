@@ -1,6 +1,6 @@
 # Status prototipe ISL HUB
 
-Diperbarui 31 Des 2026. Aturan: `CLAUDE.md`, "Siklus hidup prototipe". Tidak ada yang dihapus tanpa konfirmasi pemilik. Artefak claude.ai pasangannya ikut dihapus bersama berkasnya.
+Diperbarui 1 Jan 2027. Aturan: `CLAUDE.md`, "Siklus hidup prototipe". Tidak ada yang dihapus tanpa konfirmasi pemilik. Artefak claude.ai pasangannya ikut dihapus bersama berkasnya.
 
 | Prototipe | Isi | Status |
 |---|---|---|
@@ -13,4 +13,5 @@ Diperbarui 31 Des 2026. Aturan: `CLAUDE.md`, "Siklus hidup prototipe". Tidak ada
 | `quotation-seragam/` | Cermin PDF quotation | Disimpan (dipakai sebagai cermin PDF dan masih berjalan) |
 | Kanvas claude.ai "PDF penawaran freight forwarding, 3 opsi" | Desain ulang PDF FF, internasional (EN) dan domestik (ID) | Desain dipilih: alur titik redup, satu tabel (belum dibangun) |
 | `freight-forwarding/` dan artefak claude.ai "Prototipe penawaran freight forwarding" | Isian dan pratinjau PDF FF, bisa diklik | Menunggu konfirmasi (dibangun 31 Des 2026; pemilik belum mencoba) |
+| `form-blok-layanan/` dan artefak claude.ai "Prototipe isian blok dan layanan" | Isian PLB dan Sewa Container: blok dan layanan bisa diganti nama, ditambah, dihapus | Revisi berjalan (1 Jan 2027, belum dibangun) |
 | `alat/` | Alat uji | Bukan prototipe, tetap |

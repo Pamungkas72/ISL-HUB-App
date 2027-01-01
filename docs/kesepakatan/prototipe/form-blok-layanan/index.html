@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Prototipe isian blok dan layanan</title>
+<meta name="claude:search" content="Prototipe isian penawaran Gudang PLB dan Sewa Container Empty. Blok dan layanan bisa diganti nama, ditambah, dipindah, disembunyikan, dan dihapus. Data contoh.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#F3F7FB;--sf:#fff;--tx:#13283D;--mu:#5D7085;--bd:#DCE5EF;--br:#0E5A82;--ac:#F7941D;--soft:#EAF3FB;--red:#B3261E}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0E1621;--sf:#162232;--tx:#E6EEF7;--mu:#93A6BB;--bd:#2A3A4E;--br:#6BB8E0;--soft:#1B2D42;--red:#FF9A92}}
+:root[data-theme=dark]{--bg:#0E1621;--sf:#162232;--tx:#E6EEF7;--mu:#93A6BB;--bd:#2A3A4E;--br:#6BB8E0;--soft:#1B2D42;--red:#FF9A92}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 "Plus Jakarta Sans",system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:var(--tx)}
+textarea{display:block;width:100%;min-height:40px;padding:8px 10px;border:1px solid var(--bd);border-radius:9px;background:var(--sf);resize:none;overflow:hidden}
+textarea.s{display:block;width:100%;min-height:40px;padding:8px 10px;border:1px solid var(--bd);border-radius:9px;background:var(--sf);font-weight:700;resize:none;overflow:hidden}
+button{cursor:pointer;min-height:40px;border:1px solid var(--bd);background:var(--sf);border-radius:10px;padding:6px 14px}
+textarea:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+header{position:sticky;top:0;z-index:5;background:var(--sf);border-bottom:1px solid var(--bd);padding:10px 12px}
+.wrap{max-width:1160px;margin:0 auto}
+.tabs{display:flex;gap:4px;background:var(--bg);border-radius:12px;padding:4px}
+.tabs button{flex:1;border:0;background:none;font-weight:700;color:var(--mu)}
+.tabs button[aria-pressed=true]{background:var(--sf);color:var(--br);box-shadow:0 1px 4px rgba(0,0,0,.18)}
+main{display:grid;gap:14px;padding:14px 12px 90px;max-width:1160px;margin:0 auto}
+aside{display:none}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1fr) 270px;align-items:start}aside{display:block;position:sticky;top:76px}}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-bottom:12px}
+h2{font-size:12px;letter-spacing:.5px;text-transform:uppercase;margin:0 0 8px}
+.mu{color:var(--mu);font-size:12px}
+label.f{display:grid;gap:3px;font-size:11px;font-weight:700;color:var(--mu);text-transform:uppercase;letter-spacing:.3px;min-width:0}
+input,select{width:100%;min-height:40px;padding:7px 10px;border:1px solid var(--bd);border-radius:9px;background:var(--sf);text-transform:none;letter-spacing:0;font-weight:400;font-size:14px}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+/* kepala blok */
+.bh{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:8px;align-items:center}
+.hrf{width:30px;height:30px;border-radius:50%;background:var(--ac);color:#fff;font-weight:800;display:grid;place-items:center}
+input.nm{border-color:transparent;font-weight:800;font-size:16px;padding:4px 8px;min-height:34px}
+input.sb{border-color:transparent;font-size:12px;color:var(--mu);padding:2px 8px;min-height:26px}
+input.nm:hover,input.sb:hover{border-color:var(--bd);border-style:dashed}
+.acts{display:flex;gap:4px}
+.ic{min-width:40px;padding:0;border:0;background:none;color:var(--mu);font-size:16px}
+.ic:hover{background:var(--soft);color:var(--br)}
+.ic:disabled{opacity:.3}
+.card.off{opacity:.6}
+details.mn{position:relative}
+details.mn>summary{list-style:none;cursor:pointer;min-width:40px;min-height:40px;display:grid;place-items:center;border-radius:10px;color:var(--mu);font-size:20px}
+details.mn>summary::-webkit-details-marker{display:none}
+details.mn>div{position:absolute;right:0;top:42px;z-index:4;background:var(--sf);border:1px solid var(--bd);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.2);padding:4px;width:210px;display:grid}
+details.mn>div button{border:0;text-align:left}
+details.mn>div button:hover{background:var(--soft)}
+details.mn>div button:disabled{opacity:.35}
+.red{color:var(--red)}
+/* baris layanan */
+.kol,.rw{display:grid;gap:8px;grid-template-columns:minmax(0,1.5fr) minmax(0,1.4fr) repeat(var(--n),minmax(0,1fr)) 40px;align-items:center}
+.kol{margin:10px 0 4px}
+.kol input,.kol span{font-size:11px;font-weight:700;text-transform:uppercase;color:var(--mu);border-color:transparent;min-height:28px;padding:2px 10px;background:none}
+.kol input:hover{border:1px dashed var(--bd)}
+.rw{padding:6px 0;border-top:1px solid var(--bd)}
+.rw .lb{display:none}
+.rw input.n{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.rw input.s{font-weight:700}
+.rw input.n.bw{color:var(--mu);font-weight:500}
+@media(max-width:719px){
+ .kol{grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+ .kol>span{display:none}
+ .kol input{border:1px dashed var(--bd);padding:2px 6px;min-width:0}
+ .rw{grid-template-columns:repeat(2,minmax(0,1fr));position:relative;border:1px solid var(--bd);border-radius:12px;padding:8px;margin-top:8px}
+ .rw.multi{grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+ .rw .nma{grid-column:1/-1;padding-right:44px}
+ .rw .cat{grid-column:1/-1}
+ .rw:not(.multi) .cat{grid-column:1;align-self:end}
+ .rw .lb{display:block;font-size:11px;color:var(--mu);margin-bottom:2px}
+}
+.hg small{display:block;text-align:right;font-size:11px;color:var(--mu);margin-top:2px}
+.min{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 10px;border:1px solid var(--bd);border-radius:9px;color:var(--mu);background:var(--sf)}
+.min input{flex:1;min-width:0;min-height:36px;border:0;border-radius:0;text-align:center;font-weight:700;background:var(--soft)}
+.sk{margin-top:10px}
+.sk textarea.s{font-weight:400;text-transform:none;letter-spacing:0;color:var(--tx)}
+.cat,.hg{display:grid;gap:6px}
+.kol,.rw{grid-template-columns:minmax(0,1.5fr) minmax(0,1.1fr) repeat(var(--n),minmax(0,1fr)) 76px}
+.tu .kol,.tu .rw{grid-template-columns:minmax(0,1.5fr) repeat(var(--n),minmax(0,1fr)) 76px}
+.rw{padding:10px 0;row-gap:6px}
+.act{display:flex;justify-content:flex-end;grid-row:1;grid-column:-2}
+.act .ic{min-width:36px}
+.act .ada{color:var(--ac);background:var(--soft)}
+.note{grid-column:1/-2}
+.note textarea{min-height:32px;padding:5px 10px;font-size:12px;border:0;border-left:3px solid var(--ac);border-radius:0;background:var(--soft)}
+@media(max-width:719px){
+ .kol,.tu .kol{grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+ .rw,.tu .rw{grid-template-columns:repeat(2,minmax(0,1fr));padding:10px}
+ .rw.multi,.tu .rw.multi{grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+ .rw .nma{padding-right:80px}
+ .act{position:absolute;right:4px;top:10px;grid-row:auto;grid-column:auto}
+ .note{grid-column:1/-1}
+}
+.pdf{margin-top:8px;font-size:12px;color:var(--mu)}
+.pdf ol{margin:2px 0 0;padding-left:18px}
+.add{width:100%;border-style:dashed;color:var(--br);font-weight:700;margin-top:10px;background:none}
+.pr{background:var(--ac);border-color:var(--ac);color:#111;font-weight:800}
+.foot{display:flex;gap:8px;flex-wrap:wrap}
+aside ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:2px}
+aside li button{width:100%;display:flex;justify-content:space-between;gap:8px;border:0;text-align:left;background:none}
+aside li button:hover{background:var(--soft)}
+aside li .mu{white-space:nowrap}
+aside li span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20;background:#0F1B2D;color:#fff;border-radius:12px;padding:8px 8px 8px 14px;display:flex;gap:12px;align-items:center;max-width:calc(100% - 24px);width:max-content}
+#toast[hidden]{display:none}
+#toast button{background:var(--ac);border:0;color:#111;font-weight:800}
+dialog{border:1px solid var(--bd);border-radius:16px;background:var(--sf);color:var(--tx);width:min(420px,calc(100% - 24px));padding:16px}
+dialog::backdrop{background:rgba(5,10,18,.55)}
+dialog .foot{justify-content:flex-end;margin-top:14px}
+</style>
+</head>
+<body>
+<header><div class="wrap"><div class="tabs" role="group" aria-label="Lini bisnis">
+<button type="button" data-a="tab" data-x="plb">Gudang PLB</button><button type="button" data-a="tab" data-x="sce">Sewa Container</button></div></div></header>
+<main><div id="isi"></div><aside id="rail"></aside></main>
+<div id="toast" hidden role="status"><span></span><button type="button" data-a="urung">Urungkan</button></div>
+<dialog id="dlg"></dialog>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const rp = v => { const d = String(v).replace(/\D/g, ''); return d ? Number(d).toLocaleString('id-ID') : ''; };
+/* baris: [nama, satuan (container: catatan), harga...] */
+const B = (nama, sub, kol, baris) => ({ nama, sub, kol, off: false, baris: baris.map(([n, c, ...h]) => ({ n, c, h: kol.map((_, i) => rp(h[i] || '')) })) });
+const UNIT = ['revenue ton / hari', 'm² / bulan'];
+/* harga di bawah hanya contoh; harga bawaan asli ditetapkan pemilik */
+const awal = () => ({
+  plb: { info: ['Gudang PLB Marunda', 'Jakarta Utara', 'Kawasan Berikat Marunda Center, Blok B No. 12'], blok: [
+    B('PLB administrasi service', 'Dokumen kepabeanan dan segel', ['Tarif (Rp)'], [['Pemasukan barang (BC 1.6 / 2.7 / 4.0 / 4.1)', 'per dokumen', 1250000], ['Pengeluaran barang (BC 2.8 / 3.3 / P3BET)', 'per dokumen', 1250000], ['E-Seal', 'unit / trip', 150000]]),
+    B('Customs clearance handling', 'Per kontainer atau LCL', ['Pertama (Rp)', 'Berikutnya (Rp)'], [['Handling 20 ft', 'per container', 450000, 300000], ['Handling 40 ft', 'per container', 700000, 450000], ['Handling LCL', 'per ton / CBM'], ['Breakbulk', 'revenue ton', 400000, 25000]]),
+    B('Handling gudang', 'Bongkar muat in dan out di gudang', ['Tarif (Rp)'], [['Handling container 20 ft', 'per container'], ['Handling container 40 ft', 'per container'], ['Handling LCL in', 'revenue ton', 85000], ['Handling LCL out', 'revenue ton', 75000]]),
+    B('Lift on / lift off dan moving', 'Pemindahan container dan kargo', ['Tarif (Rp)'], [['Lift on / lift off 20 ft', 'per container', 90000], ['Lift on / lift off 40 ft', 'per container', 120000], ['Moving / shifting', 'revenue ton', 25000]]),
+    { nama: 'Storage', sub: 'Indoor atau outdoor, harian atau bulanan', kol: ['Tarif (Rp)'], off: false, dua: true,
+      baris: [['Storage indoor', '12.000', '65.000'], ['Storage outdoor', '8.000', '45.000']].map(([n, a, m]) => ({ n, c: UNIT[0], c2: UNIT[1], h: [a, m] })),
+      sk: 'Tarif bulanan (per m²) berlaku untuk sewa dedicated dengan luas area dikunci. Tanpa penguncian luas area, berlaku tarif harian per revenue ton (tonase atau CBM, mana yang lebih tinggi), indoor maupun outdoor.' },
+    B('Trucking', 'Pelabuhan ke gudang PLB atau sebaliknya', ['20 ft (Rp)', '40 ft (Rp)'], [['Pelabuhan → Gudang PLB → Depo', 'per trip', 1600000, 1900000], ['Gudang PLB → Tanjung Priok', 'per trip'], ['Pelabuhan lain → Gudang PLB', 'per trip']]),
+    B('Trucking LCL', 'Pelabuhan ke gudang PLB', ['Pertama (Rp)', 'Berikutnya (Rp)'], [['Trucking LCL', 'CBM', 800000, 300000]]),
+    B('Lainnya', 'Layanan pendukung', ['Tarif (Rp)'], [['Lartas surveyor inspection', 'per kegiatan', 500000], ['Inventory management (inbound dan outbound)', 'per bulan', 2500000], ['Pemeriksaan fisik barang', 'per kegiatan'], ['Laporan mutasi barang', 'per laporan']]),
+    B('Overtime', 'Di luar jam kerja operasional', ['Hari kerja (Rp)', 'Hari libur (Rp)'], [['Overtime', 'per jam', 350000, 400000]])] },
+  sce: { info: ['Depo Marunda', 'Jakarta Utara', 'Jl. Contoh Pelabuhan No. 1'], blok: [
+    B('Tarif sewa container', 'Per unit', ['Harian (Rp)', 'Mingguan (Rp)', 'Bulanan (Rp)'], [['Dry standard 20 ft', 'Kondisi cargo worthy', 35000, 210000, 750000], ['Dry standard 40 ft', '', 50000, 300000, 1100000], ['Dry high cube 40 ft', '', 55000, 330000, 1200000], ['Reefer 20 ft', 'Termasuk genset', 250000, 1500000, 5500000], ['Reefer 40 ft', 'Termasuk genset', 350000, 2100000, 7500000]])] }
+});
+const keCatatan = d => d.sce.blok.forEach(b => b.baris.forEach(x => { if (x.c) x.cat = x.c; x.c = ''; }));
+/* tarif bawaan tampil samar sampai diubah */
+const tandaiBawaan = d => ['plb', 'sce'].forEach(t => d[t].blok.forEach(b => b.baris.forEach(r => { r.d = [...r.h]; })));
+const samar = (r, x) => r.h[x] && r.h[x] === r.d?.[x] ? ' bw' : '';
+const bawaanAwal = () => { const d = awal(); keCatatan(d); tandaiBawaan(d); return d; };
+const daftarCatatan = b => b.baris.filter(r => r.cat?.trim() && r.h.some(Boolean)).map(r => `<li><b>${esc(r.n || 'Layanan')}:</b> ${esc(r.cat)}</li>`).join('');
+let S = bawaanAwal(), tab = 'plb', lalu = null, tunda;
+const L = () => S[tab], huruf = i => String.fromCharCode(65 + i), sce = () => tab === 'sce';
+
+const gambarRail = () => {
+  let n = 0;
+  $('#rail').innerHTML = `<div class="card"><h2>Susunan di PDF</h2><ol>${L().blok.map((b, i) => `<li><button type="button" data-a="lompat" data-x="${i}"><span>${b.off ? '–' : huruf(n++)}. ${esc(b.nama || 'Tanpa nama')}</span><span class="mu">${b.off ? 'disembunyikan' : b.baris.length + ' layanan'}</span></button></li>`).join('')}</ol></div>
+  <div class="mu">Blok tanpa layanan tidak ikut tercetak. Baris tanpa harga juga tidak.</div>`;
+};
+/* blok "Pertama/Berikutnya": keterangan tiap harga mengikuti jenisnya; LCL punya minimum CBM */
+const bertingkat = b => b.kol.length === 2 && /pertama/i.test(b.kol[0]);
+const lcl = r => /lcl/i.test(r.n);
+const unitMin = r => r.c === 'revenue ton' ? 'revenue ton' : 'CBM';
+const ket = (b, r, h) => !bertingkat(b) ? '' : /breakbulk/i.test(r.n) ? (h ? 'per revenue ton di atas 3' : '1–3 revenue ton') : lcl(r) ? (h ? `per ${unitMin(r)} berikutnya` : `${r.min || 2} ${unitMin(r)} pertama`) : (h ? 'per kontainer berikutnya' : 'kontainer pertama');
+const hitung = () => L().blok.filter(b => !b.off).reduce((s, b) => s + b.baris.filter(r => r.h.some(Boolean)).length, 0);
+const gambar = () => {
+  let n = 0;
+  const d = L(), info = sce() ? ['Nama depo', 'Kota', 'Alamat depo'] : ['Nama gudang PLB', 'Kota', 'Alamat'];
+  $('#isi').innerHTML = `<div class="card"><h2>Customer</h2><div class="g2">${['Nama customer', 'UP (penerima)', 'Alamat customer', 'Tujuan / lokasi kegiatan'].map((t, i) => `<label class="f">${t}<input id="c-${tab}-${i}" data-p="cust.${i}" value="${esc(d.cust?.[i])}" placeholder="Isi ${t.toLowerCase()}"></label>`).join('')}</div><div class="mu" style="margin-top:8px"><b id="terisi">${hitung()}</b> layanan bawaan sudah berharga, siap dicetak. Tarif samar = bawaan, pekat = sudah diubah. Harga di prototipe ini contoh.</div></div><div class="card"><h2>${sce() ? 'Lokasi' : 'Gudang'}</h2><div class="g2">${info.map((t, i) => `<label class="f">${t}<input id="i-${tab}-${i}" data-p="info.${i}" value="${esc(d.info[i])}"></label>`).join('')}</div></div>` +
+  d.blok.map((b, i) => `<section class="card${b.off ? ' off' : ''}" id="b${i}">
+    <div class="bh"><span class="hrf">${b.off ? '–' : huruf(n++)}</span>
+      <div><input class="nm" data-p="blok.${i}.nama" value="${esc(b.nama)}" placeholder="Nama blok" aria-label="Nama blok"><input class="sb" data-p="blok.${i}.sub" value="${esc(b.sub)}" placeholder="Keterangan blok (opsional)" aria-label="Keterangan blok"></div>
+      <details class="mn"><summary aria-label="Menu blok ${esc(b.nama)}">⋯</summary><div>
+        <button type="button" data-a="naik" data-x="${i}" ${i ? '' : 'disabled'}>↑ Naikkan</button>
+        <button type="button" data-a="turun" data-x="${i}" ${i < d.blok.length - 1 ? '' : 'disabled'}>↓ Turunkan</button>
+        <button type="button" data-a="salin" data-x="${i}">Gandakan blok</button>
+        <button type="button" data-a="sembunyi" data-x="${i}">${b.off ? 'Tampilkan di PDF' : 'Sembunyikan dari PDF'}</button>
+        <button type="button" data-a="kol-tambah" data-x="${i}" ${b.kol.length < 3 && !b.dua ? '' : 'disabled'}>Tambah kolom harga</button>
+        <button type="button" data-a="kol-hapus" data-x="${i}" ${b.kol.length > 1 ? '' : 'disabled'}>Hapus kolom harga terakhir</button>
+        <button type="button" class="red" data-a="blok-hapus" data-x="${i}">Hapus blok</button></div></details></div>
+    ${b.off ? '' : `<div class="tb${sce() ? ' tu' : ''}" style="--n:${b.kol.length}"><div class="kol k${b.kol.length}"><span>Nama layanan</span>${sce() ? '' : '<span>Satuan</span>'}${b.kol.map((k, j) => `<input data-p="blok.${i}.kol.${j}" value="${esc(k)}" aria-label="Judul kolom harga ${j + 1}">`).join('')}<span></span></div>
+    ${b.baris.map((r, j) => `<div class="rw${b.kol.length > 1 ? ' multi' : ''}">
+      <div class="nma"><textarea class="s" rows="1" data-p="blok.${i}.baris.${j}.n" placeholder="Nama layanan" aria-label="Nama layanan">${esc(r.n)}</textarea></div>
+      ${sce() ? '' : `<div class="cat">${bertingkat(b) && lcl(r) ? `<label class="min">Minimum<input inputmode="numeric" data-p="blok.${i}.baris.${j}.min" value="${esc(r.min ?? 2)}" aria-label="Minimum ${unitMin(r)}">${unitMin(r)}</label>` : (b.dua ? ['c', 'c2'] : ['c']).map(f => `<input data-p="blok.${i}.baris.${j}.${f}" value="${esc(r[f])}" placeholder="Satuan, mis. per dokumen" aria-label="Satuan">`).join('')}</div>`}
+      ${b.kol.map((k, h) => `<div class="hg"><span class="lb">${esc(k)}</span>${(b.dua ? [0, 1] : [h]).map(x => `<input class="n${samar(r, x)}" inputmode="numeric" data-p="blok.${i}.baris.${j}.h.${x}" value="${esc(r.h[x])}" placeholder="0" aria-label="${esc(b.dua ? r[x ? 'c2' : 'c'] : k)}">`).join('')}${ket(b, r, h) ? `<small>${esc(ket(b, r, h))}</small>` : ''}</div>`).join('')}
+      <div class="act"><button type="button" class="ic${r.cat?.trim() ? ' ada' : ''}" data-a="cat-tambah" data-x="${i}.${j}" title="Catatan (opsional)" aria-label="Catatan ${esc(r.n)}">✎</button><button type="button" class="ic" data-a="baris-hapus" data-x="${i}.${j}" aria-label="Hapus layanan ${esc(r.n)}">✕</button></div>
+      ${r.cat === undefined ? '' : `<div class="note"><textarea rows="1" data-p="blok.${i}.baris.${j}.cat" placeholder="Catatan (opsional)" aria-label="Catatan ${esc(r.n)}">${esc(r.cat)}</textarea></div>`}</div>`).join('') || '<div class="mu" style="padding:10px 0">Belum ada layanan di blok ini.</div>'}
+    </div><div class="pdf" id="pdf${i}" ${daftarCatatan(b) ? '' : 'hidden'}>Di PDF, di bawah tabel:<ol>${daftarCatatan(b)}</ol></div>${b.sk === undefined ? '' : `<label class="f sk">Catatan di syarat dan ketentuan<textarea class="s" rows="2" data-p="blok.${i}.sk">${esc(b.sk)}</textarea></label>`}<button type="button" class="add" data-a="baris-tambah" data-x="${i}">+ Tambah layanan</button>`}
+  </section>`).join('') +
+  `<div class="foot"><button type="button" class="pr" data-a="blok-tambah">+ Tambah blok</button><button type="button" data-a="bawaan">Kembalikan bawaan</button></div>`;
+  document.querySelectorAll('[data-a=tab]').forEach(t => t.setAttribute('aria-pressed', t.dataset.x === tab));
+  gambarRail();
+  document.querySelectorAll('textarea').forEach(tinggi);
+};
+const tinggi = t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
+const toast = teks => { $('#toast span').textContent = teks; $('#toast').hidden = false; clearTimeout(tunda); tunda = setTimeout(() => { $('#toast').hidden = true; }, 10000); };
+const tanya = (judul, isi, ok, jalan) => {
+  const d = $('#dlg');
+  d.innerHTML = `<form method="dialog"><h2>${esc(judul)}</h2><div>${isi}</div><div class="foot"><button type="button" data-tutup>Batal</button><button value="ok" class="pr">${esc(ok)}</button></div></form>`;
+  d.querySelector('[data-tutup]').addEventListener('click', () => d.close()); d.returnValue = ''; d.onclose = () => { if (d.returnValue === 'ok') jalan(d); }; d.showModal();
+};
+const aksi = {
+  tab: x => { tab = x; scrollTo(0, 0); },
+  lompat: x => { $('#b' + x).scrollIntoView({ behavior: 'smooth', block: 'center' }); return false; },
+  naik: x => { const a = L().blok, i = +x; [a[i - 1], a[i]] = [a[i], a[i - 1]]; },
+  turun: x => { const a = L().blok, i = +x; [a[i + 1], a[i]] = [a[i], a[i + 1]]; },
+  salin: x => { const c = structuredClone(L().blok[x]); c.nama += ' (salinan)'; L().blok.splice(+x + 1, 0, c); },
+  sembunyi: x => { const b = L().blok[x]; b.off = !b.off; },
+  'kol-tambah': x => { const b = L().blok[x]; b.kol.push('Harga ' + (b.kol.length + 1) + ' (Rp)'); b.baris.forEach(r => r.h.push('')); },
+  'kol-hapus': x => { const b = L().blok[x], k = b.kol.pop(), h = b.baris.map(r => [r, r.h.pop()]); lalu = () => { b.kol.push(k); b.baris.forEach(r => r.h.push(h.find(y => y[0] === r)?.[1] || '')); }; toast(`Kolom "${k}" dihapus`); },
+  'cat-tambah': x => { const [i, j] = x.split('.'); L().blok[i].baris[j].cat ??= ''; gambar(); $(`[data-p="blok.${i}.baris.${j}.cat"]`).focus(); return false; },
+  'baris-tambah': x => { const b = L().blok[x]; b.baris.push(b.dua ? { n: '', c: UNIT[0], c2: UNIT[1], h: ['', ''] } : { n: '', c: '', h: b.kol.map(() => '') }); gambar(); $(`[data-p="blok.${x}.baris.${b.baris.length - 1}.n"]`).focus(); return false; },
+  'baris-hapus': x => { const [i, j] = x.split('.'), a = L().blok[i].baris, r = a.splice(j, 1)[0]; lalu = () => a.splice(j, 0, r); toast(`Layanan "${r.n || 'tanpa nama'}" dihapus`); },
+  'blok-hapus': x => { const b = L().blok[x]; tanya(`Hapus blok "${b.nama || 'Tanpa nama'}"?`, `${b.baris.length} layanan di dalamnya ikut terhapus.`, 'Hapus blok', () => { const a = L().blok; a.splice(x, 1); lalu = () => a.splice(x, 0, b); toast(`Blok "${b.nama}" dihapus`); gambar(); }); return false; },
+  'blok-tambah': () => { tanya('Tambah blok', `<div style="display:grid;gap:10px"><label class="f">Nama blok<input id="bn" required placeholder="Mis. Value added service"></label><label class="f">Kolom harga<select id="bk"><option value="Tarif (Rp)">1 harga (Tarif)</option><option value="Pertama (Rp)|Selanjutnya (Rp)">2 harga (mis. pertama, selanjutnya)</option><option value="Harian (Rp)|Mingguan (Rp)|Bulanan (Rp)" ${sce() ? 'selected' : ''}>3 harga (harian, mingguan, bulanan)</option></select></label></div>`, 'Tambah blok', d => { const kol = d.querySelector('#bk').value.split('|'); L().blok.push({ nama: d.querySelector('#bn').value.trim(), sub: '', kol, off: false, baris: [{ n: '', c: '', h: kol.map(() => '') }] }); gambar(); $('#b' + (L().blok.length - 1)).scrollIntoView({ block: 'center' }); }); return false; },
+  bawaan: () => { tanya('Kembalikan bawaan?', 'Semua blok dan layanan di lini ini diulang dari awal.', 'Kembalikan', () => { const t = tab, lama = S[t]; lalu = () => { S[t] = lama; }; S[tab] = { ...bawaanAwal()[tab], cust: S[tab].cust }; toast('Dikembalikan ke bawaan'); gambar(); }); return false; },
+  urung: () => { lalu?.(); lalu = null; $('#toast').hidden = true; }
+};
+document.addEventListener('click', e => {
+  document.querySelectorAll('details.mn[open]').forEach(m => { if (!m.contains(e.target)) m.open = false; });
+  const t = e.target.closest('[data-a]');
+  if (t && aksi[t.dataset.a](t.dataset.x) !== false) gambar();
+});
+document.addEventListener('input', e => {
+  const p = e.target.dataset.p; if (!p) return;
+  if (e.target.classList.contains('n')) e.target.value = rp(e.target.value);
+  const k = p.split('.'), akhir = k.pop(); k.reduce((o, x) => o[x] ??= [], L())[akhir] = e.target.value;
+  if (e.target.matches('textarea')) tinggi(e.target);
+  if (k.at(-1) === 'h') e.target.classList.toggle('bw', !!samar(k.slice(0, -1).reduce((o, x) => o[x], L()), +akhir));
+  gambarRail();
+  if (akhir === 'cat') e.target.closest('.rw').querySelector('[data-a=cat-tambah]').classList.toggle('ada', !!e.target.value.trim());
+  if (akhir === 'cat' || akhir === 'n' || k.includes('h')) { const i = k[1], isi = daftarCatatan(L().blok[i]); $('#pdf' + i).hidden = !isi; $(`#pdf${i} ol`).innerHTML = isi; }
+  $('#terisi').textContent = hitung();
+  if (akhir === 'min') e.target.closest('.rw').querySelector('.hg small').textContent = `${e.target.value || 2} ${unitMin(k.reduce((o, x) => o[x], L()))} pertama`;
+});
+document.addEventListener('focusout', e => {
+  const m = e.target.dataset?.p?.match(/^blok\.(\d+)\.baris\.(\d+)\.cat$/); if (!m || e.target.value.trim()) return;
+  delete L().blok[m[1]].baris[m[2]].cat;
+  e.target.closest('.rw').querySelector('.ada')?.classList.remove('ada'); e.target.parentElement.remove();
+});
+/* isian tidak hilang saat prototipe diterbitkan ulang */
+const hot = window.claude?.hot, mulai = d => { if (d?.S) { tab = d.tab; if (d.v >= 2) { S = d.S; if (d.v < 9) tandaiBawaan(S); if (d.v < 10) S.plb.blok = bawaanAwal().plb.blok; if (d.v < 12) S.plb.blok.filter(b => b.nama === 'Trucking LCL').forEach(b => b.baris.forEach(x => { if (x.c === 'revenue ton') x.c = 'CBM'; })); if (d.v < 11) S.plb.blok = S.plb.blok.map(b => b.nama === 'Trucking LCL' ? bawaanAwal().plb.blok.find(x => x.nama === 'Trucking LCL') : b); if (d.v < 8) { keCatatan(S); S.plb.blok.forEach(b => b.baris.forEach(x => { x.c = String(x.c || '').replace(/, (in atau out|sesuai rute)$/, ''); })); } if (d.v < 7) S.plb.blok = S.plb.blok.map(b => b.nama === 'Storage' ? awal().plb.blok.find(x => x.nama === 'Storage') : b); if (d.v < 5) S.plb.blok.filter(b => /^Lift on/.test(b.nama)).forEach(b => b.baris.forEach(x => { if (x.c === 'per revenue ton') x.c = 'per container'; })); if (d.v < 4) S.plb.blok = S.plb.blok.map(b => /^Handling( gudang)?$/.test(b.nama) ? awal().plb.blok[2] : b); } else ['plb', 'sce'].forEach(t => { S[t].cust = d.S[t]?.cust; }); } gambar(); };
+hot?.snapshot?.(() => ({ v: 12, S, tab }));
+hot?.ready ? hot.ready(mulai) : mulai(hot?.data);
+</script>
+</body>
+</html>

@@ -110,6 +110,8 @@ async function jalan(nama, vp, mobile, b, tema) {
   // Laporan Performa penawaran: segmen Diabaikan, jumlah segmen = total
   await p.evaluate(() => { location.hash = '#laporan'; }); await p.waitForTimeout(1200);
   const lap = await p.evaluate(() => { const t = document.querySelector('[data-lp="tab"][data-tab="penawaran"]'); if (t) t.click(); return null; }); await p.waitForTimeout(600);
+  // data contoh bertanggal tetap: filter bawaan (tahun berjalan) membuangnya setelah ganti tahun
+  await p.selectOption('#lp-per', 'semua'); await p.waitForTimeout(600);
   const seg = await p.evaluate(() => { const f = [...document.querySelectorAll('.lp-funnel__s')].map(e => [e.querySelector('small').textContent, +e.querySelector('b').textContent]); const k = document.querySelector('.lp-stat .mr-stat__kartu b'); return { f, total: k ? +k.textContent : -1 }; });
   cek(`${pre}: Laporan penawaran punya segmen Diabaikan dan jumlah segmen = total`, seg.f.some(x => x[0] === 'Diabaikan') && seg.f.reduce((a, x) => a + x[1], 0) === seg.total, JSON.stringify(seg));
   await p.evaluate(() => { location.hash = '#quotation'; }); await p.waitForTimeout(1000);
