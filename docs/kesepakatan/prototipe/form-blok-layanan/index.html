@@ -119,11 +119,11 @@ const gambarRail = () => {
   $('#rail').innerHTML = `<div class="card"><h2>Susunan di PDF</h2><ol>${L().blok.map((b, i) => `<li><button type="button" data-a="lompat" data-x="${i}"><span>${b.off ? '–' : huruf(n++)}. ${esc(b.nama || 'Tanpa nama')}</span><span class="mu">${b.off ? 'disembunyikan' : b.baris.length + ' layanan'}</span></button></li>`).join('')}</ol></div>
   <div class="mu">Blok tanpa layanan tidak ikut tercetak. Baris tanpa harga juga tidak.</div>`;
 };
+const hitung = () => L().blok.filter(b => !b.off).reduce((s, b) => s + b.baris.filter(r => r.h.some(Boolean)).length, 0);
 const gambar = () => {
   let n = 0;
   const d = L(), info = sce() ? ['Nama depo', 'Kota', 'Alamat depo'] : ['Nama gudang PLB', 'Kota', 'Alamat'];
-  const terisi = d.blok.filter(b => !b.off).reduce((s, b) => s + b.baris.filter(r => r.h.some(Boolean)).length, 0);
-  $('#isi').innerHTML = `<div class="card"><h2>Customer</h2><div class="g2">${['Nama customer', 'UP (penerima)', 'Alamat customer', 'Tujuan / lokasi kegiatan'].map((t, i) => `<label class="f">${t}<input id="c-${tab}-${i}" data-p="cust.${i}" value="${esc(d.cust?.[i])}" placeholder="Isi ${t.toLowerCase()}"></label>`).join('')}</div><div class="mu" style="margin-top:8px"><b id="terisi">${terisi}</b> layanan bawaan sudah berharga, siap dicetak. Harga di prototipe ini contoh.</div></div><div class="card"><h2>${sce() ? 'Lokasi' : 'Gudang'}</h2><div class="g2">${info.map((t, i) => `<label class="f">${t}<input id="i-${tab}-${i}" data-p="info.${i}" value="${esc(d.info[i])}"></label>`).join('')}</div></div>` +
+  $('#isi').innerHTML = `<div class="card"><h2>Customer</h2><div class="g2">${['Nama customer', 'UP (penerima)', 'Alamat customer', 'Tujuan / lokasi kegiatan'].map((t, i) => `<label class="f">${t}<input id="c-${tab}-${i}" data-p="cust.${i}" value="${esc(d.cust?.[i])}" placeholder="Isi ${t.toLowerCase()}"></label>`).join('')}</div><div class="mu" style="margin-top:8px"><b id="terisi">${hitung()}</b> layanan bawaan sudah berharga, siap dicetak. Harga di prototipe ini contoh.</div></div><div class="card"><h2>${sce() ? 'Lokasi' : 'Gudang'}</h2><div class="g2">${info.map((t, i) => `<label class="f">${t}<input id="i-${tab}-${i}" data-p="info.${i}" value="${esc(d.info[i])}"></label>`).join('')}</div></div>` +
   d.blok.map((b, i) => `<section class="card${b.off ? ' off' : ''}" id="b${i}">
     <div class="bh"><span class="hrf">${b.off ? '–' : huruf(n++)}</span>
       <div><input class="nm" data-p="blok.${i}.nama" value="${esc(b.nama)}" placeholder="Nama blok" aria-label="Nama blok"><input class="sb" data-p="blok.${i}.sub" value="${esc(b.sub)}" placeholder="Keterangan blok (opsional)" aria-label="Keterangan blok"></div>
@@ -149,12 +149,11 @@ const gambar = () => {
   document.querySelectorAll('textarea').forEach(tinggi);
 };
 const tinggi = t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
-const simpan = () => { lalu = JSON.stringify(S); };
 const toast = teks => { $('#toast span').textContent = teks; $('#toast').hidden = false; clearTimeout(tunda); tunda = setTimeout(() => { $('#toast').hidden = true; }, 10000); };
 const tanya = (judul, isi, ok, jalan) => {
   const d = $('#dlg');
-  d.innerHTML = `<form method="dialog"><h2>${esc(judul)}</h2><div>${isi}</div><div class="foot"><button value="batal" formnovalidate>Batal</button><button value="ok" class="pr">${esc(ok)}</button></div></form>`;
-  d.returnValue = ''; d.onclose = () => { if (d.returnValue === 'ok') jalan(d); }; d.showModal();
+  d.innerHTML = `<form method="dialog"><h2>${esc(judul)}</h2><div>${isi}</div><div class="foot"><button type="button" data-tutup>Batal</button><button value="ok" class="pr">${esc(ok)}</button></div></form>`;
+  d.querySelector('[data-tutup]').addEventListener('click', () => d.close()); d.returnValue = ''; d.onclose = () => { if (d.returnValue === 'ok') jalan(d); }; d.showModal();
 };
 const aksi = {
   tab: x => { tab = x; scrollTo(0, 0); },
@@ -164,13 +163,13 @@ const aksi = {
   salin: x => { const c = structuredClone(L().blok[x]); c.nama += ' (salinan)'; L().blok.splice(+x + 1, 0, c); },
   sembunyi: x => { const b = L().blok[x]; b.off = !b.off; },
   'kol-tambah': x => { const b = L().blok[x]; b.kol.push('Harga ' + (b.kol.length + 1) + ' (Rp)'); b.baris.forEach(r => r.h.push('')); },
-  'kol-hapus': x => { simpan(); const b = L().blok[x], k = b.kol.pop(); b.baris.forEach(r => r.h.pop()); toast(`Kolom "${k}" dihapus`); },
+  'kol-hapus': x => { const b = L().blok[x], k = b.kol.pop(), h = b.baris.map(r => [r, r.h.pop()]); lalu = () => { b.kol.push(k); b.baris.forEach(r => r.h.push(h.find(y => y[0] === r)?.[1] || '')); }; toast(`Kolom "${k}" dihapus`); },
   'baris-tambah': x => { const b = L().blok[x]; b.baris.push({ n: '', c: '', h: b.kol.map(() => '') }); gambar(); $(`[data-p="blok.${x}.baris.${b.baris.length - 1}.n"]`).focus(); return false; },
-  'baris-hapus': x => { simpan(); const [i, j] = x.split('.'), r = L().blok[i].baris.splice(j, 1)[0]; toast(`Layanan "${r.n || 'tanpa nama'}" dihapus`); },
-  'blok-hapus': x => { const b = L().blok[x]; tanya(`Hapus blok "${b.nama || 'Tanpa nama'}"?`, `${b.baris.length} layanan di dalamnya ikut terhapus.`, 'Hapus blok', () => { simpan(); L().blok.splice(x, 1); toast(`Blok "${b.nama}" dihapus`); gambar(); }); return false; },
+  'baris-hapus': x => { const [i, j] = x.split('.'), a = L().blok[i].baris, r = a.splice(j, 1)[0]; lalu = () => a.splice(j, 0, r); toast(`Layanan "${r.n || 'tanpa nama'}" dihapus`); },
+  'blok-hapus': x => { const b = L().blok[x]; tanya(`Hapus blok "${b.nama || 'Tanpa nama'}"?`, `${b.baris.length} layanan di dalamnya ikut terhapus.`, 'Hapus blok', () => { const a = L().blok; a.splice(x, 1); lalu = () => a.splice(x, 0, b); toast(`Blok "${b.nama}" dihapus`); gambar(); }); return false; },
   'blok-tambah': () => { tanya('Tambah blok', `<div style="display:grid;gap:10px"><label class="f">Nama blok<input id="bn" required placeholder="Mis. Value added service"></label><label class="f">Kolom harga<select id="bk"><option value="Tarif (Rp)">1 harga (Tarif)</option><option value="Pertama (Rp)|Selanjutnya (Rp)">2 harga (mis. pertama, selanjutnya)</option><option value="Harian (Rp)|Mingguan (Rp)|Bulanan (Rp)" ${sce() ? 'selected' : ''}>3 harga (harian, mingguan, bulanan)</option></select></label></div>`, 'Tambah blok', d => { const kol = d.querySelector('#bk').value.split('|'); L().blok.push({ nama: d.querySelector('#bn').value.trim(), sub: '', kol, off: false, baris: [{ n: '', c: '', h: kol.map(() => '') }] }); gambar(); $('#b' + (L().blok.length - 1)).scrollIntoView({ block: 'center' }); }); return false; },
-  bawaan: () => { tanya('Kembalikan bawaan?', 'Semua blok dan layanan di lini ini diulang dari awal.', 'Kembalikan', () => { simpan(); S[tab] = { ...awal()[tab], cust: S[tab].cust }; toast('Dikembalikan ke bawaan'); gambar(); }); return false; },
-  urung: () => { if (lalu) S = JSON.parse(lalu); lalu = null; $('#toast').hidden = true; }
+  bawaan: () => { tanya('Kembalikan bawaan?', 'Semua blok dan layanan di lini ini diulang dari awal.', 'Kembalikan', () => { const t = tab, lama = S[t]; lalu = () => { S[t] = lama; }; S[tab] = { ...awal()[tab], cust: S[tab].cust }; toast('Dikembalikan ke bawaan'); gambar(); }); return false; },
+  urung: () => { lalu?.(); lalu = null; $('#toast').hidden = true; }
 };
 document.addEventListener('click', e => {
   document.querySelectorAll('details.mn[open]').forEach(m => { if (!m.contains(e.target)) m.open = false; });
@@ -183,6 +182,7 @@ document.addEventListener('input', e => {
   const k = p.split('.'), akhir = k.pop(); k.reduce((o, x) => o[x] ??= [], L())[akhir] = e.target.value;
   if (e.target.matches('textarea')) tinggi(e.target);
   gambarRail();
+  $('#terisi').textContent = hitung();
 });
 /* isian tidak hilang saat prototipe diterbitkan ulang */
 const hot = window.claude?.hot, mulai = d => { if (d?.S) { S = d.S; tab = d.tab; } gambar(); };
