@@ -3,7 +3,7 @@
 Status: **menunggu persetujuan pemilik** (31 Des 2026). Belum dibangun. Prototipe: `prototipe/surat-berkop.html`.
 
 ## Ringkasan
-1. Tujuan: unduh Word berkop dan berkaki halaman sebagai dasar surat manual.
+1. Tujuan: unduh Word dan PDF berkop sebagai dasar surat manual (PDF ditambahkan 1 Jan 2027, permintaan pemilik). Tampilan A, kop gaya MOM.
 2. Pengguna: **master dan admin**.
 3. Tab baru **Surat** di Legal; isi surat **diketik di Word**, aplikasi hanya mencatat data surat.
 4. Isian: entitas (ISL/LPCL), kepada, perihal, tanggal, bahasa (ID/EN), nomor resmi atau tanpa nomor.
