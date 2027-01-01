@@ -69,6 +69,9 @@ details.mn>div button:disabled{opacity:.35}
  .rw:not(.multi) .cat{grid-column:1;align-self:end}
  .rw .lb{display:block;font-size:11px;color:var(--mu);margin-bottom:2px}
 }
+.hg small{display:block;text-align:right;font-size:11px;color:var(--mu);margin-top:2px}
+.min{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mu);margin-top:4px}
+.min input{width:64px;text-align:right;font-weight:700}
 .add{width:100%;border-style:dashed;color:var(--br);font-weight:700;margin-top:10px;background:none}
 .pr{background:var(--ac);border-color:var(--ac);color:#111;font-weight:800}
 .foot{display:flex;gap:8px;flex-wrap:wrap}
@@ -101,8 +104,8 @@ const B = (nama, sub, kol, baris) => ({ nama, sub, kol, off: false, baris: baris
 const awal = () => ({
   plb: { info: ['Gudang PLB Marunda', 'Jakarta Utara', 'Kawasan Berikat Marunda Center, Blok B No. 12'], blok: [
     B('PLB administrasi service', 'Dokumen kepabeanan dan segel', ['Tarif (Rp)'], [['Pemasukan barang (BC 1.6 / 2.7 / 4.0 / 4.1)', 'per dokumen', 1250000], ['Pengeluaran barang (BC 2.8 / 3.3 / P3BET)', 'per dokumen', 1250000], ['E-Seal', 'per container', 150000]]),
-    B('Customs clearance handling', 'Per kontainer atau LCL', ['Pertama (Rp)', 'Selanjutnya (Rp)'], [['Handling 20 ft', 'per container', 450000, 300000], ['Handling 40 ft', 'per container', 700000, 450000], ['Handling LCL', 'per ton / CBM', 600000, 250000]]),
-    B('Handling', 'Bongkar muat', ['Tarif (Rp)'], [['Handling container 20 ft', 'per container 20 ft', 650000], ['Handling container 40 ft', 'per container 40 ft', 950000], ['Handling in', 'per revenue ton', 85000], ['Handling out', 'per revenue ton', 75000]]),
+    B('Customs clearance handling', 'Per kontainer atau LCL', ['Pertama (Rp)', 'Berikutnya (Rp)'], [['Handling 20 ft', 'per container', 450000, 300000], ['Handling 40 ft', 'per container', 700000, 450000], ['Handling LCL', 'per ton / CBM', 600000, 250000]]),
+    B('Handling', 'Bongkar muat, kontainer atau LCL', ['Pertama (Rp)', 'Berikutnya (Rp)'], [['Handling container 20 ft', 'in atau out', 650000, 500000], ['Handling container 40 ft', 'in atau out', 950000, 750000], ['Handling LCL in', 'tonase atau CBM', 170000, 85000], ['Handling LCL out', 'tonase atau CBM', 150000, 75000]]),
     B('Lift on / lift off dan moving', 'Pemindahan container dan kargo', ['Tarif (Rp)'], [['Lift on / lift off 20 ft', 'per revenue ton', 90000], ['Lift on / lift off 40 ft', 'per revenue ton', 120000], ['Moving / shifting', 'per revenue ton', 60000]]),
     B('Storage', 'Indoor atau outdoor', ['Harian (Rp)', 'Bulanan (Rp)'], [['Storage indoor', 'per revenue ton', 12000, 300000], ['Storage outdoor', 'per revenue ton', 8000, 200000], ['Storage curah indoor', 'per revenue ton', 10000, 250000], ['Storage curah outdoor', 'per revenue ton', 6000, 160000]]),
     B('Trucking', 'Pelabuhan ke gudang PLB atau sebaliknya', ['20 ft (Rp)', '40 ft (Rp)'], [['Tanjung Priok → Gudang PLB', 'per trip', 750000, 950000], ['Gudang PLB → Tanjung Priok', 'per trip', 750000, 950000], ['Pelabuhan lain → Gudang PLB', 'per trip, sesuai rute', 900000, 1150000]]),
@@ -119,6 +122,10 @@ const gambarRail = () => {
   $('#rail').innerHTML = `<div class="card"><h2>Susunan di PDF</h2><ol>${L().blok.map((b, i) => `<li><button type="button" data-a="lompat" data-x="${i}"><span>${b.off ? '–' : huruf(n++)}. ${esc(b.nama || 'Tanpa nama')}</span><span class="mu">${b.off ? 'disembunyikan' : b.baris.length + ' layanan'}</span></button></li>`).join('')}</ol></div>
   <div class="mu">Blok tanpa layanan tidak ikut tercetak. Baris tanpa harga juga tidak.</div>`;
 };
+/* blok "Pertama/Berikutnya": keterangan tiap harga mengikuti jenisnya; LCL punya minimum CBM */
+const bertingkat = b => b.kol.length === 2 && /pertama/i.test(b.kol[0]);
+const lcl = r => /lcl/i.test(r.n);
+const ket = (b, r, h) => !bertingkat(b) ? '' : lcl(r) ? (h ? 'per CBM berikutnya' : `${r.min || 2} CBM pertama`) : (h ? 'per kontainer berikutnya' : 'kontainer pertama');
 const hitung = () => L().blok.filter(b => !b.off).reduce((s, b) => s + b.baris.filter(r => r.h.some(Boolean)).length, 0);
 const gambar = () => {
   let n = 0;
@@ -138,8 +145,8 @@ const gambar = () => {
     ${b.off ? '' : `<div style="--n:${b.kol.length}"><div class="kol k${b.kol.length}"><span>Nama layanan</span><span>${sce() ? 'Catatan' : 'Satuan / catatan'}</span>${b.kol.map((k, j) => `<input data-p="blok.${i}.kol.${j}" value="${esc(k)}" aria-label="Judul kolom harga ${j + 1}">`).join('')}<span></span></div>
     ${b.baris.map((r, j) => `<div class="rw${b.kol.length > 1 ? ' multi' : ''}">
       <div class="nma"><textarea class="s" rows="1" data-p="blok.${i}.baris.${j}.n" placeholder="Nama layanan" aria-label="Nama layanan">${esc(r.n)}</textarea></div>
-      <div class="cat"><input data-p="blok.${i}.baris.${j}.c" value="${esc(r.c)}" placeholder="${sce() ? 'Catatan (opsional)' : 'Satuan, mis. per dokumen'}" aria-label="${sce() ? 'Catatan' : 'Satuan'}"></div>
-      ${b.kol.map((k, h) => `<div class="hg"><span class="lb">${esc(k)}</span><input class="n" inputmode="numeric" data-p="blok.${i}.baris.${j}.h.${h}" value="${esc(r.h[h])}" placeholder="0" aria-label="${esc(k)}"></div>`).join('')}
+      <div class="cat"><input data-p="blok.${i}.baris.${j}.c" value="${esc(r.c)}" placeholder="${sce() ? 'Catatan (opsional)' : 'Satuan, mis. per dokumen'}" aria-label="${sce() ? 'Catatan' : 'Satuan'}">${bertingkat(b) && lcl(r) ? `<label class="min">Minimum <input inputmode="numeric" data-p="blok.${i}.baris.${j}.min" value="${esc(r.min ?? 2)}"> CBM</label>` : ''}</div>
+      ${b.kol.map((k, h) => `<div class="hg"><span class="lb">${esc(k)}</span><input class="n" inputmode="numeric" data-p="blok.${i}.baris.${j}.h.${h}" value="${esc(r.h[h])}" placeholder="0" aria-label="${esc(k)}">${bertingkat(b) ? `<small>${esc(ket(b, r, h))}</small>` : ''}</div>`).join('')}
       <button type="button" class="ic del" data-a="baris-hapus" data-x="${i}.${j}" aria-label="Hapus layanan ${esc(r.n)}">✕</button></div>`).join('') || '<div class="mu" style="padding:10px 0">Belum ada layanan di blok ini.</div>'}
     </div><button type="button" class="add" data-a="baris-tambah" data-x="${i}">+ Tambah layanan</button>`}
   </section>`).join('') +
@@ -183,10 +190,11 @@ document.addEventListener('input', e => {
   if (e.target.matches('textarea')) tinggi(e.target);
   gambarRail();
   $('#terisi').textContent = hitung();
+  if (akhir === 'min') e.target.closest('.rw').querySelector('.hg small').textContent = `${e.target.value || 2} CBM pertama`;
 });
 /* isian tidak hilang saat prototipe diterbitkan ulang */
-const hot = window.claude?.hot, mulai = d => { if (d?.S) { S = d.S; tab = d.tab; } gambar(); };
-hot?.snapshot?.(() => ({ S, tab }));
+const hot = window.claude?.hot, mulai = d => { if (d?.S) { tab = d.tab; if (d.v === 2) S = d.S; else ['plb', 'sce'].forEach(t => { S[t].cust = d.S[t]?.cust; }); } gambar(); };
+hot?.snapshot?.(() => ({ v: 2, S, tab }));
 hot?.ready ? hot.ready(mulai) : mulai(hot?.data);
 </script>
 </body>
