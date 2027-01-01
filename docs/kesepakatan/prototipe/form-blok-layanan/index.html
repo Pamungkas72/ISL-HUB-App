@@ -105,7 +105,7 @@ const awal = () => ({
   plb: { info: ['Gudang PLB Marunda', 'Jakarta Utara', 'Kawasan Berikat Marunda Center, Blok B No. 12'], blok: [
     B('PLB administrasi service', 'Dokumen kepabeanan dan segel', ['Tarif (Rp)'], [['Pemasukan barang (BC 1.6 / 2.7 / 4.0 / 4.1)', 'per dokumen', 1250000], ['Pengeluaran barang (BC 2.8 / 3.3 / P3BET)', 'per dokumen', 1250000], ['E-Seal', 'per container', 150000]]),
     B('Customs clearance handling', 'Per kontainer atau LCL', ['Pertama (Rp)', 'Berikutnya (Rp)'], [['Handling 20 ft', 'per container', 450000, 300000], ['Handling 40 ft', 'per container', 700000, 450000], ['Handling LCL', 'per ton / CBM', 600000, 250000]]),
-    B('Handling gudang', 'Bongkar muat in dan out di gudang', ['Tarif (Rp)'], [['Handling container 20 ft', 'per container, in atau out', 650000], ['Handling container 40 ft', 'per container, in atau out', 950000], ['Handling LCL in', 'per ton / CBM tertinggi', 85000], ['Handling LCL out', 'per ton / CBM tertinggi', 75000], ['Handling LCL in per palet', 'per palet', 50000], ['Handling LCL out per palet', 'per palet', 45000]]),
+    B('Handling gudang', 'Bongkar muat in dan out di gudang', ['Tarif (Rp)'], [['Handling container 20 ft', 'per container, in atau out', 650000], ['Handling container 40 ft', 'per container, in atau out', 950000], ['Handling LCL in', 'revenue ton', 85000], ['Handling LCL out', 'revenue ton', 75000]]),
     B('Lift on / lift off dan moving', 'Pemindahan container dan kargo', ['Tarif (Rp)'], [['Lift on / lift off 20 ft', 'per revenue ton', 90000], ['Lift on / lift off 40 ft', 'per revenue ton', 120000], ['Moving / shifting', 'per revenue ton', 60000]]),
     B('Storage', 'Indoor atau outdoor', ['Harian (Rp)', 'Bulanan (Rp)'], [['Storage indoor', 'per revenue ton', 12000, 300000], ['Storage outdoor', 'per revenue ton', 8000, 200000], ['Storage curah indoor', 'per revenue ton', 10000, 250000], ['Storage curah outdoor', 'per revenue ton', 6000, 160000]]),
     B('Trucking', 'Pelabuhan ke gudang PLB atau sebaliknya', ['20 ft (Rp)', '40 ft (Rp)'], [['Tanjung Priok → Gudang PLB', 'per trip', 750000, 950000], ['Gudang PLB → Tanjung Priok', 'per trip', 750000, 950000], ['Pelabuhan lain → Gudang PLB', 'per trip, sesuai rute', 900000, 1150000]]),
@@ -193,8 +193,8 @@ document.addEventListener('input', e => {
   if (akhir === 'min') e.target.closest('.rw').querySelector('.hg small').textContent = `${e.target.value || 2} CBM pertama`;
 });
 /* isian tidak hilang saat prototipe diterbitkan ulang */
-const hot = window.claude?.hot, mulai = d => { if (d?.S) { tab = d.tab; if (d.v >= 2) { S = d.S; if (d.v === 2) S.plb.blok = S.plb.blok.map(b => /^Handling( gudang)?$/.test(b.nama) ? awal().plb.blok[2] : b); } else ['plb', 'sce'].forEach(t => { S[t].cust = d.S[t]?.cust; }); } gambar(); };
-hot?.snapshot?.(() => ({ v: 3, S, tab }));
+const hot = window.claude?.hot, mulai = d => { if (d?.S) { tab = d.tab; if (d.v >= 2) { S = d.S; if (d.v < 4) S.plb.blok = S.plb.blok.map(b => /^Handling( gudang)?$/.test(b.nama) ? awal().plb.blok[2] : b); } else ['plb', 'sce'].forEach(t => { S[t].cust = d.S[t]?.cust; }); } gambar(); };
+hot?.snapshot?.(() => ({ v: 4, S, tab }));
 hot?.ready ? hot.ready(mulai) : mulai(hot?.data);
 </script>
 </body>
