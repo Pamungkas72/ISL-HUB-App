@@ -1,6 +1,6 @@
 # Penawaran Freight Forwarding: internasional dan domestik
 
-Status: **disetujui dan dibangun** (31 Des 2026); menunggu pemilik mencoba di aplikasi. Gambar: kanvas claude.ai "PDF penawaran freight forwarding, 3 opsi".
+Status: **disetujui dan dibangun** (31 Des 2026); pemilik sudah mencoba dan menyatakan OK (1 Jan 2027). Prototipe klik dihapus, lihat riwayat Git. Gambar: kanvas claude.ai "PDF penawaran freight forwarding, 3 opsi".
 
 ## Keputusan pemilik
 - PDF: kepala, kalimat pembuka dan penutup, tanda tangan sama dengan lini lain. Hanya isi yang berubah.
