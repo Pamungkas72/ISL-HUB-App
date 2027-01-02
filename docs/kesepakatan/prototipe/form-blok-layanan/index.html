@@ -149,6 +149,9 @@ dialog .foot{justify-content:flex-end;margin-top:14px}
 .badan td sup{font-size:8px;font-weight:700;color:#1E8FC0;letter-spacing:.3px;margin-right:1px}
 .badan td small{display:block;font:400 9px/11px ISLInt,Arial;color:#8a97a5}
 .badan tr.kosong{opacity:.4}
+/* Depo: satuan di kanan nama, nama sedikit lebih besar */
+#pdfh.depo .badan td:first-child{font-size:12.8px;line-height:16px}
+#pdfh.depo .badan td:first-child small{display:inline;margin-left:7px;white-space:nowrap}
 .badan h4{margin:14px 0 4px;color:#0E5A82;font:800 12.5px ISLPJS,Arial;border-left:5px solid #F7941D;padding-left:10px}
 .badan ol{margin:2px 0;padding-left:20px;font-size:10.5px}
 </style>
@@ -259,7 +262,7 @@ const gambarPdf = () => {
   const baru = () => { halaman = document.createElement('div'); halaman.className = 'kertas' + (wadah.firstChild ? ' lanjut' : ''); halaman.style.backgroundImage = `url(${BG_PDF})`; halaman.innerHTML = '<div class="badan"></div><div class="kaki"></div>'; wadah.append(halaman); badan = halaman.firstChild; };
   const muat = () => badan.scrollHeight <= badan.clientHeight + 1;
   const taruh = html => { const e = document.createElement('div'); e.innerHTML = html; badan.append(e); if (!muat() && badan.children.length > 1) { baru(); badan.append(e); } };
-  wadah.innerHTML = ''; wadah.style.transform = ''; baru();
+  wadah.innerHTML = ''; wadah.style.transform = ''; wadah.className = tab; baru();
   taruh(`<div class="hal-ke"><b>Perihal</b><span>${esc(c.judul ?? JUDUL[tab])}</span>${c.npwp ? `<i>NPWP ${esc(c.npwp)}</i>` : ''}<br><b>Kepada Yth.</b><span>${esc(c.nama || '(nama customer)')}</span>${c.pic ? `<i>UP ${esc(c.pic)}</i>` : ''}<br><b>Alamat</b><span class="al">${esc(c.alamat || '—')}</span></div>
     <p>Dengan hormat,<br>Terima kasih atas kepercayaan ${esc(c.sapaan || 'Bapak')} kepada PT Indo Sukses Logistik. Bersama ini kami sampaikan penawaran sebagai berikut${c.berlaku ?? true ? `, berlaku sampai ${tgl(c.berlaku ?? sebulan())}` : ''}:</p>${d.info ? `<p class="lok">${d.info.filter(Boolean).map(esc).join(' · ')}</p>` : ''}`);
   let n = 0;
