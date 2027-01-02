@@ -28,3 +28,4 @@ Status: **belum dibangun**. Dibangun bersama quotation Distribusi. **Ingatkan pe
 
 - HP: kotak centang tersembunyi; muncul setelah baris ditahan sebentar (Distribusi dan Trailer).
 - Tombol "Pratinjau" di kartu Dokumen dihapus di Distribusi dan Trailer (diganti tombol "Lihat PDF").
+- Kapasitas armada memuat varian long walau kelasnya belum dipakai; CDE Long 12 cbm, CDD Long 22 cbm (pemilik, 2 Jan 2027). Aplikasi masih 14 cbm untuk CDE Long: samakan saat dibangun.

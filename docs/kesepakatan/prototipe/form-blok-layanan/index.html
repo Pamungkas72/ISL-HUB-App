@@ -429,6 +429,7 @@ div.tb .rw.cek-pilih{position:relative;padding-left:30px}div.tb .kol.cek-pilih{p
 .tb details.rm>div .ic.ic,.tb details.rm>div .ic.truk{flex-direction:row;justify-content:flex-start;background:none;border:0}.tb details.rm>div .ic.truk small,.tb details.rm>div .ic.sas-plus small{display:inline;font-size:13px}
 .ringkas{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 @media(max-width:719px){div.tb:not(.mode-pilih) .cek-pilih>.pl{display:none!important}div.tb.tipis:not(.mode-pilih) div.kol.cek-pilih,div.tb.tipis:not(.mode-pilih) div.rw.j.cek-pilih:not(.buka){padding-left:0}}
+details.kap>summary small span.mati{border-style:dashed;opacity:.65}
 </style>
 </head>
 <body>
@@ -532,7 +533,7 @@ const REF_TRL = [['Tujuan Contoh Utara', 1500000, 1600000], ['Tujuan Contoh Timu
 const SASIS = ['Flatbed', 'Lowbed', 'Dolly'];
 const SK_SASIS = Object.fromEntries(SASIS.map(x => [x, `Syarat sasis ${x}: dimensi dan berat muatan wajib diberitahukan sebelum pemesanan (contoh; teks asli dari Master Rate).`]));
 const KOL_TAB = { trailer: ['20 ft (Rp)', '40 ft (Rp)', '45 ft (Rp)'], dist: ['Blind Van (Rp)', 'CDE (Rp)', 'CDE Long (Rp)', 'CDD (Rp)', 'CDD Long (Rp)', 'Fuso (Rp)', 'Tronton (Rp)'] };
-const KAP = { 'Blind Van (Rp)': '1 ton · 2 cbm', 'CDE (Rp)': '2 ton · 4 cbm', 'CDE Long (Rp)': '2,5 ton · 14 cbm', 'CDD (Rp)': '4 ton · 15 cbm', 'CDD Long (Rp)': '5 ton · 22 cbm', 'Fuso (Rp)': '8 ton · ±30 cbm', 'Tronton (Rp)': '12 ton · 55 cbm' };
+const KAP = { 'Blind Van (Rp)': '1 ton · 2 cbm', 'CDE (Rp)': '2 ton · 4 cbm', 'CDE Long (Rp)': '2,5 ton · 12 cbm', 'CDD (Rp)': '4 ton · 15 cbm', 'CDD Long (Rp)': '5 ton · 22 cbm', 'Fuso (Rp)': '8 ton · ±30 cbm', 'Tronton (Rp)': '12 ton · 55 cbm' };
 const BODY = ['Box Dry', 'Box Reefer', 'Bak', 'Lost bak', 'Wing Box', 'Three way', 'Towing'];
 const SKEMA = [['', 'Tanpa keterangan pick up'], ['tetap', 'Satu pick up, banyak tujuan'], ['pasangan', 'Rute berpasangan (asal → tujuan)']];
 const RUTE_TPL = ['Jakarta', 'Bogor', 'Depok', 'Tangerang', 'Bekasi', 'Cikarang', 'Cikampek', 'Serang', 'Legok', 'Cikupa'];
@@ -619,7 +620,7 @@ const kartuAtur = d => {
   return `<details class="card atur lipat" ${buka ? 'open' : ''}><summary><h2>${trl ? 'Jenis pengiriman dan sasis' : 'Unit kendaraan'}</h2><small>${esc(trl ? d.port ?? 'Tanjung Priok, Jakarta' : ringkas || 'belum dipilih')}</small><i aria-hidden="true">⌄</i></summary>
     ${trl ? `<label class="f">Port berlaku (menentukan tarif impor dan ekspor)<input data-p="port" list="dl-port" value="${esc(d.port ?? 'Tanjung Priok, Jakarta')}"><datalist id="dl-port"><option value="Tanjung Priok, Jakarta"><option value="Patimban, Subang"><option value="Tanjung Perak, Surabaya"></datalist></label>` : ''}
     ${trl ? '' : `<div class="kls"><b>Kelas di tabel dan PDF</b><div>${KOL_TAB[tab].map(chip).join('')}</div></div>`}
-    ${trl ? '<div class="mu">Sasis Skeleton standar dan tidak ditulis di PDF; hanya Tronton, Flatbed, Lowbed, Dolly yang tampil.</div>' : `<details class="kap"${kapBuka ? ' open' : ''}><summary>Kapasitas armada <small>${KOL_TAB.dist.filter(adaKol).map(k => `<span><b>${esc(k.replace(' (Rp)', ''))}</b>${esc(d.kap?.[k] ?? KAP[k])}</span>`).join('')}</small></summary><div class="g2">${KOL_TAB.dist.filter(adaKol).map(k => `<label class="f">Kapasitas ${esc(k.replace(' (Rp)', ''))}<input data-p="kap.${k}" value="${esc(d.kap?.[k] ?? KAP[k])}"></label>`).join('')}</div></details>`}
+    ${trl ? '<div class="mu">Sasis Skeleton standar dan tidak ditulis di PDF; hanya Tronton, Flatbed, Lowbed, Dolly yang tampil.</div>' : `<details class="kap"${kapBuka ? ' open' : ''}><summary>Kapasitas armada <small>${kolKap().map(k => `<span${adaKol(k) ? '' : ' class="mati"'}><b>${esc(k.replace(' (Rp)', ''))}</b>${esc(d.kap?.[k] ?? KAP[k])}</span>`).join('')}</small></summary><div class="g2">${kolKap().map(k => `<label class="f">Kapasitas ${esc(k.replace(' (Rp)', ''))}<input data-p="kap.${k}" value="${esc(d.kap?.[k] ?? KAP[k])}"></label>`).join('')}</div></details>`}
     ${adaDrop(d) ? `<label class="f">Tarif titik drop mulai titik ke-2 (Rp per titik, tampil di S&amp;K)<input inputmode="numeric" class="n" data-p="dropTarif" value="${esc(d.dropTarif)}" placeholder="0"></label>` : ''}
 </details>`;
 };
@@ -1359,6 +1360,7 @@ addEventListener('resize', () => gambarPdf());
 document.fonts.ready.then(() => gambarPdf());
 /* Distribusi desktop: aksi baris diringkas ke satu menu ⋯ (desain P) */
 const menuBaris = h => barisJ() && innerWidth >= 720 ? `<details class="mn rm"><summary aria-label="Aksi baris">⋯</summary><div>${h.replace('📍+', '📍<small>Titik drop</small>').replace(svgSasisPlus, svgSasisPlus + '<small>Harga sasis lain</small>').replace(/(<\/svg>)(<\/button><button type="button" class="ic sas-plus")/, '$1<small>Head dan sasis</small>$2').replace('✕</button>', '✕<small>Hapus baris</small></button>')}</div></details>` : h;
+const kolKap = () => KOL_TAB.dist.filter(k => adaKol(k) || / Long /.test(k));
 const namaSkema = v => ({ tetap: 'Satu pick up', pasangan: 'Berpasangan' })[v] || 'Tanpa pick up';
 const gambar = () => {
   let n = 0;
