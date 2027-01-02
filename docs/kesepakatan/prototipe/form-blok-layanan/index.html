@@ -247,6 +247,13 @@ dialog .foot{justify-content:flex-end;margin-top:14px}
 #pdfh .q2-fit{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;line-height:1.35}#pdfh .q2-kp .al{-webkit-line-clamp:2;font-weight:700}
 #pdfh .q2-kp .rr{display:flex;align-items:baseline;gap:14px;min-width:0}#pdfh .q2-kp .rr .nm,#pdfh .q2-kp .pnp .q2pr{flex:1;min-width:0}
 #pdfh .q2-kp .u{flex:0 0 auto;display:flex;gap:8px;align-items:baseline;justify-content:flex-end;text-align:right;width:208px;white-space:nowrap}#pdfh .q2-kp .u .l{padding-top:0}
+/* catatan menyatu di kotak nama layanan (opsi C, dipilih pemilik 2 Jan 2027) */
+.nma .kotak{flex:1;min-width:0;border:1px solid var(--bd);border-radius:9px;background:var(--sf);overflow:hidden}
+.nma .kotak textarea,.nma .kotak textarea:focus,.nma .kotak textarea:focus-visible{width:100%;border:0;outline:0;box-shadow:none;background:none;border-radius:0}
+.nma .kotak textarea.s{min-height:30px;padding:7px 10px 0}
+.nma .kotak textarea.ct{min-height:24px;padding:0 10px 6px;font-size:12px;font-style:italic;color:var(--mu)}
+.nma .kotak textarea.ct::placeholder{color:var(--mu);font-style:normal;opacity:.6}
+.nma .kotak:focus-within{border-color:var(--ac)}
 </style>
 </head>
 <body>
@@ -441,11 +448,11 @@ const gambar = () => {
         <button type="button" class="red" data-a="blok-hapus" data-x="${i}">Hapus blok</button></div></details></div>
     ${b.off ? '' : `<div class="tb${tu() ? ' tu' : ''}" style="--n:${b.kol.length}"><div class="kol k${b.kol.length}"><input data-p="blok.${i}.hn" value="${esc(b.hn ?? 'Nama layanan')}" aria-label="Judul kolom layanan">${tu() ? '' : `<input data-p="blok.${i}.hs" value="${esc(b.hs ?? 'Satuan')}" aria-label="Judul kolom satuan">`}${b.kol.map((k, j) => `<div class="hk"><input data-p="blok.${i}.kol.${j}" value="${esc(k)}" placeholder="Judul kolom" aria-label="Judul kolom ${j + 1}">${b.kol.length > 1 && !b.dua ? `<button type="button" data-a="kol-hapus" data-x="${i}.${j}" aria-label="Hapus kolom ${esc(k)}">✕</button>` : ''}</div>`).join('')}<span></span></div>
     ${b.baris.map((r, j) => `<div class="rw${b.kol.length > 1 ? ' multi' : ''}">
-      <div class="nma"><button type="button" class="grip" data-geser="baris" data-x="${i}.${j}" title="Tekan lalu geser untuk mengurutkan" aria-label="Geser layanan ${esc(r.n)} (atau panah atas, bawah)">${GRIP}</button><textarea class="s" rows="1" data-p="blok.${i}.baris.${j}.n" placeholder="Nama layanan" aria-label="Nama layanan">${esc(r.n)}</textarea></div>
+      <div class="nma"><button type="button" class="grip" data-geser="baris" data-x="${i}.${j}" title="Tekan lalu geser untuk mengurutkan" aria-label="Geser layanan ${esc(r.n)} (atau panah atas, bawah)">${GRIP}</button><div class="kotak"><textarea class="s" rows="1" data-p="blok.${i}.baris.${j}.n" placeholder="Nama layanan" aria-label="Nama layanan">${esc(r.n)}</textarea><textarea class="ct" rows="1" data-p="blok.${i}.baris.${j}.cat" placeholder="+ catatan (opsional)" aria-label="Catatan ${esc(r.n)}">${esc(r.cat)}</textarea></div></div>
       ${tu() ? '' : `<div class="cat">${bertingkat(b) && lcl(r) ? `<label class="min">Minimum<input inputmode="numeric" data-p="blok.${i}.baris.${j}.min" value="${esc(r.min ?? 2)}" aria-label="Minimum ${unitMin(r)}">${unitMin(r)}</label>` : (b.dua ? ['c', 'c2'] : ['c']).map(f => `<input data-p="blok.${i}.baris.${j}.${f}" value="${esc(r[f])}" placeholder="Satuan, mis. per dokumen" aria-label="Satuan">`).join('')}</div>`}
       ${b.kol.map((k, h) => `<div class="hg"><span class="lb">${esc(k)}</span>${(b.dua ? [0, 1] : [h]).map(x => `<input class="n${samar(r, x)}" inputmode="${b.teks?.[h] ? 'text' : 'numeric'}" ${b.teks?.[h] ? 'data-teks' : ''} data-p="blok.${i}.baris.${j}.h.${x}" value="${esc(r.h[x])}" placeholder="${b.teks?.[h] ? 'Isi' : '0'}" aria-label="${esc(b.dua ? r[x ? 'c2' : 'c'] : k)}">`).join('')}${h < 2 && ket(b, r, h) ? `<small>${esc(ket(b, r, h))}</small>` : ''}</div>`).join('')}
-      <div class="act"><button type="button" class="ic${r.cat?.trim() ? ' ada' : ''}" data-a="cat-tambah" data-x="${i}.${j}" title="Catatan (opsional)" aria-label="Catatan ${esc(r.n)}">✎</button><button type="button" class="ic" data-a="baris-hapus" data-x="${i}.${j}" aria-label="Hapus layanan ${esc(r.n)}">✕</button></div>
-      ${r.cat === undefined ? '' : `<div class="note"><textarea rows="1" data-p="blok.${i}.baris.${j}.cat" placeholder="Catatan (opsional)" aria-label="Catatan ${esc(r.n)}">${esc(r.cat)}</textarea></div>`}</div>`).join('') || '<div class="mu" style="padding:10px 0">Belum ada layanan di blok ini.</div>'}
+      <div class="act"><button type="button" class="ic" data-a="baris-hapus" data-x="${i}.${j}" aria-label="Hapus layanan ${esc(r.n)}">✕</button></div>
+      </div>`).join('') || '<div class="mu" style="padding:10px 0">Belum ada layanan di blok ini.</div>'}
     </div><div class="pdf" id="pdf${i}" ${daftarCatatan(b) ? '' : 'hidden'}>Di PDF, di bawah tabel:<ol>${daftarCatatan(b)}</ol></div>${b.sk === undefined ? '' : `<label class="f sk">Catatan di syarat dan ketentuan<textarea class="s" rows="2" data-p="blok.${i}.sk">${esc(b.sk)}</textarea></label>`}<div class="tmb"><button type="button" class="add" data-a="baris-tambah" data-x="${i}">+ Tambah layanan</button>${!b.dua && b.kol.length < 5 ? `<button type="button" class="add" data-a="kol-tambah" data-x="${i}">+ Tambah kolom</button>` : ''}</div>`}
   </section>`).join('') +
   `<div class="foot"><button type="button" class="pr" data-a="blok-tambah">+ Tambah blok</button><button type="button" data-a="bawaan">Kembalikan bawaan</button></div>` + `<div class="card"><h2>Pratinjau PDF (ikut berubah)</h2><div class="mu" style="margin-bottom:8px">Baris samar belum berharga, jadi tidak ikut tercetak.</div>${pilihVarian()}<div class="bingkai"><div id="pdfh"></div></div></div>` + kartuKirim(d);
@@ -514,7 +521,6 @@ const aksi = {
   sembunyi: x => { const b = L().blok[x]; b.off = !b.off; },
   'kol-tambah': x => { const b = L().blok[x]; (b.teks ||= [])[b.kol.length] = true; b.kol.push(''); b.baris.forEach(r => r.h.push('')); gambar(); $(`[data-p="blok.${x}.kol.${b.kol.length - 1}"]`).focus(); return false; },
   'kol-hapus': x => { const [i, j] = x.split('.').map(Number), b = L().blok[i], lama = structuredClone(b); b.kol.splice(j, 1); b.teks?.splice(j, 1); b.baris.forEach(r => r.h.splice(j, 1)); lalu = () => { L().blok[i] = lama; }; toast(`Kolom "${lama.kol[j] || 'tanpa judul'}" dihapus`); },
-  'cat-tambah': x => { const [i, j] = x.split('.'); L().blok[i].baris[j].cat ??= ''; gambar(); $(`[data-p="blok.${i}.baris.${j}.cat"]`).focus(); return false; },
   'baris-tambah': x => { const b = L().blok[x]; b.baris.push(b.dua ? { n: '', c: UNIT[0], c2: UNIT[1], h: ['', ''] } : { n: '', c: '', h: b.kol.map(() => '') }); gambar(); $(`[data-p="blok.${x}.baris.${b.baris.length - 1}.n"]`).focus(); return false; },
   'baris-naik': x => { const [i, j] = x.split('.').map(Number), a = L().blok[i].baris; [a[j - 1], a[j]] = [a[j], a[j - 1]]; },
   'baris-turun': x => { const [i, j] = x.split('.').map(Number), a = L().blok[i].baris; [a[j + 1], a[j]] = [a[j], a[j + 1]]; },
@@ -554,7 +560,7 @@ document.addEventListener('input', e => {
   if (e.target.matches('textarea')) tinggi(e.target);
   if (k.at(-1) === 'h') e.target.classList.toggle('bw', !!samar(k.slice(0, -1).reduce((o, x) => o[x], L()), +akhir));
   gambarRail();
-  if (akhir === 'cat') e.target.closest('.rw').querySelector('[data-a=cat-tambah]').classList.toggle('ada', !!e.target.value.trim());
+  
   if (akhir === 'cat' || akhir === 'n' || k.includes('h')) { const i = k[1], isi = daftarCatatan(L().blok[i]); $('#pdf' + i).hidden = !isi; $(`#pdf${i} ol`).innerHTML = isi; }
   $('#terisi').textContent = hitung();
   clearTimeout(tundaPdf); tundaPdf = setTimeout(gambarPdf, 250);
