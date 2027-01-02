@@ -121,6 +121,8 @@ dialog .foot{justify-content:flex-end;margin-top:14px}
 .nma{display:flex;align-items:center;gap:2px;min-width:0}.nma textarea{flex:1;min-width:0}
 .diseret{opacity:.75;outline:2px solid var(--ac);border-radius:10px;background:var(--soft)}
 .act .ic{min-width:32px}
+.kol>input:first-child{margin-left:30px;min-width:0}
+@media(max-width:719px){.kol>input:first-child{margin-left:0}div.rw div.nma{padding-right:72px}div.rw div.act{position:absolute;right:4px;top:12px;grid-column:auto;grid-row:auto;gap:0}.rw .act .ic{min-width:32px;padding:0}.rw .grip{min-width:22px;padding:0}.rw .nma textarea{padding-left:8px;padding-right:8px}div.rw .cat{align-self:end}.bh input.nm{font-size:14px;text-overflow:ellipsis;padding-left:0;padding-right:0}.bh .grip{min-width:24px;padding:0}.bh{gap:6px}}
 .kol,.rw{grid-template-columns:minmax(0,1.5fr) minmax(0,1.1fr) repeat(var(--n),minmax(0,1fr)) 76px}
 .tu .kol,.tu .rw{grid-template-columns:minmax(0,1.5fr) repeat(var(--n),minmax(0,1fr)) 76px}
 @media(max-width:719px){.kol,.tu .kol{grid-template-columns:repeat(2,minmax(0,1fr))}.rw,.tu .rw{grid-template-columns:repeat(2,minmax(0,1fr))}.rw.multi,.tu .rw.multi{grid-template-columns:repeat(auto-fit,minmax(96px,1fr))}.rw .nma{padding-right:0;grid-column:1/-1}.act{position:static;grid-column:1/-1;grid-row:auto}}
