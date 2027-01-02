@@ -16,3 +16,6 @@ Kop dan kaki biru; S&K panel dua kolom, utuh; telepon, email, jabatan PIC tidak 
 
 ## Sesi baru
 Baca berkas ini, `prototipe/STATUS.md`, lalu `quotation-<lini>.md`. Ubah hanya lini yang diminta.
+
+## Alur formulir (permintaan pemilik 2 Jan 2027, semua tab; baru di prototipe)
+Tarif bawaan bertanda "contoh" + konfirmasi sebelum terbit/kirim/unduh; tiga langkah Customer, Tarif, Cek & kirim; tombol Lihat PDF tetap; per blok hanya "Tambah layanan", aksi lain di ⋯; kapasitas dilipat; ikon ✎ dan ⚙ berlabel. Saat dibangun: tarif bawaan milik pemilik di aplikasi **bukan** contoh, tanyakan penandaannya.
