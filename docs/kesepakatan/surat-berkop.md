@@ -27,11 +27,11 @@ Status: **menunggu persetujuan pemilik** (31 Des 2026). Belum dibangun. Prototip
 
 ## Usulan perluasan: register dokumen (komentar prototipe 2 Jan 2027, belum disepakati)
 - Tab **Dokumen** (menggantikan "Surat"): surat keluar, surat kuasa, pernyataan, tugas, berita acara, perjanjian, addendum, MOU, MOM.
-- Nomor otomatis; gaya dipilih pemilik sekali (3 usulan di prototipe).
+- **Diputuskan (2 Jan 2027):** nomor otomatis gaya 1, `001/<JENIS>/<ISL|LPCL>/<romawi>/<tahun>`.
 - Cari cepat: kata kunci (nomor, perihal, pihak) + saring entitas dan jenis.
 - Unggah berkas final (PDF/foto, maks. 4 MB, versi lama tidak ditimpa), cetak, dan bagikan.
 - Tautan bagikan: token acak, berlaku terbatas, bisa dicabut; aturan di `docs/keamanan/aturan-unggah-tautan.md`.
-- Terbuka: gaya nomor, daftar jenis final, nasib nomor MOM/BAST/quotation yang sudah ada.
+- Terbuka: daftar jenis final, nasib nomor MOM/BAST/quotation yang sudah ada.
 
 ## Usulan: pengingat Legal (permintaan pemilik 2 Jan 2027, belum disepakati)
 - Tab **Pengingat** di Legal dan bagian Legal di lonceng.
