@@ -1767,6 +1767,7 @@
     "Judul kolom tarif": "Rate column title",
     "Judul kolom 20 ft": "20 ft column title",
     "Judul kolom 40 ft": "40 ft column title",
+    "Judul kolom 45 ft": "45 ft column title",
     "Judul kolom Harga satu untuk 20 ft dan 40 ft": "Single 20 ft and 40 ft price column title",
     "Tekan lalu geser untuk mengurutkan": "Press and drag to reorder",
     "Hapus blok: disembunyikan dari formulir dan PDF": "Delete block: hidden from the form and the PDF",

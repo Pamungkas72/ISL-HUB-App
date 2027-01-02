@@ -748,10 +748,11 @@ LINI.trucking_trailer = {
       const baru = TRL_REF_EI.filter(([n]) => !ada.has(normT(n))).map(([n]) => ({ g: gidBaru(), rute: n, h20: '', h40: '', bnt: '', ket: '', _baru: true }));
       st.rows[bi] = [...pakai, ...baru]; toast(baru.length ? `<b>${baru.length} tujuan gudang ditambahkan.</b> Harga yang dikosongkan memakai harga referensi. Hapus kartu yang tidak ditawarkan.` : 'Semua tujuan gudang sudah ada.'); return true;
     }
-    if (a === 'lokasi-hapus') { const [bi, key] = String(x).split('|'); st.rows[bi] = (st.rows[bi] || []).filter((r, i) => kunciKartu(r, i) !== key); return true; }
+    if (a === 'lokasi-hapus') { const [bi, key] = String(x).split('|'); st.rows[bi] = (st.rows[bi] || []).filter((r, i) => kunciKartu(r, i) !== key); UI.trl = UI.truk = null; return true; }   /* kunci baris bergeser: lembar lain jangan ikut terbuka */
     if (a === 'buntut-tambah') {
       const [bi, key] = String(x).split('|'), rows = st.rows[bi] || [], kel = kelompokKartu(rows).find(k => k.key === key); if (!kel) return false;
       const head = rows[kel.idx[0]]; if (!head.g) head.g = gidBaru();
+      if (UI.trl === `${bi}|${key}`) UI.trl = `${bi}|${head.g}`;
       const dipakai = new Set(kel.idx.map(i => kunciBuntut(rows[i].bnt))), berikut = ['flatbed', 'lowbed', 'dolly'].find(k => !dipakai.has(k)) || '';
       rows.splice(kel.idx[kel.idx.length - 1] + 1, 0, { g: head.g, rute: '', h20: '', h40: '', bnt: berikut ? BUNTUT[berikut] : '', hd: head.hd || '', ket: '', _baru: true }); return true;
     }
@@ -2655,7 +2656,7 @@ FL.nama = fl => { const c = cfgDari(fl); return c ? c.nama : ''; };
 FL.terapkanAwal = (e, key) => {
   const cfg = LINI[key]; if (!cfg) return; const M = mesinDari(cfg);
   e.formLini = { lini: key, v: FL.versi, s: M.awal(cfg) };
-  UI.tambah = null; UI.addTipe = false; UI.langkah = 1; UI.ubahBlok = null; UI.ubahBaris = null; UI.buka = new Set([0]); UI.ket = new Set();
+  UI.tambah = null; UI.trl = UI.truk = null; UI.addTipe = false; UI.langkah = 1; UI.ubahBlok = null; UI.ubahBaris = null; UI.buka = new Set([0]); UI.ket = new Set();
   if (!String(e.judul || '').trim()) e.judul = cfg.judul;
   e.tipe = cfg.tipe || 'satuan'; e.tabelMode = 'lini'; e.modeTambahan = 'rinci';
   /* kalimat pembuka dan penutup: kerangka baku seragam (R.kalimatDasar). Hanya format lini buatan sendiri yang boleh membawa kalimat pembuka sendiri. */
