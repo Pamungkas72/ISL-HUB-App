@@ -339,7 +339,7 @@ async function unggahFoto(inp) {
 function dikte(btn) {
   if (!SR) return; const ta = $("textarea", btn.closest(".mm-ls")), rec = new SR(); rec.lang = E.bahasa === "en" ? "en-US" : "id-ID"; rec.interimResults = false; btn.classList.add("is-rekam");
   rec.onresult = (ev) => { const x = [...ev.results].map((r) => r[0].transcript).join(" ").trim(); ta.value = (ta.value + " " + x).trim(); ta.dispatchEvent(new Event("input", { bubbles: true })); tumbuh(ta); };
-  rec.onend = () => btn.classList.remove("is-rekam"); rec.onerror = () => { btn.classList.remove("is-rekam"); toast("Dikte tidak berhasil. Coba lagi atau ketik.", "bahaya"); };
+  rec.onend = () => btn.classList.remove("is-rekam"); rec.onerror = (ev) => { btn.classList.remove("is-rekam"); toast(/not-allowed/.test(ev.error) ? "Mikrofon belum diizinkan. Izinkan di pengaturan peramban, lalu coba lagi." : "Dikte tidak berhasil. Coba lagi atau ketik.", "bahaya"); };
   try { rec.start(); } catch (_) { btn.classList.remove("is-rekam"); }
 }
 function pilihLama() {
