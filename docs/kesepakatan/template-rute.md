@@ -12,3 +12,7 @@ Status: **belum dibangun**. Dibangun bersama quotation Distribusi. **Ingatkan pe
 ## Belum diputuskan (tanyakan sebelum membangun)
 - Siapa yang boleh mengubah template (master saja atau Marketing).
 - Daftar tujuan dan tarif asli tiap klaster (diisi lewat aplikasi, **tidak** disimpan di repo).
+
+## Dihapus dari Distribusi saat dibangun (2 Jan 2027)
+- Tombol "Isi kolom dari kolom lain ±%".
+- "Tampilkan internal" dan kalkulator biaya rute (cakupan lini lain belum diputuskan).
