@@ -241,6 +241,12 @@ dialog .foot{justify-content:flex-end;margin-top:14px}
 #pdfh .isl-page.tema-b .isl-kop2{border-bottom-color:#1E8FC0}
 #pdfh .isl-foot{border-top:2px solid #1E8FC0 !important}
 #pdfh .badan .isl-h4{font-size:15px}
+#pdfh .q2-kp{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:5px 16px;align-content:start;margin-bottom:10px;padding:9px 16px;border-radius:10px;background:#EEF8FD;border-left:5px solid #1E8FC0;font-size:11px;color:#10233F}
+#pdfh .q2-kp .l{-webkit-text-stroke:.25px #000;font:900 9.6px/1.35 ISLPJS,Arial;letter-spacing:1px;text-transform:uppercase;color:#000;white-space:nowrap;padding-top:2px}
+#pdfh .q2-kp b{font:700 11.6px/1.35 ISLPJS,Arial}#pdfh .q2-kp .q2pr{font-size:12px}#pdfh .q2-kp .nm{font-size:12.5px}
+#pdfh .q2-fit{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;line-height:1.35}#pdfh .q2-kp .al{-webkit-line-clamp:2;font-weight:700}
+#pdfh .q2-kp .rr{display:flex;align-items:baseline;gap:14px;min-width:0}#pdfh .q2-kp .rr .nm,#pdfh .q2-kp .pnp .q2pr{flex:1;min-width:0}
+#pdfh .q2-kp .u{flex:0 0 auto;display:flex;gap:8px;align-items:baseline;justify-content:flex-end;text-align:right;width:208px;white-space:nowrap}#pdfh .q2-kp .u .l{padding-top:0}
 </style>
 </head>
 <body>
@@ -366,7 +372,8 @@ const gambarPdf = () => {
   const muat = () => badan.scrollHeight <= badan.clientHeight + 1;
   const taruh = html => { const e = document.createElement('div'); e.innerHTML = html; badan.append(e); if (!muat() && badan.children.length > 1) { baru(); badan.append(e); } };
   wadah.innerHTML = ''; wadah.style.transform = ''; wadah.className = tab; baru();
-  taruh(`<div class="hal-ke"><b>Perihal</b><span>${esc(c.judul ?? JUDUL[tab])}</span>${c.npwp ? `<i>NPWP ${esc(c.npwp)}</i>` : ''}<br><b>Kepada Yth.</b><span>${esc(c.nama || '(nama customer)')}</span>${c.pic ? `<i>UP ${esc(c.pic)}</i>` : ''}<br><b>Alamat</b><span class="al">${esc(c.alamat || '—')}</span></div>
+  // kotak perihal: markup dan gaya persis aplikasi (q2-kp)
+  taruh(`<div class="q2-kp"><span class="l">Perihal</span><div class="rr pnp"><b class="q2-fit q2pr">${esc(c.judul ?? JUDUL[tab])}</b><span class="u"><span class="l">NPWP</span><b class="q2-fit">${esc(c.npwp || '—')}</b></span></div><span class="l">Kepada Yth.</span><div class="rr"><b class="q2-fit nm">${esc(c.nama || '(nama customer)')}</b>${c.pic ? `<span class="u"><span class="l">UP</span><b class="q2-fit">${esc(c.pic)}${c.jabatan ? ` (${esc(c.jabatan)})` : ''}</b></span>` : ''}</div><span class="l">Alamat</span><span class="q2-fit al">${esc(c.alamat || '—')}</span></div>
     <p class="isl-p">${tab === 'ff' ? 'Dear Sir/Madam,' : 'Dengan hormat,'}<br>${esc(sapa(app.intro))}</p>${d.info ? `<p class="lok">${d.info.filter(Boolean).map(esc).join(' · ')}</p>` : ''}`);
   let n = 0;
   d.blok.filter(b => !b.off && b.baris.length).forEach(b => {
