@@ -275,15 +275,24 @@ dialog .foot{justify-content:flex-end;margin-top:14px}
  div.tb div.rw input.n{width:100%;min-width:0}
  div.tb div.rw .lb{text-align:left;padding-left:2px}
 }
+.pilih-layar{display:flex;gap:6px;justify-content:center;padding:8px 8px 0}
+.pilih-layar button[aria-pressed="true"]{background:var(--ac);border-color:var(--ac);color:#111;font-weight:800}
+@media(max-width:719px){.pilih-layar{display:none}}
+body.mode-hp header .wrap,body.mode-hp main{display:none}
+#bingkai-hp:not([hidden]){display:flex;justify-content:center;padding:14px 0}
+#bingkai-hp iframe{width:410px;height:min(780px,calc(100vh - 100px));border:10px solid #10233F;border-radius:32px;background:var(--sf)}
 </style>
 </head>
 <body>
-<header><div class="wrap"><div class="tabs" role="group" aria-label="Lini bisnis">
+<header><div class="pilih-layar" role="group" aria-label="Tampilan layar"><button type="button" data-layar="desktop" aria-pressed="true">🖥 Desktop</button><button type="button" data-layar="hp" aria-pressed="false">📱 HP</button></div><div class="wrap"><div class="tabs" role="group" aria-label="Lini bisnis">
 <!-- Depo disetujui dan sedang dibangun: tabnya disembunyikan (data tetap), tampilkan lagi bila pemilik minta --><button type="button" data-a="tab" data-x="depo" hidden>Depo Container</button><button type="button" data-a="tab" data-x="trailer">Trailer</button><button type="button" data-a="tab" data-x="dist">Distribusi</button><button type="button" data-a="tab" data-x="cc">Customs Clearance</button><button type="button" data-a="tab" data-x="gudang">Gudang</button><button type="button" data-a="tab" data-x="plb">Gudang PLB</button><button type="button" data-a="tab" data-x="unit">Sewa Unit</button><button type="button" data-a="tab" data-x="sce">Sewa Container</button><button type="button" data-a="tab" data-x="oy">Open Yard</button><button type="button" data-a="tab" data-x="ff">Freight Forwarding</button></div></div></header>
+<div id="bingkai-hp" hidden></div>
 <main><div id="isi"></div><aside id="rail"></aside></main>
 <div id="toast" hidden role="status"><span></span><button type="button" data-a="urung">Urungkan</button></div>
 <dialog id="dlg"></dialog>
 <script>
+// salinan halaman asli sebelum digambar, dipakai untuk pratinjau HP di dalam bingkai
+const ASLI = '<!doctype html>' + document.documentElement.outerHTML;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const rp = v => { const d = String(v).replace(/\D/g, ''); return d ? Number(d).toLocaleString('id-ID') : ''; };
@@ -593,6 +602,29 @@ document.addEventListener('focusout', e => {
 const hot = window.claude?.hot, mulai = d => { if (d?.S) { tab = d.tab === 'depo' ? 'trailer' : d.tab; if (d.v >= 2) { S = d.S; if (d.v < 21 && S.trailer && !S.trailer.blok.some(b => b.baris.some(x => x.h.some(Boolean)))) delete S.trailer; if (d.v < 20) S.trailer?.blok.forEach(b => { const i = b.kol.indexOf('45 ft (Rp)'); if (i >= 0 && !b.baris.some(x => x.h[i])) { b.kol.splice(i, 1); b.baris.forEach(x => { x.h.splice(i, 1); x.d?.splice(i, 1); }); } }); if (d.v < 19) S.depo?.blok.forEach(b => b.baris.forEach(r => { if (r.n === 'Fee administrasi' && r.c === 'per dokumen') r.c = 'per invoice'; })); Object.entries(bawaanAwal()).forEach(([k, v]) => { S[k] ||= v; }); ['plb', 'sce'].forEach(t => { const c = S[t].cust; if (Array.isArray(c)) S[t].cust = { nama: c[0], pic: c[1], alamat: c[2] }; }); if (d.v < 9) tandaiBawaan(S); if (d.v < 18) S.depo.blok.forEach(b => { b.baris = b.baris.filter(x => x.n !== 'Extra Moving (Fumigasi Area)' || (x.h || []).some(v => /[1-9]/.test(v))); }); if (d.v < 17) S.sce.blok.forEach(b => { b.baris = b.baris.filter(x => x.n !== 'Container dry 45 ft high cube' || (x.h || []).some(v => /[1-9]/.test(v))); }); if (d.v < 16) S.sce.blok.forEach(b => { const p = b.nama === 'ISO tank' ? 'ISO tank ' : b.nama === 'Container reefer' ? 'Container reefer ' : b.nama === 'Container standar' ? 'Container dry ' : ''; if (!p) return; if (b.hn === 'Ukuran' || b.hn === 'Kapasitas') b.hn = p === 'ISO tank ' ? 'Jenis tangki' : 'Jenis container'; b.baris.forEach(x => { if (/^\d/.test(x.n)) x.n = p + x.n; }); }); if (d.v < 15) S.sce.blok.forEach(b => b.baris.forEach(x => { if (x.cat === 'Kondisi cargo worthy') delete x.cat; })); if (d.v < 14) S.sce.blok = bawaanAwal().sce.blok; if (d.v < 10) S.plb.blok = bawaanAwal().plb.blok; if (d.v < 12) S.plb.blok.filter(b => b.nama === 'Trucking LCL').forEach(b => b.baris.forEach(x => { if (x.c === 'revenue ton') x.c = 'CBM'; })); if (d.v < 11) S.plb.blok = S.plb.blok.map(b => b.nama === 'Trucking LCL' ? bawaanAwal().plb.blok.find(x => x.nama === 'Trucking LCL') : b); if (d.v < 8) { keCatatan(S); S.plb.blok.forEach(b => b.baris.forEach(x => { x.c = String(x.c || '').replace(/, (in atau out|sesuai rute)$/, ''); })); } if (d.v < 7) S.plb.blok = S.plb.blok.map(b => b.nama === 'Storage' ? awal().plb.blok.find(x => x.nama === 'Storage') : b); if (d.v < 5) S.plb.blok.filter(b => /^Lift on/.test(b.nama)).forEach(b => b.baris.forEach(x => { if (x.c === 'per revenue ton') x.c = 'per container'; })); if (d.v < 4) S.plb.blok = S.plb.blok.map(b => /^Handling( gudang)?$/.test(b.nama) ? awal().plb.blok[2] : b); } else ['plb', 'sce'].forEach(t => { const c = d.S[t]?.cust; S[t].cust = Array.isArray(c) ? { nama: c[0], pic: c[1], alamat: c[2] } : c; }); } gambar(); };
 hot?.snapshot?.(() => ({ v: 21, S, tab }));
 hot?.ready ? hot.ready(mulai) : mulai(hot?.data);
+/* pilih tampilan Desktop/HP: HP = halaman yang sama di bingkai 390 px; isian dikirim bolak-balik lewat pesan (bingkai boleh beda asal) */
+const DI_HP = window.name === 'pratinjau-hp', isiKini = () => JSON.parse(JSON.stringify({ v: 21, S, tab }));
+if (DI_HP) {
+  $('.pilih-layar').hidden = true;
+  addEventListener('message', e => { if (e.source === parent && e.data?.jenis === 'isi') mulai(e.data.data); });
+  ['input', 'change', 'click', 'keyup', 'pointerup'].forEach(j => document.addEventListener(j, () => setTimeout(() => parent.postMessage({ jenis: 'simpan', data: isiKini() }, '*'), 60)));
+  parent.postMessage({ jenis: 'siap' }, '*');
+} else {
+  let bingkai = null, dariHp = null;
+  addEventListener('message', e => {
+    if (!bingkai || e.source !== bingkai.contentWindow) return;
+    if (e.data?.jenis === 'siap') bingkai.contentWindow.postMessage({ jenis: 'isi', data: isiKini() }, '*');
+    if (e.data?.jenis === 'simpan') dariHp = e.data.data;
+  });
+  $('.pilih-layar').addEventListener('click', e => {
+    const m = e.target.closest('[data-layar]')?.dataset.layar; if (!m) return;
+    document.querySelectorAll('[data-layar]').forEach(b => b.setAttribute('aria-pressed', b.dataset.layar === m));
+    const hp = m === 'hp', wadah = $('#bingkai-hp');
+    document.body.classList.toggle('mode-hp', hp); wadah.hidden = !hp;
+    if (hp && !bingkai) { bingkai = document.createElement('iframe'); bingkai.name = 'pratinjau-hp'; bingkai.title = 'Tampilan HP'; bingkai.srcdoc = ASLI; wadah.append(bingkai); }
+    if (!hp && bingkai) { bingkai.remove(); bingkai = null; if (dariHp) mulai(dariHp); dariHp = null; }
+  });
+}
 </script>
 </body>
 </html>
