@@ -281,6 +281,16 @@ dialog .foot{justify-content:flex-end;margin-top:14px}
 body.mode-hp header .wrap,body.mode-hp main{display:none}
 #bingkai-hp:not([hidden]){display:flex;justify-content:center;padding:14px 0}
 #bingkai-hp iframe{width:410px;height:min(780px,calc(100vh - 100px));border:10px solid #10233F;border-radius:32px;background:var(--sf)}
+/* HP: catatan ditambah lewat ikon pensil di bawah ✕; isian kosong tidak makan tempat */
+.rw .act .pensil{display:none}
+@media(max-width:719px){
+ div.tb div.rw div.act{flex-direction:column;gap:2px;top:8px}
+ div.tb div.rw .act .ic{min-height:32px;padding:0}
+ div.tb div.rw .nma{min-height:68px}
+ div.tb div.rw .act .pensil{display:inline-flex;align-items:center;justify-content:center}
+ .nma .kotak textarea.ct:placeholder-shown:not(.buka){display:none}
+ .nma .kotak textarea.s{padding-bottom:7px}
+}
 </style>
 </head>
 <body>
@@ -478,7 +488,7 @@ const gambar = () => {
       <div class="nma"><button type="button" class="grip" data-geser="baris" data-x="${i}.${j}" title="Tekan lalu geser untuk mengurutkan" aria-label="Geser layanan ${esc(r.n)} (atau panah atas, bawah)">${GRIP}</button><div class="kotak"><textarea class="s" rows="1" data-p="blok.${i}.baris.${j}.n" placeholder="Nama layanan" aria-label="Nama layanan">${esc(r.n)}</textarea><textarea class="ct" rows="1" data-p="blok.${i}.baris.${j}.cat" placeholder="+ catatan (opsional)" aria-label="Catatan ${esc(r.n)}">${esc(r.cat)}</textarea></div></div>
       ${tu() ? '' : `<div class="cat">${bertingkat(b) && lcl(r) ? `<label class="min">Minimum<input inputmode="numeric" data-p="blok.${i}.baris.${j}.min" value="${esc(r.min ?? 2)}" aria-label="Minimum ${unitMin(r)}">${unitMin(r)}</label>` : (b.dua ? ['c', 'c2'] : ['c']).map(f => `<input data-p="blok.${i}.baris.${j}.${f}" value="${esc(r[f])}" placeholder="Satuan, mis. per dokumen" aria-label="Satuan">`).join('')}</div>`}
       ${b.kol.map((k, h) => `<div class="hg"><span class="lb">${esc(k)}</span>${(b.dua ? [0, 1] : [h]).map(x => `<input class="n${samar(r, x)}" inputmode="${b.teks?.[h] ? 'text' : 'numeric'}" ${b.teks?.[h] ? 'data-teks' : ''} data-p="blok.${i}.baris.${j}.h.${x}" value="${esc(r.h[x])}" placeholder="${b.teks?.[h] ? 'Isi' : '0'}" aria-label="${esc(b.dua ? r[x ? 'c2' : 'c'] : k)}">`).join('')}${h < 2 && ket(b, r, h) ? `<small>${esc(ket(b, r, h))}</small>` : ''}</div>`).join('')}
-      <div class="act"><button type="button" class="ic" data-a="baris-hapus" data-x="${i}.${j}" aria-label="Hapus layanan ${esc(r.n)}">✕</button></div>
+      <div class="act"><button type="button" class="ic" data-a="baris-hapus" data-x="${i}.${j}" aria-label="Hapus layanan ${esc(r.n)}">✕</button><button type="button" class="ic pensil" data-a="cat-buka" data-x="${i}.${j}" title="Tambah catatan" aria-label="Catatan ${esc(r.n)}">✎</button></div>
       </div>`).join('') || '<div class="mu" style="padding:10px 0">Belum ada layanan di blok ini.</div>'}
     </div><div class="pdf" id="pdf${i}" ${daftarCatatan(b) && tab !== 'trailer' ? '' : 'hidden'}>Di PDF, di bawah tabel:<ol>${daftarCatatan(b)}</ol></div>${b.sk === undefined ? '' : `<label class="f sk">Catatan di syarat dan ketentuan<textarea class="s" rows="2" data-p="blok.${i}.sk">${esc(b.sk)}</textarea></label>`}<div class="tmb"><button type="button" class="add" data-a="baris-tambah" data-x="${i}">+ Tambah layanan</button>${!b.dua && b.kol.length < 5 ? `<button type="button" class="add" data-a="kol-tambah" data-x="${i}">+ Tambah kolom</button>` : ''}</div>`}
   </section>`).join('') +
@@ -526,6 +536,7 @@ document.addEventListener('keydown', e => {
   if (pindah(jenis, g.dataset.x, ke)) $(`[data-geser="${jenis}"][data-x="${jenis === 'blok' ? ke : i + '.' + ke}"]`)?.focus();
 });
 const aksi = {
+  'cat-buka': x => { const [i, j] = x.split('.'), t = $(`[data-p="blok.${i}.baris.${j}.cat"]`); t.classList.add('buka'); tinggi(t); t.focus(); return false; },
   terbitkan: () => { L().terbit = true; },
   'kirim-email': () => {
     const c = L().cust || {};
