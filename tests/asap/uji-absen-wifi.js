@@ -6,7 +6,10 @@ const { pasang } = require('../audit/firebase-tiruan.js');
 const { awal } = require('../audit/data-contoh.js');
 const PUBLIK = path.join(__dirname, '..', '..', 'public') + path.sep, OUT = process.env.AUDIT_OUT;
 const ID = /\b(yang|dan|untuk|dengan|dari|belum|sudah|lembur|hadir|jaringan|kantor|pulang|masuk|pekerjaan|lampiran|daftarkan|setujui|tolak|simpan|hapus|catatan|pengajuan|karyawan|ditugaskan|kembali|lanjut|kirim|hari)\b/i;
-const tgl = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
+// akhir pekan (WIB) tidak ada jadwal absen: jam uji dimundurkan ke hari kerja terakhir
+let kini = new Date();
+while (/Sat|Sun/.test(kini.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'Asia/Jakarta' }))) kini = new Date(kini - 864e5);
+const tgl = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(kini);
 const data = (email, doc, lain) => ({ ...JSON.parse(JSON.stringify(awal)), pengguna: { ['u-' + email.split('@')[0]]: { email, ...doc } }, pengaturan: { fitur: { absensi: true } }, ...lain });
 const TIRU = (perangkat) => {
   window.__panggil = [];
@@ -20,6 +23,7 @@ const TIRU = (perangkat) => {
   const b = await chromium.launch();
   const buka = async (opsi, { email, doc, lain, bahasa, perangkat = 'ok', hash }) => {
     const c = await b.newContext({ ...opsi, permissions: ['geolocation'], geolocation: { latitude: -6.2, longitude: 106.8, accuracy: 10 } }), p = await c.newPage(), galat = [];
+    await p.clock.setSystemTime(kini);
     p.on('pageerror', (e) => galat.push(e.message));
     await pasang(p, PUBLIK, { email, bahasa, awal: data(email, doc, lain) });
     await p.addInitScript(TIRU, perangkat);

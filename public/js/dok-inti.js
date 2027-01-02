@@ -71,7 +71,7 @@ const DOC_CSS = `
 .isl-kopA .kk .it{display:flex;align-items:flex-start;gap:5px;min-width:0}.isl-kopA .kk .it>span{white-space:nowrap}.isl-kopA .kk .it.al{grid-column:1/-1}.isl-kopA .kk .it.al>span{white-space:normal}
 .isl-kopA .kk svg{width:10.5px;height:10.5px;flex:none;margin-top:1.5px;fill:none;stroke:#1E8FC0;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
-.isl-kopA-garis{height:2px;border-radius:2px;background:linear-gradient(90deg,#1E8FC0,#5FB9E2 62%,#F89000);margin:12px 0 20px}
+.isl-kopA-garis{height:2px;border-radius:2px;background:#1E8FC0;margin:12px 0 20px}
 .isl-page.d1 .isl-kopA-garis{margin-bottom:14px}.isl-page.d2 .isl-kopA-garis{margin-bottom:8px}
 
 
@@ -201,8 +201,8 @@ table.isl-t{width:100%;border-collapse:collapse;font-size:10.6px;margin-top:4px;
 .tema-b::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20794%201123'%20width='794'%20height='1123'%3E%3Cdefs%3E%3ClinearGradient%20id='s'%20x1='0'%20y1='0'%20x2='0'%20y2='1'%3E%3Cstop%20offset='0'%20stop-color='%231E8FC0'/%3E%3Cstop%20offset='.7'%20stop-color='%235FB9E2'/%3E%3Cstop%20offset='1'%20stop-color='%23F89000'/%3E%3C/linearGradient%3E%3ClinearGradient%20id='d'%20x1='0'%20y1='0'%20x2='1'%20y2='0'%3E%3Cstop%20offset='0'%20stop-color='%232FA3D6'/%3E%3Cstop%20offset='1'%20stop-color='%231E8FC0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20x='0'%20y='0'%20width='12'%20height='1123'%20fill='url(%23s)'/%3E%3Cpolygon%20points='604,0%20794,0%20794,99%20568,99'%20fill='url(%23d)'/%3E%3Cpolygon%20points='566,0%20590,0%20554,99%20530,99'%20fill='%23F89000'/%3E%3Cpolygon%20points='620,0%20634,0%20598,99%20584,99'%20fill='%239FD3EE'%20opacity='.7'/%3E%3Cpolygon%20points='12,1123%20360,1123%20380,1101%2012,1101'%20fill='url(%23d)'/%3E%3Cpolygon%20points='380,1101%20360,1123%20382,1123%20402,1101'%20fill='%23F89000'/%3E%3C/svg%3E")}.tema-b.isl-lanjut::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20794%201123'%20width='794'%20height='1123'%3E%3Cdefs%3E%3ClinearGradient%20id='s'%20x1='0'%20y1='0'%20x2='0'%20y2='1'%3E%3Cstop%20offset='0'%20stop-color='%231E8FC0'/%3E%3Cstop%20offset='.7'%20stop-color='%235FB9E2'/%3E%3Cstop%20offset='1'%20stop-color='%23F89000'/%3E%3C/linearGradient%3E%3ClinearGradient%20id='d'%20x1='0'%20y1='0'%20x2='1'%20y2='0'%3E%3Cstop%20offset='0'%20stop-color='%232FA3D6'/%3E%3Cstop%20offset='1'%20stop-color='%231E8FC0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20x='0'%20y='0'%20width='12'%20height='1123'%20fill='url(%23s)'/%3E%3Cpolygon%20points='694,0%20794,0%20794,40%20682,40'%20fill='url(%23d)'/%3E%3Cpolygon%20points='668,0%20684,0%20672,40%20656,40'%20fill='%23F89000'/%3E%3Cpolygon%20points='12,1123%20360,1123%20380,1101%2012,1101'%20fill='url(%23d)'/%3E%3Cpolygon%20points='380,1101%20360,1123%20382,1123%20402,1101'%20fill='%23F89000'/%3E%3C/svg%3E")}
 /* ---- A: Gelombang Langit ---- */
 /* ---- B: Diagonal Dinamis ---- */
-.isl-page.tema-b{padding-left:62px;padding-top:18px} .isl-page.tema-b .isl-foot{left:62px;border-top:1.5px solid #F89000;bottom:34px;color:#4a5866}
-.isl-page.tema-b .isl-kop2{border-bottom:2px solid #F89000;margin-bottom:14px;padding-right:110px}
+.isl-page.tema-b{padding-left:62px;padding-top:18px} .isl-page.tema-b .isl-foot{left:62px;border-top:2px solid #1E8FC0;bottom:34px;color:#4a5866}
+.isl-page.tema-b .isl-kop2{border-bottom:2px solid #1E8FC0;margin-bottom:14px;padding-right:110px}
 .isl-page[class*="tema-"]{padding-top:40px}.isl-page.tema-b{padding-top:18px}
 .isl-page.tema-b .isl-hd{border:0;padding:0;margin:0 0 20px;position:relative;padding-left:16px} .isl-page.tema-b .isl-hd::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:3px;background:linear-gradient(#1E8FC0,#F89000)}
 .isl-page.tema-b .isl-hd h1{color:#0E5A82;font-size:28px;text-transform:uppercase;letter-spacing:.5px} .isl-page.tema-b .isl-hd .s{color:#E07F00}
@@ -629,6 +629,18 @@ table.isl-fl{margin-top:12px}
 .q2fC .chip .it.x,.q2fC .chip .x{display:inline-flex;align-items:center;line-height:1}
 .q2fC .chip .it svg{transform:translateY(-.5px)}
 
+
+/* gaya3 (Depo, disetujui pemilik 2 Jan 2027): satuan di kanan nama, S&K panel dua kolom */
+.isl-page.gaya3 table.isl-kartu--dep tbody td:first-child b{display:inline!important;font-size:12.8px;line-height:16px}
+.isl-page.gaya3 table.isl-kartu--dep tbody td:first-child .isl-sat{display:inline!important;margin:0 0 0 7px!important;padding:0!important;font-size:9px!important;white-space:nowrap}
+.isl-page.gaya3 table.isl-kartu--dep tbody td{height:34px}
+.isl-page.gaya3 table.isl-kartu--dep thead th{padding-top:2px;padding-bottom:3px}
+.isl-page.gaya3 .isl-h4{font-size:15px}
+.isl-page.gaya3 .isl-skp{background:linear-gradient(#C5D3E2,#C5D3E2) 50% 8px / 1px calc(100% - 16px) no-repeat,#EFF7FD;border-left:5px solid #1E8BC3;border-radius:10px;padding:8px 12px 4px;columns:2;column-gap:24px}
+.isl-page.gaya3 .isl-skp .isl-ti{break-inside:avoid;font-size:10px;line-height:1.45;margin:0;padding:5px 0;border-bottom:1px solid #D3E6F5;align-items:center}
+.isl-page.gaya3 .isl-skp .isl-ti .n{font:800 10px/1.45 ISLPJS,Arial;color:#0E5A82;width:18px}
+.isl-page.gaya3 .isl-skp .isl-ti>span:last-child{flex:1;min-width:0}
+.isl-page .isl-ctn{margin:2px 0 6px;padding-left:18px;font-size:9.5px;color:#4a5866}
 `;
 /* kop LPCL lebih pendek (logo melebar, 50 px) dan nama di kop tidak berubah ukuran */
 const DOC_CSS_LPC = `.isl-page.lpc .isl-kopA .lg{height:50px}.isl-page.lpc .isl-kop2 .lg2{height:26px}.isl-page.lpc .isl-kop2.k2b .lg2{height:34px}.isl-page.lpc .isl-kopA .ki b{font-size:12px;letter-spacing:.7px}.isl-page.lpc .isl-kopA{gap:12px}.isl-page.lpc .isl-kopA .kk{column-gap:10px}`;

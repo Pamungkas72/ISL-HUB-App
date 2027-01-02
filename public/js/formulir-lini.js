@@ -335,7 +335,9 @@ MESIN.tabel = {
   html(st, cfg, e) {
     let h = cfg.htmlAtas ? cfg.htmlAtas(st, e) : '';
     if (cfg.centang) h += this.ringkasCentang(cfg, st);
-    cfg.bagian.forEach((b, bi) => {
+    (cfg.centang ? urutCampur : urutBlok)(cfg, st).forEach(bi => {
+      if (typeof bi === 'string') { h += htmlBlokX(st, cfg, bi); return; }
+      const b = cfg.bagian[bi];
       if (st.off && st.off[bi]) return;
       if (b.gabungKe !== undefined) return;
       if (b.tampil && !b.tampil(st)) return;
@@ -372,6 +374,8 @@ MESIN.tabel = {
     return out;
   },
   aksi(a, x, st, cfg, root, g) {
+    if (a === 'kol-tambah') { const k = 'b' + x, X = (st.kolX = st.kolX || {}); X[k] = X[k] || []; if (X[k].length < MAKS_KOL) X[k].push({ id: uidF('k'), h: '' }); return true; }
+    if (a === 'kol-hapus') { const [bi, j] = String(x).split('.').map(Number), [k] = kolTambahan(st, bi).splice(j, 1); if (k) (st.rows[bi] || []).forEach(r => { if (r.x) delete r.x[k.id]; }); return true; }
     if (a === 'grup-buka') { const i = +x; if (UI.buka.has(i)) UI.buka.delete(i); else UI.buka.add(i); return true; }
     if (a === 'grup-ubah') { UI.ubahBlok = +x; UI.buka.add(+x); return true; }
     if (a === 'grup-selesai') { UI.ubahBlok = null; return true; }
@@ -411,6 +415,7 @@ MESIN.tabel = {
     return `<div class="fl-ck__ring" data-flo><span class="fl-ck__chip ${isi ? 'ok' : ''}">${isi} layanan terisi</span>${rendah ? `<span class="fl-ck__chip bad">▼ ${rendah} di bawah minimum</span>` : ''}${lihatInt() ? `<span class="fl-ck__chip">Markup ${fmt(targetLini(cfg.liniKey), 1)}%</span>` : ''}</div>`;
   },
   centangBagian(cfg, b, bi, st) {
+    const kx = kolTambahan(st, bi), jk = judulKolom(st, bi), pos = urutCampur(cfg, st).indexOf(bi);
     const rows = st.rows[bi] || [], ed = bisaEdit(), buka = UI.buka.has(bi), ubah = UI.ubahBlok === bi, numK = b.kolom.filter(k => k.num), ketK = b.kolom.find(k => k.k === 'ket');
     const jml = rows.filter(r => barisTerisi(barisEf(cfg, b, r), b.kolom)).length, judul = tanpaHuruf(judulTampil(st, bi, b));
     rows.forEach(r => { if (satuTunggal(b, r)) r._fee = true; });   /* tetap satu harga walau namanya diganti */
@@ -420,21 +425,26 @@ MESIN.tabel = {
       const sat = baru ? inpTeks(`${p}.satuan`, r.satuan, 'per kontainer', 'aria-label="Satuan"') : (r.satuan ? `<small>${esc(r.satuan)}</small>` : '');
       const cek = `<input type="checkbox" data-fl="${p}.on" ${on ? 'checked' : ''} aria-label="Tawarkan ${esc(r.uraian || 'layanan')}">`;
       const aksi = ed ? `${ubahN ? `<button type="button" class="fl-ikon" data-fla="nm-selesai" aria-label="Selesai mengubah layanan" title="Selesai (Enter)">${IKON_CEK}</button>` : baru ? '' : tombolUbahNama(`${bi}.${ri}`)}${baru && bisaKatalog() ? `<button type="button" class="fl-ikon" data-fla="baris-simpan" data-flx="${bi}.${ri}" title="Simpan item ke katalog: jadi referensi tarif untuk item yang sama di penawaran berikutnya" aria-label="Simpan item ke katalog">${IKON_SIMPAN}</button>` : ''}<button type="button" class="fl-x" data-fla="baris-hapus" data-flx="${bi}.${ri}" aria-label="Hapus baris" title="Hapus baris">×</button>` : '';
+      const geser = ed && rows.length > 1 ? peganganGeser('baris', `${bi}.${ri}`, `layanan ${r.uraian || ''}`) : '';
       const kepala = baru
-        ? `<div class="fl-ck__row">${cek}<div class="fl-ck__t2 fl-ck__t2--in">${nama}${sat}</div><span class="fl-ck__aksi">${aksi}</span></div>`
-        : `<div class="fl-ck__row"><label class="fl-ck__cbl">${cek}<span class="fl-ck__t2">${nama}${sat}</span></label><span class="fl-ck__aksi">${aksi}</span></div>`;
-      if (!on) return `<div class="fl-ck__r">${kepala}</div>`;
-      const f = k => `<div class="fl-ck__f"><span>${esc(String(k.nama).replace(/\s*\(Rp\)\s*$/i, ''))}</span><div class="fl-ck__in"><em>Rp</em>${inpAngka(`${p}.${k.k}`, r[k.k], ghostRek(cfg, b, r, k).ph, ghostRek(cfg, b, r, k).at)}</div>${cfg.saranJual ? htmlSaranSel(cfg, b, r, k, `${bi}.${ri}.${k.k}`) : ''}</div>`;
+        ? `<div class="fl-ck__row">${geser}${cek}<div class="fl-ck__t2 fl-ck__t2--in">${nama}${sat}</div><span class="fl-ck__aksi">${aksi}</span></div>`
+        : `<div class="fl-ck__row">${geser}<label class="fl-ck__cbl">${cek}<span class="fl-ck__t2">${nama}${sat}</span></label><span class="fl-ck__aksi">${aksi}</span></div>`;
+      const bungkus = (kls, isi) => `<div class="fl-ck__r${kls}" style="--kx:${kx.length}" data-gsr="baris" data-gi="${ri}">${isi}</div>`;
+      if (!on) return bungkus('', kepala);
+      const f = k => `<div class="fl-ck__f"><span data-flo>${esc(String(jk[k.k] || '').trim() || tanpaRp(k.nama))}</span><div class="fl-ck__in"><em>Rp</em>${inpAngka(`${p}.${k.k}`, r[k.k], ghostRek(cfg, b, r, k).ph, ghostRek(cfg, b, r, k).at)}</div>${cfg.saranJual ? htmlSaranSel(cfg, b, r, k, `${bi}.${ri}.${k.k}`) : ''}</div>`;
       const ket = ketK ? ((String(r.ket || '').trim() || UI.ket.has(kunciKet))
         ? `<label class="fl-ck__ketw"><span class="fl-ck__kl">Keterangan <small>(tampil di PDF, opsional)</small></span>${inpTeks(`${p}.ket`, r.ket, 'Mis. Buka pintu')}</label>`
         : `<div class="fl-ck__ketw"><button type="button" class="fl-ck__lnk" data-fla="ket-buka" data-flx="${kunciKet}">+ Tambah keterangan</button></div>`) : '';
-      return `<div class="fl-ck__r on">${kepala}<div class="fl-ck__f2">${(satuTunggal(b, r) ? numK.slice(0, 1).map(k => ({ ...k, nama: 'Tarif per invoice (Rp)' })) : numK).map(f).join('')}</div>${ket}</div>`;
+      const lain = kx.length ? `<div class="fl-ck__x">${kx.map(c => `<label class="fl-ck__f"><span data-flo>${esc(c.h || 'Kolom baru')}</span>${inpTeks(`${p}.x.${c.id}`, (r.x || {})[c.id], 'Opsional', 'data-ang="1"')}</label>`).join('')}</div>` : '';
+      return bungkus(' on', `${kepala}<div class="fl-ck__f2">${(satuTunggal(b, r) ? numK.slice(0, 1).map(k => ({ ...k, nama: 'Tarif per invoice (Rp)' })) : numK).map(f).join('')}</div>${lain}${ket}`);
     }).join('');
     /* ubah/hapus blok: ikon sejajar dengan nama blok di kepala kelompok (tanpa baris sendiri); baris nama hanya muncul saat mengubah nama */
     const tb = ed && ubah ? `<div class="fl-ck__tb fl-ck__tb--ubah"><span class="fl-grup-nama">${inpTeks(`judulBlok.${bi}`, judulTampil(st, bi, b), b.judul, 'class="fl-u" data-flblok="1" aria-label="Nama blok"')}</span><button type="button" class="fl-ikon" data-fla="grup-selesai" data-flx="${bi}" aria-label="Selesai mengubah nama blok" title="Selesai (Enter)">${IKON_CEK}</button></div>` : '';
     const ikonBlok = ed && buka && !ubah ? `<span class="fl-ck__ic"><button type="button" class="fl-ikon" data-fla="grup-ubah" data-flx="${bi}" aria-label="Ubah nama blok ${esc(judul)}" title="Ubah nama blok">${IKON_PENSIL}</button><button type="button" class="fl-ikon fl-ikon--b" data-fla="bag-hapus" data-flx="${bi}" aria-label="Hapus blok ${esc(judul)}" title="Hapus blok: disembunyikan dari formulir dan PDF">${IKON_TUTUP}</button></span>` : '';
-    const isiBuka = buka ? `<div class="fl-ck__b">${tb}${htmlKatalog(st, cfg.katLini || cfg.key, b.judul, b.kolom.map(k => ({ k: k.k, nama: k.nama, ph: k.ph, num: k.num })), '', id => rows.some(r => r._cid === id))}${baris || '<div class="fl-mut" style="padding:12px">Belum ada layanan. Tambahkan lewat tombol di bawah.</div>'}${chipPulih('baris-pulih', ((st.buang || {})[bi] || []).map((r, i) => [`${bi}.${i}`, r.uraian]))}${ed ? `<div class="fl-ck__tbh"><button type="button" class="fl-tambah" data-fla="baris-tambah" data-flx="${bi}">+ Tambah layanan manual</button></div>` : ''}</div>` : '';
-    return `<section class="fl-ck ${buka ? 'is-buka' : ''}"><div class="fl-ck__h"><button type="button" class="fl-ck__t" data-fla="grup-buka" data-flx="${bi}" aria-expanded="${buka}"><span class="fl-ck__bd">${huruf(bi)}</span><span class="fl-ck__nm"><b>${esc(judul)}</b>${b.sub ? `<small>${esc(b.sub)}</small>` : ''}</span></button>${ikonBlok}<button type="button" class="fl-ck__t fl-ck__t--n" data-fla="grup-buka" data-flx="${bi}" tabindex="-1" aria-hidden="true"><span class="fl-ck__n ${jml ? '' : 'kosong'}" data-flo>${jml} / ${rows.length}</span><i class="fl-ck__cv" aria-hidden="true"></i></button></div>${isiBuka}</section>`;
+    const kepKol = ed ? `<div class="fl-ck__kol" style="--kx:${kx.length}">${inpTeks(`judulKol.b${bi}.uraian`, jk.uraian, 'Nama layanan', 'aria-label="Judul kolom layanan"')}${numK.map(k => inpTeks(`judulKol.b${bi}.${k.k}`, jk[k.k], tanpaRp(k.nama), `aria-label="Judul kolom ${esc(tanpaRp(k.nama))}"`)).join('')}${kx.map((c, j) => `<span class="fl-bx__kx">${inpTeks(`kolX.b${bi}.${j}.h`, c.h, 'Kolom baru', 'aria-label="Judul kolom tambahan"')}<button type="button" class="fl-x" data-fla="kol-hapus" data-flx="${bi}.${j}" aria-label="Hapus kolom" title="Hapus kolom">×</button></span>`).join('')}${kx.length < MAKS_KOL ? `<button type="button" class="fl-tambah fl-tambah--kecil" data-fla="kol-tambah" data-flx="${bi}">+ Tambah kolom</button>` : ''}</div>` : '';
+    const grip = ed && cfg.bagian.length > 1 ? peganganGeser('blok', bi, `blok ${judul}`) : '';
+    const isiBuka = buka ? `<div class="fl-ck__b">${tb}${kepKol}${htmlKatalog(st, cfg.katLini || cfg.key, b.judul, b.kolom.map(k => ({ k: k.k, nama: k.nama, ph: k.ph, num: k.num })), '', id => rows.some(r => r._cid === id))}${baris || '<div class="fl-mut" style="padding:12px">Belum ada layanan. Tambahkan lewat tombol di bawah.</div>'}${chipPulih('baris-pulih', ((st.buang || {})[bi] || []).map((r, i) => [`${bi}.${i}`, r.uraian]))}${ed ? `<div class="fl-ck__tbh"><button type="button" class="fl-tambah" data-fla="baris-tambah" data-flx="${bi}">+ Tambah layanan manual</button></div>` : ''}</div>` : '';
+    return `<section class="fl-ck ${buka ? 'is-buka' : ''}" data-gsr="blok" data-gi="${bi}"><div class="fl-ck__h">${grip}<button type="button" class="fl-ck__t" data-fla="grup-buka" data-flx="${bi}" aria-expanded="${buka}"><span class="fl-ck__bd">${huruf(pos)}</span><span class="fl-ck__nm"><b>${esc(judul)}</b>${b.sub ? `<small>${esc(b.sub)}</small>` : ''}</span></button>${ikonBlok}<button type="button" class="fl-ck__t fl-ck__t--n" data-fla="grup-buka" data-flx="${bi}" tabindex="-1" aria-hidden="true"><span class="fl-ck__n ${jml ? '' : 'kosong'}" data-flo>${jml} / ${rows.length}</span><i class="fl-ck__cv" aria-hidden="true"></i></button></div>${isiBuka}</section>`;
   },
   labelBlok(cfg, k) { const b = cfg.bagian[+k]; return b ? b.judul : null; },
   refTabel(cfg, b, r) { const kol = b.kolom.find(k => !k.num && !k.opsi && k.k !== 'ket') || b.kolom[0], kunci = normT(r[kol.k]); if (!kunci) return null; return katalogLini(cfg.katLini || cfg.key, b.judul).find(c => c.vals && normT(c.vals[kol.k]) === kunci && b.kolom.some(k => k.num && ada(num(c.vals[k.k])) && num(c.vals[k.k]) !== num(r[k.k]))) || null; },
@@ -446,6 +456,23 @@ const adaHarga = (r, kol) => kol.some(k => k.num && ada(num(r[k.k])) && num(r[k.
 /* Lini berformulir centang (Depo): layanan ikut penawaran bila dicentang (r.on) dan berharga. Draf lama tanpa r.on: ikut bila berharga (sama seperti sebelumnya). */
 const rowAktif = (r, kol) => r.on !== undefined ? !!r.on : adaHarga(r, kol);
 const barisTerisi = (r, kol) => rowAktif(r, kol) && adaHarga(r, kol);
+
+/* ---------- susunan dan kolom buatan (formulir centang) ---------- */
+const MAKS_KOL = 3;   /* lebih dari lima kolom tidak terbaca di A4 */
+/* st.urut boleh memuat id blok buatan (teks) di antara indeks blok bawaan; tanpa id (draf lama) blok buatan tetap di bawah */
+const urutCampur = (cfg, st) => { const semua = [...cfg.bagian.map((_, i) => i), ...blokXAda(st).map(b => b.id)], u = (st.urut || []).filter(k => semua.includes(k)); return [...u, ...semua.filter(k => !u.includes(k))]; };
+const urutBlok = (cfg, st) => urutCampur(cfg, st).filter(k => typeof k === 'number');
+const susunCampur = (cfg, st, blok) => {
+  const u = urutCampur(cfg, st); let n = 0;   /* sort stabil: catatan tetap menempel di bawah tabelnya */
+  return blok.slice().sort((a, b) => u.indexOf(a._u) - u.indexOf(b._u)).map(({ _u, ...b }) => b.huruf ? { ...b, huruf: huruf(n++) } : b);
+};
+const judulKolom = (st, bi) => (st.judulKol || {})['b' + bi] || {};
+const kolTambahan = (st, bi) => (st.kolX || {})['b' + bi] || [];
+const tanpaRp = s => String(s).replace(/\s*\(Rp\)\s*$/i, '');
+/* angka polos diberi pemisah ribuan; teks (termasuk "1.5" atau "007") dibiarkan */
+const nilaiKol = v => { const s = String(v ?? '').trim(); return /^([1-9]\d*|[1-9]\d{0,2}(\.\d{3})+)$/.test(s) ? angkaDok(num(s)) : s; };
+const IKON_GESER = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
+const peganganGeser = (jenis, x, nama) => `<button type="button" class="fl-grip" data-geser="${jenis}" data-x="${esc(x)}" aria-label="Geser ${esc(nama)} (atau panah atas, bawah)" title="Tekan lalu geser untuk mengurutkan">${IKON_GESER}</button>`;
 
 /* ---------- DEPO CONTAINER ---------- */
 const kolUkuran = (adm) => [{ k: 'uraian', nama: 'Uraian', tetap: true, ph: 'Nama layanan' }, { k: 'satuan', nama: 'Satuan', tetap: true, ph: 'per kontainer' },
@@ -475,28 +502,34 @@ LINI.depo = {
   namaSel: (r, k) => `${r.uraian} ${k.k === 'h40' ? '40 ft' : '20 ft'}`,
   baris(st) {
     const out = [];
-    this.bagian.forEach((b, bi) => (st.off && st.off[bi] ? [] : (st.rows[bi] || []).map(r => barisEf(this, b, r))).filter(r => rowAktif(r, b.kolom)).forEach(r => b.kolom.filter(k => k.num && !(k.k === 'h40' && satuTunggal(b, r))).forEach(k => {
+    urutBlok(this, st).forEach(bi => { const b = this.bagian[bi]; (st.off && st.off[bi] ? [] : (st.rows[bi] || []).map(r => barisEf(this, b, r))).filter(r => rowAktif(r, b.kolom)).forEach(r => b.kolom.filter(k => k.num && !(k.k === 'h40' && satuTunggal(b, r))).forEach(k => {
       const j = num(r[k.k]); if (!(j > 0)) return; const uk = b.kolom.some(z => z.k === 'h40') && !satuTunggal(b, r) ? (k.k === 'h40' ? '40 ft' : '20 ft') : '';
       out.push({ item: `${r.uraian}${uk ? ' ' + uk : ''}`, satuan: r.satuan || 'per kontainer', jual: j, modal: this.modalSel(r, k), min: minAktifCfg(this) ? tarifMinimum(this.liniKey, r.uraian, dimUkuran(b, k)) : null, desk: r.ket || '', bagian: tanpaHuruf(b.judul) });
-    })));
+    })); });
     return out;
   },
   /* Desain C (dipilih 3 Nov 2026): kartu per kelompok dengan lencana huruf; satuan dan keterangan jadi sub-baris di bawah nama layanan (tidak ada kolom Note);
      kolom 20 ft dan 40 ft berisi harga dengan awalan Rp. Kelas isl-kartu hanya untuk dokumen baru: dokumen yang sudah terbit dibekukan dengan susunan lama. */
   dok(st) {
     const blok = []; let n = 0;
-    this.bagian.forEach((b, bi) => {
+    urutBlok(this, st).forEach(bi => {
+      const b = this.bagian[bi];
       if (st.off && st.off[bi]) return;
       const rows = (st.rows[bi] || []).map(r => barisEf(this, b, r)).filter(r => barisTerisi(r, b.kolom)); if (!rows.length) return;
-      const sub = r => [r.satuan, r.ket].filter(Boolean).join(' · ');
-      blok.push({ jenis: 'tabel', q2: true, kelas: 'isl-kartu isl-kartu--dep g-b g-2', headSendiri: true, huruf: huruf(n++), cap: tanpaHuruf(judulTampil(st, bi, b)), sub: b.sub, kolom: [{ h: /REPO/.test(b.judul) ? 'Rute' : 'Layanan', hEn: /REPO/.test(b.judul) ? 'Route' : undefined, w: 280, a: 'l' }, { h: '20 ft', w: 203, a: 'r' }, { h: '40 ft', w: 203, a: 'r' }],
-        baris: rows.map(r => ({ c: satuTunggal(b, r) ? [{ v: r.uraian, b: true, sat: sub(r) }, { v: hargaSel(r.h20), rp: true, rpSama: true, cs: 2, a: 'r' }, null] : [{ v: r.uraian, b: true, sat: sub(r) }, { v: hargaSel(r.h20), rp: true }, { v: hargaSel(r.h40), rp: true }] })) });
+      const jk = judulKolom(st, bi), kx = kolTambahan(st, bi).filter(c => rows.some(r => nilaiKol((r.x || {})[c.id])));
+      const jd = (v, h, hEn) => { const t = String(v || '').trim(); return t && t !== h ? { h: t } : { h, ...(hEn ? { hEn } : {}) }; };
+      const isiX = r => kx.map(c => ({ v: nilaiKol((r.x || {})[c.id]) || '—' }));
+      const sub = r => r.satuan || '';   /* catatan dicetak di bawah tabelnya, terpisah dari satuan (disetujui 2 Jan 2027) */
+      blok.push({ jenis: 'tabel', q2: true, kelas: 'isl-kartu isl-kartu--dep g-b g-2', headSendiri: true, huruf: huruf(n++), cap: tanpaHuruf(judulTampil(st, bi, b)), sub: b.sub, _u: bi, kolom: [{ ...jd(jk.uraian, 'Nama layanan', 'Service name'), w: 280, a: 'l' }, { ...jd(jk.h20, '20 ft'), w: 203, a: 'r' }, { ...jd(jk.h40, '40 ft'), w: 203, a: 'r' }, ...kx.map(c => ({ h: String(c.h || '').trim(), w: 150, a: 'r' }))],
+        baris: rows.map(r => ({ c: satuTunggal(b, r) ? [{ v: r.uraian, b: true, sat: sub(r) }, { v: hargaSel(r.h20), rp: true, rpSama: true, cs: 2, a: 'r' }, null, ...isiX(r)] : [{ v: r.uraian, b: true, sat: sub(r) }, { v: hargaSel(r.h20), rp: true }, { v: hargaSel(r.h40), rp: true }, ...isiX(r)] })) });
+      const cat = rows.filter(r => String(r.ket || '').trim()).map(r => ({ k: r.uraian, v: String(r.ket).trim() }));
+      if (cat.length) blok.push({ jenis: 'ctn', baris: cat, _u: bi });
     });
-    return { blok, catatan: [] };   /* catatan "Kolom kosong (—) ..." dihapus di semua lini (4 Nov 2026) */
+    return { blok, catatan: [], gaya3: true };   /* catatan "Kolom kosong (—) ..." dihapus di semua lini (4 Nov 2026) */
   },
   /* kalimat pembuka: daftar blok yang terbit (prototipe 14 Des: "tarif layanan depo container (storage, handling, stripping/stuffing, dan trucking REPO)") */
   rincianDok(st) {
-    const NM = [['storage', 'storage'], ['handling', 'handling'], ['stripping/stuffing', 'stripping/stuffing'], ['trucking REPO', 'REPO trucking']], ada = this.bagian.map((b, bi) => (st.off && st.off[bi]) || !(st.rows[bi] || []).map(r => barisEf(this, b, r)).some(r => barisTerisi(r, b.kolom)) ? null : NM[bi]).filter(Boolean); if (!ada.length) return null;
+    const NM = [['storage', 'storage'], ['handling', 'handling'], ['stripping/stuffing', 'stripping/stuffing'], ['trucking REPO', 'REPO trucking']], ada = urutBlok(this, st).map(bi => { const b = this.bagian[bi]; return (st.off && st.off[bi]) || !(st.rows[bi] || []).map(r => barisEf(this, b, r)).some(r => barisTerisi(r, b.kolom)) ? null : NM[bi]; }).filter(Boolean); if (!ada.length) return null;
     const g = (a, dan) => a.length > 1 ? `${a.slice(0, -1).join(', ')}, ${dan} ${a[a.length - 1]}` : a[0];
     return [`tarif layanan depo container (${g(ada.map(x => x[0]), 'dan')})`, `our container depot service rates (${g(ada.map(x => x[1]), 'and')})`];
   },
@@ -1894,15 +1927,45 @@ const PLB_BLOK = [
     ['inv', 'Inventory management (inbound dan outbound)', 'Pengelolaan stok, penerimaan, dan pengeluaran barang', 'per bulan'], ['fisik', 'Pemeriksaan fisik barang', 'Didampingi petugas Bea Cukai', 'per kegiatan'], ['mutasi', 'Laporan mutasi barang', 'Bulanan', 'per laporan']] },
   { k: 'h', cap: 'Overtime', sub: 'Di luar jam kerja operasional', kol: ['Layanan', 'Hari kerja', 'Hari libur'], baris: [['Overtime', 'Tarif hari kerja dan hari libur berbeda', ['otK', 'per jam'], ['otL', 'per jam']]] }
 ];
+/* template ver 4 (kesepakatan 2 Jan 2027, prototipe form-blok-layanan): dipakai quotation baru; PLB_BLOK (ver 3) tetap untuk yang lama */
+const P1 = (k, n, u) => [k, n, '', u], P2 = (n, a, ua, b, ub) => [n, '', [a, ua], [b, ub]];
+const PLB_BLOK4 = [
+  { k: 'a', cap: 'PLB administrasi service', sub: 'Dokumen kepabeanan dan segel', baris: [P1('bcIn', 'Pemasukan barang (BC 1.6 / 2.7 / 4.0 / 4.1)', 'per dokumen'), P1('bcOut', 'Pengeluaran barang (BC 2.8 / 3.3 / P3BET)', 'per dokumen'), P1('eseal', 'E-Seal', 'per unit / trip')] },
+  { k: 'b', cap: 'Customs clearance handling', sub: 'Penanganan kepabeanan per kontainer, LCL, atau breakbulk', kol: ['Layanan', 'Pertama', 'Selanjutnya'], baris: [
+    P2('Handling 20 ft', 'cc20a', 'container pertama', 'cc20b', 'container berikutnya'), P2('Handling 40 ft', 'cc40a', 'container pertama', 'cc40b', 'container berikutnya'),
+    P2('Handling LCL', 'lclA', '2 CBM pertama', 'lclB', 'per CBM berikutnya'), P2('Breakbulk', 'bbA', '1–3 revenue ton', 'bbB', 'per revenue ton di atas 3')] },
+  { k: 'c', cap: 'Handling gudang', sub: 'Bongkar muat in dan out di gudang', baris: [P1('h20', 'Handling container 20 ft', 'per container'), P1('h40', 'Handling container 40 ft', 'per container'), P1('hIn', 'Handling LCL in', 'per revenue ton'), P1('hOut', 'Handling LCL out', 'per revenue ton')] },
+  { k: 'd', cap: 'Lift on / lift off dan moving', sub: 'Pemindahan container dan kargo', baris: [P1('lolo20', 'Lift on / lift off 20 ft', 'per container'), P1('lolo40', 'Lift on / lift off 40 ft', 'per container'), P1('move', 'Moving / shifting', 'per container')] },
+  { k: 'e', cap: 'Storage', sub: 'Indoor atau outdoor, harian atau bulanan', kol: ['Layanan', 'Harian', 'Bulanan'], baris: [
+    P2('Storage indoor', 'sInH', 'per revenue ton / hari', 'sInB', 'per m² / bulan'), P2('Storage outdoor', 'sOutH', 'per revenue ton / hari', 'sOutB', 'per m² / bulan')] },
+  { k: 'f', cap: 'Trucking', sub: 'Per trip, pelabuhan ke gudang PLB atau sebaliknya', kol: ['Layanan', '20 ft', '40 ft'], baris: [['Repo Gudang PLB', '', ['rp20'], ['rp40']], ['Import Gudang PLB', '', ['im20'], ['im40']]] },
+  { k: 'i', cap: 'Trucking LCL', sub: 'Pelabuhan ke gudang PLB', kol: ['Layanan', 'Pertama', 'Selanjutnya'], baris: [P2('Trucking LCL', 'tlA', '2 CBM pertama', 'tlB', 'per CBM berikutnya')] },
+  { k: 'g', cap: 'Lainnya', sub: 'Layanan pendukung', baris: [P1('lartas', 'Lartas surveyor inspection', 'per kegiatan'), P1('inv', 'Inventory management (inbound dan outbound)', 'per bulan'), P1('fisik', 'Pemeriksaan fisik barang', 'per kegiatan'), P1('mutasi', 'Laporan mutasi barang', 'per laporan')] },
+  { k: 'h', cap: 'Overtime', sub: 'Di luar jam kerja operasional', kol: ['Layanan', 'Hari kerja', 'Hari libur'], baris: [['Overtime', '', ['otK', 'per jam'], ['otL', 'per jam']]] }
+];
+const v4 = st => st.ver === 4;
+/* blok yang berlaku: template + blok buatan (st.bk), urutan (st.urut) dan judul (st.bn) bisa diubah di ver 4 */
+const plbBlok = st => {
+  if (!v4(st)) return PLB_BLOK;
+  const semua = [...PLB_BLOK4, ...(st.bk || []).filter(b => /^z[\w-]+$/.test(b.id)).map(b => ({ k: b.id, buatan: true, cap: 'Blok baru', sub: '', ...(b.dua ? { kol: ['Layanan', 'Pertama', 'Selanjutnya'] } : {}), baris: [] }))];
+  const u = st.urut || [], pos = d => { const i = u.indexOf(d.k); return i < 0 ? u.length + semua.indexOf(d) : i; };
+  return [...semua].sort((a, b) => pos(a) - pos(b)).map(d => { const n = (st.bn || {})[d.k] || {}; return { ...d, cap: String(n.cap ?? '').trim() || d.cap, sub: String(n.sub ?? d.sub).trim() }; });
+};
+/* judul kolom tabel PDF; di ver 4 bisa diketik per blok */
+const plbKepala = d => d.kol || ['Layanan', 'Satuan', 'Tarif'];
+const plbJudulKol = (st, d, j) => (v4(st) && String((st.bn || {})[d.k]?.['h' + j] ?? '').trim()) || plbKepala(d)[j];
+const plbTerbuka = (st, d) => d.buatan || (!v4(st) && (d.k === 'a' || d.k === 'c')) || !!st.sak[d.k];
+const plbBawaan = () => (C().plbBawaan ? C().plbBawaan() : null) || {};
 const plbKunci = r => typeof r[0] === 'string' && r.length === 4 && !Array.isArray(r[2]) ? [r[0]] : [r[2][0], r[3][0]];
 const plbNama = r => plbKunci(r).length === 1 ? r[1] : r[0];
-const awalP = () => ({ ver: 3, spek: { nama: '', alamat: '', kota: '' }, sak: { b: 1, d: 1, e: 1, f: 1, g: 1, h: 1, ft: 1, ot: 1, mb: 1, md: 1, dp: 1, dg: 1, sab: 0 }, luas: 2000, masa: null, dm: 'min', depBln: 2, depNom: null, tr: '7', tj: 30,
-  t: Object.fromEntries(PLB_BLOK.flatMap(d => d.baris.flatMap(r => plbKunci(r))).map(k => [k, null])), foto: [] });
+const awalP = (ver = 4) => ({ ver, spek: { nama: '', alamat: '', kota: '' }, sak: { b: 1, d: 1, e: 1, f: 1, g: 1, h: 1, ft: 1, ot: 1, mb: 1, md: 1, dp: 1, dg: 1, sab: 0 }, luas: 2000, masa: null, dm: 'min', depBln: 2, depNom: null, tr: '7', tj: 30,
+  t: Object.fromEntries((ver === 4 ? PLB_BLOK4 : PLB_BLOK).flatMap(d => d.baris.flatMap(r => plbKunci(r))).map(k => [k, null])), foto: [],
+  ...(ver === 4 ? { sak: { a: 1, b: 1, c: 1, d: 1, e: 1, f: 1, g: 1, h: 1, i: 1, ft: 1, ot: 1, mb: 1, md: 1, dp: 1, dg: 1, sab: 0 }, dm: 'bln' } : {}) });
 /* indeks layanan di daftar lama (mesin 'pilih': b0..b15) -> kunci harga baru; LOLO lama per kontainer dan sewa dedicated per m2 tidak punya padanan satuan, jadi tidak dibawa */
 const PLB_LAMA = { b0: 'bcIn', b1: 'bcIn', b4: 'hIn', b5: 'hOut', b6: 'cc20a', b7: 'cc20b', b8: 'cc40a', b9: 'cc40b', b10: 'eseal', b11: 'sInH', b12: 'sInB', b13: 'otK', b14: 'otL' };
 const pastikanP = st => {
-  if (st.ver === 3) return st;
-  const lama = { ...st }; Object.keys(st).forEach(k => delete st[k]); Object.assign(st, awalP());
+  if (st.ver === 3 || st.ver === 4) return st;
+  const lama = { ...st }; Object.keys(st).forEach(k => delete st[k]); Object.assign(st, awalP(3));
   const info = lama.info || {}; if (num(info.luas) > 0) st.luas = num(info.luas); if (num(info.masaBulan) > 0) st.masa = num(info.masaBulan);
   Object.entries(PLB_LAMA).forEach(([b, k]) => { const c = (lama.pilih || {})[b]; if (!c || ada(st.t[k])) return; const j = ada(c.jual) ? num(c.jual) : ada(c.modal) ? rekomendasiJual(num(c.modal), 'gudang_plb', k) : null; if (ada(j) && j > 0) st.t[k] = j; });
   st.foto = (lama.foto || []).filter(f => f && f.src).map(f => ({ src: f.src, judul: f.judul || '', ket: f.ket || '' }));
@@ -1911,7 +1974,7 @@ const pastikanP = st => {
 /* baris tambahan per blok; blok dua harga memakai t dan t2 (satuan u dan u2, blok Trucking tanpa satuan) */
 const plbX = (st, d) => gX(st, d.k).filter(b => String(b.n || '').trim() && (num(b.t) > 0 || num(b.t2) > 0));
 const plbAda = (st, d) => plbX(st, d).length > 0 || d.baris.some(r => plbKunci(r).some(k => num(st.t[k]) > 0));
-const plbPakai = st => PLB_BLOK.filter(d => (d.k === 'a' || d.k === 'c' || st.sak[d.k]) && plbAda(st, d));
+const plbPakai = st => plbBlok(st).filter(d => plbTerbuka(st, d) && plbAda(st, d));
 const plbAktif = (st, k) => plbPakai(st).some(d => d.k === k);
 const plbFoto = st => st.sak.ft ? (st.foto || []).filter(f => f && f.src).slice(0, 6) : [];
 const plbMasa = st => num(st.masa) > 0 ? String(Math.round(num(st.masa))) : '';
@@ -1923,12 +1986,12 @@ const plbSk = st => {
     (al ? `**PLB warehouse location:** ${al}. ` : '') + `**Operating hours** Monday – Friday 08:00 – 17:00${s.sab ? ', Saturday 08:00 – 12:00 (half day)' : ''}.` + (A('h') && s.ot ? ` Vehicles arriving outside operating hours, or loading and unloading that runs past ${s.sab ? '17:00 (Monday – Friday) or 12:00 (Saturday)' : '17:00'}, are charged **overtime** according to the Overtime rates (working day or holiday).` : '')]);
   L.push(['**Handling** dihitung per **revenue ton** (nilai aktual **tertinggi** antara tonase dan CBM) atau per **container 20/40 ft** (berlaku per satu kegiatan, in atau out)' + (e ? '; storage (indoor atau outdoor) ditagih harian atau bulanan sesuai skema yang dipilih.' : '.'),
     '**Handling** is calculated per **revenue ton** (the **highest** actual value of tonnage and CBM) or per **20/40 ft container** (applies per single activity, in or out)' + (e ? '; storage (indoor or outdoor) is charged daily or monthly according to the selected scheme.' : '.')]);
-  if (e && (s.mb || s.md)) L.push([[s.mb ? '**Minimum pemakaian storage 1 bulan.**' : '', s.md ? `**Tarif bulanan** hanya untuk sewa **dedicated** (min. ${luas} m², min. ${mn || '3, 6, hingga 12'} bulan) dan **ditagih penuh satu bulan**; di luar itu tarif harian.` : ''].filter(Boolean).join(' '),
-    [s.mb ? '**Minimum storage usage is 1 month.**' : '', s.md ? `The **monthly rate** applies only to **dedicated** rental (min. ${luas} m², min. ${mn ? bln(mn) : '3, 6, up to 12 months'}) and is **charged in full for one month**; otherwise the daily rate applies.` : ''].filter(Boolean).join(' ')]);
+  if (e && (s.mb || s.md)) L.push([[s.mb ? '**Minimum pemakaian storage 1 bulan.**' : '', !s.md ? '' : v4(st) ? '**Tarif bulanan** (per m²) berlaku untuk sewa **dedicated** dengan **luas area dikunci**. Tanpa penguncian luas area, berlaku **tarif harian** per revenue ton (tonase atau CBM, mana yang lebih tinggi), indoor maupun outdoor.' : `**Tarif bulanan** hanya untuk sewa **dedicated** (min. ${luas} m², min. ${mn || '3, 6, hingga 12'} bulan) dan **ditagih penuh satu bulan**; di luar itu tarif harian.`].filter(Boolean).join(' '),
+    [s.mb ? '**Minimum storage usage is 1 month.**' : '', !s.md ? '' : v4(st) ? 'The **monthly rate** (per m²) applies to **dedicated** rental with a **locked floor area**. Without a locked area, the **daily rate** per revenue ton (weight or CBM, whichever is higher) applies, indoor and outdoor.' : `The **monthly rate** applies only to **dedicated** rental (min. ${luas} m², min. ${mn ? bln(mn) : '3, 6, up to 12 months'}) and is **charged in full for one month**; otherwise the daily rate applies.`].filter(Boolean).join(' ')]);
   if (e && s.dp) {
-    const d = st.dm === 'nom' && num(st.depNom) > 0 ? [`Rp ${angkaDok(st.depNom)}`, `Rp ${angkaDok(st.depNom)}`] : st.dm === 'bln' && num(st.depBln) > 0 ? [`${num(st.depBln)} bulan tarif sewa`, `${bln(num(st.depBln))} of rent`] : ['nilai minimum masa sewa', 'the minimum rental period value'];
-    L.push([`**Deposit** sewa **dedicated** sebesar **${d[0]}**, dibayar sebelum penyimpanan dimulai dan dikembalikan di akhir masa sewa setelah dikurangi kewajiban yang belum diselesaikan; **deposit hangus** bila masa sewa minimum tidak tercapai.`,
-      `The **deposit** for **dedicated** rental is **${d[1]}**, paid before storage begins and refunded at the end of the rental period after deducting any outstanding obligations; the **deposit is forfeited** if the minimum rental period is not met.`]);
+    const d = st.dm === 'nom' && num(st.depNom) > 0 ? [`Rp ${angkaDok(st.depNom)}`, `Rp ${angkaDok(st.depNom)}`] : st.dm === 'bln' && num(st.depBln) > 0 ? [`${num(st.depBln)} bulan tarif sewa`, `${bln(num(st.depBln))} of rent`] : v4(st) ? ['2 bulan tarif sewa', '2 months of rent'] : ['nilai minimum masa sewa', 'the minimum rental period value'];
+    L.push([`**Deposit** sewa **dedicated** sebesar **${d[0]}**, dibayar sebelum penyimpanan dimulai dan dikembalikan di akhir masa sewa setelah dikurangi kewajiban yang belum diselesaikan; **deposit hangus** bila ${v4(st) ? 'sewa diakhiri sebelum masa yang disepakati' : 'masa sewa minimum tidak tercapai'}.`,
+      `The **deposit** for **dedicated** rental is **${d[1]}**, paid before storage begins and refunded at the end of the rental period after deducting any outstanding obligations; the **deposit is forfeited** if ${v4(st) ? 'the rental ends before the agreed period' : 'the minimum rental period is not met'}.`]);
   }
   L.push(['Barang mengikuti ketentuan **kepabeanan** yang berlaku.' + (s.dg ? ' Barang berbahaya (**DG**) wajib dikonfirmasi sebelum masuk gudang dengan melampirkan MSDS/SDS dan spesifikasi barang.' : ''),
     'Goods are subject to the prevailing **customs** regulations.' + (s.dg ? ' Dangerous goods (**DG**) must be confirmed before entering the warehouse by attaching the MSDS/SDS and product specifications.' : '')]);
@@ -1942,26 +2005,30 @@ const plbSk = st => {
   return L.map(([teks, en]) => ({ teks, en }));
 };
 MESIN.plb = {
-  awal() { return awalP(); },
+  awal() { const st = awalP(), d = plbBawaan(); st.t0 = {}; Object.keys(st.t).forEach(k => { if (num(d[k]) > 0) st.t[k] = st.t0[k] = num(d[k]); }); return st; },
   html(st) {
     pastikanP(st); const ed = bisaEdit(), s = st.sak, sp = st.spek;
     const chip = (a, x, aktif, teks) => `<button type="button" class="fl-chipbtn" data-fla="${a}" data-flx="${esc(x)}" aria-pressed="${aktif ? 'true' : 'false'}" ${ed ? '' : 'disabled'}>${esc(teks)}</button>`;
     const pil = (k, opsi) => `<div class="fl-baris-tombol">${opsi.map(([v, n]) => chip('p-set', `${k}|${v}`, String(st[k]) === String(v), n)).join('')}</div>`;
     const sak = (k, nama) => chip('p-tog', k, !!s[k], `${nama}: ${s[k] ? 'Aktif' : 'Mati'}`);
-    const tarif = (k, nama) => `<label class="fl-kotak"><small>${esc(nama)}</small>${inpAngka(`t.${k}`, st.t[k], '0')}</label>`;
+    const t0 = st.t0 || {}, tarif = (k, nama) => `<label class="fl-kotak"><small>${esc(nama)}</small>${inpAngka(`t.${k}`, st.t[k], '0', ada(t0[k]) && num(st.t[k]) === t0[k] ? 'data-bawaan' : '')}</label>`;
     const baris = (ks, nama, kids, ekor) => hpsB(st, ks[0]) ? '' : `<div class="fl-item is-on">${htmlNmB(st, ks, nama)}<div class="fl-harga" style="grid-template-columns:repeat(${kids.length},minmax(0,1fr))">${kids.join('')}</div>${ekor}</div>`;
-    const blok = d => `<div class="fl-bagian fl-bagian--h"><span>${esc(d.cap)}</span></div>` + d.baris.map(r => { const k = plbKunci(r); return k.length === 1 ? baris(k, r[1], [tarif(k[0], `Tarif ${r[3]}`)], htmlNtUn(st, [['nt', k[0], 'Catatan', r[2]], ['un', k[0], 'Satuan', r[3]]])) : baris(k, r[0], [tarif(k[0], d.kol[1] + (r[2][1] ? ` · ${r[2][1]}` : '')), tarif(k[1], d.kol[2] + (r[3][1] ? ` · ${r[3][1]}` : ''))], htmlNtUn(st, [['nt', k[0], 'Catatan', r[1]], ...(r[2][1] ? [['un', k[0], `Satuan ${d.kol[1].toLowerCase()}`, r[2][1]], ['un', k[1], `Satuan ${d.kol[2].toLowerCase()}`, r[3][1]]] : [])])); }).join('') + chipPulih('b-pulih', d.baris.map(r => [plbKunci(r)[0], nmB(st, plbKunci(r)[0], plbNama(r))]).filter(z => hpsB(st, z[0]))) + htmlTambahan(st, d.k, [[d.k === 'f' ? 'Rute' : 'Nama layanan', 'n'], ['Keterangan', 'k'], ...(!d.kol ? [['Satuan', 'u'], ['Tarif (Rp)', 't', 'n']] : d.k === 'f' ? [['20 ft', 't', 'n'], ['40 ft', 't2', 'n']] : [[`Satuan ${d.kol[1].toLowerCase()}`, 'u'], [`Tarif ${d.kol[1].toLowerCase()}`, 't', 'n'], [`Satuan ${d.kol[2].toLowerCase()}`, 'u2'], [`Tarif ${d.kol[2].toLowerCase()}`, 't2', 'n']])], d.k === 'f' ? '+ Tambah rute' : '+ Tambah layanan');
-    const e = plbAktif(st, 'e'), ft = st.foto || [];
+    const tb = (a, x, teks, label) => ed ? `<button type="button" class="fl-x fl-x--teks" data-fla="${a}" data-flx="${esc(x)}" title="${label}" aria-label="${label}">${teks}</button>` : '';
+    const judul = d => !v4(st) ? `<div class="fl-bagian fl-bagian--h"><span>${esc(d.cap)}</span></div>` : `<div class="fl-bagian fl-bagian--h"><span class="fl-grup-nama">${inpTeks(`bn.${d.k}.cap`, (st.bn?.[d.k] || {}).cap ?? d.cap, 'Nama blok', 'aria-label="Nama blok"')}</span>${tb('p-geser', `${d.k}|-1`, '↑', 'Naikkan blok')}${tb('p-geser', `${d.k}|1`, '↓', 'Turunkan blok')}${d.buatan ? tb('p-bhapus', d.k, '×', 'Hapus blok') : ''}</div>${inpTeks(`bn.${d.k}.sub`, (st.bn?.[d.k] || {}).sub ?? d.sub, 'Keterangan blok (opsional)', 'aria-label="Keterangan blok"')}<details class="fl-ntun" data-det="kol-${esc(d.k)}" ${[0, 1, 2].some(j => (st.bn?.[d.k] || {})['h' + j] !== undefined) ? 'open' : ''}><summary>Ubah judul kolom</summary><div class="fl-grid2">${plbKepala(d).map((h, j) => `<label class="fl-f"><span>Judul kolom ${j + 1}</span>${inpTeks(`bn.${d.k}.h${j}`, (st.bn?.[d.k] || {})['h' + j] ?? h)}</label>`).join('')}</div></details>`;
+    const ket = (ks, ctt, satuan) => !v4(st) ? htmlNtUn(st, [...ctt, ...satuan]) : `${satuan.length ? `<div class="fl-grid2">${satuan.map(([j, k, nama, baku]) => `<label class="fl-f"><span>${esc(nama)}</span>${inpTeks(`${j}.${k}`, (st[j] || {})[k] ?? baku)}</label>`).join('')}</div>` : ''}${htmlNtUn(st, ctt)}`;
+    const blok = d => judul(d) + d.baris.map(r => { const k = plbKunci(r); return k.length === 1 ? baris(k, r[1], [tarif(k[0], `Tarif ${r[3]}`)], ket(k, [['nt', k[0], 'Catatan', r[2]]], [['un', k[0], 'Satuan', r[3]]])) : baris(k, r[0], [tarif(k[0], plbJudulKol(st, d, 1) + (r[2][1] ? ` · ${r[2][1]}` : '')), tarif(k[1], plbJudulKol(st, d, 2) + (r[3][1] ? ` · ${r[3][1]}` : ''))], ket(k, [['nt', k[0], 'Catatan', r[1]]], r[2][1] ? [['un', k[0], `Satuan ${d.kol[1].toLowerCase()}`, r[2][1]], ['un', k[1], `Satuan ${d.kol[2].toLowerCase()}`, r[3][1]]] : [])); }).join('') + chipPulih('b-pulih', d.baris.map(r => [plbKunci(r)[0], nmB(st, plbKunci(r)[0], plbNama(r))]).filter(z => hpsB(st, z[0]))) + htmlTambahan(st, d.k, [[d.k === 'f' ? 'Rute' : 'Nama layanan', 'n'], ['Keterangan', 'k'], ...(!d.kol ? [['Satuan', 'u'], ['Tarif (Rp)', 't', 'n']] : d.k === 'f' ? [['20 ft', 't', 'n'], ['40 ft', 't2', 'n']] : [[`Satuan ${d.kol[1].toLowerCase()}`, 'u'], [`Tarif ${d.kol[1].toLowerCase()}`, 't', 'n'], [`Satuan ${d.kol[2].toLowerCase()}`, 'u2'], [`Tarif ${d.kol[2].toLowerCase()}`, 't2', 'n']])], d.k === 'f' ? '+ Tambah rute' : '+ Tambah layanan');
+    const e = plbAktif(st, 'e'), ft = st.foto || [], daftar = plbBlok(st);
     return `<div class="fl-bagian">1. Gudang PLB dan blok layanan</div>
       <div class="fl-grid2"><label class="fl-f"><span>Nama gudang PLB</span>${inpTeks('spek.nama', sp.nama, 'Gudang PLB Marunda')}</label><label class="fl-f"><span>Kota</span>${inpTeks('spek.kota', sp.kota, 'Jakarta Utara')}</label>
         <label class="fl-f"><span>Alamat (muncul di S&amp;K dan lampiran foto)</span>${inpTeks('spek.alamat', sp.alamat, 'Jalan, nomor, kawasan')}</label></div>
-      <div class="fl-mut" style="margin-top:8px">Blok layanan (A PLB administrasi service dan Handling selalu ada)</div>
-      <div class="fl-baris-tombol">${['b', 'd', 'e', 'f', 'g', 'h'].map(k => sak(k, PLB_BLOK.find(d => d.k === k).cap)).join('')}</div>
-      <div class="fl-bagian">2. Tarif</div>${PLB_BLOK.filter(d => d.k === 'a' || d.k === 'c' || s[d.k]).map(blok).join('')}
+      <div class="fl-mut" style="margin-top:8px">${v4(st) ? 'Blok layanan' : 'Blok layanan (A PLB administrasi service dan Handling selalu ada)'}</div>
+      <div class="fl-baris-tombol">${daftar.filter(d => !d.buatan && (v4(st) || (d.k !== 'a' && d.k !== 'c'))).map(d => sak(d.k, d.cap)).join('')}</div>
+      <div class="fl-bagian">2. Tarif</div>${daftar.filter(d => plbTerbuka(st, d)).map(blok).join('')}
+      ${v4(st) && ed ? `<div class="fl-baris-tombol"><button type="button" class="fl-tambah fl-tambah--kecil" data-fla="p-btambah" data-flx="0">+ Tambah blok satu harga</button><button type="button" class="fl-tambah fl-tambah--kecil" data-fla="p-btambah" data-flx="1">+ Tambah blok dua harga</button>${window.__ISL?.master ? '<button type="button" class="fl-tambah fl-tambah--kecil" data-fla="p-bawaan" data-flx="1">Jadikan tarif ini bawaan PLB</button>' : ''}</div><div class="fl-mut">Tarif samar = bawaan; pekat = sudah diubah.</div>` : ''}
       <div class="fl-bagian">3. Syarat dan ketentuan <span class="fl-opsi">butir yang tidak berlaku hilang, nomor otomatis</span></div>
       <div class="fl-baris-tombol">${sak('ot', 'Butir overtime')}${sak('mb', 'Minimum storage 1 bulan')}${sak('md', 'Sewa dedicated')}${sak('dp', 'Deposit sewa')}${sak('dg', 'Barang berbahaya (DG)')}${sak('sab', 'Jam Sabtu')}</div>
-      ${s.md ? `<div class="fl-grid2"><label class="fl-f"><span>Min. luas sewa dedicated (m²)</span>${inpAngka('luas', st.luas, '2.000')}</label><label class="fl-f"><span>Min. masa sewa (bulan, kosong = 3, 6, hingga 12)</span>${inpAngka('masa', st.masa, '3, 6, 12')}</label></div>` : ''}
-      ${s.dp ? `<div class="fl-mut">Besaran deposit sewa dedicated</div>${pil('dm', [['min', 'Sesuai minimum masa sewa'], ['bln', 'Sekian bulan sewa'], ['nom', 'Nominal bebas']])}${st.dm === 'bln' ? `<div class="fl-grid2"><label class="fl-f"><span>Jumlah bulan sewa</span>${inpAngka('depBln', st.depBln, '2')}</label></div>` : st.dm === 'nom' ? `<div class="fl-grid2"><label class="fl-f"><span>Nominal deposit (Rp)</span>${inpAngka('depNom', st.depNom, '0')}</label></div>` : ''}` : ''}
+      ${s.md && !v4(st) ? `<div class="fl-grid2"><label class="fl-f"><span>Min. luas sewa dedicated (m²)</span>${inpAngka('luas', st.luas, '2.000')}</label><label class="fl-f"><span>Min. masa sewa (bulan, kosong = 3, 6, hingga 12)</span>${inpAngka('masa', st.masa, '3, 6, 12')}</label></div>` : ''}
+      ${s.dp ? `<div class="fl-mut">Besaran deposit sewa dedicated</div>${pil('dm', [...(v4(st) ? [] : [['min', 'Sesuai minimum masa sewa']]), ['bln', 'Sekian bulan sewa'], ['nom', 'Nominal bebas']])}${st.dm === 'bln' ? `<div class="fl-grid2"><label class="fl-f"><span>Jumlah bulan sewa</span>${inpAngka('depBln', st.depBln, '2')}</label></div>` : st.dm === 'nom' ? `<div class="fl-grid2"><label class="fl-f"><span>Nominal deposit (Rp)</span>${inpAngka('depNom', st.depNom, '0')}</label></div>` : ''}` : ''}
       <div class="fl-mut">Termin biaya pihak ketiga dan reimbursement</div>${pil('tr', [['7', '7 hari'], ['14', '14 hari']])}
       <div class="fl-grid2"><label class="fl-f"><span>Termin pembayaran jasa (hari)</span>${inpAngka('tj', st.tj, '30')}</label></div>
       <div class="fl-bagian">4. Lampiran foto gudang <span class="fl-opsi">2 sampai 6 foto, judul dan keterangan diisi di sini; tanpa foto = tanpa lampiran</span></div>
@@ -1972,8 +2039,12 @@ MESIN.plb = {
   aksi(a, x, st) {
     pastikanP(st); if (aksiB(a, x, st)) return true;
     if (a === 'p-set') { const [k, v] = String(x).split('|'); st[k] = v; return true; }
-    const d = PLB_BLOK.find(b => b.k === String(x).split('|')[0]);
-    if (a === 'g-tambah' && d) { const c = d.baris[0]; gX(st, d.k).push(d.kol ? { n: '', k: d.k === 'f' ? 'per trip' : '', u: c[2][1] || '', t: null, u2: c[3][1] || '', t2: null } : { n: '', k: '', u: c[3], t: null }); return true; }
+    const d = plbBlok(st).find(b => b.k === String(x).split('|')[0]);
+    if (a === 'p-btambah') { const id = uidF('z'); (st.bk = st.bk || []).push({ id, dua: x === '1' }); gX(st, id).push(x === '1' ? { n: '', k: '', u: '', t: null, u2: '', t2: null } : { n: '', k: '', u: '', t: null }); return true; }
+    if (a === 'p-bhapus') { st.bk = (st.bk || []).filter(b => b.id !== x); if (st.x) delete st.x[x]; return true; }
+    if (a === 'p-geser') { const [k, arah] = String(x).split('|'), semua = plbBlok(st), u = semua.map(b => b.k), i = u.indexOf(k); let j = i + +arah; while (semua[j] && !plbTerbuka(st, semua[j])) j += +arah; if (j < 0 || j >= u.length) return false; [u[i], u[j]] = [u[j], u[i]]; st.urut = u; return true; }
+    if (a === 'p-bawaan') { const t = Object.fromEntries(Object.entries(st.t).filter(([, v]) => num(v) > 0).map(([k, v]) => [k, num(v)])); Promise.resolve(C().simpanPlbBawaan?.(t)).then(() => { st.t0 = { ...t }; toast('Tarif bawaan PLB disimpan.'); }, e => toast(`<b>GAGAL menyimpan.</b> ${esc(e.message)}`, 'bahaya')); return true; }
+    if (a === 'g-tambah' && d) { const c = d.baris[0] || ['', '', [], []]; gX(st, d.k).push(d.kol ? { n: '', k: d.k === 'f' ? 'per trip' : '', u: c[2][1] || '', t: null, u2: c[3][1] || '', t2: null } : { n: '', k: '', u: c[3] || '', t: null }); return true; }
     if (a === 'g-hapus' && d) { gX(st, d.k).splice(+String(x).split('|')[1], 1); return true; }
     if (a === 'p-tog') { st.sak[x] = st.sak[x] ? 0 : 1; return true; }
     if (a === 'foto-hapus') { const i = +String(x).split('.').pop(); st.foto.splice(i, 1); return true; }
@@ -1982,8 +2053,8 @@ MESIN.plb = {
   ubah() { return false; },
   baris(st) {
     pastikanP(st); const o = [];
-    plbPakai(st).forEach(d => d.baris.forEach(r => { const k = plbKunci(r), n = nmB(st, k[0], plbNama(r)); k.forEach((kk, i) => { if (num(st.t[kk]) > 0) o.push({ item: k.length === 1 ? n : `${n} · ${d.kol[i + 1]}`, satuan: unB(st, kk, k.length === 1 ? r[3] : r[i + 2][1]), jual: num(st.t[kk]), modal: 0, bagian: d.cap, liniKey: 'gudang_plb' }); }); }));
-    plbPakai(st).forEach(d => plbX(st, d).forEach(b => [[b.t, b.u], [b.t2, b.u2]].slice(0, d.kol ? 2 : 1).forEach(([v, u], i) => { if (num(v) > 0) o.push({ item: b.n.trim() + (d.kol ? ` · ${d.kol[i + 1]}` : ''), satuan: u || '', jual: num(v), modal: 0, bagian: d.cap, liniKey: 'gudang_plb' }); })));
+    plbPakai(st).forEach(d => d.baris.forEach(r => { const k = plbKunci(r), n = nmB(st, k[0], plbNama(r)); k.forEach((kk, i) => { if (num(st.t[kk]) > 0) o.push({ item: k.length === 1 ? n : `${n} · ${plbJudulKol(st, d, i + 1)}`, satuan: unB(st, kk, k.length === 1 ? r[3] : r[i + 2][1]), jual: num(st.t[kk]), modal: 0, bagian: d.cap, liniKey: 'gudang_plb' }); }); }));
+    plbPakai(st).forEach(d => plbX(st, d).forEach(b => [[b.t, b.u], [b.t2, b.u2]].slice(0, d.kol ? 2 : 1).forEach(([v, u], i) => { if (num(v) > 0) o.push({ item: b.n.trim() + (d.kol ? ` · ${plbJudulKol(st, d, i + 1)}` : ''), satuan: u || '', jual: num(v), modal: 0, bagian: d.cap, liniKey: 'gudang_plb' }); })));
     return o;
   },
   dok(st) {
@@ -1993,7 +2064,7 @@ MESIN.plb = {
       const dua = !!d.kol, w = dua ? [280, 199, 199] : [280, 160, 238];
       const rows = d.baris.filter(r => plbKunci(r).some(k => ada0(t[k]))).map(r => { const k = plbKunci(r); return { c: k.length === 1 ? [nm(nmB(st, k[0], r[1]), ntB(st, k[0], r[2])), { v: unB(st, k[0], r[3]), a: 'r' }, pr(t[k[0]])] : [nm(nmB(st, k[0], r[0]), ntB(st, k[0], r[1])), pr(t[k[0]], unB(st, k[0], r[2][1])), pr(t[k[1]], unB(st, k[1], r[3][1]))] }; });
       rows.push(...plbX(st, d).map(b => ({ c: dua ? [nm(b.n.trim(), b.k), pr(b.t, b.u), pr(b.t2, b.u2)] : [nm(b.n.trim(), b.k), { v: b.u || '—', a: 'r' }, pr(b.t)] })));
-      const { ct, ...kb } = kolCatatan((dua ? d.kol : ['Layanan', 'Satuan', 'Tarif']).map((h, j) => ({ h, w: w[j], a: j ? 'r' : 'l' })), rows, dua ? [170, 190, 162, 162] : [166, 188, 152, 172]);
+      const { ct, ...kb } = kolCatatan(plbKepala(d).map((h, j) => ({ h: plbJudulKol(st, d, j), w: w[j], a: j ? 'r' : 'l' })), rows, dua ? [170, 190, 162, 162] : [166, 188, 152, 172]);
       blok.push({ jenis: 'tabel', q2: true, alir: true, kelas: `isl-kartu isl-kartu--dep g-b${dua ? ' g-2' : ''}${ct ? ' g-ct' : ''}`, headSendiri: true, huruf: String.fromCharCode(65 + i), cap: d.cap, sub: d.sub, ...kb });
     });
     const f = plbFoto(st);
@@ -2006,7 +2077,7 @@ MESIN.plb = {
     if (!String(st.spek.nama || '').trim()) pk.push('Nama gudang PLB belum diisi.'); if (!String(st.spek.alamat || '').trim()) pk.push('Alamat gudang PLB belum diisi (muncul di S&K dan lampiran foto).');
     if (n === 1 && st.sak.ft) pk.push('Lampiran foto butuh minimal 2 foto; dengan 1 foto, lampiran tidak dicetak.');
     if (plbAktif(st, 'e') && st.sak.dp && st.dm === 'nom' && !(num(st.depNom) > 0)) pk.push('Nominal deposit belum diisi.');
-    const xb = cekTambahan(PLB_BLOK.filter(d => d.k === 'a' || d.k === 'c' || st.sak[d.k]).flatMap(d => gX(st, d.k)));
+    const xb = cekTambahan(plbBlok(st).filter(d => plbTerbuka(st, d)).flatMap(d => gX(st, d.k)));
     if (xb.tanpaTarif) pk.push('Ada baris tambahan tanpa tarif; baris itu tidak dicetak.');
     return { galat: xb.tanpaNama ? ['Isi nama pada baris tambahan yang sudah bertarif.'] : this.baris(st).length ? [] : ['Isi minimal satu tarif gudang PLB.'], peringatan: pk };
   }
@@ -2379,21 +2450,24 @@ const blokXAda = st => Array.isArray(st.blokX) ? st.blokX : [];
 const barisXValid = r => String(r.n || '').trim() && ada(num(r.jual)) && num(r.jual) > 0;
 const blokXRows = st => blokXAda(st).flatMap(b => (b.rows || []).filter(barisXValid).map(r => ({ b, r })));
 const refKatalog = (lini, nama) => { const n = normT(nama); return n ? katalogLini(lini, 'tambahan').find(c => normT(c.n) === n) : null; };
-function htmlBlokX(st, cfg) {
+/* formulir centang: blok digambar satu per satu (satu = id) di sela blok bawaan; tanpa satu hanya daftar saran nama */
+function htmlBlokX(st, cfg, satu) {
   const ed = bisaEdit(), int = lihatInt(), lini = cfg.katLini || cfg.key, X = blokXAda(st), dl = katalogLini(lini, 'tambahan');
-  let h = dl.length ? datalist('fl-dl-bx', dl.map(c => c.n)) : '';
-  const gd = cfg.mesin === 'gudang';
+  let h = !satu && dl.length ? datalist('fl-dl-bx', dl.map(c => c.n)) : '';
+  const depo = !!cfg.centang, gd = cfg.mesin === 'gudang' || depo;
   X.forEach((b, bi) => {
-    const kol = gd ? b.kol || [] : [], jd = (gd && b.hd) || {};   /* judul dan kolom tambahan: Gudang saja */
+    if (depo && b.id !== satu) return;
+    const gsr = depo ? 'blok' : 'bx', gi = depo ? cfg.bagian.length + bi : bi;
+    const kol = gd ? b.kol || [] : [], jd = (gd && b.hd) || {};   /* judul dan kolom tambahan: Gudang dan Depo */
     const judulKol = !gd || !ed ? '' : `<div class="fl-bx__kol"><span class="fl-mut">Judul kolom</span>${inpTeks(`blokX.${bi}.hd.n`, jd.n, 'Layanan', 'aria-label="Judul kolom layanan"')}${kol.map((k, j) => `<span class="fl-bx__kx">${inpTeks(`blokX.${bi}.kol.${j}.h`, k.h, 'Kolom baru', 'aria-label="Judul kolom tambahan"')}<button type="button" class="fl-x" data-fla="bx-kol-hapus" data-flx="${bi}.${j}" aria-label="Hapus kolom" title="Hapus kolom">×</button></span>`).join('')}${inpTeks(`blokX.${bi}.hd.q`, jd.q, 'Qty', 'aria-label="Judul kolom qty"')}${inpTeks(`blokX.${bi}.hd.t`, jd.t, 'Tarif (Rp)', 'aria-label="Judul kolom tarif"')}${kol.length < 2 ? `<button type="button" class="fl-tambah fl-tambah--kecil" data-fla="bx-kol" data-flx="${bi}">+ Tambah kolom</button>` : ''}</div>`;
-    h += `<div class="fl-bx"${kol.length ? ` style="--fx:repeat(${kol.length},minmax(90px,1fr))"` : ''}><div class="fl-bx__h">${ed ? inpTeks(`blokX.${bi}.judul`, b.judul, 'Nama blok', 'class="fl-u" aria-label="Nama blok"') : `<b>${esc(b.judul)}</b>`}${ed ? `<button type="button" class="fl-x fl-x--teks" data-fla="bx-hapus" data-flx="${bi}" title="Hapus blok ini beserta barisnya">Hapus blok</button>` : ''}</div>${judulKol}
+    h += `<div class="fl-bx" data-gsr="${gsr}" data-gi="${gi}"${kol.length ? ` style="--fx:repeat(${kol.length},minmax(90px,1fr))"` : ''}><div class="fl-bx__h">${ed && depo ? peganganGeser('blok', gi, `blok ${b.judul}`) : ''}${ed ? inpTeks(`blokX.${bi}.judul`, b.judul, 'Nama blok', 'class="fl-u" aria-label="Nama blok"') : `<b>${esc(b.judul)}</b>`}${ed ? `<button type="button" class="fl-x fl-x--teks" data-fla="bx-hapus" data-flx="${bi}" title="Hapus blok ini beserta barisnya">Hapus blok</button>` : ''}</div>${judulKol}
       <div class="fl-bx__tbl"><div class="fl-bx__hd"><span>Layanan</span>${kol.map(k => `<span>${esc(k.h || 'Kolom baru')}</span>`).join('')}<span>Satuan</span><span class="r">Qty</span>${int ? '<span class="r">Modal</span>' : ''}<span class="r">Harga jual</span><span>Keterangan</span><span></span></div>`;
     (b.rows || []).forEach((r, ri) => {
       const p = `blokX.${bi}.rows.${ri}`, ref = refKatalog(lini, r.n), pakaiRef = ref && ((ada(ref.jual) && num(ref.jual) !== num(r.jual)) || (ada(ref.modal) && num(ref.modal) !== num(r.modal)));
-      h += `<div class="fl-bx__r"><label class="fl-bx__c" data-l="Layanan">${inpTeks(`${p}.n`, r.n, 'Nama layanan', 'list="fl-dl-bx"')}</label>${kol.map(k => `<label class="fl-bx__c" data-l="${esc(k.h || 'Kolom baru')}">${inpTeks(`${p}.x.${k.id}`, (r.x || {})[k.id], 'Opsional')}</label>`).join('')}<label class="fl-bx__c" data-l="Satuan">${inpTeks(`${p}.satuan`, r.satuan, 'per kontainer')}</label>
+      h += `<div class="fl-bx__r" data-gsr="bxr" data-gi="${ri}"><label class="fl-bx__c" data-l="Layanan">${inpTeks(`${p}.n`, r.n, 'Nama layanan', 'list="fl-dl-bx"')}</label>${kol.map(k => `<label class="fl-bx__c" data-l="${esc(k.h || 'Kolom baru')}">${inpTeks(`${p}.x.${k.id}`, (r.x || {})[k.id], 'Opsional')}</label>`).join('')}<label class="fl-bx__c" data-l="Satuan">${inpTeks(`${p}.satuan`, r.satuan, 'per kontainer')}</label>
         <label class="fl-bx__c" data-l="Qty">${inpAngka(`${p}.qty`, r.qty, '1')}</label>${int ? `<label class="fl-bx__c" data-l="Modal">${inpAngka(`${p}.modal`, r.modal, 'opsional')}</label>` : ''}<label class="fl-bx__c" data-l="Harga jual">${inpAngka(`${p}.jual`, r.jual, '0')}</label>
         <label class="fl-bx__c" data-l="Keterangan">${inpTeks(`${p}.ket`, r.ket, 'Opsional')}</label>
-        <span class="fl-bx__a">${ed ? `${bisaKatalog() ? `<button type="button" class="fl-ikon" data-fla="bx-simpan" data-flx="${bi}.${ri}" title="Simpan ke katalog: jadi referensi tarif untuk item yang sama di penawaran berikutnya" aria-label="Simpan item ke katalog">${IKON_SIMPAN}</button>` : ''}<button type="button" class="fl-x" data-fla="bx-baris-hapus" data-flx="${bi}.${ri}" aria-label="Hapus baris" title="Hapus baris">×</button>` : ''}</span>
+        <span class="fl-bx__a">${ed ? `${depo && b.rows.length > 1 ? peganganGeser('bxr', `${bi}.${ri}`, `layanan ${r.n || ''}`) : ''}${bisaKatalog() ? `<button type="button" class="fl-ikon" data-fla="bx-simpan" data-flx="${bi}.${ri}" title="Simpan ke katalog: jadi referensi tarif untuk item yang sama di penawaran berikutnya" aria-label="Simpan item ke katalog">${IKON_SIMPAN}</button>` : ''}<button type="button" class="fl-x" data-fla="bx-baris-hapus" data-flx="${bi}.${ri}" aria-label="Hapus baris" title="Hapus baris">×</button>` : ''}</span>
         <div class="fl-bx__ref" data-flo ${ref ? '' : 'hidden'}>${ref ? `Tersimpan di katalog: ${ada(ref.jual) ? 'jual ' + fmtRp(ref.jual) : ''}${ada(ref.modal) ? ' · modal ' + fmtRp(ref.modal) : ''}${ref.satuan ? ' · ' + esc(ref.satuan) : ''}${pakaiRef ? ` <button type="button" class="fl-tuju" data-fla="bx-ref" data-flx="${bi}.${ri}|${esc(ref.id)}">Pakai referensi ini</button>` : ' (sama dengan isian)'}` : ''}</div></div>`;
     });
     h += `</div>${ed ? `<div><button type="button" class="fl-tambah fl-tambah--kecil" data-fla="bx-baris" data-flx="${bi}">+ Tambah baris</button></div>` : ''}</div>`;
@@ -2407,7 +2481,7 @@ function htmlBlokOff(st, cfg, M) {
   return `<div class="fl-off"><span class="fl-mut">Blok disembunyikan (tidak masuk PDF):</span>${k.map(x => `<button type="button" class="fl-chipbtn" data-fla="bag-pulih" data-flx="${esc(x)}">${esc(M.labelBlok(cfg, x) || x)} ↺ tampilkan</button>`).join('')}</div>`;
 }
 function htmlBlokBawah(st, cfg, M) {
-  return htmlBlokOff(st, cfg, M) + htmlBlokX(st, cfg) + (bisaEdit() ? `<div class="fl-baris-tombol"><button type="button" class="mr-btn mr-btn--kecil" data-fla="bx-tambah-blok">+ Tambah blok</button><span class="fl-mut">Blok baru berisi baris layanan sendiri dan ikut masuk PDF.</span></div>` : '');
+  return htmlBlokOff(st, cfg, M) + htmlBlokX(st, cfg) + (bisaEdit() && !(cfg.mesin === 'plb' && st.ver === 4) /* PLB ver 4 punya tombol bloknya sendiri */ ? `<div class="fl-baris-tombol"><button type="button" class="mr-btn mr-btn--kecil" data-fla="bx-tambah-blok">+ Tambah blok</button><span class="fl-mut">Blok baru berisi baris layanan sendiri dan ikut masuk PDF.</span></div>` : '');
 }
 const IKON_TUTUP = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 const tombolHapusBlok = (kunci, M) => (bisaEdit() && M.labelBlok) ? `<button type="button" class="fl-x" data-fla="bag-hapus" data-flx="${esc(kunci)}" aria-label="Hapus blok" title="Hapus blok: disembunyikan dari formulir dan PDF">${IKON_TUTUP}</button>` : '';
@@ -2420,15 +2494,15 @@ function dokBlokX(st, tpl = [], gd = false) {
   const gaya = gd || /--dst|--dp\b/.test(kt) || /\bdz\b/.test(kelasT) ? { kelas: `isl-kartu isl-kartu--dst${gd ? ' isl-kartu--gd' : ''}` } : (/--cc/.test(kt) || pita.length) ? { kelas: 'isl-kartu isl-kartu--cc' } : /--dep/.test(kt) ? { kelas: 'isl-kartu isl-kartu--dep', q2: true, headSendiri: true } : null;
   return blokXAda(st).map(b => ({ b, rows: (b.rows || []).filter(barisXValid) })).filter(x => x.rows.length).map(({ b, rows }) => {
     const judul = String(b.judul || 'Layanan tambahan').trim(), h = pakaiH ? String.fromCharCode(65 + (n++ % 26)) : '', qty = r => fmt(ada(num(r.qty)) ? num(r.qty) : 1);
+    const jd = b.hd || {}, isi = (r, k) => String((r.x || {})[k.id] || '').trim(), kol = (b.kol || []).filter(k => rows.some(r => isi(r, k)));
+    const kepala = (v, h, hEn) => String(v || '').trim() ? { h: String(v).trim() } : { h, ...(hEn ? { hEn } : {}) };
     if (gd) {
-      const jd = b.hd || {}, isi = (r, k) => String((r.x || {})[k.id] || '').trim(), kol = (b.kol || []).filter(k => rows.some(r => isi(r, k)));
-      const kepala = (v, h, hEn) => String(v || '').trim() ? { h: String(v).trim() } : { h, hEn };
       return { jenis: 'tabel', ...gaya, ...(h ? { huruf: h } : {}), cap: pakaiH ? tanpaHuruf(judul) : judul,
         kolom: [{ ...kepala(jd.n, 'Layanan', 'Service'), w: 68 - 18 * kol.length, a: 'l' }, ...kol.map(k => ({ h: String(k.h || '').trim(), w: 18, a: 'l' })), { ...kepala(jd.q, 'Qty'), w: 10, a: 'c' }, { ...kepala(jd.t, 'Tarif (Rp)', 'Rate (Rp)'), w: 22, a: 'r' }],
         baris: rows.map((r, i) => ({ k: (i === 0 ? 'gf ' : '') + (i === rows.length - 1 ? 'gl' : ''), c: [{ v: String(r.n).trim(), b: true, sat: [r.satuan, r.ket].filter(Boolean).join(' · ') }, ...kol.map(k => isi(r, k) || '—'), { v: qty(r), a: 'c' }, { v: angkaDok(num(r.jual)), rp: true }] })) };
     }
-    if (gaya) return { jenis: 'tabel', ...gaya, ...(h ? { huruf: h } : {}), cap: pakaiH ? tanpaHuruf(judul) : judul, kolom: [{ h: 'Layanan', hEn: 'Service', w: 58, a: 'l' }, { h: 'Qty', w: 12, a: 'c' }, { h: 'Tarif (Rp)', hEn: 'Rate (Rp)', w: 30, a: 'r' }],
-      baris: rows.map((r, i) => ({ k: (i === 0 ? 'gf ' : '') + (i === rows.length - 1 ? 'gl' : ''), c: [{ v: String(r.n).trim(), b: true, sat: [r.satuan, r.ket].filter(Boolean).join(' · ') }, { v: qty(r), a: 'c' }, { v: angkaDok(num(r.jual)), rp: true }] })) };
+    if (gaya) return { jenis: 'tabel', ...gaya, ...(h ? { huruf: h } : {}), cap: pakaiH ? tanpaHuruf(judul) : judul, kolom: [{ ...kepala(jd.n, 'Layanan', 'Service'), w: 58, a: 'l' }, ...kol.map(k => ({ h: String(k.h || '').trim(), w: 20, a: 'r' })), { ...kepala(jd.q, 'Qty'), w: 12, a: 'c' }, { ...kepala(jd.t, 'Tarif (Rp)', 'Rate (Rp)'), w: 30, a: 'r' }],
+      baris: rows.map((r, i) => ({ k: (i === 0 ? 'gf ' : '') + (i === rows.length - 1 ? 'gl' : ''), c: [{ v: String(r.n).trim(), b: true, sat: [r.satuan, r.ket].filter(Boolean).join(' · ') }, ...kol.map(k => nilaiKol(isi(r, k)) || '—'), { v: qty(r), a: 'c' }, { v: angkaDok(num(r.jual)), rp: true }] })) };
     let no = 0;
     return { jenis: 'tabel', ...(kelasT ? { kelas: kelasT } : {}), cap: h ? `${h}. ${tanpaHuruf(judul)}` : judul, kolom: [{ h: 'No', w: 6, a: 'c' }, { h: 'Layanan', w: 34, a: 'l' }, { h: 'Satuan', w: 18, a: 'l' }, { h: 'Qty', w: 8, a: 'c' }, { h: 'Tarif (Rp)', w: 16, a: 'r' }, { h: 'Keterangan', w: 18, a: 'l' }],
       baris: rows.map(r => ({ c: [String(++no), String(r.n).trim(), r.satuan || '—', qty(r), angkaDok(num(r.jual)), r.ket || '—'] })) };
@@ -2588,6 +2662,50 @@ document.addEventListener('click', ev => {
   const el = b.dataset.tujuFokus && document.querySelector(b.dataset.tujuFokus); if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); try { el.focus({ preventScroll: true }); } catch (e) { } }
 });
 
+/* ---------- geser urutan: pegangan (mouse dan sentuh) atau panah atas/bawah ---------- */
+const saudaraGeser = el => [...el.parentElement.querySelectorAll(`:scope > [data-gsr="${el.dataset.gsr}"]`)];
+/* urut = indeks lama menurut susunan baru; yang tidak tampil (blok disembunyikan) tetap di tempatnya */
+function terapkanUrutan(jenis, x, urut) {
+  const e = editAktif(); if (!e) return;
+  const st = e.formLini.s, cfg = cfgDari(e.formLini), bi = +String(x).split('.')[0], tampil = new Set(urut);
+  const susun = arr => { let n = 0; return arr.map((v, i) => tampil.has(i) ? arr[urut[n++]] : v); };
+  if (jenis === 'blok') {   /* nomor >= jumlah blok bawaan = blok buatan ke-(nomor - jumlah) */
+    const N = cfg.bagian.length, baru = urut.map(g => g < N ? g : st.blokX[g - N].id), ikut = new Set(baru); let n = 0;
+    st.urut = urutCampur(cfg, st).map(k => ikut.has(k) ? baru[n++] : k);
+  }
+  else if (jenis === 'baris') st.rows[bi] = susun(st.rows[bi]);
+  else st.blokX[bi].rows = susun(st.blokX[bi].rows);
+  UI.ubahBaris = null; UI.ket = new Set();
+}
+document.addEventListener('pointerdown', ev => {
+  const g = ev.target.closest && ev.target.closest('[data-geser]'); if (!g || !dalamForm(g) || ev.button > 0) return;
+  const el = g.closest('[data-gsr]'), awal = saudaraGeser(el).map(n => +n.dataset.gi).join();
+  ev.preventDefault(); el.classList.add('is-geser');
+  const gerak = m => {
+    if (m.clientY < 90) scrollBy(0, -12); else if (m.clientY > innerHeight - 90) scrollBy(0, 12);
+    const lain = saudaraGeser(el).filter(n => n !== el), sesudah = lain.find(n => { const k = n.getBoundingClientRect(); return m.clientY < k.top + k.height / 2; });
+    if (sesudah) { if (el.nextElementSibling !== sesudah) sesudah.before(el); } else if (lain.length && lain[lain.length - 1].nextElementSibling !== el) lain[lain.length - 1].after(el);
+  };
+  const selesai = () => {
+    ['pointermove', 'pointerup', 'pointercancel'].forEach(n => document.removeEventListener(n, n === 'pointermove' ? gerak : selesai));
+    el.classList.remove('is-geser');
+    const urut = saudaraGeser(el).map(n => +n.dataset.gi);
+    if (urut.join() !== awal) { terapkanUrutan(g.dataset.geser, g.dataset.x, urut); gambarUlang(); }
+  };
+  document.addEventListener('pointermove', gerak); document.addEventListener('pointerup', selesai); document.addEventListener('pointercancel', selesai);
+});
+document.addEventListener('keydown', ev => {
+  const g = ev.target.closest && ev.target.closest('[data-geser]'), arah = { ArrowUp: -1, ArrowDown: 1 }[ev.key]; if (!g || !arah || !dalamForm(g)) return;
+  ev.preventDefault();
+  const el = g.closest('[data-gsr]'), urut = saudaraGeser(el).map(n => +n.dataset.gi), i = urut.indexOf(+el.dataset.gi), ke = i + arah;
+  if (ke < 0 || ke >= urut.length) return;
+  [urut[i], urut[ke]] = [urut[ke], urut[i]];
+  const jenis = g.dataset.geser; terapkanUrutan(jenis, g.dataset.x, urut); gambarUlang();
+  /* blok dikenali dari indeks asli; baris berpindah indeks sesudah disusun ulang */
+  const x = jenis === 'blok' ? g.dataset.x : `${g.dataset.x.split('.')[0]}.${[...urut].sort((a, b) => a - b)[ke]}`;
+  const baru = rootEl().querySelector(`[data-geser="${jenis}"][data-x="${x}"]`); if (baru) baru.focus();
+});
+
 /* ---------- tampilan ---------- */
 function isiForm(e) {
   const fl = e.formLini, cfg = cfgDari(fl), M = mesinDari(cfg); if (!cfg || !M) return '<div class="fl-mut">Format lini tidak dikenal.</div>';
@@ -2603,13 +2721,14 @@ FL.render = e => `<section class="mr-kartu cu-kartu qt-k fl" id="fl-root">${isiF
 /* ---------- dokumen (PDF) ---------- */
 FL.dok = (q) => {
   const cfg = cfgDari(q && q.formLini); if (!cfg) return null;
-  const d0 = panggil(cfg, 'dok', q.formLini.s, cfg.mesin === 'ff' ? q.bahasa || 'id' : undefined) || { blok: [] }, d = cfg.mesin === 'ff' ? d0 : { ...d0, blok: [...(d0.blok || []), ...dokBlokX(q.formLini.s, d0.blok || [], cfg.mesin === 'gudang')] };
+  const d0 = panggil(cfg, 'dok', q.formLini.s, cfg.mesin === 'ff' ? q.bahasa || 'id' : undefined) || { blok: [] }, st = q.formLini.s, bx = cfg.mesin === 'ff' ? [] : dokBlokX(st, d0.blok || [], cfg.mesin === 'gudang'), idBx = blokXAda(st).filter(b => (b.rows || []).some(barisXValid)).map(b => b.id);
+  const semua = [...(d0.blok || []), ...bx.map((b, i) => cfg.centang ? { ...b, _u: idBx[i] } : b)], d = cfg.mesin === 'ff' ? d0 : { ...d0, blok: cfg.centang ? susunCampur(cfg, st, semua) : semua };
   /* Firestore menolak array di dalam array: baris label-nilai disimpan sebagai objek { k, v } */
   const kv = a => (a || []).map(x => Array.isArray(x) ? { k: String(x[0] ?? ''), v: String(x[1] ?? '') } : x);
   /* aturan tata letak untuk SEMUA lini: blok tabel/kv tanpa baris dibuang, dan pita jalur hanya dipakai bila tepat di atas sebuah tabel yang berisi */
   const ada2 = b => (b.jenis === 'tabel' || b.jenis === 'kv' || b.jenis === 'chip') ? (b.baris || []).length > 0 : true;
   const bersih = (d.blok || []).filter(ada2).filter((b, i, a) => b.jenis !== 'jalur' || (a[i + 1] && a[i + 1].jenis === 'tabel'));
-  return { blok: bersih.map(b => b.jenis === 'kv' ? { ...b, baris: kv(b.baris) } : b), info: kv(d.info), catatan: d.catatan || [], ...(d.ffInfo ? { ffInfo: d.ffInfo } : {}), ...(d.lampiran && d.lampiran.length ? { lampiran: d.lampiran } : {}), ...(d.infoChip ? { infoChip: true } : {}), ...(d.galLamp ? { galLamp: d.galLamp } : {}), ...(d.skUtuh ? { skUtuh: true } : {}) };
+  return { blok: bersih.map(b => b.jenis === 'kv' ? { ...b, baris: kv(b.baris) } : b), info: kv(d.info), catatan: d.catatan || [], ...(d.ffInfo ? { ffInfo: d.ffInfo } : {}), ...(d.lampiran && d.lampiran.length ? { lampiran: d.lampiran } : {}), ...(d.infoChip ? { infoChip: true } : {}), ...(d.galLamp ? { galLamp: d.galLamp } : {}), ...(d.skUtuh ? { skUtuh: true } : {}), ...(d.gaya3 ? { gaya3: true } : {}) };
 };
 /* syarat tambahan: S&K tipe body/buntut/varian dari master, ketentuan dinamis. FF: menggantikan seluruh S&K. */
 FL.rincianDok = f => { const cfg = cfgDari(f); return cfg && cfg.rincianDok ? cfg.rincianDok(f.s) : null; };
@@ -2703,7 +2822,7 @@ document.addEventListener('input', ev => {
   const t = ev.target; if (!dalamForm(t) || !t.dataset || t.dataset.fl === undefined) return;
   const e = editAktif(); if (!e) return; const st = e.formLini.s, cfg = cfgDari(e.formLini), M = mesinDari(cfg);
   if (t.type === 'checkbox') return;
-  const v = t.dataset.fn ? num(t.value) : t.value; setPath(st, t.dataset.fl, v);
+  const v = t.dataset.fn ? num(t.value) : t.value; setPath(st, t.dataset.fl, v); t.removeAttribute('data-bawaan');
   const struktur = M.ubah ? M.ubah(t.dataset.fl, st, cfg) : false;
   if (t.tagName === 'SELECT' || struktur === true) { if (t.tagName === 'SELECT') gambarUlang(); else perluGambar = true; }
   if (t.tagName !== 'SELECT') { segarNilai(); perluGambar = true; }
@@ -2711,6 +2830,7 @@ document.addEventListener('input', ev => {
 document.addEventListener('change', ev => {
   const t = ev.target; if (!dalamForm(t)) return; const e = editAktif(); if (!e) return; const st = e.formLini.s, cfg = cfgDari(e.formLini), M = mesinDari(cfg);
   if (t.dataset.fl !== undefined && t.type === 'checkbox') { setPath(st, t.dataset.fl, t.checked); gambarUlang(); return; }
+  if (t.dataset.ang) { t.value = nilaiKol(t.value); setPath(st, t.dataset.fl, t.value); kabari(); }
   if (t.dataset.fl !== undefined && t.dataset.fn && isian(t)) { const n = num(t.value); if (document.activeElement !== t) t.value = fmt(n); }
   if (t.dataset.ffcur !== undefined) {
     const [bi, ri] = t.dataset.ffcur.split('.').map(Number), r = (susunFF(st)[bi] || { rows: [] }).rows[ri];

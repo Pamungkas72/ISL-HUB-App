@@ -63,15 +63,16 @@ const renderRt = (p, m) => p.evaluate(async m => {
 
   // ===== Depo =====
   const depo = await modelLini(p, 'depo');
-  cek(depo.fl.blok.length === 4 && depo.fl.blok.every(b => /isl-kartu--dep/.test(b.kelas) && !/isl-dep\b/.test(b.kelas)), 'depo: blok harus berkelas isl-kartu (bukan isl-dep): ' + JSON.stringify(depo.fl.blok.map(b => b.kelas)));
-  cek(depo.fl.blok.map(b => b.huruf).join('') === 'ABCD', 'depo: lencana huruf harus A-D berurutan');
+  const depoTabel = depo.fl.blok.filter(b => b.jenis === 'tabel'); /* catatan layanan = blok 'ctn' tersendiri */
+  cek(depoTabel.length === 4 && depoTabel.every(b => /isl-kartu--dep/.test(b.kelas) && !/isl-dep\b/.test(b.kelas)), 'depo: blok harus berkelas isl-kartu (bukan isl-dep): ' + JSON.stringify(depo.fl.blok.map(b => b.kelas)));
+  cek(depoTabel.map(b => b.huruf).join('') === 'ABCD', 'depo: lencana huruf harus A-D berurutan');
   for (const d of [0, 1, 2]) {
     const hal = await render(p, depo, d), semua = hal.flat();
     cek(semua.length === 4 && semua.every(t => !t.lanjutan), `depo d${d}: setiap kelompok harus utuh (empat kartu, tanpa "lanjutan"): ${JSON.stringify(semua.map(t => [t.cap, t.baris, t.lanjutan]))}`);
     cek(semua.every(t => t.thead === 1), `depo d${d}: tiap kartu memuat judul kolom sendiri (gaya Gudang)`);
     cek(hal.every(pg => !pg.length || pg[0].thead === 1), `depo d${d}: kartu pertama di tiap halaman harus memuat judul kolom`);
     cek(semua.every(t => t.kolom === 3), `depo d${d}: tabel harus 3 kolom (tanpa kolom Note)`);
-    const t0 = semua[0]; cek(t0.th.join('|') === 'Layanan|20 ft|40 ft' && t0.lencana === 'A', `depo d${d}: judul kolom/lencana salah: ${JSON.stringify(t0.th)} ${t0.lencana}`);
+    const t0 = semua[0]; cek(t0.th.join('|') === 'Nama layanan|20 ft|40 ft' && t0.lencana === 'A', `depo d${d}: judul kolom/lencana salah: ${JSON.stringify(t0.th)} ${t0.lencana}`);
     cek(t0.sel[0].sat === 'per hari' && t0.sel[1].rp && /45\.000|40\.000/.test(t0.sel[1].t), `depo d${d}: satuan harus sub-baris dan harga berawalan Rp: ${JSON.stringify(t0.sel)}`);
   }
   // kolom kosong tidak diberi awalan Rp
@@ -153,7 +154,7 @@ const renderRt = (p, m) => p.evaluate(async m => {
 
   // ===== Dokumen terbit lama (kelas isl-dep, 4 kolom) tetap memakai gaya lama =====
   const lama = JSON.parse(JSON.stringify(depo));
-  lama.fl.blok = depo.fl.blok.map(b => ({ jenis: 'tabel', kelas: 'isl-dep', cap: b.cap, sub: b.sub, kolom: [{ h: 'Layanan', w: 40, a: 'l' }, { h: '20 ft (Rp)', w: 18, a: 'c' }, { h: '40 ft (Rp)', w: 18, a: 'c' }, { h: 'Note', w: 24, a: 'l' }], baris: b.baris.map(r => ({ c: [r.c[0].v, r.c[1].v, (r.c[2] || { v: '' }).v, r.c[0].sat || '—'] })) }));
+  lama.fl.blok = depo.fl.blok.filter(b => b.jenis === 'tabel').map(b => ({ jenis: 'tabel', kelas: 'isl-dep', cap: b.cap, sub: b.sub, kolom: [{ h: 'Layanan', w: 40, a: 'l' }, { h: '20 ft (Rp)', w: 18, a: 'c' }, { h: '40 ft (Rp)', w: 18, a: 'c' }, { h: 'Note', w: 24, a: 'l' }], baris: b.baris.map(r => ({ c: [r.c[0].v, r.c[1].v, (r.c[2] || { v: '' }).v, r.c[0].sat || '—'] })) }));
   const hl = (await render(p, lama, 0)).flat();
   cek(hl.length >= 4 && hl.every(t => /isl-dep\b/.test(t.kelas) && !/isl-kartu/.test(t.kelas) && t.kolom === 4 && t.thead === 1 && t.lencana === ''), 'dokumen lama: harus tetap gaya isl-dep (4 kolom, judul kolom tiap kelompok, tanpa lencana): ' + JSON.stringify(hl.map(t => [t.kelas, t.kolom, t.thead])));
 

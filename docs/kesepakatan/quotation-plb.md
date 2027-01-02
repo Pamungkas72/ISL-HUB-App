@@ -40,3 +40,19 @@ Saklar blok B, D, E, F, G, H, lampiran foto; saklar butir S&K: overtime, minimum
 ## Terbuka
 - Thread Artifact: susunan dokumen BC pemasukan/pengeluaran (menunggu tim customs); desain storage.
 - Penerapan ke aplikasi: PLB di aplikasi memakai mesin `pilih` (katalog layanan generik); template tetap A–H ini perlu keputusan arsitektur (mesin baru seperti Gudang atau menyesuaikan `pilih`), plus terjemahan EN (`DOK_EN`) dan uji `uji-asap`.
+
+## Revisi 2 Jan 2027 (template PLB versi 4)
+Quotation PLB baru memakai versi 4; quotation lama tetap versi 3. Acuan: `prototipe/form-blok-layanan/`.
+
+| Jika | Maka |
+|---|---|
+| Form PLB baru dibuka | Semua blok menyala, tarif terisi dari tarif bawaan di database (samar; pekat bila diubah) |
+| Master menekan "Jadikan tarif ini bawaan PLB" | Tarif terisi disimpan di pengaturan dokumen; angka tidak masuk repo |
+| Tarif kosong atau nol | Barisnya tidak tercetak |
+| Judul blok, keterangan, atau judul kolom diketik | Dipakai di form dan PDF |
+| Blok digeser, ditambah, atau blok buatan dihapus | Huruf di PDF mengikuti urutan |
+| Storage bulanan | Per m², sewa dedicated dengan luas area dikunci; tanpa itu tarif harian per revenue ton |
+| Layanan diberi catatan | Tercetak di kolom Catatan; satuan tetap di kolom satuan |
+
+Blok dan baris: Trucking LCL (2 CBM pertama, per CBM berikutnya) menjadi blok sendiri; Handling gudang memuat container 20 ft, 40 ft, LCL in, LCL out; Breakbulk masuk Customs clearance; Trucking berisi Repo dan Import Gudang PLB. Syarat minimum luas dan masa sewa dihapus.
+Belum termasuk: tambah kolom di PLB.

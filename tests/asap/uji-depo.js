@@ -436,8 +436,11 @@ async function siapkan(browser, peran, pengaturan) {
     b = await p.evaluate(() => ({ baris: window.__qt._Q.edit.baris.map(x => x.item), isi: document.querySelector('.fl-ck__n').textContent.trim(), inputs: document.querySelectorAll('[data-fl="rows.0.1.h20"]').length }));
     cek(b.baris.length === 23 && !b.baris.some(x => /Storage Container DG/.test(x)) && b.isi === '3 / 4' && b.inputs === 0, 'centang: layanan yang dilepas centangnya tidak boleh ikut dan kotak harganya tersembunyi: ' + JSON.stringify(b));
     // PDF: hanya layanan tercentang dan berharga
-    const dok = await p.evaluate(() => window.ISLFL.dok(window.__qt._Q.edit).blok.map(x => x.baris.length));
+    const dok = await p.evaluate(() => window.ISLFL.dok(window.__qt._Q.edit).blok.filter(x => x.jenis === 'tabel').map(x => x.baris.length));
     cek(JSON.stringify(dok) === '[3,5,3,1]', 'centang: PDF memuat layanan tercentang dan berharga (rekomendasi otomatis), tanpa DG yang dilepas: ' + JSON.stringify(dok));
+    /* tampilan disetujui 2 Jan 2027: catatan terpisah dari satuan, penanda gaya3 ikut ke model */
+    const g3 = await p.evaluate(() => { const d = window.ISLFL.dok(window.__qt._Q.edit); return { g: d.gaya3, cat: d.blok.filter(x => x.jenis === 'ctn').flatMap(x => x.baris.map(r => r.k)), sat: d.blok.filter(x => x.jenis === 'tabel').flatMap(x => x.baris.map(r => r.c[0].sat)) }; });
+    cek(g3.g === true && g3.cat.join() === 'Terminal Peti Kemas / Depo' && !g3.sat.some(x => /gatepass/.test(x)), 'depo: catatan harus terpisah dari satuan: ' + JSON.stringify(g3));
     // buka kelompok B, ubah nama, tambah layanan manual dengan keterangan
     await p.evaluate(() => document.querySelector('[data-fla="grup-buka"][data-flx="1"]').click()); await p.waitForTimeout(150);
     await p.evaluate(() => document.querySelector('[data-fla="grup-ubah"][data-flx="1"]').click()); await p.waitForTimeout(150);
@@ -769,6 +772,70 @@ async function siapkan(browser, peran, pengaturan) {
     cek(!pdf.sampel && pdf.extra && pdf.lolo, 'PDF: layanan tanpa harga tidak tampil, layanan berharga tetap: ' + JSON.stringify(pdf));
     cek(err.length === 0, 'galat konsol (13): ' + err.join(' | ')); await p.close();
   } catch (er) { gagal.push('skenario 13 berhenti: ' + er.message.split('\n')[0]); }
+
+  // ===== 14. Judul kolom, kolom buatan, dan geser urutan (2 Jan 2027) =====
+  try {
+    const { p, err } = await siapkan(browser, 'master', null);
+    await p.evaluate(() => { window.__qt.baru('c1'); const e = window.__qt._Q.edit; window.ISLFL.terapkanAwal(e, 'depo'); window.__qt.gambar(); }); await p.waitForTimeout(400);
+    const dokKini = () => p.evaluate(() => { const d = window.ISLFL.dok(window.__qt._Q.edit); return d.blok.filter(x => x.jenis === 'tabel').map(x => ({ h: x.huruf, cap: x.cap, kol: x.kolom.map(k => k.h), en: x.kolom[0].hEn, b: x.baris.map(r => r.c.filter(Boolean).map(c => c.v ?? c)) })); });
+    const lama = await dokKini();
+    cek(JSON.stringify(lama[0].kol) === '["Nama layanan","20 ft","40 ft"]' && lama[0].en === 'Service name' && lama.map(x => x.h).join('') === 'ABCD', 'kolom: draf tanpa data baru harus sama seperti sebelumnya: ' + JSON.stringify(lama[0]));
+    const jml = () => p.evaluate(() => JSON.stringify(window.__qt._Q.edit.baris.map(x => [x.item, x.jual])));
+    const harga = await jml();
+    await p.fill('[data-fl="judulKol.b0.uraian"]', 'Layanan <img src=x>'); await p.fill('[data-fl="judulKol.b0.h20"]', '20 kaki');
+    await p.click('[data-fla="kol-tambah"][data-flx="0"]'); await p.waitForTimeout(200);
+    await p.fill('[data-fl="kolX.b0.0.h"]', '45 ft <b>'); await p.fill('[data-fl="rows.0.0.x.' + await p.evaluate(() => window.__qt._Q.edit.formLini.s.kolX.b0[0].id) + '"]', '1500000');
+    const id = await p.evaluate(() => window.__qt._Q.edit.formLini.s.kolX.b0[0].id);
+    await p.fill(`[data-fl="rows.0.1.x.${id}"]`, 'Nego <i>'); await p.locator(`[data-fl="rows.0.1.x.${id}"]`).blur(); await p.waitForTimeout(200);
+    cek(await p.inputValue(`[data-fl="rows.0.0.x.${id}"]`) === '1.500.000', 'kolom buatan: angka harus diberi pemisah ribuan');
+    cek(await jml() === harga, 'kolom buatan tidak boleh ikut dihitung sebagai harga');
+    let d = await dokKini();
+    cek(JSON.stringify(d[0].kol) === JSON.stringify(['Layanan <img src=x>', '20 kaki', '40 ft', '45 ft <b>']) && d[0].b[0][3] === '1.500.000' && d[0].b[1][3] === 'Nego <i>' && d[0].b[2][3] === '—' && d[1].kol.length === 3, 'kolom: judul dan nilai harus masuk dokumen: ' + JSON.stringify(d[0]));
+    const pdf = await p.evaluate(async () => { const e = window.__qt._Q.edit; window.ISLFL.sinkron(e); const m = window.__qt._R.bangunModel(e, window.__islCU.S.customers[0]); const h = await window.__qt._renderDok(m, window.__qt._aset(), { watermark: '', densitas: 0 }); const t = h.pages.map(x => x.textContent).join(' '), inj = h.pages.reduce((n, x) => n + x.querySelectorAll('img[src="x"],td i,th b').length, 0); h.host.remove(); return { judul: t.includes('Layanan <img src=x>') && t.includes('45 ft <b>'), nilai: t.includes('1.500.000') && t.includes('Nego <i>'), inj }; });
+    cek(pdf.judul && pdf.nilai && pdf.inj === 0, 'kolom: PDF memuat isian sebagai teks (ter-escape): ' + JSON.stringify(pdf));
+    // geser blok (panah) dan layanan (mouse)
+    await p.focus('[data-geser="blok"][data-x="0"]'); await p.keyboard.press('ArrowDown'); await p.waitForTimeout(200);
+    cek(await p.evaluate(() => document.activeElement.dataset.geser === 'blok' && document.activeElement.dataset.x === '0'), 'geser: fokus harus tetap di pegangan');
+    d = await dokKini(); cek(d[0].cap === 'Handling' && d[0].h === 'A' && d[1].cap === 'Storage' && d[1].h === 'B', 'geser blok: urutan dan huruf PDF harus ikut: ' + JSON.stringify(d.map(x => x.h + x.cap)));
+    cek(await p.evaluate(() => [...document.querySelectorAll('.fl-ck__bd')].map(x => x.textContent).join('') + '|' + document.querySelector('.fl-ck__nm b').textContent) === 'ABCD|Handling', 'geser blok: formulir harus ikut urutan');
+    const tarik = async (a, b) => { const x = await p.locator(a).boundingBox(); await p.locator(b).scrollIntoViewIfNeeded(); const u = await p.locator(a).boundingBox(), y = await p.locator(b).boundingBox(); await p.mouse.move(u.x + u.width / 2, u.y + u.height / 2); await p.mouse.down(); await p.mouse.move(y.x + y.width / 2, y.y + y.height * 0.9, { steps: 12 }); await p.mouse.up(); await p.waitForTimeout(200); return x; };
+    const nama = () => p.evaluate(() => window.__qt._Q.edit.formLini.s.rows[0].map(r => r.uraian).slice(0, 3).join('|'));
+    await tarik('[data-geser="baris"][data-x="0.0"]', '.fl-ck.is-buka [data-gsr="baris"][data-gi="1"]');
+    cek(await nama() === 'Storage Container DG|Storage Container Dry|Storage Container Reefer', 'geser layanan (mouse): ' + await nama());
+    d = await dokKini(); cek(d[1].b[0][0] === 'Storage Container DG' && d[1].b[0][3] === 'Nego <i>', 'geser layanan: PDF dan nilai kolom ikut pindah: ' + JSON.stringify(d[1].b.slice(0, 2)));
+    await p.focus('[data-geser="baris"][data-x="0.0"]'); await p.keyboard.press('ArrowDown'); await p.waitForTimeout(200);
+    cek(await nama() === 'Storage Container Dry|Storage Container DG|Storage Container Reefer' && await p.evaluate(() => document.activeElement.dataset.x) === '0.1', 'geser layanan (panah): ' + await nama());
+    // hapus kolom: dokumen kembali tiga kolom
+    await p.click('[data-fla="kol-hapus"][data-flx="0.0"]'); await p.waitForTimeout(200);
+    d = await dokKini(); cek(d[1].kol.length === 3 && !(await p.evaluate(() => JSON.stringify(window.__qt._Q.edit.formLini.s.rows).includes('Nego'))), 'hapus kolom: kolom dan nilainya hilang');
+    // blok tambahan Depo: judul, kolom, geser
+    await p.click('[data-fla="bx-tambah-blok"]'); await p.click('[data-fla="bx-tambah-blok"]'); await p.waitForTimeout(200);
+    await p.click('[data-fla="bx-kol"][data-flx="0"]'); await p.waitForTimeout(200);
+    await p.fill('[data-fl="blokX.0.kol.0.h"]', 'Catatan unit'); await p.fill('[data-fl="blokX.0.hd.n"]', 'Jasa');
+    const kid = await p.evaluate(() => window.__qt._Q.edit.formLini.s.blokX[0].kol[0].id);
+    for (const [b, n] of [[0, 'Fumigasi'], [1, 'Survey']]) { await p.fill(`[data-fl="blokX.${b}.rows.0.n"]`, n); await p.fill(`[data-fl="blokX.${b}.rows.0.jual"]`, '100000'); }
+    await p.fill(`[data-fl="blokX.0.rows.0.x.${kid}"]`, '2000'); await p.waitForTimeout(200);
+    await p.focus('[data-geser="blok"][data-x="4"]'); await p.keyboard.press('ArrowDown'); await p.waitForTimeout(200);
+    d = await dokKini(); const x = d.slice(-2);
+    cek(x[0].b[0][0] === 'Survey' && JSON.stringify(x[1].kol) === '["Jasa","Catatan unit","Qty","Tarif (Rp)"]' && x[1].b[0][1] === '2.000' && x[0].h + x[1].h === 'EF', 'blok tambahan Depo: judul, kolom, urutan: ' + JSON.stringify(x));
+    // blok buatan disisipkan di antara blok bawaan: formulir, huruf PDF (ID dan English) ikut; draf tanpa urutan campuran tetap
+    const urutDok = en => p.evaluate(en => { const q = window.__qt._Q.edit, d = en ? window.__qt._R.terjemahFL(window.ISLFL.dok(q), 'en') : window.ISLFL.dok(q); return d.blok.filter(b => b.jenis === 'tabel').map(b => b.huruf + ':' + b.cap).join('|'); }, en);
+    const urutForm = () => p.evaluate(() => [...document.querySelectorAll('#fl-root > [data-gsr="blok"]')].map(x => +x.dataset.gi).join());
+    const dasar = await urutDok();
+    cek(await p.evaluate(() => { const s = window.__qt._Q.edit.formLini.s; return s.urut.every(k => typeof k === 'number' || s.blokX.some(b => b.id === k)); }) && /D:[^|]+\|E:[^|]+\|F:/.test(dasar), 'blok campuran: awalnya blok buatan di bawah: ' + dasar);
+    await p.evaluate(() => { delete window.__qt._Q.edit.formLini.s.urut; window.__qt.gambar(); }); await p.waitForTimeout(200);
+    cek(await urutForm() === '0,1,2,3,4,5', 'draf tanpa urutan: blok buatan di bawah: ' + await urutForm());
+    const nb = await p.evaluate(() => window.__qt._Q.edit.formLini.s.blokX[0].judul);
+    for (let i = 0; i < 3; i++) { await p.focus('[data-geser="blok"][data-x="4"]'); await p.keyboard.press('ArrowUp'); await p.waitForTimeout(150); }
+    cek(await urutForm() === '0,4,1,2,3,5', 'blok campuran (panah): ' + await urutForm());
+    for (const en of [false, true]) { const u = await urutDok(en); cek(u.split('|')[1] === 'B:' + nb && u.split('|').map(z => z[0]).join('') === 'ABCDEF', `blok campuran: huruf PDF ${en ? 'English' : 'ID'}: ${u}`); }
+    await tarik('[data-geser="blok"][data-x="4"]', '#fl-root > [data-gsr="blok"][data-gi="2"]');
+    cek(await urutForm() === '0,1,2,4,3,5', 'blok campuran (mouse): ' + await urutForm());
+    await p.click('[data-fla="bx-hapus"][data-flx="0"]'); await p.waitForTimeout(200);
+    if (await p.isVisible('.mr-konfirm')) { await p.click('.mr-konfirm .mr-btn--utama, .mr-konfirm .mr-btn--bahaya'); await p.waitForTimeout(200); }
+    cek(await urutForm() === '0,1,2,3,4', 'blok campuran: hapus blok buatan: ' + await urutForm());
+    cek(err.length === 0, 'galat konsol (14): ' + err.join(' | ')); await p.close();
+  } catch (er) { gagal.push('skenario 14 berhenti: ' + er.message.split('\n')[0]); }
 
   console.log(gagal.length ? 'GAGAL:\n- ' + gagal.join('\n- ') : 'Semua skenario lolos.');
   await browser.close();
