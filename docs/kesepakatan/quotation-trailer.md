@@ -9,4 +9,4 @@ Disetujui pemilik 2 Jan 2027 lewat `prototipe/form-blok-layanan/` (tab Trailer, 
 | Syarat dan Ketentuan | judul lebih besar, panel biru dua kolom, utuh (pindah lembar bila tidak muat) |
 | Form | judul kolom bisa diketik, tambah kolom, geser blok dan layanan, catatan di dalam kotak nama; HP: ikon pensil di bawah tombol hapus; judul kolom sejajar dengan nilainya |
 
-Dipertahankan dari aplikasi (tidak ada di prototipe, menunggu keputusan pemilik): sasis, head Tronton, multi drop, pilihan port, harga referensi.
+Keputusan pemilik (2 Jan 2027): **jangan dibangun dulu**. Prototipe disamakan dengan aplikasi (sasis, head Tronton, multi drop, pilihan port, harga referensi) dengan revisi pemilik dipertahankan, untuk semua lini; dibangun setelah disetujui lagi.
