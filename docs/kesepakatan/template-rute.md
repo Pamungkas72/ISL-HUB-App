@@ -27,3 +27,4 @@ Status: **belum dibangun**. Dibangun bersama quotation Distribusi. **Ingatkan pe
 - Kapasitas Tronton: 12 ton · 55 cbm (jawaban pemilik 2 Jan 2027); ringkasan kapasitas tampil saat terlipat.
 
 - HP: kotak centang tersembunyi; muncul setelah baris ditahan sebentar (Distribusi dan Trailer).
+- Tombol "Pratinjau" di kartu Dokumen dihapus di Distribusi dan Trailer (diganti tombol "Lihat PDF").
