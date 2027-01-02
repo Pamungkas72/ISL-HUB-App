@@ -387,6 +387,7 @@ body.mode-hp header .wrap,body.mode-hp main{display:none}
  div.tb div.rw.j.buka .nma .kotak textarea.ct{display:block!important}
  div.tb div.rw.j.buka .act .pensil{display:none}
 }
+.klaster{display:flex;gap:10px;align-items:center;border:1px solid var(--bd);border-radius:10px;padding:8px 12px;min-height:44px}.klaster input{width:auto;min-height:0}.klaster span{display:flex;justify-content:space-between;flex:1;gap:10px}.klaster small{color:var(--mu)}
 </style>
 </head>
 <body>
@@ -1339,6 +1340,29 @@ const tanya = (judul, isi, ok, jalan) => {
   d.innerHTML = `<form method="dialog"><h2>${esc(judul)}</h2><div>${isi}</div><div class="foot"><button type="button" data-tutup>Batal</button><button value="ok" class="pr">${esc(ok)}</button></div></form>`;
   d.querySelector('[data-tutup]').addEventListener('click', () => d.close()); d.returnValue = ''; d.onclose = () => { if (d.returnValue === 'ok') jalan(d); }; d.showModal();
 };
+/* isi cepat per klaster (permintaan pemilik 2 Jan 2027): pick up Jakarta; di aplikasi diatur di Pengaturan. Angka contoh. */
+const KLASTER = ['Jabodetabek', 'Jawa Barat', 'Jawa Tengah', 'Jawa Timur', 'Bali'];
+const tplAwal = () => ({ 'Jabodetabek': [['Contoh Bekasi', 1100000, 1500000, 2100000], ['Contoh Bogor', 1200000, 1600000, 2200000], ['Contoh Tangerang', 1150000, 1550000, 2150000]], 'Jawa Barat': [['Contoh Karawang', 1400000, 1900000, 2600000], ['Contoh Bandung', 2200000, 2900000, 3900000]] });
+const tplData = () => (S._tpl ||= tplAwal());
+function pilihTemplate(x) {
+  const t = tplData();
+  tanya('Isi rute dari template', `<div class="mu" style="margin-bottom:6px">Pick up: Jakarta</div><div style="display:grid;gap:6px">${KLASTER.map((k, i) => `<label class="klaster"><input type="radio" name="klaster" value="${k}" ${i ? '' : 'checked'}><span><b>${k}</b><small>${t[k]?.length ? t[k].length + ' tujuan' : 'belum diisi'}</small></span></label>`).join('')}</div><label class="cek" style="margin-top:8px"><input type="checkbox" id="tpl-atur"> Atur isi template dulu (di aplikasi: Pengaturan)</label>`, 'Lanjut', d => {
+    const k = d.querySelector('[name=klaster]:checked').value, atur = d.querySelector('#tpl-atur').checked;
+    setTimeout(() => (atur || !t[k]?.length ? isiTemplate(x, k) : pakaiTemplate(x, k)));
+  });
+}
+function isiTemplate(x, k) {
+  const kol = L().blok[x].kol.map(n => n.replace(' (Rp)', ''));
+  tanya(`Template ${k}`, `<div class="mu">${tplData()[k]?.length ? 'Ubah' : 'Template belum ada. Isi dulu'}: satu tujuan per baris, urutan <b>Tujuan; ${esc(kol.join('; '))}</b></div><textarea id="tpl-isi" rows="6" style="width:100%;margin-top:6px" placeholder="Contoh Semarang; 3500000; 4500000; 6000000">${esc((tplData()[k] || []).map(b => b.join('; ')).join('\n'))}</textarea>`, 'Simpan dan pakai', d => {
+    const baris = d.querySelector('#tpl-isi').value.split('\n').map(l => l.split(';').map(v => v.trim())).filter(l => l[0]).map(([n, ...h]) => [n, ...h.map(v => Number(v.replace(/\D/g, '')) || '')]);
+    tplData()[k] = baris; if (baris.length) pakaiTemplate(x, k); else gambar();
+  });
+}
+function pakaiTemplate(x, k) {
+  const b = L().blok[x], ada = new Set(b.baris.map(r => r.n.trim().toLowerCase())), baru = tplData()[k].filter(t => !ada.has(t[0].toLowerCase()));
+  b.baris = [...b.baris.filter(r => r.h.some(Boolean)), ...baru.map(([n, ...h]) => ({ n, c: '', h: b.kol.map((_, i) => rp(h[i] || '')) }))];
+  Object.assign(b, { skema: 'tetap', pickup: b.pickup || 'Jakarta' }); gambar(); toast(`${baru.length} tujuan ${k} ditambahkan`);
+}
 /* geser urutan: tekan pegangan lalu tarik (mouse dan sentuh), atau tombol panah di keyboard */
 const pindah = (jenis, x, ke) => {
   const [i, j] = String(x).split('.').map(Number), a = jenis === 'blok' ? L().blok : L().blok[i].baris, dari = jenis === 'blok' ? i : j;
@@ -1395,7 +1419,7 @@ const aksi = {
   'drop-hapus': x => { baris(x).drop.splice(x.split('.')[2], 1); },
   svc: x => { baris(x).svc = x.split('.')[2]; },
   cek: x => { const r = baris(x), f = x.split('.')[2]; r[f] = !r[f]; },
-  tpl: x => { const b = L().blok[x], ada = new Set(b.baris.map(r => r.n.trim().toLowerCase())), baru = RUTE_TPL.filter(n => !ada.has(n.toLowerCase())); b.baris = [...b.baris.filter(r => r.h.some(Boolean) || (r.n && r.n !== 'Rute pengiriman')), ...baru.map(n => ({ n, c: '', h: b.kol.map(() => '') }))]; if (!b.skema) Object.assign(b, { skema: 'tetap', pickup: b.pickup || 'Jakarta' }); toast(`${baru.length} rute ditambahkan dari template`); },
+  tpl: x => { pilihTemplate(x); return false; },
   'hapus-kosong': x => { const b = L().blok[x], lama = b.baris; b.baris = lama.filter(r => r.n.trim() && r.n !== 'Rute pengiriman' || r.cat?.trim() || r.h.some(Boolean)); lalu = () => { b.baris = lama; }; toast(`${lama.length - b.baris.length} baris kosong dihapus`); },
   'isi-persen': x => {
     const b = L().blok[x], o = b.kol.map((k, i) => `<option value="${i}">${esc(k)}</option>`).join('');
