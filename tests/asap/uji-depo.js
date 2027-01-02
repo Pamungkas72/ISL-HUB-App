@@ -837,6 +837,39 @@ async function siapkan(browser, peran, pengaturan) {
     cek(err.length === 0, 'galat konsol (14): ' + err.join(' | ')); await p.close();
   } catch (er) { gagal.push('skenario 14 berhenti: ' + er.message.split('\n')[0]); }
 
+  // ===== 15. Trailer: popup head/sasis, lembar HP, geser lokasi, kolom buatan (2 Jan 2027) =====
+  try {
+    const { p, err } = await siapkan(browser, 'master', null);
+    await p.evaluate(() => { window.__qt.baru('c1'); window.ISLFL.terapkanAwal(window.__qt._Q.edit, 'trucking_trailer'); window.__qt.gambar(); }); await p.waitForTimeout(400);
+    const rows = () => p.evaluate(() => window.__qt._Q.edit.formLini.s.rows['0']);
+    cek(await p.evaluate(() => document.querySelectorAll('.trl-blok').length === 3), 'trailer: quotation baru menampilkan Import, REPO, dan Domestik');
+    await p.evaluate(() => { window.__qt._Q.edit.formLini.s.off = { 1: true, 2: true }; window.__qt.gambar(); });
+    cek(await p.evaluate(() => document.querySelectorAll('.trl-blok').length === 1), 'trailer: draf lama dengan blok tersembunyi tetap tersembunyi');
+    await p.fill('[data-fl="rows.0.0.rute"]', 'Cikarang'); await p.fill('[data-fl="rows.0.0.ket"]', 'Catatan <img src=x>'); await p.fill('[data-fl="rows.0.0.h20"]', '1000000');
+    cek(await p.inputValue('[data-fl="rows.0.0.ket"]') === 'Catatan <img src=x>', 'trailer: catatan textarea tidak boleh terhapus saat mengetik harga');
+    await p.click('[data-fla="truk"][data-flx="0.0"]'); await p.click('[data-fla="truk-head"][data-flx="tronton"]'); await p.fill('[data-trlsas]', 'Car <b>'); await p.click('[data-fla="truk-lain"]');
+    let r = await rows(); cek(r[0].hd === 'tronton' && r[0].bnt === 'Car <b>', 'trailer: popup head dan sasis ketikan: ' + JSON.stringify(r[0]));
+    await p.click('[data-fla="truk-reset"]'); r = await rows(); cek(!r[0].hd && !r[0].bnt, 'trailer: kembalikan bawaan'); await p.keyboard.press('Escape');
+    cek(await p.evaluate(() => !document.querySelector('.trl-pop')), 'trailer: Escape menutup popup');
+    await p.click('[data-fla="buntut-tambah"]'); await p.fill('[data-fl="rows.0.1.h40"]', '2000000');
+    await p.click('[data-fla="baris-tambah"][data-flx="0"]'); await p.fill('[data-fl="rows.0.2.rute"]', 'Serang'); await p.fill('[data-fl="rows.0.2.h20"]', '3000000');
+    await p.focus('.trl-ln [data-geser="lok"][data-gsr], .trl-ln [data-geser="lok"] >> nth=0'); await p.keyboard.press('ArrowDown'); await p.waitForTimeout(200);
+    r = await rows(); cek(r[0].rute === 'Serang' && r[1].rute === 'Cikarang' && r[2].bnt === 'Flatbed' && r[1].g === r[2].g, 'trailer: geser lokasi membawa semua sasisnya: ' + JSON.stringify(r.map(x => [x.rute, x.bnt])));
+    await p.click('[data-fla="kol-tambah"][data-flx="0"]'); await p.fill('[data-fl="kolX.b0.0.h"]', 'Waktu <i>'); const id = await p.evaluate(() => window.__qt._Q.edit.formLini.s.kolX.b0[0].id);
+    await p.fill(`[data-fl="rows.0.0.x.${id}"]`, '2 hari'); await p.fill('[data-fl="judulKol.b0.rute"]', 'Tujuan gudang');
+    await p.click('[data-fla="ukr-trl"][data-flx="h40"]'); await p.click('[data-fla="kol-tambah"][data-flx="0"]'); await p.fill('[data-fl="kolX.b0.1.h"]', '45 ft'); await p.locator('[data-fl="kolX.b0.1.h"]').blur(); await p.waitForTimeout(300);
+    const d = await p.evaluate(async () => { const e = window.__qt._Q.edit; window.ISLFL.sinkron(e); const m = window.__qt._R.bangunModel(e, window.__islCU.S.customers[0]), h = await window.__qt._renderDok(m, window.__qt._aset(), { watermark: '', densitas: 0 }); const t = h.pages.map(x => x.textContent).join(' '), inj = h.pages.reduce((n, x) => n + x.querySelectorAll('img[src="x"]').length, 0); h.host.remove(); return { kol: m.fl.blok[0].kolom.map(k => k.h), t, inj }; });
+    cek(JSON.stringify(d.kol) === JSON.stringify(['Tujuan gudang', '20 FT', '45 FT', 'Waktu <i>']) && d.t.includes('Catatan <img src=x>') && d.t.includes('2 hari') && !d.inj, 'trailer: kolom dan isian masuk PDF sebagai teks: ' + JSON.stringify(d.kol));
+    // HP: daftar ringkas, ketuk membuka lembar isian, tanpa luapan
+    await p.keyboard.press('Escape'); await p.setViewportSize({ width: 390, height: 800 }); await p.waitForTimeout(200);   /* tambah lokasi sempat membuka lembar */
+    cek(await p.isVisible('.trl-isian >> nth=0') && !(await p.isVisible('[data-fl="rows.0.0.rute"]')), 'trailer HP: daftar ringkas, isian tersembunyi');
+    await p.click('.trl-isian >> nth=0'); await p.waitForTimeout(200);
+    cek(await p.isVisible('[data-fl="rows.0.0.rute"]') && await p.evaluate(() => getComputedStyle(document.querySelector('.trl-rw.buka>.trl-isi')).position) === 'fixed', 'trailer HP: lembar isian terbuka dari bawah');
+    await p.click('.trl-rw.buka .trl-selesai'); await p.waitForTimeout(200);
+    cek(!(await p.isVisible('[data-fl="rows.0.0.rute"]')), 'trailer HP: Selesai menutup lembar');
+    cek(err.length === 0, 'galat konsol (15): ' + err.join(' | ')); await p.close();
+  } catch (er) { gagal.push('skenario 15 berhenti: ' + er.message.split('\n')[0]); }
+
   console.log(gagal.length ? 'GAGAL:\n- ' + gagal.join('\n- ') : 'Semua skenario lolos.');
   await browser.close();
   process.exit(gagal.length ? 1 : 0);

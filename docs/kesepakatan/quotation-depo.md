@@ -23,7 +23,6 @@ Kotak Perihal, isi S&K, Fee administrasi (per invoice, satu tarif di kanan), dan
 | Blok atau layanan digeser (pegangan atau panah atas/bawah) | urutan dan huruf blok di PDF ikut |
 
 ## Belum dibangun
-- Blok tambahan ("+ Tambah blok") digeser di antara sesamanya saja, belum bisa disisipkan di antara blok bawaan.
 - Ekspor Word: disamakan setelah isian form selesai (termasuk judul dan kolom buatan).
 - Tombol kirim email/WhatsApp (`kirim-quotation.md`): dibangun setelah semua lini.
 - Geser di layar sentuh asli belum dicoba.

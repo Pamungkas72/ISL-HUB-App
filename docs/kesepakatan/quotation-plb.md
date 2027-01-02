@@ -12,7 +12,7 @@ Status: **prototipe PDF disetujui pemilik ("sudah cukup", 20 Des)**. Prototipe d
 | E Storage | indoor/outdoor, curah indoor/outdoor, kolom Harian dan Bulanan (per revenue ton) | saklar |
 | F Trucking | pelabuhan ↔ gudang PLB, 20/40 ft per trip | saklar |
 | G Lainnya | Lartas, Surveyor, Inspection, Inventory management (inbound dan outbound, satu layanan), pemeriksaan fisik, laporan mutasi | saklar |
-| H Overtime | hari kerja Rp 350.000/jam, hari libur Rp 400.000/jam | saklar |
+| H Overtime | tarif hari kerja dan hari libur per jam (diisi di aplikasi) | saklar |
 | L Lampiran foto | 2/4/6 foto gudang, judul dan keterangan diisi di form, alamat lokasi di bawah judul | saklar |
 Angka di prototipe adalah **contoh**.
 
