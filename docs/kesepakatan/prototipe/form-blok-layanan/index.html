@@ -310,6 +310,12 @@ body.mode-hp header .wrap,body.mode-hp main{display:none}
 .badan td small.lbl{display:inline;margin-left:6px;font-weight:700;color:#0E5A82}
 .badan th small{display:block;font:600 7.6px/10px ISLInt,Arial;letter-spacing:0;text-transform:none}
 @media(max-width:719px){.sas{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));border-top:1px dashed var(--bd);padding-top:6px;position:relative}.sas>.sas-l{grid-column:1/-1;padding:0 40px 0 0;min-height:32px;display:flex;align-items:center}div.tb div.rw .sas>div.act{top:6px;right:0}}
+.rw.sembunyi.sembunyi.sembunyi{display:none}
+.foto{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}.foto figure{margin:0;display:grid;gap:4px}.foto img{width:100%;height:90px;object-fit:cover;border-radius:8px}
+.badan table.x{border-spacing:0;margin:2px 0 6px}.badan table.x th{text-align:left;padding:0 6px 3px;letter-spacing:.4px}.badan table.x td{height:auto;border:0;border-bottom:1px solid #C5D3E2;border-radius:0;background:none;padding:4px 6px;text-align:left;font:600 10.4px/1.35 ISLInt,Arial}
+.badan table.x .r{text-align:right}.badan table.x tr.tot td{font:800 11px ISLPJS,Arial;background:#EFF7FD}
+.badan .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.badan .chips span{background:#EFF7FD;border-radius:8px;padding:4px 10px;font-size:10px}
+.badan .gal{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0}.badan .gal figure{margin:0}.badan .gal img{width:100%;height:190px;object-fit:cover;border-radius:10px;display:block}.badan .gal figcaption{font-size:10px;color:#5D7085}
 </style>
 </head>
 <body>
@@ -382,6 +388,12 @@ const awal = () => ({ ...lain(),
 });
 const keCatatan = d => d.sce.blok.forEach(b => b.baris.forEach(x => { if (x.c) x.cat = x.c; x.c = ''; }));
 /* tarif bawaan tampil samar sampai diubah */
+const pindahHarga = (d, blok) => {
+  const lama = (d.blok || []).flatMap(b => b.baris).filter(r => r.h?.some(Boolean)), sisa = new Set(lama);
+  blok.forEach(b => b.baris.forEach(r => { const x = lama.find(y => sisa.has(y) && y.n.toLowerCase() === r.n.toLowerCase()); if (x) { r.h = r.h.map((v, i) => x.h[i] || v); r.cat = x.cat; sisa.delete(x); } }));
+  if (sisa.size) blok.push({ nama: 'Layanan tersimpan sebelumnya', sub: '', kol: ['Tarif (Rp)'], off: false, baris: [...sisa].map(r => ({ ...r, h: [r.h[0]] })) });
+  d.blok = blok;
+};
 const tandaiBawaan = d => Object.keys(d).forEach(t => d[t].blok.forEach(b => b.baris.forEach(r => { r.d = [...r.h]; })));
 const samar = (r, x) => r.h[x] && r.h[x] === r.d?.[x] ? ' bw' : '';
 /* data contoh fiktif Trailer (diminta pemilik 2 Jan 2027) supaya PDF terlihat terisi; bukan tarif asli */
@@ -398,7 +410,7 @@ const contohSasis = d => {
   b[0].sas = [g('Flatbed', false, 2650000, 2850000), g('Lowbed', false, 4200000, 4600000)];
   Object.assign(b[1], { hd: true }); b[1].sas = [g('Dolly', true, 3100000, 3400000)];
 };
-const bawaanAwal = () => { const d = awal(); contohTrailer(d); contohSasis(d); keCatatan(d); tandaiBawaan(d); return d; };
+const bawaanAwal = () => { const d = awal(); ['trailer'].forEach(() => { d.trailer.blok.slice(1).forEach(b => { b.off = true; }); }); ['gudang', 'oy', 'ff', 'cc', 'plb'].forEach(t => LX[t]?.pastikan?.(d[t])); contohTrailer(d); contohSasis(d); keCatatan(d); tandaiBawaan(d); return d; };
 const daftarCatatan = b => b.baris.filter(r => r.cat?.trim() && berisi(r)).map(r => `<li><b>${esc(r.n || 'Layanan')}:</b> ${esc(r.cat)}</li>`).join('');
 /* ---- fitur aplikasi Trailer dan Distribusi (public/js/formulir-lini.js); tarif referensi di sini contoh, bukan tarif asli ---- */
 const REF_TRL = [['Tujuan Contoh Utara', 1500000, 1600000], ['Tujuan Contoh Timur', 2100000, 2200000], ['Tujuan Contoh Selatan', 2400000, 2500000], ['Tujuan Contoh Barat', 2700000, 2800000], ['Kawasan Industri Contoh Bekasi', 2000000, 2100000]];
@@ -410,7 +422,7 @@ const BODY = ['Box Dry', 'Box Reefer', 'Bak', 'Lost bak', 'Wing Box', 'Three way
 const SKEMA = [['', 'Tanpa keterangan pick up'], ['tetap', 'Satu pick up, banyak tujuan'], ['pasangan', 'Rute berpasangan (asal → tujuan)']];
 const RUTE_TPL = ['Jakarta', 'Bogor', 'Depok', 'Tangerang', 'Bekasi', 'Cikarang', 'Cikampek', 'Serang', 'Legok', 'Cikupa'];
 const garis = r => [r, ...(r.sas || [])];
-const berisi = r => garis(r).some(g => g.h.some(Boolean));
+const berisi = r => !r.sembunyi && garis(r).some(g => g.h.some(Boolean));
 const angka = v => Number(String(v ?? '').replace(/\D/g, ''));
 const adaDrop = d => d.blok.some(b => !b.off && b.baris.some(r => r.drop?.length));
 const refNilai = (b, r, g, j) => { if (tab !== 'trailer' || !b.ref || g.bnt) return ''; const e = REF_TRL.find(x => x[0].toLowerCase() === r.n.trim().toLowerCase()), i = /^20/.test(b.kol[j]) ? 1 : /^40/.test(b.kol[j]) ? 2 : 0; return e && i ? rp(e[i]) : ''; };
@@ -418,10 +430,12 @@ const denganRef = (b, r, g) => ({ ...g, h: g.h.map((v, j) => v || refNilai(b, r,
 const pakaiRef = () => tab !== 'trailer' ? [] : L().blok.filter(b => !b.off && b.ref).flatMap(b => b.baris.flatMap(r => garis(r).flatMap(g => b.kol.map((k, j) => !g.h[j] && refNilai(b, r, g, j) ? `${r.n} (${k.replace(' (Rp)', '')}): Rp ${refNilai(b, r, g, j)}` : '').filter(Boolean))));
 const kunciMin = (r, k) => `${r.n.trim().toLowerCase()}|${k.replace(/[. ]/g, '')}`;
 const minimum = (b, r, g, j) => (L().min || {})[kunciMin(r, b.kol[j])] || angka(refNilai(b, r, g, j));
+const SARAN_TRL = { 'Kawasan Industri Contoh Cikarang': [2350000, 2500000], 'Gudang Contoh Karawang': [2650000, 2800000] };
 const petunjukMin = (b, r, g, i, j, h) => {
-  if (tab !== 'trailer' || !L().internal || g.bnt || /^45/.test(b.kol[h]) || !r.n.trim()) return '';
+  if (!['trailer', 'dist', 'unit'].includes(tab) || !L().internal || g.bnt || /^45/.test(b.kol[h]) || !r.n.trim() || (tab === 'unit' && !/sewa/i.test(b.kol[h]))) return '';
+  const sr = tab === 'trailer' && !g.h[h] && SARAN_TRL[r.n.trim()], sv = sr && sr[/^40/.test(b.kol[h]) ? 1 : 0];
   const m = minimum(b, r, g, h), v = angka(g.h[h]), rendah = m && v && v < m;
-  return `<span class="mn-t${rendah ? ' rendah' : ''}">${m ? (rendah ? `▼ Di bawah tarif minimum Rp ${rp(m)}` : `Tarif minimum: Rp ${rp(m)}`) : 'Tarif minimum: belum ada'}<button type="button" data-a="min-atur" data-x="${i}.${j}.${h}" aria-label="Atur tarif minimum">✎</button></span>`;
+  return `<span class="mn-t${rendah ? ' rendah' : ''}">${m ? (rendah ? `▼ Di bawah tarif minimum Rp ${rp(m)}` : `Tarif minimum: Rp ${rp(m)}`) : 'Tarif minimum: belum ada'}<button type="button" data-a="min-atur" data-x="${i}.${j}.${h}" aria-label="Atur tarif minimum">✎</button>${sv ? `<br>Saran Master Rate: Rp ${rp(sv)} (usang)` : ''}</span>`;
 };
 /* ukuran (Trailer) dan unit kendaraan (Distribusi): kolom ditambah atau dilepas, harga disimpan */
 const adaKol = k => L().blok.some(b => b.kol.includes(k));
@@ -457,7 +471,7 @@ const skUnit = (d, dasar) => {
 const CC_BAGIAN = { Pelabuhan: /Line Container/, Bandara: /Airport/ };
 const aturCc = (d, laut, udara) => d.blok.forEach(b => { const mau = CC_BAGIAN.Pelabuhan.test(b.nama) ? laut : CC_BAGIAN.Bandara.test(b.nama) ? udara : null; if (mau !== null) b.off = !mau || (d.arah === 'ekspor' && /Red Line/.test(b.nama)); });
 const bagianAktif = (d, k) => d.blok.some(b => !b.off && CC_BAGIAN[k].test(b.nama));
-const infoPdf = d => tab === 'unit' ? [`Tipe sewa: ${TIPE_SEWA[d.tipeSewa || 'lepas']}`, `Masa sewa: ${d.masa || '12 bulan'}`, d.area ? `Area pemakaian: ${d.area}` : ''] : tab === 'cc' ? [bagianAktif(d, 'Pelabuhan') ? `Pelabuhan: ${d.port ?? 'Tanjung Priok, Jakarta'}` : '', bagianAktif(d, 'Bandara') ? `Bandara: ${d.bandara ?? 'Soekarno-Hatta (CGK)'}` : ''] : d.info || [];
+const infoPdf = d => LX[tab]?.info ? LX[tab].info(d) : tab === 'unit' ? [`Tipe sewa: ${TIPE_SEWA[d.tipeSewa || 'lepas']}`, `Masa sewa: ${d.masa || '12 bulan'}`, d.area ? `Area pemakaian: ${d.area}` : ''] : tab === 'cc' ? [bagianAktif(d, 'Pelabuhan') ? `Pelabuhan: ${d.port ?? 'Tanjung Priok, Jakarta'}` : '', bagianAktif(d, 'Bandara') ? `Bandara: ${d.bandara ?? 'Soekarno-Hatta (CGK)'}` : ''] : d.info || [];
 const kartuLini = d => {
   const isi = (k, l, ph, v = d[k]) => `<label class="f">${l}<input data-p="${k}" value="${esc(v ?? '')}" placeholder="${ph}"></label>`;
   const pilih = (k, l, o) => `<label class="f">${l}<select data-p="${k}">${Object.entries(o).map(([v, t]) => `<option value="${v}"${d[k] === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
@@ -465,7 +479,21 @@ const kartuLini = d => {
   const chip = (a, x, on) => `<button type="button" class="chip" data-a="${a}" data-x="${x}" aria-pressed="${on}">${x}</button>`;
   return `<div class="card atur"><h2>Template</h2><div class="seg">${['Impor', 'Ekspor'].map(v => chip('cc-arah', v, (d.arah || 'impor') === v.toLowerCase())).join('')}</div><div class="seg"><b>Bagian di tabel dan PDF</b>${Object.keys(CC_BAGIAN).map(k => chip('cc-bagian', k, bagianAktif(d, k))).join('')}</div><div class="g2">${isi('port', 'Pelabuhan', 'Tanjung Priok, Jakarta', d.port ?? 'Tanjung Priok, Jakarta')}${isi('bandara', 'Bandara', 'Soekarno-Hatta (CGK)', d.bandara ?? 'Soekarno-Hatta (CGK)')}</div></div>`;
 };
+/* isian dan PDF khusus per lini */
+const LX = {};
+const ambil = (o, p) => p.split('.').reduce((a, k) => a?.[k], o);
+const taruhNilai = (o, p, v) => { const k = p.split('.'), z = k.pop(); k.reduce((a, x) => a[x] ??= {}, o)[z] = v; };
+const F = {
+  teks: (p, l, ph = '', angka) => `<label class="f">${l}<input data-p="${p}" value="${esc(ambil(L(), p))}" placeholder="${esc(ph)}"${angka ? ' inputmode="numeric"' : ''}></label>`,
+  pilih: (p, l, o) => `<label class="f">${l}<select data-p="${p}">${o.map(x => Array.isArray(x) ? x : [x, x]).map(([v, t]) => `<option value="${esc(v)}"${String(ambil(L(), p)) === String(v) ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`,
+  cek: (p, l) => `<label class="cek"><input type="checkbox" data-a="tog" data-x="${p}" ${ambil(L(), p) ? 'checked' : ''}> ${l}</label>`,
+  foto: (p, l) => `<div><b class="mu">${l}</b><div class="foto">${(ambil(L(), p) || []).map((f, i) => `<figure><img src="${f.src}" alt=""><input data-p="${p}.${i}.judul" value="${esc(f.judul)}" placeholder="Judul foto" aria-label="Judul foto ${i + 1}"><button type="button" data-a="foto-hapus" data-x="${p}.${i}">Hapus</button></figure>`).join('')}</div><input type="file" accept="image/*" multiple data-foto="${p}" aria-label="${l}"></div>`
+};
+const galeri = (taruh, cap, foto) => { for (let i = 0; i < foto.length; i += 2) taruh(`${i ? '' : `<div class="isl-h4">${esc(cap)}</div>`}<div class="gal">${foto.slice(i, i + 2).map(f => `<figure><img src="${f.src}" alt=""><figcaption>${esc(f.judul)}</figcaption></figure>`).join('')}</div>`); };
+const barisFoto = (d, p) => (ambil(d, p) || []).slice(0, 6);
 const kartuAtur = d => {
+  LX[tab]?.pastikan?.(d);
+  if (LX[tab]?.kartu) return LX[tab].kartu(d);
   if (tab === 'unit' || tab === 'cc') return kartuLini(d);
   if (!KOL_TAB[tab]) return '';
   d.kap ||= {};
@@ -475,7 +503,7 @@ const kartuAtur = d => {
     ${trl ? '' : `<div class="seg"><b>Kelas di tabel dan PDF</b>${KOL_TAB[tab].map(chip).join('')}</div>`}
     ${trl ? '<div class="mu">Sasis Skeleton standar dan tidak ditulis di PDF; hanya Head Tronton, Flatbed, Lowbed, Dolly yang tampil.</div>' : `<div class="g2">${KOL_TAB.dist.filter(adaKol).map(k => `<label class="f">Kapasitas ${esc(k.replace(' (Rp)', ''))}<input data-p="kap.${k}" value="${esc(d.kap?.[k] ?? KAP[k])}"></label>`).join('')}</div>`}
     ${adaDrop(d) ? `<label class="f">Tarif titik drop mulai titik ke-2 (Rp per titik, tampil di S&amp;K)<input inputmode="numeric" class="n" data-p="dropTarif" value="${esc(d.dropTarif)}" placeholder="0"></label>` : ''}
-    ${trl ? `<label class="cek"><input type="checkbox" data-a="internal" ${d.internal ? 'checked' : ''}> Tampilkan internal (tarif minimum, kalkulator; tidak ikut PDF)</label>${d.internal ? '<button type="button" data-a="kalk">Kalkulator biaya rute (internal)</button>' : ''}` : ''}</div>`;
+    <label class="cek"><input type="checkbox" data-a="internal" ${d.internal ? 'checked' : ''}> Tampilkan internal (tarif minimum, kalkulator; tidak ikut PDF)</label>${d.internal ? '<button type="button" data-a="kalk">Kalkulator biaya rute (internal)</button>' : ''}</div>`;
 };
 /* isian tambahan di bawah baris: sasis (Trailer), layanan (Distribusi), titik drop */
 const kendali = (r, i, j, s) => {
@@ -483,6 +511,7 @@ const kendali = (r, i, j, s) => {
   return `<label><input type="checkbox" data-a="hd" data-x="${x}" ${g.hd ? 'checked' : ''}> Head Tronton</label><div class="seg" role="group" aria-label="Sasis berat">Sasis berat ${SASIS.map(n => `<button type="button" data-a="sasis" data-x="${x}.${n}" aria-pressed="${g.bnt === n}">${n}</button>`).join('')}</div>`;
 };
 const barisExt = (b, r, i, j) => {
+  if (LX[tab]?.ext) return LX[tab].ext(b, r, i, j, `blok.${i}.baris.${j}`);
   const dist = tab === 'dist', trl = tab === 'trailer', drop = dist || b.multi, x = `${i}.${j}`, p = `blok.${i}.baris.${j}`;
   if (tab === 'unit' && !b.uj) return `<div class="ext">${SPEK_UNIT.filter(([f]) => f !== 'jumlah' || L().tipeSewa && L().tipeSewa !== 'lepas').map(([f, t]) => `<label class="drp">${t}<input data-p="${p}.${f}" value="${esc(r[f])}"></label>`).join('')}</div>`;
   if (!dist && !trl) return '';
@@ -491,13 +520,555 @@ const barisExt = (b, r, i, j) => {
 };
 const hargaSel = (b, r, g, i, j, s) => b.kol.map((k, h) => `<div class="hg"><span class="lb">${esc(k)}</span><input class="n" inputmode="${b.teks?.[h] ? 'text' : 'numeric'}" ${b.teks?.[h] ? 'data-teks' : ''} data-p="blok.${i}.baris.${j}.sas.${s}.h.${h}" value="${esc(g.h[h])}" placeholder="${refNilai(b, r, g, h) || '0'}" aria-label="${esc(k)}">${petunjukMin(b, r, g, i, j, h)}</div>`).join('');
 const barisSas = (b, r, i, j) => (r.sas || []).map((g, s) => `<div class="sas"><span class="sas-l">Sasis lain</span>${hargaSel(b, r, g, i, j, s)}<div class="act"><button type="button" class="ic" data-a="sas-hapus" data-x="${i}.${j}.${s}" aria-label="Hapus baris sasis">✕</button></div></div><div class="ext">${kendali(r, i, j, s)}</div>`).join('');
+/* APP-SALIN mulai (dibuat alat/salin-app-form.py, jangan diedit) */
+const APP = (() => {
+const num = v => typeof v === 'number' ? v : Number(String(v ?? '').replace(/\./g, '').replace(',', '.').replace(/[^0-9.-]/g, '')) || 0;
+const ada = v => v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v));
+const angkaDok = v => Math.round(num(v)).toLocaleString('id-ID'), fmt = v => num(v).toLocaleString('id-ID'), normT = v => String(v || '').toLowerCase().trim();
+const uidF = p => p + Math.random().toString(36).slice(2, 8), katalogLini = () => [], QT = () => ({}), FL = { ffMaster: () => ({ topHari }) }; let topHari = 30;
+const terjemahOtomatis = () => null, tebalSpan = () => [];
+let plbA = () => false; const plbAktif = (st, k) => plbA(k), v4 = () => true, plbMasa = st => num(st.masa) > 0 ? String(Math.round(num(st.masa))) : '';
+const G_SUHU = { cool: '15 – 20 °C', chill: '0 – 4 °C', frozen: '−18 s.d. −25 °C' };
+const G_UN = { label: 'per pcs', pack: 'per paket', pick: 'per order', kit: 'per set', h20: 'per container 20 ft', h40: 'per container 40 ft' };
+const G_NT = { rack: 'Pallet di rak', floor: 'Disusun di lantai', hIn: 'Bongkar dan penataan', hOut: 'Pengambilan dan pemuatan', hGab: 'Bongkar, penataan, pengambilan, dan pemuatan', h20: 'Satu kegiatan: in atau out, tarif sama', h40: 'Satu kegiatan: in atau out, tarif sama',
+  label: 'Termasuk stiker', wrap: 'Stretch film', pack: 'Dus, bubble wrap, dan lakban', pick: 'Pengambilan dan pengemasan pesanan', kit: 'Penggabungan beberapa item' };
+const G_NM = { cool: 'Cool room', chill: 'Chill room', frozen: 'Frozen', room: 'Sewa 1 room Frozen', rack: 'Racking', floor: 'Floor stack', hIn: 'Handling in', hOut: 'Handling out', hGab: 'Handling in & out', h20: 'Handling container 20 ft', h40: 'Handling container 40 ft', label: 'Labeling', wrap: 'Wrapping', pack: 'Packaging', pick: 'Pick & pack', kit: 'Kitting / bundling' };
+const awalG = () => ({ ver: 2, tipe: 'cold', cool: false, room: true, bundel: true, rmin: '3 bulan', dep: false, dm: 'min', depNom: null, pecah: false, kont: false, kecil: false, hsat: 'pallet', cash: false, top: 14, denda: true, dendaPct: 2,
+  konsep: '', kunci: '', masa: '', masaTipe: 'min', luas: '', spek: { nama: '', alamat: '', kota: '' }, lembur: 350000, suhu: { ...G_SUHU }, un: {}, per: {}, min: {}, cat: {},
+  t: { cool: null, chill: null, frozen: null, room: null, rack: null, floor: null, hGab: null, hIn: null, hOut: null, label: null, wrap: null, pack: null, pick: null, kit: null }, foto: [] });
+/* draf lama (struktur varian) diganti struktur baru; spesifikasi dan foto dipertahankan */
+/* baris tambahan buatan user per blok; varian Cold dan Dry disimpan terpisah supaya tidak tercampur saat tipe diganti */
+const G_X = { cold: 'Storage', dry: 'Storage', hand: 'Handling', va: 'Value added' };
+const gX = (st, k) => { const x = st.x = st.x || {}; return x[k] = Array.isArray(x[k]) ? x[k] : []; };
+/* kartu baris tambahan (dipakai Gudang dan PLB): kol = [[label, kunci, jenis]]; jenis 'n' angka, array = pilihan, selain itu teks */
+const htmlTambahan = (st, k, kol, tombol) => gX(st, k).map((b, i) => `<div class="fl-item is-on"><div class="fl-item__h"><b class="fl-u" style="flex:1">Baris tambahan</b>${bisaEdit() ? `<button type="button" class="fl-x" data-fla="g-hapus" data-flx="${k}|${i}" aria-label="Hapus baris" title="Hapus baris">×</button>` : ''}</div>
+  <div class="fl-grid2">${kol.map(([nama, f, j]) => { const q = `x.${k}.${i}.${f}`; return `<label class="fl-f"><span>${esc(nama)}</span>${j === 'n' ? inpAngka(q, b[f], '0') : Array.isArray(j) ? pilihan(q, j, b[f]) : inpTeks(q, b[f])}</label>`; }).join('')}</div></div>`).join('') + (bisaEdit() ? `<div><button type="button" class="fl-tambah fl-tambah--kecil" data-fla="g-tambah" data-flx="${k}">${tombol}</button></div>` : '');
+const cekTambahan = xb => { const nama = b => String(b.n || '').trim(), tf = b => num(b.t) > 0 || num(b.t2) > 0; return { tanpaNama: xb.some(b => tf(b) && !nama(b)), tanpaTarif: xb.some(b => nama(b) && !tf(b)) }; };
+/* catatan dan satuan baris bawaan bisa diubah (st.nt, st.un per kunci tarif); belum diubah = teks baku, dikosongkan = tidak tampil */
+const ntB = (st, k, baku) => String((st.nt || {})[k] ?? baku ?? '').trim(), unB = (st, k, baku) => String((st.un || {})[k] || baku || '').trim();
+/* baris bawaan bisa diganti nama dan dihapus (permintaan pemilik 22 Des 2026): nama di st.nm, tarif baris terhapus disimpan di st.hps supaya bisa dikembalikan */
+const nmB = (st, k, baku) => String((st.nm || {})[k] ?? '').trim() || baku, hpsB = (st, k) => !!(st.hps || {})[k];
+const htmlNmB = (st, ks, baku) => { st.nm = st.nm || {}; return `<div class="fl-item__h">${inpTeks(`nm.${ks[0]}`, st.nm[ks[0]] ?? baku, 'Nama layanan', 'class="fl-u" aria-label="Nama layanan"')}${bisaEdit() ? `<button type="button" class="fl-x" data-fla="b-hapus" data-flx="${ks.join(',')}" aria-label="Hapus layanan" title="Hapus layanan">×</button>` : ''}</div>`; };
+const chipPulih = (aksi, isi) => isi.length && bisaEdit() ? `<div class="fl-off"><span class="fl-mut">Layanan dihapus:</span>${isi.map(([x, n]) => `<button type="button" class="fl-chipbtn" data-fla="${aksi}" data-flx="${esc(x)}" title="Kembalikan layanan">↺ <span>${esc(n)}</span></button>`).join('')}</div>` : '';
+const aksiB = (a, x, st) => {
+  if (a === 'b-hapus') { const ks = String(x).split(','); (st.hps = st.hps || {})[ks[0]] = Object.fromEntries(ks.map(k => [k, st.t[k] ?? null])); ks.forEach(k => { st.t[k] = null; }); return true; }
+  if (a === 'b-pulih') { Object.assign(st.t, (st.hps || {})[x] || {}); if (st.hps) delete st.hps[x]; return true; }
+  return false;
+};
+const htmlNtUn = (st, isi) => { const beda = isi.some(([j, k]) => (st[j] || {})[k] !== undefined); st.nt = st.nt || {}; st.un = st.un || {};
+  return `<details class="fl-ntun" ${beda ? 'open' : ''}><summary>Ubah ${isi.every(x => x[0] === 'nt') ? 'catatan' : 'catatan dan satuan'}</summary><div class="fl-grid2">${isi.map(([j, k, nama, baku]) => `<label class="fl-f"><span>${esc(nama)}</span>${inpTeks(`${j}.${k}`, st[j][k] ?? baku)}</label>`).join('')}</div></details>`; };
+/* desain B (keputusan pemilik 22 Des 2026): catatan di bawah nama pindah ke kolom Catatan; tabel tanpa catatan tetap tanpa kolom itu */
+/* sel nama ber-`suhu` (varian cold): suhu tetap di bawah nama, catatan (sat2) tetap ke kolom Catatan (permintaan pemilik 22 Des) */
+const kolCatatan = (kolom, baris, w) => !baris.some(x => x.c[0].sat2 || (!x.c[0].suhu && x.c[0].sat)) ? { kolom, baris } : { ct: true,
+  kolom: [{ ...kolom[0], w: w[0] }, { h: 'Catatan', w: w[1], a: 'l' }, ...kolom.slice(1).map((k, i) => ({ ...k, w: w[i + 2] }))],
+  baris: baris.map(x => { const { sat, sat2, suhu, ...nm } = x.c[0], a = suhu ? '' : sat; if (suhu && sat) nm.sat = sat; return { ...x, c: [nm, { v: a || sat2 || '', kls: 'ct-b', ...(a && sat2 ? { sat2 } : {}) }, ...x.c.slice(1)] }; }) };
+/* yang tercetak hanya angka/rentang suhu agar baris ringkas (permintaan pemilik 22 Des); teks tanpa angka suhu tetap utuh */
+const G_ANGKA = '[−–-]?\\s?\\d+(?:[.,]\\d+)?', G_DERAJAT = '(?:\\s?°\\s?C)', G_RE = new RegExp(`${G_ANGKA}${G_DERAJAT}?\\s*(?:s\\.?\\s?d\\.?|sampai|hingga|to|–|—|-)\\s*${G_ANGKA}${G_DERAJAT}?|${G_ANGKA}${G_DERAJAT}`, 'i');
+const gSuhuRingkas = v => { const s = String(v || '').trim(), m = G_RE.exec(s); return m ? m[0].trim() : s; };
+/* periode tarif storage: isian bebas (hari, minggu, bulan, tahun, atau ketikan); nilai lama Harian/Mingguan/Bulanan dinormalkan */
+const G_PNORM = { Harian: 'hari', Mingguan: 'minggu', Bulanan: 'bulan', Tahunan: 'tahun' };
+const gPerT = v => G_PNORM[v] || String(v || '').trim().replace(/^per\s+/i, '');
+/* satuan tersimpan untuk dipilih lagi. shortcut: per perangkat (localStorage), pindah ke pengaturan akun bila diminta */
+const G_SATUAN = ['pallet', 'ton', 'CBM', 'revenue ton', 'pcs', 'karton', 'box', 'bag', 'koli', 'roll'];
+const gSatSimpan = j => { try { return JSON.parse(localStorage.getItem('isl-gudang-' + j)) || []; } catch (e) { return []; } };
+if (typeof document !== 'undefined') document.addEventListener('change', e => { const j = e.target.dataset && e.target.dataset.flsat, v = j && e.target.value.trim(); if (!v || G_SATUAN.includes(v)) return; try { localStorage.setItem('isl-gudang-' + j, JSON.stringify([...new Set([v, ...gSatSimpan(j)])].slice(0, 30))); } catch (er) { } });
+const gXkunci = st => [gCold(st) ? 'cold' : 'dry', 'hand', 'va'], gXisi = (st, k) => gX(st, k).filter(b => String(b.n || '').trim() && num(b.t) > 0);
+/* draf lama: isian lama dipetakan sekali ke isian baru */
+const pastikanG = st => {
+  if (st.ver !== 2) { const lama = { spek: st.spek, foto: st.foto || [] }; Object.keys(st).forEach(k => delete st[k]); Object.assign(st, awalG()); st.spek = { ...st.spek, nama: (lama.spek || {}).nama || '', alamat: (lama.spek || {}).alamat || '', kota: (lama.spek || {}).kota || '' }; st.foto = lama.foto; return st; }
+  if (st.min) return st;
+  st.dendaPct = st.dendaPct ?? 2; st.min = {}; st.cat = st.tipe !== 'dry' ? { ...(st.nt || {}) } : {}; st.un = st.un || {}; st.per = st.per || {};
+  st.hsat = st.hand === 'rton' ? 'revenue ton' : 'pallet'; if (st.wsat) st.un.wrap = st.wsat; if (st.minon === false) st.rmin = '';
+  st.luas = num(st.rp) && num(st.rl) ? `${fmt(num(st.rp) * num(st.rl))} m²${num(st.rpal) ? ` · ±${fmt(num(st.rpal))} pallet` : ''}` : ''; st.masaTipe = 'tetap'; st.konsep = ''; st.kunci = '';
+  return st;
+};
+const gCold = st => st.tipe !== 'dry', gRoom = st => !!st.room;
+const gBulanMin = st => parseInt(st.rmin, 10) || 0;
+const gRp = n => 'Rp ' + angkaDok(n);
+/* deposit: default = tarif room x minimum masa (1 bulan bila tanpa minimum); bisa 1 atau 2 bulan, atau nominal bebas */
+const gDepBulan = st => st.dm === '1' || st.dm === '2' ? +st.dm : gBulanMin(st) || 1;
+const gDep = st => !(gRoom(st) && st.dep) ? 0 : st.dm === 'bebas' ? num(st.depNom) : gDepBulan(st) * num(st.t.room);
+const gSkDep = st => { const d = gDep(st); if (!(d > 0)) return [];
+  const v = `${gDepBulan(st)} bulan × ${gRp(num(st.t.room))} = ${gRp(d)}`, isi = st.dm === 'bebas' ? `sebesar ${gRp(d)} sesuai kesepakatan kontrak` : st.dm === '1' || st.dm === '2' ? `sebesar ${st.dm} bulan sewa (${v})` : `sebesar nilai minimum masa sewa (${v})`;
+  return [`Deposit sewa ${gCold(st) ? '1 room' : 'gudang'} ${isi}, dibayar sebelum penyimpanan dimulai dan dikembalikan di akhir masa sewa setelah dikurangi kewajiban yang belum diselesaikan. Apabila masa sewa minimum tidak tercapai, deposit hangus.`]; };
+const gAlamat = st => [st.spek.alamat, st.spek.kota].map(x => String(x || '').trim()).filter(Boolean).join(', ');
+const gUnit = (st, k) => String((st.un || {})[k] || '').trim() || (k === 'room' ? (gCold(st) ? 'per room' : 'per blok') : k === 'label' ? 'pcs' : k === 'wrap' ? 'pallet' : 'pallet');
+const gPer1 = (u) => /^per /i.test(u) ? u : 'per ' + u;
+const gSewa = u => /^(per )?(room|blok|gudang)\b/i.test(u);
+const gNama = (st, k) => k !== 'room' ? nmB(st, k, G_NM[k]) : gCold(st) ? nmB(st, k, G_NM.room) : String(st.blok || '').trim() ? `Sewa ${st.blok.trim()}` : nmB(st, k, 'Sewa Gudang');
+const gKunciSto = st => gCold(st) ? [...(st.cool ? ['cool'] : []), 'chill', 'frozen'] : ['rack', 'floor'];
+const gLv = { cool: 1, chill: 2, frozen: 3, room: 3, rack: 1, floor: 2 };
+/* semua baris storage bertarif: varian bawaan, baris tambahan, lalu sewa room/blok */
+const gSto = st => {
+  const cold = gCold(st), o = [], min = (m, u) => { const v = String(m || '').trim(); if (!v) return ''; return /^\d+$/.test(v) ? `Minimum ${v} ${gSewa(u) ? 'bulan' : u.replace(/^per /i, '')}` : `Minimum ${v}`; };
+  const baris = (k, ket, per, m, cat, t) => { const u = gUnit(st, k); return { k, nm: gNama(st, k), ket, un: u, per: gPerT(per) || (k === 'frozen' || k === 'room' ? 'bulan' : 'hari'), min: min(m, u), cat: String(cat || '').trim(), t: num(t), lv: gLv[k] || 2, sewa: gSewa(u) }; };
+  gKunciSto(st).filter(k => !hpsB(st, k) && num(st.t[k]) > 0).forEach(k => o.push(baris(k, cold ? gSuhuRingkas((st.suhu || {})[k] ?? G_SUHU[k]) : ntB(st, k, G_NT[k]), st.per[k], st.min[k], st.cat[k], st.t[k])));
+  gXisi(st, cold ? 'cold' : 'dry').forEach(b => { const u = String(b.u || '').trim() || 'pallet'; o.push({ k: 'x', nm: b.n.trim(), ket: cold ? gSuhuRingkas(b.k) : String(b.k || '').trim(), un: u, per: gPerT(b.p) || 'hari', min: min(b.m, u), cat: String(b.c || '').trim(), t: num(b.t), lv: 2, sewa: gSewa(u) }); });
+  if (gRoom(st) && num(st.t.room) > 0) o.push({ ...baris('room', String(st.luas || '').trim(), st.per.room, st.rmin, st.cat.room, st.t.room), ...(cold ? {} : { lv: 3 }), bundel: !!st.bundel });
+  return o;
+};
+/* baris handling dan value added bertarif */
+const gLay = st => {
+  const o = [], p = (nm, ket, un, t, bag) => { if (num(t) > 0) o.push({ nm, ket, un, t: num(t), bag }); }, H = 'Handling', V = 'Value added';
+  const b = (k, un, bag) => p(gNama(st, k), ntB(st, k, G_NT[k]), un, st.t[k], bag);
+  (st.pecah ? ['hIn', 'hOut'] : ['hGab']).forEach(k => b(k, gPer1(String((st.un || {})[k] || st.hsat || 'pallet')), H));
+  if (st.kont) ['h20', 'h40'].forEach(k => b(k, unB(st, k, G_UN[k]), H));
+  gXisi(st, 'hand').forEach(x => p(x.n.trim(), String(x.k || '').trim(), x.u || '—', x.t, H));
+  b('label', gPer1(gUnit(st, 'label')), V); b('wrap', gPer1(gUnit(st, 'wrap')), V);
+  if (st.kecil) ['pack', 'pick', 'kit'].forEach(k => b(k, unB(st, k, G_UN[k]), V));
+  gXisi(st, 'va').forEach(x => p(x.n.trim(), String(x.k || '').trim(), x.u || '—', x.t, V));
+  return o;
+};
+const G_BANK = 'melalui transfer ke Bank Mandiri, Account No. 120-001117384-1, a.n PT Indo Sukses Logistik.';
+/* S&K dinamis (kanvas Gudang, 26 Des 2026): operasional dulu, pembayaran terakhir; butir tak berlaku dibuang. English di DOK_EN_POLA. */
+const gSk = st => {
+  const cold = gCold(st), sto = gSto(st), satuan = sto.some(r => !r.sewa), sewa = sto.some(r => r.sewa);
+  const akhiri = sewa || /dedicated/i.test(st.konsep || '') || (String(st.masa || '').trim() && st.masaTipe === 'min');
+  const jam = `Jam operasional gudang Senin – Jumat 08:00 – 17:00 dan Sabtu 08:00 – 12:00. Bongkar muat di luar jam tersebut dikenakan biaya lembur ${gRp(num(st.lembur))} per jam.`;
+  const larang = 'Barang terlarang (ilegal, peledak, makhluk hidup, mencemari atau merusak) tidak diterima. ' + (cold ? 'Barang berbahaya (DG) hanya diterima dengan persetujuan tertulis PT Indo Sukses Logistik sebelum dikirim, dengan melampirkan MSDS/SDS, spesifikasi barang, dan syarat suhu penyimpanan.' : 'Barang berbahaya (DG) wajib dikonfirmasi sebelum masuk dengan melampirkan MSDS/SDS dan spesifikasi barang.');
+  const terima = 'Customer menyerahkan packing list dan nilai barang sebelum barang masuk. Barang diterima berdasarkan jumlah dan kondisi kemasan luar; PT Indo Sukses Logistik berhak memeriksa dan menolak barang yang tidak sesuai.';
+  const suhu = 'Suhu ruang dijaga sesuai rentang tertera dan barang diserahkan pada suhu yang sesuai. Gangguan di luar kendali (listrik PLN, keadaan kahar) diinformasikan segera.';
+  const keluar = 'Barang dikeluarkan atas permintaan tertulis PIC customer terdaftar paling lambat H-1. Kunjungan gudang diberitahukan sebelumnya, didampingi petugas, dan mengikuti aturan K3. Stock opname dilakukan bersama secara berkala.';
+  const asuransi = 'Asuransi barang ditanggung customer. Tanggung jawab PT Indo Sukses Logistik terbatas pada kelalaian yang terbukti, maksimal 3 bulan biaya sewa, di luar keadaan kahar, susut alami, kedaluwarsa, dan cacat bawaan. Klaim diajukan tertulis paling lambat 3 x 24 jam sejak barang dikeluarkan.';
+  const hitung = 'Khusus sewa per satuan (pallet, ton, revenue ton, atau CBM), biaya storage dihitung dari angka terbesar barang yang tersimpan menurut satuan tersebut, dikalikan tarif sesuai periode tarif.';
+  const ruang = cold ? 'Sewa 1 room dikenakan tarif penuh per periode sewa berapa pun isinya; luas, kapasitas dan minimum sewa sesuai yang tertera pada tarif.' : 'Sewa gudang atau blok dikenakan tarif penuh per periode sewa berapa pun isinya; luas, kapasitas, dan minimum sewa sesuai yang tertera pada tarif.';
+  const akhir = `Khusus sewa ${cold ? 'ruangan' : 'gudang atau blok'}, dedicated area, atau sewa dengan minimum masa sewa: pengakhiran sewa diberitahukan tertulis 30 hari sebelumnya dan minimum masa sewa tetap ditagihkan. Ruang yang disewa tidak boleh dialihkan ke pihak lain tanpa persetujuan tertulis.`;
+  const ppn = 'Tarif belum termasuk PPN dan pajak yang timbul. Perubahan tarif diberitahukan secara tertulis 30 hari sebelum berlaku.';
+  const denda = st.denda !== false && num(st.dendaPct) > 0 ? ` Keterlambatan dikenakan denda ${String(num(st.dendaPct)).replace('.', ',')}% per bulan dari nilai invoice; tunggakan lebih dari 60 hari memberi hak menahan barang sampai lunas.` : '';
+  const bayar = st.cash ? `Pembayaran cash ${G_BANK} Barang dapat dikeluarkan bertahap, namun seluruh tagihan wajib lunas sebelum barang terakhir dikeluarkan.` : `Pembayaran TOP ${Math.round(num(st.top)) || 30} hari setelah invoice diterima, ${G_BANK}${denda}`;
+  return [jam, larang, terima, ...(cold ? [suhu, keluar, asuransi] : [keluar, asuransi]), satuan ? hitung : '', sewa ? ruang : '', ...gSkDep(st), akhiri ? akhir : '', ppn, bayar].filter(Boolean);
+};
+const gFotoAda = st => (st.foto || []).filter(f => f && f.src).slice(0, 6);
+const plbSk = st => {
+  const A = k => plbAktif(st, k), s = st.sak, e = A('e'), al = gAlamat(st).replace(/\.+$/, ''), mn = plbMasa(st), luas = num(st.luas) > 0 ? fmt(num(st.luas)) : '2.000', tr = num(st.tr) > 0 ? num(st.tr) : 7, tj = num(st.tj) > 0 ? num(st.tj) : 30, L = [];
+  const bln = n => `${n} month${+n > 1 ? 's' : ''}`;
+  L.push([(al ? `**Lokasi gudang PLB:** ${al}. ` : '') + `**Jam operasional** Senin – Jumat 08:00 – 17:00${s.sab ? ', Sabtu 08:00 – 12:00 (setengah hari)' : ''}.` + (A('h') && s.ot ? ` Kendaraan yang tiba di luar jam operasional, atau bongkar muat yang berlangsung melewati pukul ${s.sab ? '17:00 (Senin – Jumat) atau 12:00 (Sabtu)' : '17:00'}, dikenakan **overtime** sesuai tarif Overtime (hari kerja atau hari libur).` : ''),
+    (al ? `**PLB warehouse location:** ${al}. ` : '') + `**Operating hours** Monday – Friday 08:00 – 17:00${s.sab ? ', Saturday 08:00 – 12:00 (half day)' : ''}.` + (A('h') && s.ot ? ` Vehicles arriving outside operating hours, or loading and unloading that runs past ${s.sab ? '17:00 (Monday – Friday) or 12:00 (Saturday)' : '17:00'}, are charged **overtime** according to the Overtime rates (working day or holiday).` : '')]);
+  L.push(['**Handling** dihitung per **revenue ton** (nilai aktual **tertinggi** antara tonase dan CBM) atau per **container 20/40 ft** (berlaku per satu kegiatan, in atau out)' + (e ? '; storage (indoor atau outdoor) ditagih harian atau bulanan sesuai skema yang dipilih.' : '.'),
+    '**Handling** is calculated per **revenue ton** (the **highest** actual value of tonnage and CBM) or per **20/40 ft container** (applies per single activity, in or out)' + (e ? '; storage (indoor or outdoor) is charged daily or monthly according to the selected scheme.' : '.')]);
+  if (e && (s.mb || s.md)) L.push([[s.mb ? '**Minimum pemakaian storage 1 bulan.**' : '', !s.md ? '' : v4(st) ? '**Tarif bulanan** (per m²) berlaku untuk sewa **dedicated** dengan **luas area dikunci**. Tanpa penguncian luas area, berlaku **tarif harian** per revenue ton (tonase atau CBM, mana yang lebih tinggi), indoor maupun outdoor.' : `**Tarif bulanan** hanya untuk sewa **dedicated** (min. ${luas} m², min. ${mn || '3, 6, hingga 12'} bulan) dan **ditagih penuh satu bulan**; di luar itu tarif harian.`].filter(Boolean).join(' '),
+    [s.mb ? '**Minimum storage usage is 1 month.**' : '', !s.md ? '' : v4(st) ? 'The **monthly rate** (per m²) applies to **dedicated** rental with a **locked floor area**. Without a locked area, the **daily rate** per revenue ton (weight or CBM, whichever is higher) applies, indoor and outdoor.' : `The **monthly rate** applies only to **dedicated** rental (min. ${luas} m², min. ${mn ? bln(mn) : '3, 6, up to 12 months'}) and is **charged in full for one month**; otherwise the daily rate applies.`].filter(Boolean).join(' ')]);
+  if (e && s.dp) {
+    const d = st.dm === 'nom' && num(st.depNom) > 0 ? [`Rp ${angkaDok(st.depNom)}`, `Rp ${angkaDok(st.depNom)}`] : st.dm === 'bln' && num(st.depBln) > 0 ? [`${num(st.depBln)} bulan tarif sewa`, `${bln(num(st.depBln))} of rent`] : v4(st) ? ['2 bulan tarif sewa', '2 months of rent'] : ['nilai minimum masa sewa', 'the minimum rental period value'];
+    L.push([`**Deposit** sewa **dedicated** sebesar **${d[0]}**, dibayar sebelum penyimpanan dimulai dan dikembalikan di akhir masa sewa setelah dikurangi kewajiban yang belum diselesaikan; **deposit hangus** bila ${v4(st) ? 'sewa diakhiri sebelum masa yang disepakati' : 'masa sewa minimum tidak tercapai'}.`,
+      `The **deposit** for **dedicated** rental is **${d[1]}**, paid before storage begins and refunded at the end of the rental period after deducting any outstanding obligations; the **deposit is forfeited** if ${v4(st) ? 'the rental ends before the agreed period' : 'the minimum rental period is not met'}.`]);
+  }
+  L.push(['Barang mengikuti ketentuan **kepabeanan** yang berlaku.' + (s.dg ? ' Barang berbahaya (**DG**) wajib dikonfirmasi sebelum masuk gudang dengan melampirkan MSDS/SDS dan spesifikasi barang.' : ''),
+    'Goods are subject to the prevailing **customs** regulations.' + (s.dg ? ' Dangerous goods (**DG**) must be confirmed before entering the warehouse by attaching the MSDS/SDS and product specifications.' : '')]);
+  if (A('f')) L.push(['**Tarif trucking** per trip, belum termasuk biaya pelabuhan, lift on / lift off, dan penumpukan.', '**Trucking rates** are per trip and exclude port charges, lift on / lift off, and stacking.']);
+  L.push([`**Biaya pihak ketiga** (otoritas, pelabuhan) dan **reimbursement** ditagih sesuai bukti, dengan termin pembayaran **${tr} hari** setelah invoice dan bukti diterima.`,
+    `**Third-party costs** (authorities, port) and **reimbursements** are charged as per supporting evidence, with payment terms of **${tr} days** after the invoice and evidence are received.`]);
+  L.push(['**Tarif belum termasuk PPN dan pajak yang timbul.** Perubahan harga dapat terjadi apabila terdapat perubahan tarif vendor, BBM, atau kebijakan pemerintah. Biaya tambahan akan dikonfirmasi terlebih dahulu sebelum kegiatan dilakukan.',
+    '**Rates exclude VAT and other applicable taxes.** Prices may change if vendor rates, fuel prices, or government policy change. Additional costs will be confirmed before the activity is carried out.']);
+  L.push([`**Pembayaran jasa** **${tj} hari** setelah invoice dan bukti kegiatan diterima, melalui transfer ke Bank Mandiri, Account No. 120-001117384-1, a.n PT Indo Sukses Logistik.`,
+    `**Service payment** is due **${tj} days** after the invoice and activity evidence are received, by transfer to Bank Mandiri, Account No. 120-001117384-1, a.n. PT Indo Sukses Logistik.`]);
+  return L.map(([teks, en]) => ({ teks, en }));
+};
+const CC_GRUP = { gl: 'Green Line Container Handling', gr: 'Red Line Container Handling', gag: 'Airport Handling – Green Line', gar: 'Airport Handling – Red Line', fum: 'Fumigasi', fumx: 'Handling Fumigasi', pib: 'PIB / PEB', kar: 'Karantina hewan/tumbuhan', cooe: 'COO Elektronik', cook: 'COO Konvensional', pick: 'Pick Up / Delivery Document', ext: 'Extend Eksport', book: 'Submit SI', fee: 'Fee Administrasi', lain: 'Lainnya' };
+const CC_LAYANAN = [
+    [CC_GRUP.pib, 'PIB/PEB, di bawah {PIB} item', 'Impor & ekspor', 'per dokumen'], [CC_GRUP.pib, 'PIB/PEB, tambahan per item', 'Impor & ekspor', 'per item', null, true], [CC_GRUP.lain, 'Adm doc charge', 'Impor & ekspor', 'per dokumen'], [CC_GRUP.lain, 'Document handling', 'Impor & ekspor', 'per set'], [CC_GRUP.cooe, 'COO elektronik', 'Impor & ekspor', 'per dokumen'], [CC_GRUP.cook, 'COO konversional', 'Impor & ekspor', 'per dokumen'],
+    [CC_GRUP.gl, 'Green line 20ft', 'Impor & ekspor', 'per kontainer'], [CC_GRUP.gl, 'Green line 40ft', 'Impor & ekspor', 'per kontainer'], [CC_GRUP.gl, 'Green line, kontainer tambahan', 'Impor & ekspor', 'per kontainer'], [CC_GRUP.gl, 'Green line LCL, di bawah {CBM} CBM', 'Impor & ekspor', 'per shipment'], [CC_GRUP.gl, 'Green line LCL, tambahan per CBM', 'Impor & ekspor', 'per CBM', null, true],
+    [CC_GRUP.gr, 'Red line 20ft', 'Impor', 'per kontainer'], [CC_GRUP.gr, 'Red line 40ft', 'Impor', 'per kontainer'], [CC_GRUP.gr, 'Red line, kontainer tambahan', 'Impor', 'per kontainer'], [CC_GRUP.gr, 'Red line LCL, di bawah {CBM} CBM', 'Impor', 'per shipment'], [CC_GRUP.gr, 'Red line LCL, tambahan per CBM', 'Impor', 'per CBM', null, true],
+    [CC_GRUP.lain, 'BPOM (jasa)', 'Impor', 'per kontainer'], [CC_GRUP.lain, 'SSM quarantine', 'Impor & ekspor', 'per kontainer'], [CC_GRUP.lain, 'Sticker DG', 'Ekspor', 'per barang'], [CC_GRUP.lain, 'Syahbandar', 'Ekspor', 'per kontainer'],
+    [CC_GRUP.gag, 'Green line, {KG} KG pertama', 'Impor & ekspor', 'per {KG} KG'], [CC_GRUP.gag, 'Airport Handling – Green Line, tambahan per KG', 'Impor & ekspor', 'per KG', null, true], [CC_GRUP.gar, 'Red line, {KG} KG pertama', 'Impor', 'per {KG} KG'], [CC_GRUP.gar, 'Airport Handling – Red Line, tambahan per KG', 'Impor', 'per KG', null, true],
+    [CC_GRUP.lain, 'Lift on, lift off, storage', 'Impor & ekspor', 'per kontainer', 'At cost'], [CC_GRUP.lain, 'Marine insurance premium', 'Impor & ekspor', 'invoice value', 'Jika diperlukan, at cost'], [CC_GRUP.lain, 'Lainnya', 'Impor & ekspor', 'kasus per kasus', 'At cost'],
+    [CC_GRUP.fum, 'Fumigasi', 'Impor & ekspor', 'per container'], [CC_GRUP.fumx, 'Extra Moving Fumigasi', 'Impor & ekspor', 'per container'], [CC_GRUP.kar, 'Karantina hewan/tumbuhan', 'Impor & ekspor', 'per container'], [CC_GRUP.pick, 'Pick Up / Delivery Document', 'Impor & ekspor', 'per delivery'], [CC_GRUP.ext, 'Extend Eksport', 'Ekspor', 'per shipment'], [CC_GRUP.book, 'Booking Kapal', 'Impor & ekspor', 'per shipment'], [CC_GRUP.fee, 'Fee Administrasi', 'Impor & ekspor', 'per invoice'],
+    [CC_GRUP.gl, 'Green line 20ft, kontainer tambahan', 'Impor & ekspor', 'per kontainer', null, true], [CC_GRUP.gl, 'Green line 40ft, kontainer tambahan', 'Impor & ekspor', 'per kontainer', null, true], [CC_GRUP.gr, 'Red line 20ft, kontainer tambahan', 'Impor', 'per kontainer', null, true], [CC_GRUP.gr, 'Red line 40ft, kontainer tambahan', 'Impor', 'per kontainer', null, true]
+  ].map(([grup, n, berlaku, satuan, teks, baku]) => ({ grup, n, berlaku, satuan, teks: teks || null, modal: null, baku: baku || false }));
+const CUR_FF = { IDR: 'Rupiah', USD: 'US Dollar', EUR: 'Euro', SGD: 'Singapore Dollar', CNY: 'Yuan', JPY: 'Yen', AUD: 'Australian Dollar', GBP: 'Pound Sterling', HKD: 'Hong Kong Dollar', MYR: 'Ringgit', THB: 'Baht' };
+const WARNA_FF = ['#1E8FC0', '#1E8FC0', '#F89000', '#F89000'];
+/* titik: pickup, asal, tujuan, delivery */
+const TERM_FF = {
+  intl: { EXW: [1, 1, 1, 1], FOB: [0, 1, 1, 1], CIF: [0, 0, 1, 1], DDP: [1, 1, 1, 1], DDU: [1, 1, 1, 1] },
+  dom: { 'Door to Door': [1, 1, 1, 1], 'Door to Port': [1, 1, 1, 0], 'Port to Door': [0, 1, 1, 1], 'Port to Port': [0, 1, 1, 0], 'Pickup saja': [1, 0, 0, 0], 'Delivery saja': [0, 0, 0, 1] },
+};
+const TERM_EKS_FF = { EXW: [1, 1, 1, 0], FOB: [1, 1, 0, 0], CIF: [1, 1, 1, 0], DDP: [1, 1, 1, 1], DDU: [1, 1, 1, 1] };
+const KEMAS_FF = { Palet: 'pallets', Karton: 'cartons', Curah: 'bulk', Pcs: 'pcs', Koli: 'packages' };
+const TIK_FF = ['pickup', 'pol', 'pod', 'delivery'];
+const dua = (id, en) => ({ id, en });
+const barisFF = (nama, satuan, p = null, cur = 'IDR') => ({ id: uidF('i'), nama, satuan, p, cur, qty: null, tarif: null, ket: '' });
+const blokFF = (judul, def, rows) => ({ id: uidF('k'), judul, def, rows });
+
+const BLOK_LAMA_FF = { 'Impor|FOB': 'AC', 'Impor|CIF': 'C', 'Ekspor|EXW': 'AB', 'Ekspor|FOB': 'B', 'Ekspor|CIF': 'AB' };
+/* draf lama (arah/term/items) diubah sekali ke bentuk baru; harga lama = harga disetujui, jadi tarif dibiarkan otomatis */
+function normalFF(st) {
+  if (st.v2) return st;
+  const lama = st.items, info = { pickup: '', pol: '', pod: '', delivery: '', commodity: '', berat: '', volume: '', kontainer: '1 × 20ft', koli: '', kemas: 'Koli', truk: '1 × CDD Long', ...(st.info || {}) };
+  if (ada(info.kontainer) && /^\d+$/.test(String(info.kontainer))) info.kontainer = `${info.kontainer} kontainer`;
+  Object.assign(st, { v2: true, jenis: 'intl', arah: st.arah || 'Impor', moda: st.moda || (lama ? 'Udara' : 'Laut'), muatan: { Laut: 'FCL', Darat: 'FTL' }, term: { intl: String(st.term || 'EXW'), dom: 'Port to Door' }, titik: null, total: true, info, kurs: st.kurs || {}, susun: {} });
+  const legs = st.legs || {};
+  if (legs.pickup === 'on' || legs.pickup === 'off' || legs.delivery === 'on' || legs.delivery === 'off') { const t = [...titikFF(st)]; ['pickup', 'delivery'].forEach((k, i) => { if (legs[k] === 'on' || legs[k] === 'off') t[i ? 3 : 0] = legs[k] === 'on' ? 1 : 0; }); st.titik = t; }
+  st.bhsUntuk = 'intl';
+  if (lama) {
+    const def = { A: 0, B: 1, C: 2 }, blok = bawaanFF(st).map(x => ({ ...x, def: null, rows: [] }));
+    const tampil = BLOK_LAMA_FF[`${st.arah}|${termFF(st).toUpperCase()}`] || 'ABC';
+    const pindah = [...lama, ...katalogLini('freight_forwarding').filter(k => (st.inc || []).includes(k.id)).map(k => ({ blok: k.grup, nama: k.nama, satuan: k.satuan, ...(st.custom || {})[k.id] }))];
+    pindah.forEach(it => { const x = blok[def[it.blok]]; if (x && tampil.includes(it.blok) && !(st.off || {})[it.blok]) x.rows.push({ ...barisFF(it.nama, it.satuan || 'Per Shipment'), qty: 1 }); });
+    (st.blokX || []).forEach(x => blok.push(blokFF(x.judul, null, (x.rows || []).map(r => ({ ...barisFF(r.n, r.satuan || ''), qty: num(r.qty) || null, tarif: num(r.jual), ket: r.ket || '' })))));
+    st.susun[kunciFF(st)] = blok.filter(x => x.rows.length);
+  }
+  delete st.items; delete st.legs; delete st.inc; delete st.custom; delete st.blokX; delete st.off;
+  return st;
+}
+const tipeFF = st => st.moda === 'Udara' ? 'Udara' : st.muatan[st.moda];
+const termFF = st => String(st.term[st.jenis] || '').trim();
+const titikFF = st => st.moda === 'Darat' ? [1, 0, 0, 1] : st.titik || (st.jenis === 'intl' && st.arah === 'Ekspor' ? TERM_EKS_FF : TERM_FF[st.jenis])[st.jenis === 'intl' ? termFF(st).toUpperCase() : termFF(st)] || [1, 1, 1, 1];
+const kunciFF = st => [st.jenis, st.jenis === 'intl' ? st.arah : '', st.moda, tipeFF(st)].join('|');
+/* berat/volume tertagih: LCL per CBM, LTL dan udara per KG */
+function tagihFF(st) {
+  const kg = num(st.info.berat) || 0, cbm = num(st.info.volume) || 0;
+  return { LCL: [Math.max(cbm, kg / 1000), 'CBM'], LTL: [Math.max(kg, cbm * 250), 'KG'], Udara: [Math.max(kg, cbm * 167), 'KG'] }[tipeFF(st)] || null;
+}
+function blokAktifFF(st) {
+  if (st.moda === 'Darat') return [true, true, true];
+  const on = titikFF(st), dom = st.jenis === 'dom', eks = st.arah === 'Ekspor';
+  return [on[1] && on[2], on[0] || ((dom || eks) && on[1]), on[3] || ((dom || !eks) && on[2])].map(Boolean);
+}
+/* sisi lokal Indonesia (impor: tujuan, ekspor: asal) selalu rupiah */
+const asingFF = (st, def) => st.jenis === 'intl' && def !== (st.arah === 'Impor' ? 2 : 1);
+function bawaanFF(st) {
+  const tp = tipeFF(st), en = st.jenis === 'intl', udara = st.moda === 'Udara';
+  const u = tp === 'FCL' ? 'Per Container' : tp === 'FTL' ? 'Per Trip' : tp === 'LCL' ? 'Per CBM' : 'Per KG', kirim = 'Per Shipment', ikut = tp === 'FCL' ? u : kirim;
+  const b = (def, nama, satuan, p) => barisFF(nama, satuan, p, asingFF(st, def) ? 'USD' : 'IDR');
+  if (st.moda === 'Darat') return [blokFF(dua('Freight', 'Freight'), 0, [b(0, { auto: 1 }, u)]), blokFF(dua('Biaya asal', 'Origin charges'), 1, [b(1, dua('Tenaga muat', 'Loading labour'), kirim)]), blokFF(dua('Biaya tujuan', 'Destination charges'), 2, [b(2, dua('Tenaga bongkar', 'Unloading labour'), kirim)])];
+  if (en) return [blokFF(dua('Freight', 'Freight charge'), 0, [b(0, dua(udara ? 'Air freight' : 'Ocean freight', udara ? 'Air freight' : 'Ocean freight'), u)]),
+    blokFF(dua('Biaya lokal asal', 'Origin local charges'), 1, [b(1, dua('Pickup', 'Pickup charge'), tp === 'FCL' ? 'Per Set' : kirim, 0), b(1, dua('THC dan dokumen asal', 'Origin THC and documents'), u, 1)]),
+    blokFF(dua('Tujuan, custom clearance dan trucking', 'Destination, customs clearance and trucking'), 2, [b(2, tp === 'FCL' ? dua('Handling kontainer', 'Handling container') : dua('Handling barang', 'Cargo handling'), u, 2),
+      b(2, st.arah === 'Impor' ? dua('Deklarasi impor dan biaya DO', 'Import declaration and DO fee') : dua('Biaya DO dan dokumen tujuan', 'Destination documents and DO fee'), kirim, 2), b(2, dua('Delivery', 'Delivery'), ikut, 3)])];
+  return [blokFF(dua('Freight', 'Freight'), 0, [b(0, { auto: 1 }, u)]), blokFF(dua('Biaya asal', 'Origin charges'), 1, [b(1, dua('Trucking ke pelabuhan', 'Trucking to port'), ikut, 0), b(1, dua('THC dan dokumen asal', 'Origin THC and documents'), u, 1)]),
+    blokFF(dua('Biaya tujuan', 'Destination charges'), 2, [b(2, dua('THC dan dokumen tujuan', 'Destination THC and documents'), u, 2), b(2, dua('Trucking ke penerima', 'Trucking to consignee'), ikut, 3)])];
+}
+const susunFF = st => st.susun[kunciFF(st)] || (st.susun[kunciFF(st)] = bawaanFF(st));
+function namaFF(st, r, en) {
+  const n = r.nama;
+  if (n && typeof n === 'object') {
+    if (!n.auto) return en ? n.en : n.id;
+    const i = st.info; return st.moda === 'Darat' ? `Trucking ${tipeFF(st)} ${i.pickup || ''} - ${i.delivery || ''}`.replace(/ - $/, '') : `Freight ${st.moda.toLowerCase()} ${i.pol || ''} - ${i.pod || ''}`.replace(/ - $/, '');
+  }
+  return String(n || '');
+}
+const judulFF = (b, en) => b.judul && typeof b.judul === 'object' ? (en ? b.judul.en : b.judul.id) : String(b.judul || '');
+const curFF = (st, b, r) => asingFF(st, b.def) ? r.cur || 'IDR' : 'IDR';
+/* tarif belum diisi: pakai harga layanan yang sudah disetujui customer (rupiah), kosong bila tidak ada */
+function tarifFF(st, b, r) {
+  if (r.atCost) return 0;   /* angka lama tetap disimpan, dipakai lagi bila at cost dibatalkan */
+  if (ada(r.tarif)) return num(r.tarif) || 0;
+  if (curFF(st, b, r) !== 'IDR') return 0;
+  const j = QT()._jualSetujui ? QT()._jualSetujui('freight_forwarding', namaFF(st, r, st.jenis === 'intl')) : null;
+  return ada(j) ? Math.round(j / 1000) * 1000 : 0;
+}
+function qtyFF(st, r) {
+  if (num(r.qty) > 0) return num(r.qty);
+  const t = tagihFF(st); if (t && /CBM|KG/i.test(r.satuan)) return Math.round(t[0] * 100) / 100 || 1;
+  const s = /container|kontainer/i.test(r.satuan) ? st.info.kontainer : /trip/i.test(r.satuan) ? st.info.truk : '', m = /^\s*(\d+)/.exec(String(s || ''));
+  return m ? Number(m[1]) || 1 : 1;
+}
+const kursFF = (st, c) => { if (c === 'IDR') return 1; const k = st.kurs[c]; return !k || !num(k.ref) ? 0 : num(k.bumper) ? Math.ceil(num(k.ref) / num(k.bumper)) * num(k.bumper) : num(k.ref); };
+/* blok dan baris yang tampil: bawaan mengikuti cakupan titik, tambahan selalu tampil */
+function tampilFF(st) {
+  const on = titikFF(st), akt = blokAktifFF(st);
+  return susunFF(st).map((b, bi) => ({ b, bi, rows: b.rows.map((r, ri) => ({ r, ri })).filter(x => x.r.p === null || x.r.p === undefined || on[x.r.p]) })).filter(x => x.b.def === null || akt[x.b.def]);
+}
+function hitungFF(st, b, r) {
+  const cur = curFF(st, b, r), tarif = tarifFF(st, b, r), qty = qtyFF(st, r), satuanRp = Math.round(tarif * kursFF(st, cur));
+  return { cur, tarif, qty, satuanRp, jumlah: Math.round(satuanRp * qty) };
+}
+const kursTampilFF = st => [...new Set(tampilFF(st).flatMap(x => x.rows.filter(y => !y.r.atCost).map(y => curFF(st, x.b, y.r))))].filter(c => c !== 'IDR');
+const kursPakaiFF = st => [...new Set(tampilFF(st).flatMap(x => x.rows.filter(y => tarifFF(st, x.b, y.r) > 0).map(y => curFF(st, x.b, y.r))))].filter(c => c !== 'IDR');
+const kemasFF = (st, en) => { const k = String(st.info.kemas || '').trim(), baku = Object.keys(KEMAS_FF).find(x => x.toLowerCase() === k.toLowerCase()); if (baku === 'Curah') return en ? 'Bulk' : 'Curah'; return `${st.info.koli || ''} ${en && baku ? KEMAS_FF[baku] : k.toLowerCase()}`.trim(); };
+/* jenis kemasan yang pernah diketik di penawaran lain ikut jadi pilihan */
+function daftarKemasFF() {
+  const repo = QT()._Repo, lain = repo ? repo.semua().map(q => q.formLini && q.formLini.lini === 'freight_forwarding' && (q.formLini.s.info || {}).kemas).filter(Boolean) : [];
+  return [...Object.keys(KEMAS_FF), ...lain].filter((v, i, a) => a.findIndex(x => x.toLowerCase() === v.toLowerCase()) === i).slice(0, 12);
+}
+
+const adaAtCostFF = st => tampilFF(st).some(x => x.rows.some(y => y.r.atCost));
+const SK_ATCOST_FF = { teks: 'Layanan bertanda “At cost” tidak termasuk dalam total dan ditagih sebesar biaya aktual pihak ketiga sesuai bukti.', en: 'Items marked “At cost” are not included in the total and are billed at actual third-party cost against evidence.' };
+/* S&K bawaan ringkas (satu daftar berurutan); teks sendiri dari Pengaturan menggantikannya */
+function syaratFF(st) {
+  const tp = tipeFF(st), darat = st.moda === 'Darat', udara = st.moda === 'Udara', intl = st.jenis === 'intl', eks = intl && st.arah === 'Ekspor', ddp = intl && termFF(st).toUpperCase() === 'DDP';
+  const ff = FL.ffMaster(), top = ff.topHari || 30, x = (id, en) => ({ teks: id, en });
+  const reimb = darat ? ['TKBM, tol, parkir, portal, inap truk', 'loading labour, toll, parking, gate fees, truck overnight']
+    : udara ? ['biaya bandara dan gudang kargo, DO, dokumen, penumpukan, lembur', 'airport and cargo terminal charges, DO, documentation, storage, overtime']
+      : ['THC, biaya pelabuhan/TPS, DO, dokumen, co-loader/CFS, lift on/off, storage, demurrage, detention, jaminan dan perbaikan kontainer, lembur, inap truk', 'THC, port and terminal charges, DO, documentation, co-loader/CFS, lift on/off, storage, demurrage, detention, container deposit and repair, overtime, truck overnight'];
+  const pabean = !intl ? null : eks ? x(`Bea keluar${ddp ? '' : ', bea, pajak, dan biaya di negara tujuan'} tidak termasuk${ddp ? '; bea dan pajak DDP ditagih at cost dan dibayar di muka' : ''}; pemeriksaan, karantina, dan denda pabean ditanggung customer.`,
+    `Export duty${ddp ? '' : ', destination duties, taxes and charges'} excluded${ddp ? '; DDP duties and taxes are billed at cost in advance' : ''}; inspection, quarantine and customs penalties are for the customer's account.`)
+    : x(`${ddp ? 'Term DDP: bea dan pajak impor ditagih at cost dan dibayar di muka' : 'Bea masuk, cukai, dan pajak impor tidak termasuk'}. Jalur kuning atau merah: tarif hanya biaya jasa; biaya tambahan di lapangan (behandle, pemeriksaan, penumpukan, dan lainnya) dikonfirmasi sebelum kegiatan dan ditagih sesuai bukti. SPTNP, denda, dan sanksi ditanggung customer.`,
+      `${ddp ? 'DDP import duties and taxes are billed at cost and paid in advance' : 'Import duty, excise and import taxes are excluded'}. Yellow or red lane: our rate covers service fees only; additional on-site costs (behandle, inspection, storage and others) are confirmed before the activity and billed against evidence. Duty reassessment (SPTNP), fines and penalties are for the customer's account.`);
+  return [
+    x('Tarif belum termasuk PPN dan pajak lain (jasa pengurusan transportasi dengan biaya angkut: PPN 1,1%), dan dapat berubah mengikuti tarif pengangkut atau vendor, BBM, kurs, surcharge, atau kebijakan pemerintah.',
+      'Rates exclude VAT and other taxes (freight forwarding including transport charges: 1.1% VAT) and may change with carrier or vendor rates, fuel, exchange rate, surcharges or government policy.'),
+    darat ? x('Toleransi muat/bongkar 6 jam; inap truk hari pertama 50%, kedua 75%, ketiga dan seterusnya 100% dari tarif. Muatan overload/ODOL tidak diangkut.', 'Loading and unloading free time is 6 hours; truck overnight is 50% of the rate on day one, 75% on day two and 100% from day three. Overloaded or oversized (ODOL) cargo is not carried.')
+      : x(`Berat, volume, dan jumlah mengikuti aktual${tp === 'LCL' || udara ? ' (tarif atas berat tertagih)' : ''}. Pembatalan setelah pemesanan: biaya yang sudah timbul ditagih.`, `Actual weight, volume and quantity apply${tp === 'LCL' || udara ? ' (on chargeable weight)' : ''}. On cancellation after booking, costs incurred are billed.`),
+    x(`Biaya pihak ketiga di luar tabel ditagih sebagai reimbursement sesuai bukti, antara lain ${reimb[0]}, dan biaya lain yang timbul.`, `Third-party costs not listed in the table are reimbursed against evidence, including ${reimb[1]} and any other costs incurred.`),
+    adaAtCostFF(st) && SK_ATCOST_FF,
+    x(`Customer menjamin data, dokumen, dan isi barang benar serta lengkap${intl ? ', dan mengurus izin serta lartas' : ''}. Denda, biaya, dan klaim akibat kesalahan atau keterlambatannya ditanggung customer.`,
+      `The customer warrants correct and complete data, documents and cargo descriptions, obtains all permits, ${eks ? 'delivers cargo and documents before closing time' : 'sends documents at least 3 working days before arrival'}, and bears all costs, fines and claims caused by error or delay.`),
+    pabean,
+    x('Barang berbahaya, mudah rusak, bernilai tinggi, dan hewan hidup tidak diterima tanpa persetujuan tertulis. Pengemasan tanggung jawab customer.', `Dangerous goods, perishables, valuables and live animals need written approval. Packing is the customer's responsibility${udara || darat ? '.' : ', and wood packing must meet ISPM 15.'}`),
+    x('Asuransi tidak termasuk, kecuali diminta tertulis. Ganti rugi maksimal Rp10.000 per kg berat kotor atau senilai barang (mana yang lebih rendah), klaim lain maksimal Rp50.000.000; tanpa kerugian tidak langsung.',
+      'Insurance is excluded unless requested in writing. Liability is limited to the lower of IDR 10,000 per kg gross weight or cargo value, other claims to IDR 50,000,000; no indirect loss.'),
+    x('Jadwal bersifat perkiraan; ISL tidak bertanggung jawab atas keterlambatan pengangkut, pelabuhan, instansi, cuaca, atau keadaan kahar.', 'Schedules are estimates; ISL is not liable for delay by carriers, ports, authorities, weather or force majeure.'),
+    x('Klaim tertulis paling lambat 7 hari setelah barang diterima, gugatan 1 tahun. Berlaku STC ALFI/ILFA dan hukum Indonesia (BANI/Jakarta). Persetujuan penawaran berarti menyetujui seluruh ketentuan ini.',
+      'Claims in writing within 7 days of delivery, suits within 1 year. ALFI/ILFA STC and Indonesian law apply (BANI/Jakarta). Accepting this quotation means accepting these terms.'),
+    x(`Pembayaran jasa TOP ${top} hari dan reimbursement 7 hari kerja sejak dokumen diterima. Terlambat dikenakan denda 2% per bulan; tagihan tidak boleh dipotong klaim, dan ISL berhak menahan barang atau dokumen sampai lunas.`,
+      `Service invoices are due in ${top} days and reimbursements in 7 working days from receipt of documents. Late payment bears 2% per month; no set-off for claims, and ISL may retain cargo or documents until paid.`),
+    x('Pembayaran hanya melalui transfer ke Bank Mandiri, No. Rekening 120-001117384-1 a.n. PT Indo Sukses Logistik.', 'Payment is made only by transfer to Bank Mandiri, Account No. 120-001117384-1, in the name of PT Indo Sukses Logistik.'),
+  ].filter(Boolean);
+}
+const skKunciFF = st => st.jenis === 'dom' ? 'dom' : st.arah === 'Ekspor' ? 'ekspor' : 'impor';
+
+/* angka lama tidak berlaku di mata uang baru, jadi tarif dikosongkan */
+const DOK_EN = new Map(Object.entries({
+  'Pengambilan Sampel': 'Sample collection', 'Buka pintu': 'Door opening', 'Extra Moving (Fumigasi Area)': 'Extra moving (fumigation area)',
+  "Penanganan kepabeanan per kontainer, LCL, atau breakbulk": "Customs handling per container, LCL, or breakbulk",
+  "Handling gudang": "Warehouse handling",
+  "Bongkar muat in dan out di gudang": "Loading and unloading in and out of the warehouse",
+  "Pemindahan container dan kargo": "Container and cargo movement",
+  "Indoor atau outdoor, harian atau bulanan": "Indoor or outdoor, daily or monthly",
+  "per m² / bulan": "per m² / month",
+  "2 CBM pertama": "first 2 CBM",
+  "per CBM berikutnya": "per additional CBM",
+  "1–3 revenue ton": "1–3 revenue tons",
+  "per revenue ton di atas 3": "per revenue ton above 3",
+  "per unit / trip": "per unit / trip",
+  "Per trip, pelabuhan ke gudang PLB atau sebaliknya": "Per trip, port to the PLB warehouse or vice versa",
+  "Pelabuhan ke gudang PLB": "Port to the PLB warehouse",
+  "Handling LCL in": "LCL handling in",
+  "Handling LCL out": "LCL handling out",
+  "Lartas surveyor inspection": "Restricted goods surveyor inspection",
+  "Repo Gudang PLB": "Repositioning, PLB warehouse",
+  "Import Gudang PLB": "Import, PLB warehouse",
+  "Blok baru": "New block",
+  /* Sewa Unit: tiga tipe (lepas kunci, driver, driver + operasional) */
+  'Tipe kendaraan': 'Vehicle type', 'Tahun': 'Year', 'Tipe box': 'Body type', 'Kubikasi': 'Volume', 'Tonase': 'Tonnage', 'Deposit (Rp)': 'Deposit (IDR)', 'Tipe sewa': 'Rental type',
+  'Lepas kunci': 'Bare rental (no driver)', 'Dengan driver': 'With driver', 'Driver + operasional': 'Driver + operations',
+  /* Sewa Unit 20 Des 2026 (prototipe quotation seragam): judul blok dan S&K */
+  'Tarif sewa unit': 'Unit rental rates', 'Per unit': 'Per unit', 'Per rit': 'Per trip', 'per rit': 'per trip', 'per orang / bulan': 'per person / month', 'Tarif tetap per unit': 'Fixed rate per unit', 'Uang jalan per rute': 'Trip allowance by route', 'Per rit, dapat berubah bila ada penyesuaian tarif': 'Per trip; may change if the rate is adjusted', 'Area pemakaian': 'Usage area',
+  'Unit diserahkan dalam kondisi siap pakai dan dikembalikan dalam kondisi baik sesuai berita acara serah terima; perawatan berkala ditanggung PT Indo Sukses Logistik.': 'The unit is handed over ready for use and returned in good condition as stated in the handover report; periodic maintenance is borne by PT Indo Sukses Logistik.',
+  'Muatan tidak boleh melebihi kapasitas maksimum unit; kelebihan muatan (overload), termasuk denda dan kerusakan yang timbul, menjadi tanggung jawab penyewa.': 'Loads must not exceed the maximum capacity of the unit; overloading, including any resulting fines and damage, is the lessee’s responsibility.',
+  'Batas berat muatan (Ton) dan kubikasi (CBM) pada tabel adalah muatan maksimum per unit; kelebihan muatan (overload), termasuk denda dan kerusakan yang timbul, menjadi tanggung jawab penyewa.': 'The weight (Ton) and volume (CBM) limits in the table are the maximum load per unit; overloading, including any resulting fines and damage, is the lessee’s responsibility.',
+  'Deposit minimum 2 (dua) kali harga sewa per unit, dibayar sebelum serah terima unit dan dikembalikan di akhir masa sewa setelah dikurangi kewajiban yang belum diselesaikan. Apabila masa sewa tidak tercapai (pembatalan atau pengakhiran sepihak oleh penyewa), deposit hangus.': 'A deposit of at least 2 (two) times the rental rate per unit is paid before the unit is handed over and refunded at the end of the rental period after deducting any outstanding obligations. If the rental period is not completed (cancellation or unilateral termination by the lessee), the deposit is forfeited.',
+  'Asuransi kendaraan tidak termasuk (exclude); penyewa dapat mengasuransikan unit atas biaya sendiri.': 'Vehicle insurance is not included (excluded); the lessee may insure the unit at their own cost.',
+  'Kerusakan minor pada body atau panel dikenakan biaya Rp 500.000 per panel; kerusakan mayor diperbaiki sesuai estimasi bengkel dan ditanggung penyewa.': 'Minor damage to the body or panels is charged IDR 500,000 per panel; major damage is repaired according to the workshop estimate and borne by the lessee.',
+  'Kehilangan unit, kelengkapan, atau komponen ditanggung penyewa sebesar nilai penggantian.': 'Loss of the unit, its equipment, or components is borne by the lessee at the replacement value.',
+  'Pengemudi disediakan penyewa dan wajib memiliki SIM yang sesuai dengan jenis unit.': 'The driver is provided by the lessee and must hold a driving license appropriate for the unit type.',
+  'BBM, tol, dan parkir ditanggung penyewa; denda tilang dan pelanggaran lalu lintas selama masa sewa ditanggung penyewa.': 'Fuel, tolls, and parking are borne by the lessee; traffic tickets and violations during the rental period are borne by the lessee.',
+  'Driver disediakan PT Indo Sukses Logistik (1 orang per unit); uang makan dan penginapan driver di luar kota ditanggung penyewa.': 'The driver is provided by PT Indo Sukses Logistik (1 person per unit); driver meals and lodging outside the city are borne by the lessee.',
+  'PT Indo Sukses Logistik hanya menyediakan unit dan driver; seluruh biaya operasional, antara lain BBM, tol, parkir, retribusi, dan biaya operasional lainnya, ditanggung penyewa.': 'PT Indo Sukses Logistik provides only the unit and driver; all operating costs, including fuel, tolls, parking, levies, and other operating costs, are borne by the lessee.',
+  'Jam kerja driver Senin sampai Sabtu: Senin sampai Jumat sekitar 10 jam per hari, Sabtu setengah hari.': 'Driver working hours are Monday to Saturday: Monday to Friday about 10 hours per day, Saturday half a day.',
+  'Kerja di luar jam kerja (lembur) dikenakan Rp 35.000 per jam.': 'Work outside working hours (overtime) is charged IDR 35,000 per hour.',
+  'Driver disediakan PT Indo Sukses Logistik (1 orang per unit) dan unit dioperasikan sesuai rute yang disepakati.': 'The driver is provided by PT Indo Sukses Logistik (1 person per unit) and the unit is operated on the agreed routes.',
+  'Uang jalan (Variable Cost) mencakup BBM, tol, parkir, dan biaya operasional per rute; nilainya ditetapkan dari perhitungan yang disepakati bersama sebelum dimasukkan ke quotation, dan dapat berubah sewaktu-waktu atas kesepakatan kedua pihak.': 'The trip allowance (Variable Cost) covers fuel, tolls, parking, and operating costs per route; its value is set from a calculation agreed by both parties before it is included in the quotation, and may change at any time by mutual agreement.',
+  'Rute di luar daftar uang jalan dihitung dan disepakati terlebih dahulu sebelum kegiatan dilakukan.': 'Routes outside the trip allowance list are calculated and agreed upon before the activity is carried out.',
+  'Tarif belum termasuk PPN dan pajak yang timbul. Perubahan harga dapat terjadi apabila terdapat perubahan tarif vendor, BBM, atau kebijakan pemerintah.': 'Rates exclude VAT and any taxes that arise. Prices may change if there are changes in vendor rates, fuel prices, or government policy.',
+  'Pembayaran {topLini} hari setelah invoice dan bukti kegiatan diterima, melalui transfer ke Bank Mandiri, Account No. 120-001117384-1, a.n PT Indo Sukses Logistik. Keterlambatan pembayaran dikenakan denda administrasi 2% per bulan dari nilai tagihan.': 'Payment is due {topLini} days after the invoice and proof of activity are received, by transfer to Bank Mandiri, Account No. 120-001117384-1, in the name of PT Indo Sukses Logistik. Late payment is subject to an administrative penalty of 2% per month of the invoice value.',
+  'Asuransi unit sudah termasuk dalam tarif sewa.': 'Unit insurance is included in the rental rate.',
+  'A. Sewa Unit + Driver (Fix Cost)': 'A. Unit Rental + Driver (Fixed Cost)', 'B. Uang Jalan per Rute (Variabel Cost)': 'B. Trip Allowance by Route (Variable Cost)',
+  'Tarif belum termasuk pajak (PPN) dan pajak lainnya yang berlaku.': 'Rates exclude VAT and other applicable taxes.',
+  'Keterlambatan pembayaran dikenakan denda administrasi 2% per bulan dari nilai tagihan.': 'Late payment is subject to an administrative penalty of 2% per month of the invoice value.',
+  'Kerusakan minor (penyok atau baret) dikenakan denda Rp 500.000 per panel.': 'Minor damage (dents or scratches) is charged IDR 500,000 per panel.',
+  'Kerusakan di luar panel (kaca, lampu, atau mekanikal) ditagihkan terpisah sesuai nota bengkel.': 'Damage other than body panels (glass, lights, or mechanical parts) is billed separately according to the workshop invoice.',
+  'Deposit dibayar sebelum serah terima unit (minimum 2 kali harga sewa per unit) dan dikembalikan di akhir masa sewa setelah dikurangi kewajiban yang belum diselesaikan.': 'The deposit is paid before the unit is handed over (minimum 2 times the rental rate per unit) and refunded at the end of the rental period after deducting any outstanding obligations.',
+  'Penyewa bertanggung jawab atas kerusakan, kehilangan, denda tilang, dan pelanggaran lalu lintas selama masa sewa.': 'The lessee is responsible for damage, loss, traffic fines, and traffic violations during the rental period.',
+  'Tarif driver dikenakan per orang per bulan, di luar tarif sewa unit.': 'The driver rate is charged per person per month, in addition to the unit rental rate.',
+  'Harga fix cost sudah termasuk unit, driver untuk operasional harian, maintenance unit, dan GPS tracking.': 'The fixed cost rate includes the unit, a driver for daily operations, unit maintenance, and GPS tracking.',
+  'Tarif uang jalan sudah termasuk solar, tol, uang makan driver, dan mel per trip.': 'The trip allowance rate includes fuel, tolls, driver meals, and mail fees per trip.',
+  'Biaya pihak ketiga dari kegiatan operasional ditagihkan sesuai bukti (at cost) ditambah fee manajemen 10%. Fee tidak dikenakan atas tarif uang jalan.': 'Third-party costs arising from operations are billed at cost, supported by receipts, plus a 10% management fee. The fee does not apply to trip allowance rates.',
+  'Waktu kerja driver 12 jam per hari (dihitung sejak pick up), Senin – Sabtu.': 'Driver working hours are 12 hours per day (counted from pick up), Monday – Saturday.',
+  'Lembur Rp 25.000 per jam, termasuk waktu tunggu yang melewati 12 jam kerja.': 'Overtime is IDR 25,000 per hour, including waiting time beyond the 12 working hours.',
+  'Pekerjaan pada hari libur (Minggu atau libur nasional) dikenakan tambahan Rp 350.000 per hari.': 'Work on holidays (Sundays or national holidays) is charged an additional IDR 350,000 per day.',
+  'Standby charge Rp 100.000 per hari per unit apabila unit dan driver standby di luar jadwal operasional normal atas permintaan customer.': 'A standby charge of IDR 100,000 per day per unit applies when the unit and driver stand by outside the normal operating schedule at the customer’s request.',
+  'Pergerakan unit di luar rute yang disepakati (moving) dikenakan Rp 1.000.000 per moving.': 'Unit movement outside the agreed route (moving) is charged IDR 1,000,000 per move.',
+  'Perubahan harga solar sebesar Rp 500 per liter atau lebih, atau perubahan tarif tol resmi, menyesuaikan tarif uang jalan dengan pemberitahuan tertulis.': 'A diesel price change of IDR 500 per liter or more, or an official toll rate change, adjusts the trip allowance rates with written notice.',
+  'Fix cost: TOP 30 hari setelah invoice diterima. Uang jalan: TOP 14 hari setelah ritase selesai dan dokumen lengkap.': 'Fixed cost: payment terms 30 days after the invoice is received. Trip allowance: payment terms 14 days after the trip is completed and documents are complete.',
+  'Asuransi unit sudah termasuk dalam tarif sewa.': 'Unit insurance is included in the rental rate.', 'Asuransi unit belum termasuk dalam tarif sewa.': 'Unit insurance is not included in the rental rate.',
+  'per hari / per container': 'per day / per container', 'Fee administrasi': 'Administration fee','Belum termasuk biaya gatepass pelabuhan yang berlaku': 'Excludes applicable port gate pass fees', 'per container · Belum termasuk biaya gatepass pelabuhan yang berlaku': 'per container · Excludes applicable port gate pass fees',
+  'Sewa / bulan (Rp)': 'Rent / month (IDR)', 'Driver / orang (Rp)': 'Driver / person (IDR)', 'Jumlah (Rp)': 'Amount (IDR)', 'Harga jual (Rp)': 'Selling price (IDR)', 'Impor & ekspor': 'Import & export', 'Impor': 'Import', 'Ekspor': 'Export', 'Suhu ruang': 'Room temperature', '-18 °C atau lebih rendah': '-18 °C or lower', '0 s.d. +5 °C': '0 to +5 °C',
+  'Layanan': 'Services', 'Satuan': 'Unit', 'Keterangan': 'Remarks', 'Rute': 'Route', 'Tipe': 'Type', 'Grup': 'Group', 'Ukuran': 'Size', 'Periode': 'Period', 'Harian': 'Daily', 'Mingguan': 'Weekly', 'Bulanan': 'Monthly', 'harian': 'daily', 'mingguan': 'weekly', 'bulanan': 'monthly',
+  'Tahun / tonase': 'Year / tonnage', 'Lokasi gudang': 'Warehouse location', 'Rute (asal – tujuan)': 'Route (origin – destination)', 'Komponen biaya': 'Cost component', 'Tarif (asal)': 'Rate (original)', 'Keterangan domestik': 'Domestic remarks',
+  'RINCIAN TARIF': 'RATE DETAILS', 'RINCIAN TARIF SEWA (Rp)': 'RENTAL RATE DETAILS (IDR)', 'Rincian Unit dan Tarif Sewa': 'Unit and Rental Rate Details', 'SPESIFIKASI GUDANG': 'WAREHOUSE SPECIFICATIONS', 'SPESIFIKASI LAHAN': 'YARD SPECIFICATIONS',
+  'GALERI GUDANG': 'WAREHOUSE GALLERY', 'GALERI GUDANG PLB': 'PLB WAREHOUSE GALLERY', 'GALERI LAHAN': 'YARD GALLERY', 'CITRA SATELIT DAN FOTO UDARA': 'SATELLITE AND AERIAL IMAGERY', 'TOTAL BIAYA PENGIRIMAN': 'TOTAL SHIPPING COST',
+  'Sesuai pemakaian': 'Based on usage', 'Pembayaran': 'Payment', 'Total sewa per bulan': 'Total rent per month', 'LAMPIRAN: DENAH LAHAN': 'ATTACHMENT: SITE PLAN',
+  'Sewa': 'Rental', 'Sewa lahan': 'Land rental', 'Layanan tambahan': 'Additional services', 'Layanan Tambahan': 'Additional Services', 'Import dan Export': 'Import and Export', 'Berlaku untuk impor, ekspor, dan REPO': 'Applies to import, export, and REPO', 'Ketentuan sewa lahan': 'Land rental terms',
+  'Port berlaku': 'Applicable port', 'Masa sewa': 'Rental period', 'Masa kontrak': 'Contract period', 'Luasan minimum': 'Minimum area', 'Masa sewa dedicated': 'Dedicated rental period', 'Minimum luas sewa': 'Minimum rental area', 'Minimum masa sewa': 'Minimum rental period', 'Luas yang disewa': 'Rented area',
+  'Estimasi sewa lahan per bulan': 'Estimated monthly land rent', 'Deposit jaminan': 'Security deposit', 'Nama gudang': 'Warehouse name', 'Jenis': 'Type', 'Luas gudang': 'Warehouse area', 'Sistem penyimpanan': 'Storage system', 'Lokasi': 'Location', 'Nama lokasi': 'Location name', 'Luas lahan total': 'Total land area',
+  'Permukaan': 'Surface', 'Koordinat': 'Coordinates', 'Tersedia': 'Available', 'Komoditas': 'Commodity', 'Berat / volume': 'Weight / volume', 'Gudang dry': 'Dry warehouse', 'Gudang indoor': 'Indoor warehouse',
+  'Listrik (kapasitas daya)': 'Electricity (power capacity)', 'Listrik (sesuai pemakaian)': 'Electricity (as used)', 'Air (sesuai pemakaian)': 'Water (as used)', 'Sumber air': 'Water source', 'Air bersih': 'Clean water', 'Pagar keliling': 'Perimeter fence', 'Security 24 jam': '24-hour security', 'Toilet / kamar mandi': 'Toilet / bathroom',
+  'Penerangan lampu area': 'Area lighting', 'Akses truk / trailer 40 ft': '40 ft truck / trailer access', 'Timbangan truk': 'Truck scale', 'Pemadam kebakaran': 'Fire protection', 'Pemadam kebakaran (sprinkler / APAR)': 'Fire protection (sprinkler / extinguishers)', 'Parkir': 'Parking', 'Parkir truk': 'Truck parking', 'Ruang driver': 'Driver room',
+  'Musholla': 'Prayer room', 'Genset (cadangan listrik)': 'Generator (backup power)', 'Loading dock (jumlah dan spesifikasi)': 'Loading dock (quantity and specifications)', 'Beton': 'Concrete', 'Aspal': 'Asphalt', 'Tanah merah / urugan': 'Compacted soil / fill', 'Lainnya': 'Others', 'Jalan, nomor, kawasan': 'Street, number, area',
+  'Domestik': 'Domestic', 'antar depo atau pelabuhan': 'between depots or ports', 'antar kota': 'between cities',
+  'per hari': 'per day', 'Per hari per container': 'Per day per container', 'Penyimpanan kontainer': 'Container storage', 'Lift on dan lift off': 'Lift on and lift off', 'Bongkar dan muat kontainer': 'Container loading and unloading', 'Pemindahan kontainer dari dan ke depo': 'Container movement to and from the depot', 'per ritase': 'per trip', 'Per Ritase': 'Per Trip', 'per kontainer': 'per container', 'per bulan': 'per month', 'per dokumen': 'per document', 'per m² · bulanan': 'per m² · monthly', 'Per hari': 'Per day', 'Per bulan': 'Per month', 'per minggu': 'per week',
+  'Satuan tarif per ritase.': 'Rates are per trip.', 'Tarif per trip. Tarif impor dan ekspor sama untuk rute yang sama.': 'Rates are per trip. Import and export rates are the same for the same route.',
+  'Tarif sewa container': 'Container rental rate', 'Open top, pakai terpal': 'Open top, with tarpaulin', 'Open top, tanpa terpal': 'Open top, without tarpaulin', 'Tarif periode bulanan sudah termasuk LOLO.': 'Monthly rates include LOLO.', 'Tarif periode harian dan mingguan belum termasuk LOLO.': 'Daily and weekly rates exclude LOLO.',
+  'Green line, kontainer tambahan': 'Green line, additional container', 'Red line, kontainer tambahan': 'Red line, additional container', 'Customs clearance (pelabuhan)': 'Customs clearance (port)', 'A. Customs clearance (pelabuhan)': 'A. Customs clearance (port)', 'F. Lainnya': 'F. Others',
+  'Handling in gudang': 'Warehouse handling in', 'Dimensi pallet': 'Pallet dimensions', 'Jam operasional': 'Operating hours', 'Jumlah chamber': 'Number of chambers', 'Stripping dari kontainer': 'Stripping from container', 'per jam': 'per hour', '8 s.d. 15 °C': '8 to 15 °C', 'Plug container reefer': 'Reefer container plug-in', 'Overtime hari kerja': 'Weekday overtime', 'Handling out gudang': 'Warehouse handling out', 'Handling pelabuhan 20ft, kontainer pertama': 'Port handling 20ft, first container', 'Handling pelabuhan 20ft, kontainer berikutnya': 'Port handling 20ft, next container', 'Handling pelabuhan 40ft, kontainer pertama': 'Port handling 40ft, first container', 'Handling pelabuhan 40ft, kontainer berikutnya': 'Port handling 40ft, next container',
+  'Storage harian': 'Daily storage', 'Storage bulanan (lebih dari 30 hari, per kelipatan 30 hari)': 'Monthly storage (over 30 days, per multiple of 30 days)', 'Overtime hari kerja': 'Weekday overtime', 'Overtime akhir pekan / libur': 'Weekend / holiday overtime', 'Sewa dedicated per m2 (minimal 2.500 m2)': 'Dedicated rental per m2 (minimum 2,500 m2)',
+  'BC 1.6 (per dokumen, per BL)': 'BC 1.6 (per document, per BL)', 'BC 2.7 (per dokumen, per BL)': 'BC 2.7 (per document, per BL)',
+  'Tarif dihitung luasan × tarif bulanan × jumlah bulan sewa.': 'Rates are calculated as area × monthly rate × number of rental months.',
+  'Barang yang masuk kurang dari satu bulan tetap ditagih satu bulan penuh karena lahan disewa penuh. Tidak ada prorata.': 'Goods stored for less than one month are still billed for a full month because the land is rented in full. No proration applies.',
+  'Storage harian ditagih sesuai aktual: jumlah barang × jumlah hari aktual × tarif harian.': 'Daily storage is billed on actuals: quantity of goods × actual days × daily rate.', 'Tidak ada minimum hari penyimpanan.': 'There is no minimum storage period.',
+  'Destinasi, custom clearance dan trucking': 'Destination, customs clearance and trucking', 'Bea masuk, PDRI, PPN impor, dan PPh impor (at cost sesuai SPPB)': 'Import duty, PDRI, import VAT, and import income tax (at cost per SPPB)', 'Bea masuk dan pajak di negara tujuan (at cost)': 'Import duty and taxes in the destination country (at cost)',
+  'Bea masuk, PDRI, dan pajak impor tidak termasuk, kecuali term DDP.': 'Import duty, PDRI, and import taxes are excluded, except under DDP terms.',
+  'Tarif berlaku untuk General Cargo ukuran normal. Tidak berlaku untuk barang DG, mudah rusak, atau hewan hidup.': 'Rates apply to normal-size General Cargo. Not applicable to DG goods, perishables, or live animals.',
+  'Tarif berdasarkan kondisi ROE dan pasar saat penawaran. Dapat berubah dengan atau tanpa pemberitahuan.': 'Rates are based on the ROE and market conditions at the time of quotation. Subject to change with or without notice.',
+  'Tidak termasuk asuransi kargo, inspeksi, detention, demurrage, penyimpanan gudang, dan biaya tunggu, kecuali disebut di tabel.': 'Excludes cargo insurance, inspection, detention, demurrage, warehouse storage, and waiting charges, unless stated in the table.',
+  'Biaya di luar tabel ditagihkan sesuai realisasi.': 'Charges outside the table are billed at actual cost.',
+  'Kemasan kayu atau palet yang masuk Indonesia wajib disertai sertifikat fumigasi ASLI ISPM 15.': 'Wooden packaging or pallets entering Indonesia must be accompanied by an ORIGINAL ISPM 15 fumigation certificate.',
+  'Importir atau consignee bertanggung jawab menyediakan dokumen, lisensi, dan perizinan. Komoditas tertentu dapat memerlukan izin tambahan.': 'The importer or consignee is responsible for providing documents, licenses, and permits. Certain commodities may require additional permits.',
+  'Handling udara di atas batas berat dihitung tambahan per KG sesuai kesepakatan.': 'Air handling above the weight limit is charged additionally per KG as agreed.',
+  'Berat dan volume dasar penghitungan sesuai tabel. Jika realisasi berbeda, tarif menyesuaikan.': 'Weight and volume used as the calculation basis are as stated in the table. If actuals differ, the rates will be adjusted.',
+  /* matriks tarif Customs Clearance (14 Des 2026) */
+  'Tarif laut FCL': 'Sea rates, FCL', 'Tarif laut LCL': 'Sea rates, LCL', 'Tarif udara': 'Air rates', 'Kepabeanan PIB / PEB': 'Customs PIB / PEB', 'Dokumen & layanan lain': 'Other documents & services',
+  'per pengiriman dan per CBM': 'per shipment and per CBM', 'per ton atau CBM, mana yang lebih tinggi': 'per ton or CBM, whichever is higher', 'per ton / CBM kelebihan': 'per ton / CBM above the minimum', 'handling utama + tambahan per kg': 'main handling + additional per kg', 'satu tarif, tidak per jalur': 'single rate, not per lane', 'satu harga, tidak per jalur': 'single rate, not per lane',
+  'Tambahan kontainer': 'Additional container', 'Tambahan LCL': 'Additional LCL', 'Tambahan handling': 'Additional handling', 'Tambahan item': 'Additional item', 'per kontainer pertama': 'per first container', 'per kontainer berikutnya': 'per additional container',
+}));
+/* Gudang (20 Des 2026): teks tabel dan S&K dinamis; ditambahkan hanya bila belum ada di kamus di atas */
+Object.entries({
+  'Varian ruang': 'Room variant', 'Catatan': 'Remarks', 'Tarif handling container 20/40 ft berlaku per satu kegiatan (in atau out).': 'The 20/40 ft container handling rate applies per single activity (in or out).', 'Minimum sewa': 'Minimum rental', 'Tarif': 'Rate', 'Tarif (ukuran tertinggi)': 'Rate (highest measure)', 'Periode': 'Period', 'Layanan': 'Services', 'Satuan': 'Unit',
+  'per pallet / ton / CBM': 'per pallet / ton / CBM', 'per room / bulan': 'per room / month', 'per room': 'per room', 'Varian dengan satuan per room dikenakan tarif penuh per periode, berapa pun isinya.': 'Variants priced per room are charged the full period rate regardless of the contents.', 'Harian': 'Daily', 'Bulanan': 'Monthly', 'Include handling': 'Include handling',
+  'Frozen · sewa 1 room': 'Frozen · 1-room rental', 'Penyimpanan berpendingin': 'Temperature-controlled storage', 'Penyimpanan kering': 'Dry storage', 'Penyimpanan kering · on floor (tanpa rak, lantai saja)': 'Dry storage · on floor (no racks, floor only)',
+  'Bongkar muat · in dan out ditagih terpisah': 'Loading and unloading · in and out charged separately', 'Bongkar muat · in dan out satu tarif': 'Loading and unloading · single in and out rate',
+  'Bongkar dan penataan': 'Unloading and put-away', 'Pengambilan dan pemuatan': 'Picking and loading', 'Bongkar, penataan, pengambilan, dan pemuatan': 'Unloading, put-away, picking, and loading',
+  'Revenue ton = nilai tertinggi antara tonase dan CBM': 'Revenue ton = the higher of tonnage and CBM', 'Sewa 1 room Frozen': 'Frozen 1-room rental', 'Handling in & out': 'Handling in & out', 'per revenue ton': 'per revenue ton',
+  'Termasuk stiker': 'Includes stickers', 'Stretch film': 'Stretch film', 'per karton': 'per carton', 'per pcs': 'per pcs', 'per paket': 'per package', 'per order': 'per order', 'per set': 'per set',
+  'Dus, bubble wrap, dan lakban': 'Boxes, bubble wrap, and tape', 'Pengambilan dan pengemasan pesanan': 'Order picking and packing', 'Penggabungan beberapa item': 'Combining several items',
+  'Non-racking': 'Non-racking', 'Floor stack': 'Floor stack', 'Floor': 'Floor', 'Disusun di lantai': 'Stacked on the floor', 'Cool': 'Cool', 'Chill': 'Chill', 'On floor, tanpa rak': 'On floor, no racks', 'Pallet di rak': 'Pallets on racks', 'Tipe gudang': 'Warehouse type', 'Varian': 'Variant', 'Masa kontrak': 'Contract period', 'Status': 'Status', 'Deposit': 'Deposit',
+  'Non-racking (on floor)': 'Non-racking (on floor)', 'Lampiran: Foto Gudang': 'Appendix: Warehouse Photos', 'Value added': 'Value added', 'Labeling': 'Labeling', 'Wrapping': 'Wrapping', 'Packaging': 'Packaging', 'Pick & pack': 'Pick & pack', 'Kitting / bundling': 'Kitting / bundling',
+  'Jam operasional gudang: Senin – Jumat 08:00 – 17:00, Sabtu 08:00 – 12:00 (setengah hari).': 'Warehouse operating hours: Monday – Friday 08:00 – 17:00, Saturday 08:00 – 12:00 (half day).',
+  'Suhu ruang dijaga sesuai rentang tertera; gangguan di luar kendali (listrik PLN, force majeure) diinformasikan segera.': 'Room temperature is maintained within the stated range; disruptions beyond our control (PLN power outage, force majeure) will be reported promptly.',
+  'Handling per revenue ton dihitung dari nilai tertinggi antara tonase dan CBM.': 'Handling per revenue ton is calculated from the higher of tonnage and CBM.',
+  'Handling per revenue ton dihitung dari nilai tertinggi antara tonase dan CBM; tarif handling sudah mencakup in dan out.': 'Handling per revenue ton is calculated from the higher of tonnage and CBM; the handling rate covers both in and out.',
+  'Tarif handling sudah mencakup in dan out.': 'The handling rate covers both in and out.',
+  'Storage ditagih dari nilai aktual tertinggi di lapangan antara jumlah pallet, berat (ton), atau volume (CBM), dikalikan tarif varian ruang, sesuai periode harian, bulanan.': 'Storage is charged from the highest actual measure on site among the number of pallets, weight (tons), or volume (CBM), multiplied by the room variant rate, per daily or monthly period.',
+  'Storage ditagih dari nilai aktual tertinggi di lapangan antara jumlah pallet, berat (ton), atau volume (CBM), dikalikan tarif varian ruang, sesuai periode harian, bulanan, atau sewa 1 room.': 'Storage is charged from the highest actual measure on site among the number of pallets, weight (tons), or volume (CBM), multiplied by the room variant rate, per daily or monthly period, or 1-room rental.',
+  'Barang berbahaya (DG) wajib dikonfirmasi sebelum masuk gudang dengan melampirkan MSDS/SDS dan spesifikasi barang.': 'Dangerous goods (DG) must be confirmed before entering the warehouse by attaching the MSDS/SDS and product specifications.',
+  'Tarif belum termasuk PPN dan pajak yang timbul.': 'Rates exclude VAT and other applicable taxes.',
+  'Pembayaran {topLini} hari setelah invoice diterima, melalui transfer ke Bank Mandiri, Account No. 120-001117384-1, a.n PT Indo Sukses Logistik.': 'Payment is due {topLini} days after the invoice is received, by transfer to Bank Mandiri, Account No. 120-001117384-1, in the name of PT Indo Sukses Logistik.'
+}).forEach(([a, b]) => { if (!DOK_EN.has(a)) DOK_EN.set(a, b); });
+/* Gudang (26 Des 2026): S&K ringkas, konsep sewa, dan sewa gudang atau blok */
+Object.entries({
+  'Barang terlarang (ilegal, peledak, makhluk hidup, mencemari atau merusak) tidak diterima. Barang berbahaya (DG) hanya diterima dengan persetujuan tertulis PT Indo Sukses Logistik sebelum dikirim, dengan melampirkan MSDS/SDS, spesifikasi barang, dan syarat suhu penyimpanan.': 'Prohibited goods (illegal, explosive, living creatures, contaminating or damaging) are not accepted. Dangerous goods (DG) are accepted only with written approval from PT Indo Sukses Logistik before shipment, with the MSDS/SDS, product specifications, and storage temperature requirements attached.',
+  'Barang terlarang (ilegal, peledak, makhluk hidup, mencemari atau merusak) tidak diterima. Barang berbahaya (DG) wajib dikonfirmasi sebelum masuk dengan melampirkan MSDS/SDS dan spesifikasi barang.': 'Prohibited goods (illegal, explosive, living creatures, contaminating or damaging) are not accepted. Dangerous goods (DG) must be confirmed before entry with the MSDS/SDS and product specifications attached.',
+  'Customer menyerahkan packing list dan nilai barang sebelum barang masuk. Barang diterima berdasarkan jumlah dan kondisi kemasan luar; PT Indo Sukses Logistik berhak memeriksa dan menolak barang yang tidak sesuai.': 'The customer submits the packing list and goods value before the goods arrive. Goods are received based on quantity and outer packaging condition; PT Indo Sukses Logistik may inspect and reject non-conforming goods.',
+  'Suhu ruang dijaga sesuai rentang tertera dan barang diserahkan pada suhu yang sesuai. Gangguan di luar kendali (listrik PLN, keadaan kahar) diinformasikan segera.': 'Room temperature is maintained within the stated range and goods must be handed over at a matching temperature. Disruptions beyond our control (PLN power outage, force majeure) are reported promptly.',
+  'Barang dikeluarkan atas permintaan tertulis PIC customer terdaftar paling lambat H-1. Kunjungan gudang diberitahukan sebelumnya, didampingi petugas, dan mengikuti aturan K3. Stock opname dilakukan bersama secara berkala.': 'Goods are released on a written request from the registered customer PIC, at the latest one day before. Warehouse visits are notified in advance, escorted by our staff, and follow safety (HSE) rules. Joint stock counts are held periodically.',
+  'Asuransi barang ditanggung customer. Tanggung jawab PT Indo Sukses Logistik terbatas pada kelalaian yang terbukti, maksimal 3 bulan biaya sewa, di luar keadaan kahar, susut alami, kedaluwarsa, dan cacat bawaan. Klaim diajukan tertulis paling lambat 3 x 24 jam sejak barang dikeluarkan.': "Goods insurance is borne by the customer. PT Indo Sukses Logistik's liability is limited to proven negligence, up to 3 months of rental fees, excluding force majeure, natural shrinkage, expiry, and inherent defects. Claims must be submitted in writing within 3 x 24 hours after the goods are released.",
+  'Khusus sewa per satuan (pallet, ton, revenue ton, atau CBM), biaya storage dihitung dari angka terbesar barang yang tersimpan menurut satuan tersebut, dikalikan tarif sesuai periode tarif.': 'For per-unit rental (pallet, ton, revenue ton, or CBM), the storage fee is calculated from the highest quantity of goods stored in that unit, multiplied by the rate for the rate period.',
+  'Sewa 1 room dikenakan tarif penuh per periode sewa berapa pun isinya; luas, kapasitas dan minimum sewa sesuai yang tertera pada tarif.': 'A 1-room rental is charged the full rate per rental period regardless of its contents; area, capacity, and minimum rental are as stated in the rates.',
+  'Sewa gudang atau blok dikenakan tarif penuh per periode sewa berapa pun isinya; luas, kapasitas, dan minimum sewa sesuai yang tertera pada tarif.': 'A warehouse or block rental is charged the full rate per rental period regardless of its contents; area, capacity, and minimum rental are as stated in the rates.',
+  'Khusus sewa ruangan, dedicated area, atau sewa dengan minimum masa sewa: pengakhiran sewa diberitahukan tertulis 30 hari sebelumnya dan minimum masa sewa tetap ditagihkan. Ruang yang disewa tidak boleh dialihkan ke pihak lain tanpa persetujuan tertulis.': 'For room rental, dedicated area, or rental with a minimum period: termination must be notified in writing 30 days in advance and the minimum period is still charged. The rented space may not be transferred to another party without written approval.',
+  'Khusus sewa gudang atau blok, dedicated area, atau sewa dengan minimum masa sewa: pengakhiran sewa diberitahukan tertulis 30 hari sebelumnya dan minimum masa sewa tetap ditagihkan. Ruang yang disewa tidak boleh dialihkan ke pihak lain tanpa persetujuan tertulis.': 'For warehouse or block rental, dedicated area, or rental with a minimum period: termination must be notified in writing 30 days in advance and the minimum period is still charged. The rented space may not be transferred to another party without written approval.',
+  'Tarif belum termasuk PPN dan pajak yang timbul. Perubahan tarif diberitahukan secara tertulis 30 hari sebelum berlaku.': 'Rates exclude VAT and other applicable taxes. Rate changes are notified in writing 30 days before taking effect.',
+  'Pembayaran cash melalui transfer ke Bank Mandiri, Account No. 120-001117384-1, a.n PT Indo Sukses Logistik. Barang dapat dikeluarkan bertahap, namun seluruh tagihan wajib lunas sebelum barang terakhir dikeluarkan.': 'Cash payment by transfer to Bank Mandiri, Account No. 120-001117384-1, in the name of PT Indo Sukses Logistik. Goods may be released in stages, but all invoices must be settled before the last goods are released.',
+  'Termasuk handling': 'Includes handling', 'Sewa Gudang': 'Warehouse rental', 'Konsep': 'Concept', 'Masa sewa': 'Rental period', 'per blok': 'per block'
+}).forEach(([a, b]) => { if (!DOK_EN.has(a)) DOK_EN.set(a, b); });
+/* Gudang PLB (20 Des 2026): teks statis tabel; ditambahkan hanya bila belum ada di kamus di atas */
+Object.entries({
+  "PLB administrasi service": "PLB administration service", "Dokumen kepabeanan dan segel": "Customs documents and seals",
+  "Pemasukan barang (BC 1.6 / 2.7 / 4.0 / 4.1)": "Goods inbound (BC 1.6 / 2.7 / 4.0 / 4.1)", "Pengeluaran barang (BC 2.8 / 3.3 / P3BET)": "Goods outbound (BC 2.8 / 3.3 / P3BET)",
+  "Per dokumen": "Per document", "per dokumen": "per document",
+  "E-Seal": "E-Seal", "Segel elektronik": "Electronic seal",
+  "per container": "per container", "Per container": "Per container",
+  "Customs clearance handling": "Customs clearance handling", "Penanganan kepabeanan per kontainer atau LCL": "Customs handling per container or LCL",
+  "Pertama": "First", "Selanjutnya": "Next",
+  "Handling 20 ft": "Handling 20 ft", "Handling 40 ft": "Handling 40 ft",
+  "container pertama": "first container", "container berikutnya": "additional container",
+  "Handling LCL": "LCL handling", "Tonase atau CBM, mana yang lebih tinggi": "Tonnage or CBM, whichever is higher",
+  "2 ton / 2 CBM pertama": "first 2 tons / 2 CBM", "per ton / CBM tambahan": "per additional ton / CBM",
+  "Handling": "Handling", "Bongkar muat · per container atau per revenue ton": "Loading and unloading · per container or per revenue ton",
+  "Handling container 20 ft": "Container handling 20 ft", "Handling container 40 ft": "Container handling 40 ft",
+  "Satu kegiatan: in atau out, tarif sama": "One activity: in or out, same rate", "per container 20 ft": "per 20 ft container",
+  "per container 40 ft": "per 40 ft container", "Handling in": "Handling in",
+  "Handling out": "Handling out", "Revenue ton = nilai aktual tertinggi antara tonase dan CBM": "Revenue ton = the highest actual value of tonnage and CBM",
+  "per revenue ton": "per revenue ton", "Lift on / lift off dan moving": "Lift on / lift off and moving",
+  "Pemindahan container dan kargo · per revenue ton": "Container and cargo movement · per revenue ton", "Lift on / lift off 20 ft": "Lift on / lift off 20 ft",
+  "Lift on / lift off 40 ft": "Lift on / lift off 40 ft", "Naik atau turun container 20 ft": "Lifting a 20 ft container on or off",
+  "Naik atau turun container 40 ft": "Lifting a 40 ft container on or off", "Moving / shifting": "Moving / shifting",
+  "Pemindahan pallet atau kargo dengan forklift": "Moving pallets or cargo by forklift", "Storage": "Storage",
+  "Penyimpanan berikat · indoor atau outdoor, harian atau bulanan": "Bonded storage · indoor or outdoor, daily or monthly", "Harian": "Daily",
+  "Bulanan": "Monthly", "Storage indoor": "Indoor storage",
+  "Storage outdoor": "Outdoor storage", "Storage curah indoor": "Indoor bulk storage",
+  "Storage curah outdoor": "Outdoor bulk storage", "per revenue ton / hari": "per revenue ton / day",
+  "per revenue ton / bulan": "per revenue ton / month", "Trucking": "Trucking",
+  "Tarik kontainer dari pelabuhan ke gudang PLB atau sebaliknya": "Container haulage from the port to the PLB warehouse or vice versa", "Rute": "Route",
+  "20 ft": "20 ft", "40 ft": "40 ft",
+  "Tanjung Priok → Gudang PLB": "Tanjung Priok → PLB Warehouse", "Gudang PLB → Tanjung Priok": "PLB Warehouse → Tanjung Priok",
+  "Pelabuhan lain → Gudang PLB": "Other port → PLB Warehouse", "per trip": "per trip",
+  "per trip, sesuai rute": "per trip, depending on route", "Lainnya": "Others",
+  "Layanan pendukung": "Supporting services", "Lartas": "Lartas",
+  "Pengurusan larangan dan pembatasan": "Handling of prohibitions and restrictions", "Surveyor": "Surveyor",
+  "Pemeriksaan oleh surveyor": "Inspection by a surveyor", "per kegiatan": "per activity",
+  "Inspection": "Inspection", "Inspeksi barang": "Goods inspection",
+  "Inventory management (inbound dan outbound)": "Inventory management (inbound and outbound)", "Pengelolaan stok, penerimaan, dan pengeluaran barang": "Stock management, receiving, and dispatching of goods",
+  "per bulan": "per month", "Pemeriksaan fisik barang": "Physical inspection of goods",
+  "Didampingi petugas Bea Cukai": "Accompanied by Customs officers", "Laporan mutasi barang": "Goods mutation report",
+  "per laporan": "per report", "Overtime": "Overtime",
+  "Di luar jam kerja operasional": "Outside operating hours", "Hari kerja": "Working days",
+  "Hari libur": "Holidays", "Tarif hari kerja dan hari libur berbeda": "Different rates for working days and holidays",
+  "per jam": "per hour", "Lampiran: Foto Gudang PLB": "Appendix: PLB Warehouse Photos", "Lampiran: Foto Unit": "Appendix: Unit Photos", "Penawaran Sewa Unit": "Vehicle Rental Quotation",
+  "Penawaran Tarif Depo Container": "Container Depot Rate Quotation", "Penawaran Tarif Trucking Trailer": "Trailer Trucking Rate Quotation", "Penawaran Tarif Trailer": "Trailer Trucking Rate Quotation", "Penawaran Tarif Customs Clearance": "Customs Clearance Rate Quotation", "COO konversional": "Conventional COO", "kasus per kasus": "case by case", "Jika diperlukan, at cost": "If required, at cost", "Penawaran Tarif Customs Clearance Impor": "Import Customs Clearance Rate Quotation", "Penawaran Tarif Customs Clearance Ekspor": "Export Customs Clearance Rate Quotation", "Penawaran Tarif Trucking Distribusi": "Distribution Trucking Rate Quotation", "Penawaran Jasa Pergudangan": "Warehousing Service Quotation", "Penawaran Jasa Gudang PLB": "PLB Warehousing Service Quotation",
+  "per kontainer per hari": "per container per day", "per container per hari": "per container per day", "per gerakan": "per move", "COO elektronik": "Electronic COO", "Karantina hewan/tumbuhan": "Animal/plant quarantine", "Fee Administrasi": "Administration fee",
+  "Layanan": "Services", "Satuan": "Unit",
+  "Tarif": "Rate"
+}).forEach(([a, b]) => { if (!DOK_EN.has(a)) DOK_EN.set(a, b); });
+const DOK_EN_POLA = [
+  [/^Booking fee sebesar Rp ([\d.]+) per unit dibayar saat pemesanan .*booking fee hangus\.$/, (m, n) => `A booking fee of IDR ${n.replace(/\./g, ',')} per unit is paid upon booking and counted as part of the rental payment; if the lessee cancels, the booking fee is forfeited.`],
+  [/^Jam operasional gudang Senin – Jumat 08:00 – 17:00 dan Sabtu 08:00 – 12:00\. Bongkar muat di luar jam tersebut dikenakan biaya lembur (Rp [\d.]+) per jam\.$/, 'Warehouse operating hours are Monday – Friday 08:00 – 17:00 and Saturday 08:00 – 12:00. Loading and unloading outside these hours is charged an overtime fee of $1 per hour.'],
+  [/^Pembayaran TOP (\d+) hari setelah invoice diterima, melalui transfer ke Bank Mandiri, Account No\. 120-001117384-1, a\.n PT Indo Sukses Logistik\.(?: Keterlambatan dikenakan denda ([\d,]+)% per bulan dari nilai invoice; tunggakan lebih dari 60 hari memberi hak menahan barang sampai lunas\.)?$/, (m, h, d) => `Payment terms: ${h} days after the invoice is received, by transfer to Bank Mandiri, Account No. 120-001117384-1, in the name of PT Indo Sukses Logistik.${d ? ` Late payment is charged ${d.replace(',', '.')}% per month of the invoice value; arrears of more than 60 days entitle us to hold the goods until settled.` : ''}`],
+  [/^minimum (\d+) bulan$/, (m, n) => `minimum ${n} month${+n > 1 ? 's' : ''}`], [/^Minimum (\d+) bulan$/, (m, n) => `Minimum ${n} month${+n > 1 ? 's' : ''}`], [/^(\d+) bulan$/, (m, n) => `${n} month${+n > 1 ? 's' : ''}`],
+  [/^ke-2 dst\. (.+)$/, '2nd onwards $1'], [/^\+ (.+) \/ item di atas (\d+)$/, '+ $1 / item above $2'], [/^di bawah (\d+) item$/, 'under $1 items'], [/^per item di atas (\d+)$/, 'per item above $1'],
+  [/^minimum (\S+) ton \/ CBM \(mana lebih tinggi\)$/, 'minimum $1 ton / CBM (whichever is higher)'], [/^(\S+) kg pertama$/, 'first $1 kg'],
+  [/^Storage ditagih per room sesuai periode ((?:harian|mingguan|bulanan)(?:, (?:mingguan|bulanan))*): tarif penuh per periode, berapa pun isinya\.$/, (m, p) => `Storage is charged per room, per ${p.split(', ').map(x => ({ harian: 'daily', mingguan: 'weekly', bulanan: 'monthly' })[x]).join(' or ')} period: the full period rate applies regardless of the contents.`],
+  [/^Lokasi gudang: (.+)\.$/, 'Warehouse location: $1.'], [/^Min\. (\d+) bulan$/, (m, n) => `Min. ${n} month${+n > 1 ? 's' : ''}`], [/^Luas (\S+) m² · ±(\S+) pallet$/, 'Area $1 m² · ±$2 pallet'],
+  [/^Kendaraan yang tiba di luar jam operasional, atau mendekati jam akhir operasional sehingga bongkar muat berlangsung melewati pukul 17:00 \(Senin – Jumat\) atau 12:00 \(Sabtu\), dikenakan biaya lembur (Rp [\d.]+) per jam\.$/, 'Vehicles arriving outside operating hours, or close to closing time so that loading and unloading runs past 17:00 (Monday – Friday) or 12:00 (Saturday), are charged an overtime fee of $1 per hour.'],
+  [/^Sewa 1 room dikenakan tarif penuh per bulan, berapa pun isinya\. Spesifikasi ruang: (\S+) × (\S+) × (\S+) m \(panjang × lebar × tinggi\), luas (\S+) m², kapasitas ±(\S+) pallet atau ±(\S+) kontainer 20 ft\.$/, 'A 1-room rental is charged the full monthly rate regardless of the contents. Room specification: $1 × $2 × $3 m (length × width × height), area $4 m², capacity ±$5 pallets or ±$6 20 ft containers.'],
+  [/^Minimum masa pemakaian: sewa 1 room (dengan harga bundling \(storage termasuk handling in dan out\) )?(\d+) bulan\. Pemakaian kurang dari minimum tetap ditagih sebesar minimum\.$/, (m, b, n) => `Minimum usage period: 1-room rental ${b ? 'with the bundled rate (storage includes handling in and out) ' : ''}${n} month${+n > 1 ? 's' : ''}. Usage below the minimum is still charged at the minimum.`],
+  [/^Storage ditagih dari nilai aktual tertinggi di lapangan antara jumlah pallet, berat \(ton\), atau volume \(CBM\), dikalikan tarif varian ruang, sesuai periode ((?:harian|mingguan|bulanan)(?:, (?:mingguan|bulanan))*)(, atau sewa 1 room)?\.$/, (m, p, r) => `Storage is charged from the highest actual measure on site among the number of pallets, weight (tons), or volume (CBM), multiplied by the room variant rate, per ${p.split(', ').map(x => ({ harian: 'daily', mingguan: 'weekly', bulanan: 'monthly' })[x]).join(' or ')} period${r ? ', or 1-room rental' : ''}.`],
+  [/^Minimum masa pemakaian: tarif bulanan 1 bulan(?:; sewa 1 room (dengan harga bundling \(storage termasuk handling in dan out\) )?(\d+) bulan)?\. Pemakaian kurang dari minimum tetap ditagih sebesar minimum\.$/, (m, b, n) => `Minimum usage period: monthly rate 1 month${n ? `; 1-room rental ${b ? 'with the bundled rate (storage includes handling in and out) ' : ''}${n} month${+n > 1 ? 's' : ''}` : ''}. Usage below the minimum is still charged at the minimum.`],
+  [/^Deposit sewa (?:1 room|gudang) (?:sebesar (Rp [\d.]+) sesuai kesepakatan kontrak|sebesar nilai minimum masa sewa \((.+)\)|sebesar (\d) bulan sewa \((.+)\)), dibayar sebelum penyimpanan dimulai dan dikembalikan di akhir masa sewa setelah dikurangi kewajiban yang belum diselesaikan\. Apabila masa sewa minimum tidak tercapai, deposit hangus\.$/, (m, nom, v1, n, v2) => { const hit = x => String(x).replace(/(\d+) bulan/g, (a, k) => `${k} month${+k > 1 ? 's' : ''}`); const tail = ', paid before storage begins and refunded at the end of the rental period after deducting any outstanding obligations. If the minimum rental period is not met, the deposit is forfeited.'; return `1-room rental deposit ${nom ? `of ${nom} as agreed in the contract` : v1 ? `equal to the minimum rental period (${hit(v1)})` : `of ${n} month${+n > 1 ? 's' : ''} of rent (${hit(v2)})`}${tail}`; }],
+  [/^di bawah (\S+) CBM · /, 'under $1 CBM · '], [/^minimum (\S+) ton \/ CBM \(mana lebih tinggi\)$/, 'minimum $1 ton / CBM (whichever is higher)'], [/^(−?\d+) s\.d\. (−?\d+) °C$/, '$1 to $2 °C'], [/^(\d+) kg pertama$/i, 'first $1 kg'], [/^per kg setelah (\d+) kg$/i, 'per kg after the first $1 kg'], [/^kurang dari (\d+) item$/, 'under $1 items'], [/^per item di atas (\d+) item$/, 'per item above $1 items'],
+  [/^(.+) \(Rp \/ rit\)$/, '$1 (IDR / trip)'],
+  [/^(.+) \(per rit\)$/, '$1 (per trip)'], [/^Tarif sewa pada tabel adalah tarif minimum per unit per bulan untuk masa sewa (.+)\.$/, (m, a) => `The rental rate in the table is the minimum rate per unit per month for a rental period of ${terjemahTeksDok(a, false)}.`],
+  [/^Area pemakaian dibatasi di wilayah (.+?); pemakaian di luar area wajib mendapat persetujuan tertulis dari PT Indo Sukses Logistik\. Pemakaian di luar area tanpa persetujuan dikenakan denda Rp 500\.000 per hari\.$/, (m, a) => `Usage is limited to the ${a === 'yang disepakati' ? 'agreed area' : 'area of ' + a}; use outside the area requires written approval from PT Indo Sukses Logistik. Use outside the area without approval is subject to a penalty of IDR 500,000 per day.`],
+  [/^Tagihan dibuat terpisah: Fix Cost \(sewa unit dan driver\) ditagih per bulan sesuai termin di bawah; Variable Cost \(uang jalan\) ditagih sesuai rit yang dijalankan dan dibayar paling lambat (\d+) hari setelah tagihan dan bukti kegiatan diterima\.$/, 'Invoices are issued separately: Fix Cost (unit rental and driver) is billed monthly according to the terms below; Variable Cost (trip allowance) is billed according to the trips carried out and paid no later than $1 days after the invoice and proof of activity are received.'], [/^Tarif per rit$/, 'Rate per trip'], [/^Batas wilayah pemakaian unit: (.+)\.$/, 'Unit usage area limit: $1.'],
+  [/^([-+]?\d+) s\.d\. ([-+]?\d+) °C$/, '$1 to $2 °C'], [/^([-+]?\d+) °C atau lebih rendah$/, '$1 °C or lower'],
+  [/^Tipe (.+)$/, 'Type $1'], [/^Trailer (.+?): (.+)$/, (m, a, b) => `Trailer ${terjemahTeksDok(a, false)}: ${b}`], [/^Sewa container (.+) \((Harian|Mingguan|Bulanan)\)$/, (m, a, b) => `Container rental ${a} (${DOK_EN.get(b)})`], [/^Sewa unit (.+)$/, 'Unit rental $1'],
+  [/^Minimum (\d+) bulan$/, 'Minimum $1 months'], [/^Di muka, per (\d+) bulan$/, 'In advance, every $1 months'],
+  [/^(\d+) bulan$/, '$1 months'], [/^(\d+) bulan sewa(, .+)?$/, '$1 months’ rent$2'], [/^(\d+) hari$/, '$1 days'],
+  [/^Jumlah driver (.+) per unit\. Tarif driver adalah tambahan di luar tarif sewa unit\.$/, (m, a) => `Number of drivers: ${a.replace(/ atau /g, ' or ').replace(/ orang$/, '')} per unit. Driver rates are in addition to the unit rental rate.`],
+  [/^Sewa lahan dedicated wajib dengan luasan minimum (.+) m² dan masa sewa (\d+) bulan\.$/, 'Dedicated land rental requires a minimum area of $1 m² and a rental period of $2 months.'],
+  [/^Sewa lahan dihitung per m² per bulan\. Luas yang ditagihkan tidak kurang dari minimum luas sewa sebesar (.+)\.$/, 'Land rent is calculated per m² per month. The billed area is not less than the minimum rental area of $1.'],
+  [/^Masa sewa minimum (.+) sejak tanggal serah terima lahan\.$/, (m, a) => `Minimum rental period of ${a.replace(/^(\d+) bulan$/, '$1 months')} from the date the land is handed over.`],
+  [/^Deposit jaminan sebesar (.+) bulan sewa wajib dibayar sebelum lahan diserahterimakan\.$/, 'A security deposit of $1 months’ rent must be paid before the land is handed over.'],
+  [/^Masa berlaku penawaran (\d+) hari sejak tanggal terbit\.$/, 'This quotation is valid for $1 days from the date of issue.'], [/^Term pembayaran TOP (\d+) hari sejak invoice diterbitkan\.$/, 'Payment terms: TOP $1 days from invoice date.'],
+  [/^Tarif belum termasuk PPN (\d+)% sesuai peraturan yang berlaku\.$/, 'Rates exclude $1% VAT in accordance with prevailing regulations.']
+];
+/* kata lepas untuk label dan catatan yang tidak ada di kamus (tidak dipakai untuk isi sel tabel, yang bisa berisi nama buatan user) */
+const DOK_EN_KATA = [['Import dan Export', 'Import and Export'], ['Sewa container', 'Container rental'], ['kontainer tambahan', 'additional container'], ['per ritase', 'per trip'], ['per hari', 'per day'], ['per bulan', 'per month'], ['per kontainer', 'per container'], ['dan', 'and'], ['atau', 'or'], ['Tarif', 'Rates'], ['tarif', 'rates'], ['Layanan', 'Services'], ['layanan', 'services'], ['Harian', 'Daily'], ['Mingguan', 'Weekly'], ['Bulanan', 'Monthly']];
+const kataBesar = (a, b) => /^[A-Z]/.test(a) ? b.charAt(0).toUpperCase() + b.slice(1) : b;
+function terjemahTeksDok(s, longgar = true) {
+  if (typeof s === 'string' && s.includes('**')) { const sp = tebalSpan(s); if (sp.length) { const p = tebalBuang(s), r = terjemahTeksDok(p, longgar); return r === p ? s : tebalPindah(sp, String(r)); } }
+  const t = String(s ?? '').trim(); if (!t || !(/[A-Za-z]{3}/.test(t) || /\d\s+s\.d\./.test(t))) return s;
+  if (DOK_EN.has(t)) return DOK_EN.get(t);
+  for (const [re, h] of DOK_EN_POLA) if (re.test(t)) return t.replace(re, h);
+  const baku = terjemahOtomatis(t); if (baku) return baku;
+  const rp = t.replace(/\(Rp\)/g, '(IDR)'); if (rp !== t) return DOK_EN.get(rp.replace(/\(IDR\)/g, '(Rp)')) ? DOK_EN.get(rp.replace(/\(IDR\)/g, '(Rp)')) : terjemahTeksDok(rp, longgar);
+  if (!longgar) return s;
+  let r = t; DOK_EN_KATA.forEach(([a, b]) => { r = r.replace(new RegExp(`(?<![\\p{L}\\d])${a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\d])`, 'gu'), m => kataBesar(m, b)); });
+  return r;
+}
+return { setTop: v => { topHari = v; }, gSk, awalG, G_SUHU, G_NT, G_NM, CC_GRUP, CC_LAYANAN, CUR_FF, TERM_FF, TERM_EKS_FF, KEMAS_FF, bawaanFF, namaFF, titikFF, blokAktifFF, tipeFF, termFF, asingFF, tagihFF, qtyFF, syaratFF, kunciFF, terjemah: terjemahTeksDok,
+  plbSk: (st, aktif) => { plbA = aktif; return plbSk(st); } };
+})();
+/* APP-SALIN selesai */
 const GRIP = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="9" cy="5" r="1.8"/><circle cx="15" cy="5" r="1.8"/><circle cx="9" cy="12" r="1.8"/><circle cx="15" cy="12" r="1.8"/><circle cx="9" cy="19" r="1.8"/><circle cx="15" cy="19" r="1.8"/></svg>';
 const JUDUL = { depo: 'Penawaran Tarif Depo Container', trailer: 'Penawaran Tarif Trucking Trailer', dist: 'Penawaran Tarif Trucking Distribusi', cc: 'Penawaran Tarif Customs Clearance', gudang: 'Penawaran Jasa Pergudangan', unit: 'Penawaran Sewa Unit', oy: 'Penawaran Sewa Lahan Open Yard', ff: 'Penawaran Freight Forwarding', plb: 'Penawaran Jasa Gudang PLB', sce: 'Penawaran Sewa Container' };
 // bawaan masa berlaku: akhir tahun berjalan (WIB), semua lini
 const akhirTahun = () => `${new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' }).slice(0, 4)}-12-31`;
 let bukaCust = false, tundaPdf;
-let S = bawaanAwal(), tab = 'trailer', lalu = null, tunda;
-const L = () => S[tab], huruf = i => String.fromCharCode(65 + i), sce = () => tab === 'sce', tu = () => sce() || !!L().tu;
+let S, tab = 'trailer', lalu = null, tunda;
+const L = () => S?.[tab], huruf = i => String.fromCharCode(65 + i), sce = () => tab === 'sce', tu = () => sce() || !!L().tu;
 
 const gambarRail = () => {
   let n = 0;
@@ -520,7 +1091,7 @@ const DOK_APP = {"depo":{"intro":"Terima kasih atas kepercayaan Bapak kepada PT 
 const warna = t => { const a = [238, 245, 251], z = [196, 224, 244]; return `rgb(${a.map((v, i) => Math.round(v + (z[i] - v) * t))})`; };
 const barisPdf = (b, r) => {
   const n = b.kol.length, ada = r.h.some(Boolean), w = tu() || !b.dua ? r.c : '', p = namaPdf(b, r);
-  const uang = (v, x) => !v ? '<span>—</span>' : b.teks?.[x] ? esc(v) : `<sup>Rp</sup> ${esc(v)}`;
+  const uang = (v, x) => !v ? '<span>—</span>' : b.kol[x] === 'Qty' || b.teks?.[x] && !/^\d[\d.]*$/.test(v) ? esc(v) : `<sup>Rp</sup> ${esc(v)}`;
   const sel = b.kol.map((k, j) => `<td style="background:linear-gradient(90deg,${warna(j / n)},${warna((j + 1) / n)})">${b.dua ? [0, 1].map(x => `${uang(r.h[x], j)}<small>${esc(r[x ? 'c2' : 'c'])}</small>`).join('') : uang(r.h[j], j) + (ket(b, r, j) ? `<small>${esc(ket(b, r, j))}</small>` : '')}</td>`).join('');
   // fee satu tarif: satu sel di kanan, melintasi kolom 20 ft dan 40 ft (sama dengan aplikasi)
   const fee = n === 2 && !b.dua && r.h[0] && !r.h[1] && /^(fee|biaya) adm|^adm$/i.test(r.n);
@@ -529,6 +1100,7 @@ const barisPdf = (b, r) => {
 };
 /* label sasis, titik drop, dan layanan di samping nama, seperti dokumen aplikasi */
 const namaPdf = (b, r) => {
+  if (LX[tab]?.nama) return { nama: LX[tab].nama(b, r) };
   if (tab === 'trailer') {
     const ch = [...String(r.n).split(/→/).map(x => x.trim()).filter(Boolean), ...(r.drop || []).filter(Boolean)];
     const via = b.multi && ch.length > 2 ? `<small>via ${esc(ch.slice(1, -1).join(', '))}</small>` : '';
@@ -545,9 +1117,9 @@ const namaPdf = (b, r) => {
 };
 const gambarPdf = () => {
   const wadah = $('#pdfh'); if (!wadah) return;
-  const d = L(), c = d.cust || {}, app = DOK_APP[tab], sapa = t => t.replace(/Bapak/g, c.sapaan || 'Bapak'), tgl = v => v ? new Date(v + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  const d = L(), c = d.cust || {}, app = tab !== 'ff' && d.bahasa === 'en' ? { intro: 'Thank you for your trust in PT Indo Sukses Logistik. Further to your request, we are pleased to submit our rates as follows:', tutup: 'This quotation is valid until {tgl}. We trust the above meets your requirements and look forward to working with you. Please do not hesitate to contact us.' } : tab === 'ff' && !ffEn(d) ? { intro: 'Terima kasih atas kepercayaan Bapak kepada PT Indo Sukses Logistik. Menindaklanjuti permintaan penawaran Anda, bersama ini kami sampaikan tarif layanan freight forwarding sebagai berikut:', tutup: DOK_APP.trailer.tutup } : DOK_APP[tab], sapa = t => t.replace(/Bapak/g, c.sapaan || 'Bapak'), tgl = v => v ? new Date(v + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
   let halaman, badan;
-  const en = tab === 'ff', judulDok = en ? 'Quotation Letter' : 'Surat Penawaran', nama = c.nama || '(nama customer)';
+  const en = tab === 'ff' ? ffEn(d) : d.bahasa === 'en', judulDok = en ? 'Quotation Letter' : 'Surat Penawaran', nama = c.nama || '(nama customer)';
   const baru = () => {
     const t = document.createElement('div'); t.innerHTML = HAL_APP;
     halaman = t.firstChild;
@@ -558,18 +1130,33 @@ const gambarPdf = () => {
     wadah.append(halaman);
   };
   const muat = () => badan.scrollHeight <= badan.clientHeight + 1;
-  const taruh = html => { const e = document.createElement('div'); e.innerHTML = html; badan.append(e); if (!muat() && badan.children.length > 1) { baru(); badan.append(e); } };
+  const taruh = html => { const e = document.createElement('div'); e.innerHTML = html; if (d.bahasa === 'en') keEn(e); badan.append(e); if (!muat() && badan.children.length > 1) { baru(); badan.append(e); } };
   wadah.innerHTML = ''; wadah.style.transform = ''; wadah.className = tab; baru();
   // kotak perihal: markup dan gaya persis aplikasi (q2-kp)
-  const layanan = d.blok.filter(b => !b.off && b.baris.some(berisi)).map(b => b.nama), intro = tab === 'trailer' && layanan.length ? app.intro.replace('Import, Export, REPO, dan Domestik', layanan.length > 1 ? `${layanan.slice(0, -1).join(', ')}, dan ${layanan.at(-1)}` : layanan[0]) : tab === 'cc' ? app.intro.replace('(Port Tanjung Priok)', () => `(${(d.arah || 'impor') === 'ekspor' ? 'Ekspor' : 'Impor'}, ${esc(String(d.port ?? 'Tanjung Priok').split(',')[0])})`) : app.intro;
-  taruh(`<div class="q2-kp"><span class="l">Perihal</span><div class="rr pnp"><b class="q2-fit q2pr">${esc(c.judul ?? JUDUL[tab])}</b><span class="u"><span class="l">NPWP</span><b class="q2-fit">${esc(c.npwp || '—')}</b></span></div><span class="l">Kepada Yth.</span><div class="rr"><b class="q2-fit nm">${esc(c.nama || '(nama customer)')}</b><span class="u"><span class="l">UP</span><b class="q2-fit">${esc(c.pic || '(nama PIC)')}</b></span></div><span class="l">Alamat</span><span class="q2-fit al">${esc(c.alamat || '—')}</span></div>
-    <p class="isl-p">${tab === 'ff' ? 'Dear Sir/Madam,' : 'Dengan hormat,'}<br>${esc(sapa(intro))}</p>${infoPdf(d).some(Boolean) ? `<p class="lok">${infoPdf(d).filter(Boolean).map(esc).join(' · ')}</p>` : ''}`);
+  const layanan = d.blok.filter(b => !b.off && b.baris.some(berisi)).map(b => b.nama), intro = tab === 'trailer' && layanan.length ? app.intro.replace('Import, Export, REPO, dan Domestik', layanan.length > 1 ? `${layanan.slice(0, -1).join(', ')}, dan ${layanan.at(-1)}` : layanan[0]) : tab === 'cc' ? app.intro.replace('(Port Tanjung Priok)', () => `(${(d.arah || 'impor') === 'ekspor' ? 'Ekspor' : 'Impor'}, ${esc(String(d.port ?? 'Tanjung Priok').split(',')[0])})`) : tab === 'dist' && layanan.length ? app.intro.replace('per ritase', () => `per ritase dengan armada ${esc(layanan.join(', '))}`) : app.intro;
+  taruh(`<div class="q2-kp"><span class="l">Perihal</span><div class="rr pnp"><b class="q2-fit q2pr">${esc(c.judul && c.judul !== JUDUL[tab] ? c.judul : d.bahasa === 'en' ? APP.terjemah(JUDUL[tab], false) : JUDUL[tab])}</b><span class="u"><span class="l">NPWP</span><b class="q2-fit">${esc(c.npwp || '—')}</b></span></div><span class="l">Kepada Yth.</span><div class="rr"><b class="q2-fit nm">${esc(c.nama || '(nama customer)')}</b><span class="u"><span class="l">UP</span><b class="q2-fit">${esc(c.pic || '(nama PIC)')}</b></span></div><span class="l">Alamat</span><span class="q2-fit al">${esc(c.alamat || '—')}</span></div>
+    <p class="isl-p">${en ? 'Dear Sir/Madam,' : 'Dengan hormat,'}<br>${esc(sapa(intro))}</p>${infoPdf(d).some(Boolean) ? `<p class="lok">${infoPdf(d).filter(Boolean).map(esc).join(' · ')}</p>` : ''}`);
   let n = 0;
-  d.blok.filter(b => !b.off && b.baris.length).forEach(b => {
+  /* tabel bebas (Open Yard, Freight Forwarding, spesifikasi): pindah lembar per baris */
+  const tabelX = (judul, kol, baris) => {
+    const th = kol.some(k => k[0]) ? `<thead><tr>${kol.map(k => `<th class="${k[2] || ''}">${esc(k[0])}</th>`).join('')}</tr></thead>` : '';
+    const buka = j => { taruh(`${j}<table class="x"><colgroup>${kol.map(k => `<col style="width:${k[1]}%">`).join('')}</colgroup>${th}<tbody></tbody></table>`); return badan.lastElementChild.querySelector('tbody'); };
+    let tb;
+    baris.forEach((r, i) => {
+      const tr = `<tr class="${r.tot ? 'tot' : ''}">${r.map((c, n) => `<td class="${kol[n][2] || ''}">${c}</td>`).join('')}</tr>`;
+      if (!i) tb = buka(judul);
+      tb.insertAdjacentHTML('beforeend', tr); if (muat()) return; tb.lastElementChild.remove();
+      if (!i) badan.lastElementChild.remove();
+      baru(); tb = buka(i ? '' : judul); tb.insertAdjacentHTML('beforeend', tr);
+    });
+  };
+  LX[tab]?.awalPdf?.(d, taruh);
+  const blokPdf = (LX[tab]?.pdfBlok ? LX[tab].pdfBlok(d, { taruh, tabelX, huruf: () => huruf(n++) }) : d.blok).filter(b => !b.off && b.baris.some(r => !r.sembunyi));
+  blokPdf.forEach(b => {
     const h = huruf(n++), lebar = `<colgroup><col style="width:${b.kol.length > 3 ? 30 : 42}%">${b.kol.map(() => '<col>').join('')}</colgroup>`;
     const kepala = `<h3><i>${h}</i>${esc(b.nama || 'Tanpa nama')}<small>${esc([b.sub, tab === 'trailer' && b.ref ? 'port ' + String(d.port ?? 'Tanjung Priok, Jakarta').split(',')[0] : '', tab === 'dist' && b.skema === 'tetap' && b.pickup ? 'Pick up: ' + b.pickup : ''].filter(Boolean).join(' · '))}</small></h3><table>${lebar}<thead><tr><th>${esc(b.hn ?? 'Nama layanan')}</th>${b.kol.map(k => `<th>${esc(k.replace(' (Rp)', ''))}${tab === 'dist' && KAP[k] ? `<small>${esc(d.kap?.[k] ?? KAP[k])}</small>` : ''}</th>`).join('')}</tr></thead></table>`;
     let tb;
-    b.baris.flatMap(r => [denganRef(b, r, r), ...(r.sas || []).map(g => denganRef(b, r, { ...r, cat: '', ...g }))]).forEach((r, j) => {
+    b.baris.filter(r => !r.sembunyi).flatMap(r => [denganRef(b, r, r), ...(r.sas || []).map(g => denganRef(b, r, { ...r, cat: '', ...g }))]).forEach((r, j) => {
       const tr = barisPdf(b, r);
       if (j) { tb.insertAdjacentHTML('beforeend', tr); if (muat()) return; tb.lastElementChild.remove(); baru(); }
       taruh(kepala); tb = badan.lastElementChild.querySelector('table').appendChild(document.createElement('tbody')); tb.innerHTML = tr;
@@ -577,10 +1164,13 @@ const gambarPdf = () => {
     });
     const cat = tab === 'trailer' ? '' : daftarCatatan(b); /* trailer: catatan di bawah nama layanan */ if (cat) taruh(`<ol class="cttn">${cat}</ol>`);
   });
+  LX[tab]?.tambah?.(d, taruh);
   const daftarVar = SK_APP[tab], dasar = daftarVar[varian[tab]] || Object.values(daftarVar)[0], polos = x => x.replace(/<[^>]*>/g, '');
   const drp = adaDrop(d) && KOL_TAB[tab] ? [`Harga rute sudah mencakup titik pertama. Multi drop dihitung mulai titik ke-2: ${d.dropTarif ? `Rp ${esc(d.dropTarif)} per titik tambahan` : 'biaya tambahan sesuai kesepakatan'}.`] : [];
   const sas = tab === 'trailer' ? SASIS.filter(n => d.blok.some(b => !b.off && b.baris.some(r => garis(r).some(g => g.bnt === n && g.h.some(Boolean))))).map(n => SK_SASIS[n]) : [];
-  const sk = [...sas, ...drp, ...skUnit(d, dasar).map(x => tab === 'depo' && x.startsWith('Alamat depo') ? `${x} PIC depo: <b>${esc(c.picDepo?.trim() || '(nama dan WA PIC depo)')}</b> (hubungi dulu untuk cek space dan alur).` : x), ...d.blok.filter(b => !b.off && b.sk?.trim() && !dasar.some(x => polos(x).includes(b.sk.trim()))).map(b => esc(b.sk))];
+  const sbody = tab === 'dist' ? d.blok.filter(b => !b.off && b.baris.some(berisi)).map(b => SK_BODY[BODY.find(x => b.nama.toLowerCase().startsWith(x.toLowerCase()))]).filter(Boolean) : [];
+  const sk0 = LX[tab]?.sk ? LX[tab].sk(d, dasar) : [...sas, ...sbody, ...drp, ...skUnit(d, dasar).map(x => tab === 'depo' && x.startsWith('Alamat depo') ? `${x} PIC depo: <b>${esc(c.picDepo?.trim() || '(nama dan WA PIC depo)')}</b> (hubungi dulu untuk cek space dan alur).` : x), ...d.blok.filter(b => !b.off && b.sk?.trim() && !dasar.some(x => polos(x).includes(b.sk.trim()))).map(b => esc(b.sk))];
+  const sk = d.skUbah ? d.skUbah.map(esc) : sk0; d.skKini = sk;
   // panel biru dua kolom, utuh (opsi A): tidak muat = seluruhnya pindah lembar; hanya yang lebih tinggi dari satu lembar dipecah per butir
   const judulSk = `<div class="isl-h4">${en ? 'Terms and Conditions' : 'Syarat dan Ketentuan'}</div>`, butir = (x, i) => `<div class="isl-ti"><span class="n">${i + 1}.</span><span>${x}</span></div>`;
   if (sk.length) taruh(`${judulSk}<div class="panel">${sk.map(butir).join('')}</div>`);
@@ -592,7 +1182,8 @@ const gambarPdf = () => {
   }
   const sah = new Date((c.berlaku ?? akhirTahun()) + 'T00:00:00'), sampai = c.berlaku === '' ? '—' : sah.toLocaleDateString(en ? 'en-GB' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' }), cust = esc(nama);
   const isian = (l, w = '') => `<div class="f${w}"><i></i><span>${l}</span></div>`;
-  taruh(`<p class="isl-p" style="margin-top:14px">${esc(sapa(app.tutup)).replace('{tgl}', `<b>${sampai}</b>`)}</p><div class="isl-ttd"><div class="col"><div class="lbl"><b>${en ? 'Sincerely,' : 'Hormat kami,'}</b><br>PT Indo Sukses Logistik</div><div class="sg"></div><div class="rA">(${en ? 'Signatory name' : 'Nama penanda tangan'})</div><div class="rB">Marketing</div></div><div class="col tc tcB"><div class="lbl"><b>${en ? 'Approved by customer,' : 'Disetujui oleh customer,'}</b><br>${cust}</div><div class="bx"><div class="sg">${en ? 'Signature &amp; company stamp' : 'Tanda tangan &amp; cap perusahaan'}</div><div class="gr">${isian(en ? 'Name' : 'Nama', ' w')}${isian(en ? 'Position/Title' : 'Jabatan')}${isian(en ? 'Date' : 'Tanggal')}</div></div></div></div>`);
+  taruh(`<p class="isl-p" style="margin-top:14px">${esc(sapa(app.tutup)).replace('{tgl}', `<b>${sampai}</b>`)}</p><div class="isl-ttd"><div class="col"><div class="lbl"><b>${en ? 'Sincerely,' : 'Hormat kami,'}</b><br>${ENTITAS[d.entitas] || ENTITAS.isl}</div><div class="sg">${ttdSvg(d)}</div><div class="rA">${d.signer ? esc(d.signer) : `(${en ? 'Signatory name' : 'Nama penanda tangan'})`}</div><div class="rB">Marketing</div></div><div class="col tc tcB"><div class="lbl"><b>${en ? 'Approved by customer,' : 'Disetujui oleh customer,'}</b><br>${cust}</div><div class="bx"><div class="sg">${en ? 'Signature &amp; company stamp' : 'Tanda tangan &amp; cap perusahaan'}</div><div class="gr">${isian(en ? 'Name' : 'Nama', ' w')}${isian(en ? 'Position/Title' : 'Jabatan')}${isian(en ? 'Date' : 'Tanggal')}</div></div></div></div>`);
+  LX[tab]?.lampiran?.(d, taruh);
   const hal = wadah.children;
   [...hal].forEach((e, i) => { e.querySelector('.kl').textContent = `${judulDok} No. — · ${en ? 'Page' : 'Hal'} ${i + 1}/${hal.length}`; });
   const k = Math.min(1, wadah.parentElement.clientWidth / 794);
@@ -602,7 +1193,7 @@ addEventListener('resize', () => gambarPdf());
 document.fonts.ready.then(() => gambarPdf());
 const gambar = () => {
   let n = 0;
-  const d = L(), info = sce() ? ['Nama depo', 'Kota', 'Alamat depo'] : ['Nama gudang PLB', 'Kota', 'Alamat'];
+  const d = L(), info = sce() ? ['Nama depo', 'Kota', 'Alamat depo'] : [tab === 'plb' ? 'Nama gudang PLB' : 'Nama gudang', 'Kota', 'Alamat'];
   const c = d.cust ||= {}, isi = (k, lbl, kelas, ph = '', extra = '') => `<label class="f ${kelas}">${lbl}<input id="c-${tab}-${k}" data-p="cust.${k}" value="${esc(c[k] ?? (k === 'judul' ? JUDUL[tab] : k === 'berlaku' ? akhirTahun() : ''))}" placeholder="${ph}" ${extra}></label>`;
   $('#isi').innerHTML = `<div class="card"><h2>Customer dan perihal</h2><div class="qg">${isi('nama', 'Nama customer *', 'c5', 'Pilih customer lama atau ketik nama baru')}${isi('judul', 'Perihal / subjek penawaran *', 'c4')}${isi('berlaku', 'Berlaku sampai *', 'c3', '', 'type="date"')}${tab === 'depo' ? isi('picDepo', 'PIC depo (tampil di S&K)', 'c6', 'Nama, WA 08xx') : ''}</div>
     <details class="cs"${bukaCust ? ' open' : ''}><summary>Alamat, NPWP, dan PIC <small>${c.pic ? 'PIC: ' + esc(c.pic) : 'PIC belum diisi'}${c.alamat ? '' : ' · alamat belum diisi'}</small></summary><div class="qg" style="margin-top:10px">
@@ -616,20 +1207,21 @@ const gambar = () => {
         <button type="button" data-a="naik" data-x="${i}" ${i ? '' : 'disabled'}>↑ Naikkan</button>
         <button type="button" data-a="turun" data-x="${i}" ${i < d.blok.length - 1 ? '' : 'disabled'}>↓ Turunkan</button>
         <button type="button" data-a="salin" data-x="${i}">Gandakan blok</button>
+        <button type="button" data-a="kat-simpan" data-x="${i}">Simpan layanan ke katalog</button>
         <button type="button" data-a="sembunyi" data-x="${i}">${b.off ? 'Tampilkan di PDF' : 'Sembunyikan dari PDF'}</button>
         <button type="button" class="red" data-a="blok-hapus" data-x="${i}">Hapus blok</button></div></details></div>
     ${b.off || tab !== 'dist' ? '' : `<div class="g2" style="margin-top:8px"><label class="f">Skema pick up<select data-p="blok.${i}.skema">${SKEMA.map(([v, t]) => `<option value="${v}"${(b.skema || '') === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>${b.skema === 'tetap' ? `<label class="f">Pick up (semua tujuan)<input data-p="blok.${i}.pickup" value="${esc(b.pickup)}" placeholder="Jakarta (Gudang Contoh)"></label>` : ''}</div>`}
     ${b.off ? '' : `<div class="tb${tu() ? ' tu' : ''}" style="--n:${b.kol.length}"><div class="kol k${b.kol.length}"><input data-p="blok.${i}.hn" value="${esc(b.hn ?? 'Nama layanan')}" aria-label="Judul kolom layanan">${tu() ? '' : `<input data-p="blok.${i}.hs" value="${esc(b.hs ?? 'Satuan')}" aria-label="Judul kolom satuan">`}${b.kol.map((k, j) => `<div class="hk"><input data-p="blok.${i}.kol.${j}" value="${esc(k)}" placeholder="Judul kolom" aria-label="Judul kolom ${j + 1}">${b.kol.length > 1 && !b.dua ? `<button type="button" data-a="kol-hapus" data-x="${i}.${j}" aria-label="Hapus kolom ${esc(k)}">✕</button>` : ''}</div>`).join('')}<span></span></div>
-    ${b.baris.map((r, j) => `<div class="rw${b.kol.length > 1 ? ' multi' : ''}">
+    ${b.baris.map((r, j) => `<div class="rw${b.kol.length > 1 ? ' multi' : ''}${r.sembunyi ? ' sembunyi' : ''}">
       <div class="nma"><button type="button" class="grip" data-geser="baris" data-x="${i}.${j}" title="Tekan lalu geser untuk mengurutkan" aria-label="Geser layanan ${esc(r.n)} (atau panah atas, bawah)">${GRIP}</button><div class="kotak"><textarea class="s" rows="1" data-p="blok.${i}.baris.${j}.n" placeholder="Nama layanan" aria-label="Nama layanan">${esc(r.n)}</textarea><textarea class="ct" rows="1" data-p="blok.${i}.baris.${j}.cat" placeholder="+ catatan (opsional)" aria-label="Catatan ${esc(r.n)}">${esc(r.cat)}</textarea></div></div>
       ${tu() ? '' : `<div class="cat">${bertingkat(b) && lcl(r) ? `<label class="min">Minimum<input inputmode="numeric" data-p="blok.${i}.baris.${j}.min" value="${esc(r.min ?? 2)}" aria-label="Minimum ${unitMin(r)}">${unitMin(r)}</label>` : (b.dua ? ['c', 'c2'] : ['c']).map(f => `<input data-p="blok.${i}.baris.${j}.${f}" value="${esc(r[f])}" placeholder="Satuan, mis. per dokumen" aria-label="Satuan">`).join('')}</div>`}
       ${b.kol.map((k, h) => `<div class="hg"><span class="lb">${esc(k)}</span>${(b.dua ? [0, 1] : [h]).map(x => `<input class="n${samar(r, x)}" inputmode="${b.teks?.[h] ? 'text' : 'numeric'}" ${b.teks?.[h] ? 'data-teks' : ''} data-p="blok.${i}.baris.${j}.h.${x}" value="${esc(r.h[x])}" placeholder="${b.teks?.[h] ? 'Isi' : refNilai(b, r, r, h) || '0'}" aria-label="${esc(b.dua ? r[x ? 'c2' : 'c'] : k)}">`).join('')}${h < 2 && ket(b, r, h) ? `<small>${esc(ket(b, r, h))}</small>` : ''}${petunjukMin(b, r, r, i, j, h)}</div>`).join('')}
       <div class="act"><button type="button" class="ic" data-a="baris-hapus" data-x="${i}.${j}" aria-label="Hapus layanan ${esc(r.n)}">✕</button><button type="button" class="ic pensil" data-a="cat-buka" data-x="${i}.${j}" title="Tambah catatan" aria-label="Catatan ${esc(r.n)}">✎</button></div>
       ${barisExt(b, r, i, j)}${barisSas(b, r, i, j)}
       </div>`).join('') || '<div class="mu" style="padding:10px 0">Belum ada layanan di blok ini.</div>'}
-    </div><div class="pdf" id="pdf${i}" ${daftarCatatan(b) && tab !== 'trailer' ? '' : 'hidden'}>Di PDF, di bawah tabel:<ol>${daftarCatatan(b)}</ol></div>${b.sk === undefined ? '' : `<label class="f sk">Catatan di syarat dan ketentuan<textarea class="s" rows="2" data-p="blok.${i}.sk">${esc(b.sk)}</textarea></label>`}<div class="tmb"><button type="button" class="add" data-a="baris-tambah" data-x="${i}">+ Tambah layanan</button>${!b.dua && b.kol.length < 5 ? `<button type="button" class="add" data-a="kol-tambah" data-x="${i}">+ Tambah kolom</button>` : ''}${tab === 'dist' ? `<button type="button" class="add" data-a="tpl" data-x="${i}">⚡ Isi rute dari template</button><button type="button" class="add" data-a="salin-bawah" data-x="${i}">Salin harga ke bawah ↓</button>` : ''}${b.ref && tab === 'trailer' ? `<button type="button" class="add" data-a="isi-ref" data-x="${i}">Isi semua tujuan gudang (rekomendasi)</button>` : ''}</div>`}
+    </div><div class="pdf" id="pdf${i}" ${daftarCatatan(b) && tab !== 'trailer' ? '' : 'hidden'}>Di PDF, di bawah tabel:<ol>${daftarCatatan(b)}</ol></div>${b.sk === undefined ? '' : `<label class="f sk">Catatan di syarat dan ketentuan<textarea class="s" rows="2" data-p="blok.${i}.sk">${esc(b.sk)}</textarea></label>`}<div class="tmb"><button type="button" class="add" data-a="baris-tambah" data-x="${i}">+ Tambah layanan</button>${S._kat?.[tab]?.length ? `<button type="button" class="add" data-a="kat-pakai" data-x="${i}">+ Dari katalog</button>` : ''}${!b.dua && b.kol.length < 5 ? `<button type="button" class="add" data-a="kol-tambah" data-x="${i}">+ Tambah kolom</button>` : ''}${tab === 'dist' ? `<button type="button" class="add" data-a="tpl" data-x="${i}">⚡ Isi rute dari template</button><button type="button" class="add" data-a="salin-bawah" data-x="${i}">Salin harga ke bawah ↓</button><button type="button" class="add" data-a="isi-persen" data-x="${i}">Isi kolom dari kolom lain ±%</button><button type="button" class="add" data-a="hapus-kosong" data-x="${i}">Hapus baris kosong</button>` : ''}${b.ref && tab === 'trailer' ? `<button type="button" class="add" data-a="isi-ref" data-x="${i}">Isi semua tujuan gudang (rekomendasi)</button>` : ''}</div>`}
   </section>`).join('') +
-  `<div class="foot"><button type="button" class="pr" data-a="blok-tambah">+ Tambah blok</button><button type="button" data-a="bawaan">Kembalikan bawaan</button></div>` + `<div class="card"><h2>Pratinjau PDF (ikut berubah)</h2><div class="mu" style="margin-bottom:8px">Baris samar belum berharga, jadi tidak ikut tercetak.</div>${pilihVarian()}<div class="bingkai"><div id="pdfh"></div></div></div>` + kartuKirim(d);
+  `<div class="foot"><button type="button" class="pr" data-a="blok-tambah">+ Tambah blok</button><button type="button" data-a="bawaan">Kembalikan bawaan</button></div>` + `<div class="card"><h2>Pratinjau PDF (ikut berubah)</h2><div class="mu" style="margin-bottom:8px">Baris samar belum berharga, jadi tidak ikut tercetak.</div>${pilihVarian()}<div class="bingkai"><div id="pdfh"></div></div></div>` + kartuEditor(d) + kartuKirim(d);
   document.querySelectorAll('[data-a=tab]').forEach(t => t.setAttribute('aria-pressed', t.dataset.x === tab));
   gambarRail();
   document.querySelectorAll('textarea').forEach(tinggi);
@@ -675,8 +1267,11 @@ document.addEventListener('keydown', e => {
 const baris = x => { const [i, j] = x.split('.'); return L().blok[i].baris[j]; };
 const garisX = x => { const [i, j, s] = x.split('.'), r = L().blok[i].baris[j]; return +s < 0 ? r : r.sas[s]; };
 const aksi = {
+  tog: x => { taruhNilai(L(), x, !ambil(L(), x)); LX[tab]?.ubah?.(L(), x); },
+  'ff-titik': x => { const d = L(), t = [...APP.titikFF(ffSt(d))]; t[+x] = t[+x] ? 0 : 1; if (t.includes(1)) { d.ff.titik = t; ffSaring(d); } },
+  'foto-hapus': x => { const k = x.split('.'), i = k.pop(); ambil(L(), k.join('.')).splice(i, 1); },
   unit: x => { kolPasang(x); },
-  'cc-arah': x => { const d = L(), laut = bagianAktif(d, 'Pelabuhan'), udara = bagianAktif(d, 'Bandara'); d.arah = x.toLowerCase(); aturCc(d, laut, udara); const c = d.cust ||= {}; if (!c.judul || c.judul.startsWith(JUDUL.cc)) c.judul = `${JUDUL.cc} ${x}`; },
+  'cc-arah': x => { const d = L(), laut = bagianAktif(d, 'Pelabuhan'), udara = bagianAktif(d, 'Bandara'); d.arah = x.toLowerCase(); aturCc(d, laut, udara); ccSaring(d); const c = d.cust ||= {}; if (!c.judul || c.judul.startsWith(JUDUL.cc)) c.judul = `${JUDUL.cc} ${x}`; },
   'cc-bagian': x => { const d = L(), m = { Pelabuhan: bagianAktif(d, 'Pelabuhan'), Bandara: bagianAktif(d, 'Bandara') }; m[x] = !m[x]; aturCc(d, m.Pelabuhan, m.Bandara); },
   internal: () => { L().internal = !L().internal; },
   hd: x => { const g = garisX(x); g.hd = !g.hd; },
@@ -688,6 +1283,24 @@ const aksi = {
   svc: x => { baris(x).svc = x.split('.')[2]; },
   cek: x => { const r = baris(x), f = x.split('.')[2]; r[f] = !r[f]; },
   tpl: x => { const b = L().blok[x], ada = new Set(b.baris.map(r => r.n.trim().toLowerCase())), baru = RUTE_TPL.filter(n => !ada.has(n.toLowerCase())); b.baris = [...b.baris.filter(r => r.h.some(Boolean) || (r.n && r.n !== 'Rute pengiriman')), ...baru.map(n => ({ n, c: '', h: b.kol.map(() => '') }))]; if (!b.skema) Object.assign(b, { skema: 'tetap', pickup: b.pickup || 'Jakarta' }); toast(`${baru.length} rute ditambahkan dari template`); },
+  'hapus-kosong': x => { const b = L().blok[x], lama = b.baris; b.baris = lama.filter(r => r.n.trim() && r.n !== 'Rute pengiriman' || r.cat?.trim() || r.h.some(Boolean)); lalu = () => { b.baris = lama; }; toast(`${lama.length - b.baris.length} baris kosong dihapus`); },
+  'isi-persen': x => {
+    const b = L().blok[x], o = b.kol.map((k, i) => `<option value="${i}">${esc(k)}</option>`).join('');
+    tanya('Isi kolom dari kolom lain', `<div class="g2"><label class="f">Dari<select id="pa">${o}</select></label><label class="f">Ke<select id="pb">${o}</select></label><label class="f">Selisih (%)<input id="pp" inputmode="decimal" value="10"></label></div><div class="mu">Dibulatkan ke Rp1.000.</div>`, 'Terapkan', d => { const a = +d.querySelector('#pa').value, z = +d.querySelector('#pb').value, p = Number(d.querySelector('#pp').value) || 0; b.baris.forEach(r => { const v = angka(r.h[a]); if (v) r.h[z] = rp(Math.max(0, Math.round(v * (1 + p / 100) / 1000) * 1000)); }); gambar(); }); return false;
+  },
+  'kat-simpan': x => { const k = ((S._kat ||= {})[tab] ||= []); L().blok[x].baris.filter(r => r.n.trim()).forEach(r => { const o = { n: r.n, c: r.c, h: [...r.h] }, i = k.findIndex(z => z.n === r.n); if (i < 0) k.push(o); else k[i] = o; }); lalu = null; toast('Layanan disimpan ke katalog'); },
+  'kat-pakai': x => { const b = L().blok[x], k = S._kat[tab]; tanya('Layanan tersimpan', k.map((r, i) => `<label class="cek"><input type="checkbox" value="${i}"> ${esc(r.n)}</label>`).join(''), 'Tambahkan', d => { d.querySelectorAll('input:checked').forEach(e => { const r = k[e.value]; b.baris.push({ n: r.n, c: r.c, h: b.kol.map((_, i) => r.h[i] || '') }); }); gambar(); }); return false; },
+  'sk-edit': () => {
+    const polos = x => { const e = document.createElement('div'); e.innerHTML = x; return e.textContent; };
+    tanya('Edit S&K (satu butir per baris)', `<textarea id="sk" rows="14">${esc((L().skUbah || (L().skKini || []).map(polos)).join('\n'))}</textarea><label class="cek"><input type="checkbox" id="sk-auto"> Kembalikan ke S&amp;K otomatis</label>`, 'Simpan', d => { if (d.querySelector('#sk-auto').checked) delete L().skUbah; else L().skUbah = d.querySelector('#sk').value.split('\n').map(x => x.trim()).filter(Boolean); gambar(); });
+    $('#sk').style.overflow = 'auto'; return false;
+  },
+  draf: () => { L().draf = new Date().toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit' }) + ' WIB'; },
+  'tpl-simpan': () => { const { cust, _, ...x } = L(); (S._tpl ||= {})[tab] = structuredClone(x); lalu = null; toast('Template disimpan (contoh)'); },
+  'tpl-pakai': () => { const t = tab, lama = S[t]; S[t] = { ...structuredClone(S._tpl[t]), cust: lama.cust }; lalu = () => { S[t] = lama; }; toast('Template dipakai'); },
+  word: () => { lalu = null; toast('Contoh: di aplikasi, dokumen Word diunduh di sini'); return false; },
+  lihat: () => { $('#pdfh').scrollIntoView({ behavior: 'smooth' }); return false; },
+  'plb-bawaan': () => { S._plb = structuredClone(L().blok); toast('Disimpan sebagai tarif bawaan PLB'); lalu = null; },
   'salin-bawah': x => { const b = L().blok[x], lama = structuredClone(b.baris); b.baris.forEach((r, j) => { if (j) r.h = r.h.map((v, k) => v || b.baris[j - 1].h[k]); }); lalu = () => { b.baris = lama; }; toast('Harga kosong diisi dari baris di atasnya'); },
   'isi-ref': x => { const b = L().blok[x], ada = new Set(b.baris.map(r => r.n.trim().toLowerCase())), baru = REF_TRL.filter(([n]) => !ada.has(n.toLowerCase())); b.baris = [...b.baris.filter(r => berisi(r) || r.n !== 'Lokasi gudang tujuan'), ...baru.map(([n]) => ({ n, c: '', h: b.kol.map(() => '') }))]; toast(baru.length ? `${baru.length} tujuan gudang ditambahkan. Harga kosong memakai harga referensi.` : 'Semua tujuan gudang sudah ada.'); },
   'min-atur': x => {
@@ -730,8 +1343,8 @@ const aksi = {
   'baris-turun': x => { const [i, j] = x.split('.').map(Number), a = L().blok[i].baris; [a[j + 1], a[j]] = [a[j], a[j + 1]]; },
   'baris-hapus': x => { const [i, j] = x.split('.'), a = L().blok[i].baris, r = a.splice(j, 1)[0]; lalu = () => a.splice(j, 0, r); toast(`Layanan "${r.n || 'tanpa nama'}" dihapus`); },
   'blok-hapus': x => { const b = L().blok[x]; tanya(`Hapus blok "${b.nama || 'Tanpa nama'}"?`, `${b.baris.length} layanan di dalamnya ikut terhapus.`, 'Hapus blok', () => { const a = L().blok; a.splice(x, 1); lalu = () => a.splice(x, 0, b); toast(`Blok "${b.nama}" dihapus`); gambar(); }); return false; },
-  'blok-tambah': () => { if (tab === 'dist') { tanya('Tambah blok', `<div style="display:grid;gap:10px"><label class="f">Tipe body<select id="bt">${BODY.map(x => `<option>${x}</option>`).join('')}</select></label><label class="f">Skema pick up<select id="bs">${SKEMA.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label><label class="f">Judul blok (opsional)<input id="bn"></label></div>`, 'Tambah blok', d => { const t = d.querySelector('#bt').value, kol = [...L().blok[0]?.kol || ['CDD (Rp)']]; L().blok.push({ nama: d.querySelector('#bn').value.trim() || t, sub: 'Per trip, per tipe armada', hn: 'Rute', kol, off: false, skema: d.querySelector('#bs').value, pickup: '', baris: [{ n: '', c: '', h: kol.map(() => '') }] }); gambar(); }); return false; } tanya('Tambah blok', `<div style="display:grid;gap:10px"><label class="f">Nama blok<input id="bn" required placeholder="Mis. Value added service"></label><label class="f">Kolom harga<select id="bk"><option value="Tarif (Rp)">1 harga (Tarif)</option><option value="Pertama (Rp)|Selanjutnya (Rp)">2 harga (mis. pertama, selanjutnya)</option><option value="Harian (Rp)|Mingguan (Rp)|Bulanan (Rp)" ${sce() ? 'selected' : ''}>3 harga (harian, mingguan, bulanan)</option></select></label></div>`, 'Tambah blok', d => { const kol = d.querySelector('#bk').value.split('|'); L().blok.push({ nama: d.querySelector('#bn').value.trim(), sub: '', kol, off: false, baris: [{ n: '', c: '', h: kol.map(() => '') }] }); gambar(); $('#b' + (L().blok.length - 1)).scrollIntoView({ block: 'center' }); }); return false; },
-  bawaan: () => { tanya('Kembalikan bawaan?', 'Semua blok dan layanan di lini ini diulang dari awal.', 'Kembalikan', () => { const t = tab, lama = S[t]; lalu = () => { S[t] = lama; }; S[tab] = { ...bawaanAwal()[tab], cust: S[tab].cust }; toast('Dikembalikan ke bawaan'); gambar(); }); return false; },
+  'blok-tambah': () => { if (tab === 'dist') { tanya('Tambah blok', `<div style="display:grid;gap:10px"><label class="f">Tipe body<select id="bt">${BODY.map(x => `<option>${x}</option>`).join('')}</select></label><label class="f">Skema pick up<select id="bs">${SKEMA.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label><label class="f">Tipe body baru (opsional, masuk daftar)<input id="bb"></label><label class="f">Judul blok (opsional)<input id="bn"></label></div>`, 'Tambah blok', d => { const baru = d.querySelector('#bb').value.trim(); if (baru && !BODY.includes(baru)) BODY.push(baru); const t = baru || d.querySelector('#bt').value, kol = [...L().blok[0]?.kol || ['CDD (Rp)']]; L().blok.push({ nama: d.querySelector('#bn').value.trim() || t, sub: 'Per trip, per tipe armada', hn: 'Rute', kol, off: false, skema: d.querySelector('#bs').value, pickup: '', baris: [{ n: '', c: '', h: kol.map(() => '') }] }); gambar(); }); return false; } tanya('Tambah blok', `<div style="display:grid;gap:10px"><label class="f">Nama blok<input id="bn" required placeholder="Mis. Value added service"></label><label class="f">Kolom harga<select id="bk"><option value="Tarif (Rp)">1 harga (Tarif)</option><option value="Qty|Harga jual (Rp)">Blok manual (Qty dan harga jual)</option><option value="Pertama (Rp)|Selanjutnya (Rp)">2 harga (mis. pertama, selanjutnya)</option><option value="Harian (Rp)|Mingguan (Rp)|Bulanan (Rp)" ${sce() ? 'selected' : ''}>3 harga (harian, mingguan, bulanan)</option></select></label></div>`, 'Tambah blok', d => { const kol = d.querySelector('#bk').value.split('|'); L().blok.push({ nama: d.querySelector('#bn').value.trim(), sub: '', kol, off: false, baris: [{ n: '', c: '', h: kol.map(() => '') }] }); gambar(); $('#b' + (L().blok.length - 1)).scrollIntoView({ block: 'center' }); }); return false; },
+  bawaan: () => { tanya('Kembalikan bawaan?', 'Semua blok dan layanan di lini ini diulang dari awal.', 'Kembalikan', () => { const t = tab, lama = S[t]; lalu = () => { S[t] = lama; }; S[tab] = { ...bawaanAwal()[tab], cust: S[tab].cust }; if (tab === 'plb' && S._plb) S.plb.blok = structuredClone(S._plb); toast('Dikembalikan ke bawaan'); gambar(); }); return false; },
   urung: () => { lalu?.(); lalu = null; $('#toast').hidden = true; }
 };
 document.addEventListener('click', e => {
@@ -750,13 +1363,26 @@ function kartuKirim(d) {
     ${d.statusKirim ? `<div class="mu" role="status" style="margin-top:8px">${esc(d.statusKirim)}</div>` : ''}</div>`;
 }
 function pilihVarian() {
+  if (LX[tab]?.sk) return '';
   if (tab === 'unit') varian.unit = TIPE_SEWA[L().tipeSewa || 'lepas'];
   if (tab === 'cc') varian.cc = (L().arah || 'impor') === 'ekspor' ? 'Ekspor' : 'Impor';
   if (tab === 'unit' || tab === 'cc') return '';
   const n = Object.keys(SK_APP[tab]); if (n.length < 2) return '';
   return `<label class="vsk">Varian S&amp;K (sesuai pilihan di form aplikasi)<select id="vsk">${n.map(x => `<option${x === varian[tab] ? ' selected' : ''}>${x}</option>`).join('')}</select></label>`;
 }
-document.addEventListener('change', e => { const p = e.target.dataset?.p || ''; if (p === 'tipeSewa') aturTipeSewa(L()); if (/\.skema$|^(tipeSewa|booking|asuransi)$/.test(p)) gambar(); });
+document.addEventListener('change', e => { const p = e.target.dataset?.p || ''; if (p === 'tipeSewa') aturTipeSewa(L()); if (p && LX[tab] && e.target.tagName === 'SELECT') { LX[tab].ubah?.(L(), p); gambar(); } else if (/\.skema$|^(tipeSewa|booking|asuransi)$/.test(p)) gambar(); });
+document.addEventListener('change', e => { if (tab === 'cc' && /^batas\./.test(e.target.dataset?.p || '')) { ccNama(L()); gambar(); } });
+/* foto diperkecil di perangkat, seperti aplikasi */
+document.addEventListener('change', async e => {
+  const p = e.target.dataset?.foto; if (!p) return;
+  const t = tab, d = L(), a = ambil(d, p) || [];
+  for (const f of e.target.files) {
+    const img = await createImageBitmap(f).catch(() => null); if (!img) continue;
+    const k = Math.min(1, 700 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = img.width * k; c.height = img.height * k;
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); a.push({ src: c.toDataURL('image/jpeg', .7), judul: '' });
+  }
+  taruhNilai(S[t], p, a); gambar();
+});
 /* petunjuk harga referensi dan tarif minimum diperbarui tanpa menggambar ulang (keyboard tetap terbuka) */
 const segarHarga = () => document.querySelectorAll('input[data-p*=".h."]').forEach(el => {
   const m = el.dataset.p.match(/^blok\.(\d+)\.baris\.(\d+)(?:\.sas\.(\d+))?\.h\.(\d+)$/); if (!m) return;
@@ -771,7 +1397,8 @@ document.addEventListener('input', e => {
   // kolom buatan boleh teks; angka 4 digit ke atas tetap diberi pemisah ribuan
   if (e.target.classList.contains('n')) { const v = e.target.value, h = e.target.hasAttribute('data-teks') ? v.replace(/\d[\d.]*\d/g, x => x.replace(/\./g, '').length > 3 ? rp(x) + (x.endsWith('.') ? '.' : '') : x) : rp(v); if (h !== v) e.target.value = h; }
   const k = p.split('.'), akhir = k.pop(); k.reduce((o, x) => o[x] ??= [], L())[akhir] = e.target.value;
-  if (tab === 'trailer' && (akhir === 'n' || k.includes('h'))) segarHarga();
+  if (['trailer', 'dist', 'unit'].includes(tab) && (akhir === 'n' || k.includes('h'))) segarHarga();
+  if (tab === 'oy') { const el = $('#oy-ringkas'); if (el) el.innerHTML = oyRingkas(oyHitung(L())); }
   if (e.target.matches('textarea')) tinggi(e.target);
   if (k.at(-1) === 'h') e.target.classList.toggle('bw', !!samar(k.slice(0, -1).reduce((o, x) => o[x], L()), +akhir));
   gambarRail();
@@ -786,12 +1413,277 @@ document.addEventListener('focusout', e => {
   delete L().blok[m[1]].baris[m[2]].cat;
   e.target.closest('.rw').querySelector('.ada')?.classList.remove('ada'); e.target.parentElement.remove();
 });
+/* Gudang Cold/Dry: susunan, isian, dan S&K mengikuti MESIN.gudang */
+const angkaX = v => Number(String(v ?? '').replace(/\D/g, '')) || 0;
+const G_BLOK = [['s', 'Tarif storage', 'Cold atau dry'], ['h', 'Handling', 'Bongkar muat'], ['v', 'Value added', 'Layanan tambahan']];
+const gdKunci = g => ({ s: [...(g.tipe === 'cold' ? [...(g.cool ? ['cool'] : []), 'chill', 'frozen'] : ['rack', 'floor']), ...(g.room ? ['room'] : [])], h: [...(g.pecah ? ['hIn', 'hOut'] : ['hGab']), ...(g.kont ? ['h20', 'h40'] : [])], v: ['label', 'wrap', ...(g.kecil ? ['pack', 'pick', 'kit'] : [])] });
+const G_CTH = { cool: 9000, chill: 12000, frozen: 450000, room: 25000000, rack: 60000, floor: 45000, hGab: 30000, hIn: 17500, hOut: 17500, h20: 800000, h40: 1200000, label: 500, wrap: 20000, pack: 5000, pick: 3000, kit: 2500 };
+const gdBaris = (g, k) => {
+  const cold = g.tipe === 'cold', sto = ['cool', 'chill', 'frozen', 'room', 'rack', 'floor'].includes(k);
+  const n = k === 'room' ? (cold ? APP.G_NM.room : 'Sewa Gudang') : APP.G_NM[k];
+  const c = k === 'room' ? (cold ? 'per room' : 'per blok') : k === 'label' ? 'per pcs' : k === 'wrap' ? 'per pallet' : { h20: 'per container 20 ft', h40: 'per container 40 ft', pack: 'per paket', pick: 'per order', kit: 'per set' }[k] || 'per pallet';
+  return { k, t: g.tipe, n, c, h: [rp(G_CTH[k])], d: [rp(G_CTH[k])], ket: k === 'room' ? '' : APP.G_SUHU[k] || APP.G_NT[k] || '', per: !sto ? '' : k === 'frozen' || k === 'room' ? 'bulan' : 'hari', min: '' };
+};
+const gdSusun = d => {
+  const g = d.gd, mau = gdKunci(g); g.simpan ||= {};
+  G_BLOK.forEach(([id], x) => {
+    const b = d.blok.find(z => z.gdb === id); if (!b) return;
+    const kunci = r => r.k === 'room' ? 'room-' + r.t : r.k, pakai = r => !r.k || mau[id].includes(r.k) && (r.k !== 'room' || r.t === g.tipe);
+    b.baris.filter(r => !pakai(r)).forEach(r => { g.simpan[kunci(r)] = r; });
+    const tetap = b.baris.filter(pakai);
+    mau[id].forEach((k, i) => { if (!tetap.some(r => r.k === k)) tetap.splice(i, 0, g.simpan[k === 'room' ? 'room-' + g.tipe : k] || gdBaris(g, k)); });
+    b.baris = tetap;
+  });
+};
+const gdState = d => {
+  const g = d.gd, t = {}, un = {}, per = {}, nm = {}, nt = {}, suhu = {};
+  d.blok.filter(b => !b.off).forEach(b => b.baris.forEach(r => { if (!r.k) return; t[r.k] = angkaX(r.h[0]); un[r.k] = r.c; per[r.k] = r.per; nm[r.k] = r.n; nt[r.k] = suhu[r.k] = r.ket; }));
+  const [nama = '', kota = '', alamat = ''] = d.info || [];
+  return { ...APP.awalG(), ...g, lembur: angkaX(g.lembur), top: angkaX(g.top), dendaPct: angkaX(g.dendaPct), depNom: angkaX(g.depNom), t: { ...APP.awalG().t, ...t }, un, per, nm, nt, suhu, x: {}, spek: { nama, kota, alamat } };
+};
+const gdDepBulan = g => g.dm === '1' || g.dm === '2' ? +g.dm : parseInt(g.rmin, 10) || 1;
+const gdDep = d => { const g = d.gd; if (!g.room || !g.dep) return 0; return g.dm === 'bebas' ? angkaX(g.depNom) : gdDepBulan(g) * (gdState(d).t.room || 0); };
+LX.gudang = {
+  pastikan(d) {
+    if (d.gd) return;
+    d.gd = { tipe: 'cold', cool: false, room: true, bundel: true, rmin: '3 bulan', konsep: '', kunci: '', masa: '12 bulan', masaTipe: 'min', lembur: '350.000', dep: false, dm: 'min', depNom: '', pecah: false, kont: false, kecil: false, cash: false, top: '14', denda: true, dendaPct: '2', foto: [] };
+    d.info ||= ['Gudang Contoh Marunda', 'Jakarta Utara', 'Jl. Contoh Pelabuhan No. 2'];
+    pindahHarga(d, G_BLOK.map(([id, nama, sub]) => ({ nama, sub, gdb: id, kol: ['Tarif (Rp)'], off: false, baris: gdKunci(d.gd)[id].map(k => gdBaris(d.gd, k)) })));
+  },
+  kartu(d) {
+    const g = d.gd, cold = g.tipe === 'cold';
+    return `<div class="card atur"><h2>Gudang dan tipe</h2><div class="g2">${F.pilih('gd.tipe', 'Tipe gudang', [['cold', 'Cold storage'], ['dry', 'Dry storage']])}${F.teks('gd.lembur', 'Biaya lembur per jam (Rp)', '350.000', 1)}</div>
+      <div class="seg">${cold ? F.cek('gd.cool', 'Cool room') : ''}${F.cek('gd.room', cold ? 'Sewa 1 room' : 'Sewa gudang / blok')}${F.cek('gd.bundel', 'Room termasuk handling')}</div>
+      <h2>Konsep sewa (opsional)</h2><div class="g2">${F.teks('gd.konsep', 'Konsep', 'Dedicated')}${F.teks('gd.kunci', 'Yang dikunci', '1 room atau 200 m²')}${F.pilih('gd.masaTipe', 'Masa sewa', [['min', 'Minimum'], ['tetap', 'Tetap']])}${F.teks('gd.masa', 'Lama sewa', '12 bulan')}${g.room ? F.teks('gd.rmin', 'Minimum sewa room/blok', '3 bulan') : ''}</div>
+      <h2>Deposit, handling, dan value added</h2><div class="seg">${g.room ? F.cek('gd.dep', 'Deposit') : ''}${F.cek('gd.pecah', 'Handling in dan out dipisah')}${F.cek('gd.kont', 'Handling container 20/40 ft')}${F.cek('gd.kecil', 'Layanan paket kecil')}</div>
+      ${g.room && g.dep ? `<div class="g2">${F.pilih('gd.dm', 'Besar deposit', [['min', 'Sesuai minimum masa'], ['1', '1 bulan'], ['2', '2 bulan'], ['bebas', 'Nominal bebas']])}${g.dm === 'bebas' ? F.teks('gd.depNom', 'Nominal deposit (Rp)', '0', 1) : ''}</div><div class="mu">Deposit: Rp ${rp(gdDep(d)) || 0}</div>` : ''}
+      <h2>Pembayaran</h2><div class="seg">${F.cek('gd.cash', 'Pembayaran cash')}${g.cash ? '' : F.cek('gd.denda', 'Ada denda')}</div>${g.cash ? '' : `<div class="g2">${F.teks('gd.top', 'TOP (hari)', '14', 1)}${g.denda ? F.teks('gd.dendaPct', 'Denda keterlambatan (% per bulan)', '2', 1) : ''}</div>`}
+      ${F.foto('gd.foto', 'Lampiran foto gudang (2 sampai 6; kurang dari 2 tidak dicetak)')}</div>`;
+  },
+  ubah(d) { gdSusun(d); },
+  ext(b, r, i, j, p) {
+    const sto = b.gdb === 's', isi = (f, t, l = '') => `<label class="drp">${t}<input data-p="${p}.${f}" value="${esc(r[f])}"${l}></label>`;
+    return `<div class="ext">${isi('ket', sto && L().gd.tipe === 'cold' && r.k !== 'room' ? 'Suhu' : r.k === 'room' ? 'Luas / kapasitas' : 'Keterangan')}${sto ? isi('per', 'Periode', ' list="dl-per"') + isi('min', 'Minimum') + '<datalist id="dl-per"><option value="hari"><option value="minggu"><option value="bulan"><option value="tahun"></datalist>' : ''}</div>`;
+  },
+  nama(b, r) {
+    const t = [r.ket, r.per ? `per ${r.per}` : '', r.min ? `Minimum ${r.min}` : '', r.k === 'room' && L().gd.bundel ? 'Termasuk handling' : ''].filter(Boolean).join(' · ');
+    return esc(r.n || 'Layanan') + (t ? `<small>${esc(t)}</small>` : '');
+  },
+  info(d) {
+    const g = d.gd, dep = gdDep(d);
+    return [`Tipe gudang: ${g.tipe === 'cold' ? 'Cold storage' : 'Dry storage'}`, g.konsep || g.kunci ? `Konsep: ${[g.konsep, g.kunci].filter(Boolean).join(' · ')}` : '', g.masa ? `Masa sewa: ${g.masaTipe === 'min' ? 'minimum ' : ''}${g.masa}` : '', dep ? `Deposit: Rp ${rp(dep)}` : ''];
+  },
+  sk(d) { return APP.gSk(gdState(d)).map(esc); },
+  lampiran(d, taruh) { const f = barisFoto(d, 'gd.foto'); if (f.length >= 2) galeri(taruh, 'Lampiran: Foto Gudang', f); }
+};
+
+/* Open Yard: mengikuti MESIN.oy */
+const OY_FAS = ['Listrik (kapasitas daya)', 'Sumber air', 'Pagar keliling', 'CCTV', 'Security 24 jam', 'Toilet / kamar mandi', 'Office', 'Gudang indoor', 'Penerangan lampu area', 'Akses truk / trailer 40 ft', 'Timbangan truk', 'Pemadam kebakaran', 'Parkir'];
+const oyHitung = d => {
+  const o = d.oy, r = d.blok[0]?.off ? null : d.blok[0]?.baris[0], h = r ? angkaX(r.h[0]) : 0, min = angkaX(o.minLuas), tagih = Math.max(min, angkaX(o.luasSewa));
+  return { r, h, min, tagih, est: h * tagih, dep: h * tagih * angkaX(o.deposit) };
+};
+const oyRingkas = x => `Luas ditagihkan <b>${rp(x.tagih) || 0} m²</b> · Total sewa per bulan <b>${x.est ? 'Rp ' + rp(x.est) : '—'}</b> · Deposit <b>${x.dep ? 'Rp ' + rp(x.dep) : '—'}</b>`;
+LX.oy = {
+  pastikan(d) {
+    if (d.oy) return;
+    d.oy = { luasSewa: '', minLuas: '1.000', minMasa: 'Minimum 12 bulan', pembayaran: 'Di muka, per 3 bulan', deposit: '2', nama: 'Open Yard Contoh Cikarang', luas: '5.000', alamat: 'Jl. Contoh Industri No. 3', kota: 'Cikarang, Bekasi', permukaan: 'Beton', maps: '', koord: '', fas: Object.fromEntries(OY_FAS.map((_, i) => [i, { ada: i < 5, det: '' }])), foto: [], citra: [], denah: [] };
+    const b = (n, h) => ({ n, c: '', h: [h], d: [h] });
+    pindahHarga(d, [{ nama: 'Sewa lahan dan ketentuan', sub: 'Per m² per bulan', kol: ['Tarif (Rp)'], off: false, baris: [b('Sewa lahan', '25.000')] }, { nama: 'Layanan tambahan', sub: 'Tanpa harga tampil "Sesuai pemakaian"', kol: ['Tarif (Rp)'], off: false, baris: [b('Listrik (sesuai pemakaian)', ''), b('Air (sesuai pemakaian)', '')] }]);
+  },
+  kartu(d) {
+    return `<div class="card atur"><h2>Sewa lahan dan ketentuan</h2><div class="g2">${F.teks('oy.luasSewa', 'Luas disewa (m²)', 'Kosong = minimum', 1)}${F.teks('oy.minLuas', 'Minimum luas sewa (m²)', '1.000', 1)}${F.teks('oy.minMasa', 'Masa sewa', 'Minimum 12 bulan')}${F.teks('oy.pembayaran', 'Pembayaran', 'Di muka, per 3 bulan')}${F.teks('oy.deposit', 'Deposit jaminan (bulan sewa)', '2', 1)}</div><div class="mu" id="oy-ringkas">${oyRingkas(oyHitung(d))}</div></div>
+    <div class="card atur"><details><summary><b>Spesifikasi lahan, fasilitas, foto, dan denah</b></summary><div class="atur" style="margin-top:10px"><div class="g2">${F.teks('oy.nama', 'Nama lokasi')}${F.teks('oy.luas', 'Luas lahan total (m²)', '', 1)}${F.teks('oy.alamat', 'Alamat')}${F.teks('oy.kota', 'Kota')}${F.pilih('oy.permukaan', 'Permukaan lahan', ['Beton', 'Paving block', 'Aspal', 'Tanah merah / urugan', 'Lainnya'])}${F.teks('oy.maps', 'Google Maps (link)', 'https://maps.app.goo.gl/...')}${F.teks('oy.koord', 'Koordinat (opsional)')}</div>
+    <div class="g2">${OY_FAS.map((n, i) => `<div>${F.cek(`oy.fas.${i}.ada`, n)}${d.oy.fas[i].ada ? `<input data-p="oy.fas.${i}.det" value="${esc(d.oy.fas[i].det)}" placeholder="Keterangan (kosong = Tersedia)" aria-label="${n}">` : ''}</div>`).join('')}</div>
+    ${F.foto('oy.foto', 'Galeri foto lahan')}${F.foto('oy.citra', 'Citra satelit atau foto udara')}${F.foto('oy.denah', 'Denah lahan (lampiran)')}</div></details></div>`;
+  },
+  pdfBlok(d, { tabelX, huruf }) {
+    const x = oyHitung(d);
+    return d.blok.map((b, bi) => {
+      if (b.off) return b;
+      if (!bi) {
+        const baris = b.baris.filter(r => angkaX(r.h[0])).map((r, i) => [`<b>${esc(r.n)}</b>${!i && d.oy.nama ? `<small>${esc(d.oy.nama)}</small>` : ''}`, `${rp(x.tagih) || 0} m²`, `Rp ${esc(r.h[0])}`, `Rp ${rp(angkaX(r.h[0]) * x.tagih) || 0}`]);
+        if (baris.length) { const tot = b.baris.reduce((s, r) => s + angkaX(r.h[0]), 0) * x.tagih; const t = ['Total sewa per bulan', '', '', `Rp ${rp(tot)}`]; t.tot = 1; tabelX(`<h3><i>${huruf()}</i>${esc(b.nama)}</h3>`, [['Uraian', 40], ['Luas', 14, 'r'], ['Tarif / m² / bulan', 22, 'r'], ['Per bulan', 24, 'r']], [...baris, t]); }
+        return { ...b, baris: [] };
+      }
+      return { ...b, teks: [true], baris: b.baris.filter(r => r.n).map(r => ({ ...r, h: r.h.map(v => v || 'Sesuai pemakaian') })) };
+    });
+  },
+  sk(d, dasar) { const n = d.blok[0]?.off ? 0 : angkaX(d.oy.deposit); return [...dasar.filter(x => !/^Deposit jaminan sebesar/.test(x)).map(x => x), ...(n ? [`Deposit jaminan sebesar ${n} bulan sewa wajib dibayar sebelum lahan diserahterimakan.`] : [])]; },
+  tambah(d, taruh) {
+    const o = d.oy, x = oyHitung(d);
+    const chip = [['Masa sewa', o.minMasa], ['Deposit jaminan', angkaX(o.deposit) ? `${angkaX(o.deposit)} bulan sewa${x.dep ? ', Rp ' + rp(x.dep) : ''}` : ''], ['Pembayaran', o.pembayaran], ['Minimum luas sewa', x.min ? rp(x.min) + ' m²' : '']].filter(z => z[1]);
+    if (chip.length) taruh(`<div class="chips">${chip.map(z => `<span>${z[0]}: <b>${esc(z[1])}</b></span>`).join('')}</div>`);
+    const kv = [['Nama lokasi', o.nama], ['Luas lahan total', o.luas ? o.luas + ' m²' : ''], ['Permukaan', o.permukaan], ['Lokasi', [o.alamat, o.kota].filter(Boolean).join(', ')], ['Google Maps', /^https:\/\//i.test(o.maps) ? o.maps : ''], ['Koordinat', o.koord], ...OY_FAS.map((n, i) => [n, o.fas[i].ada ? o.fas[i].det || 'Tersedia' : ''])].filter(z => z[1]);
+    taruh('<div class="isl-h4">Spesifikasi Lahan</div>');
+    for (let i = 0; i < kv.length; i += 8) taruh(`<table class="x"><colgroup><col style="width:32%"><col></colgroup><tbody>${kv.slice(i, i + 8).map(z => `<tr><td>${esc(z[0])}</td><td><b>${esc(z[1])}</b></td></tr>`).join('')}</tbody></table>`);
+  },
+  lampiran(d, taruh) {
+    const o = d.oy;
+    [['Galeri Lahan', o.foto], ['Citra Satelit dan Foto Udara', o.citra], ['Lampiran: Denah Lahan', o.denah]].forEach(([c, f]) => f.length && galeri(taruh, c, f));
+  }
+};
+
+/* Freight Forwarding: mengikuti MESIN.ff; susunan bawaan dan S&K diambil dari aplikasi (APP) */
+const FF_NAMA = ['Pickup', 'Pelabuhan asal', 'Pelabuhan tujuan', 'Delivery'], FF_KEY = ['pickup', 'pol', 'pod', 'delivery'];
+const ffSt = d => { const f = d.ff; return { v2: true, jenis: f.jenis, arah: f.arah, moda: f.jenis === 'intl' && f.moda === 'Darat' ? 'Laut' : f.moda, muatan: { Laut: f.mLaut, Darat: f.mDarat }, term: { intl: f.tIntl, dom: f.tDom }, titik: f.titik, info: f, kurs: {}, susun: {} }; };
+const ffKunci = d => APP.kunciFF(ffSt(d));
+const ffEn = d => (d.bahasa || (d.ff.jenis === 'intl' ? 'en' : 'id')) === 'en';
+const FF_CTH = { USD: [850, 45, 35, 60, 120, 40], IDR: [1500000, 750000, 500000, 350000, 900000, 250000] };
+const ffBlok = d => {
+  const st = ffSt(d), en = st.jenis === 'intl', idx = { USD: 0, IDR: 0 };
+  return APP.bawaanFF(st).map(b => ({ nama: en ? b.judul.en : b.judul.id, sub: '', kol: ['Tarif'], def: b.def, off: false, baris: b.rows.map(r => {
+    const cur = r.cur || 'IDR', h = rp(FF_CTH[cur]?.[idx[cur]++] || ''), auto = !!r.nama.auto;
+    return { n: auto ? APP.namaFF(st, r, en) : en ? r.nama.en : r.nama.id, auto, c: '', h: [h], d: [h], sat: r.satuan, cur, p: r.p, qty: '', ket: '', atCost: false };
+  }) }));
+};
+const ffSaring = d => {
+  const st = ffSt(d), on = APP.titikFF(st), akt = APP.blokAktifFF(st);
+  d.blok.forEach(b => { if (b.def !== null && b.def !== undefined) b.off = !akt[b.def]; b.baris.forEach(r => { r.sembunyi = r.p !== null && r.p !== undefined && !on[r.p]; if (r.auto) r.n = APP.namaFF(st, { nama: { auto: 1 } }, st.jenis === 'intl'); }); });
+};
+const ffCur = (d, b, r) => APP.asingFF(ffSt(d), b.def) ? r.cur || 'IDR' : 'IDR';
+const ffKurs = (d, c) => c === 'IDR' ? 1 : angkaX(d.ff.kurs[c]);
+const ffHitung = (d, b, r) => {
+  const cur = ffCur(d, b, r), tarif = r.atCost ? 0 : angkaX(r.h[0]), st = ffSt(d), qty = Number(r.qty) > 0 ? Number(r.qty) : APP.qtyFF(st, { satuan: r.sat || '' }), satuanRp = Math.round(tarif * ffKurs(d, cur));
+  return { cur, tarif, qty, satuanRp, jumlah: Math.round(satuanRp * qty) };
+};
+LX.ff = {
+  pastikan(d) {
+    if (d.ff) return;
+    d.ff = { jenis: 'intl', arah: 'Impor', moda: 'Laut', mLaut: 'FCL', mDarat: 'FTL', tIntl: 'EXW', tDom: 'Port to Door', titik: null, total: true, top: '30', pickup: 'Shanghai (contoh)', pol: 'Shanghai', pod: 'Tanjung Priok', delivery: 'Bekasi (contoh)', commodity: 'Barang contoh', koli: '', kemas: 'Koli', berat: '', volume: '', kontainer: '1 × 20ft', truk: '1 × CDD Long', kurs: { USD: '16.000' }, susun: {} };
+    d.ff.kunci = ffKunci(d);
+    d.tu = true;
+    pindahHarga(d, ffBlok(d));
+  },
+  kartu(d) {
+    const f = d.ff, st = ffSt(d), intl = st.jenis === 'intl', darat = st.moda === 'Darat', udara = st.moda === 'Udara', tp = APP.tipeFF(st), on = APP.titikFF(st), t = APP.tagihFF(st);
+    const nama = [darat ? 'Lokasi muat' : 'Pickup', udara ? 'Bandara asal' : 'Pelabuhan asal', udara ? 'Bandara tujuan' : 'Pelabuhan tujuan', darat ? 'Lokasi bongkar' : 'Delivery'];
+    const asing = [...new Set(d.blok.filter(b => !b.off).flatMap(b => b.baris.filter(r => !r.sembunyi && !r.atCost).map(r => ffCur(d, b, r))))].filter(c => c !== 'IDR');
+    return `<div class="card atur"><h2>Jenis penawaran</h2><div class="g2">${F.pilih('ff.jenis', 'Jenis', [['intl', 'Internasional'], ['dom', 'Domestik']])}${intl ? F.pilih('ff.arah', 'Arah', ['Impor', 'Ekspor']) : ''}${F.pilih('ff.moda', 'Moda', intl ? ['Laut', 'Udara'] : ['Laut', 'Udara', 'Darat'])}${udara ? '' : F.pilih(darat ? 'ff.mDarat' : 'ff.mLaut', 'Jenis muatan', darat ? ['FTL', 'LTL'] : ['FCL', 'LCL'])}${darat ? '' : F.pilih(intl ? 'ff.tIntl' : 'ff.tDom', 'Cakupan layanan', Object.keys(APP.TERM_FF[st.jenis]))}</div></div>
+    <div class="card atur"><h2>Rute ${f.titik ? '(diubah manual)' : '(terisi dari cakupan)'}</h2><div class="g2">${nama.map((n, k) => darat && (k === 1 || k === 2) ? '' : `<div>${on[k] ? F.teks('ff.' + FF_KEY[k], n) : `<div class="mu">${n}: tidak termasuk</div>`}${darat ? '' : `<button type="button" class="chip" data-a="ff-titik" data-x="${k}" aria-pressed="${!!on[k]}">${on[k] ? '✓ Termasuk' : '+ Tambah'}</button>`}</div>`).join('')}</div></div>
+    <div class="card atur"><h2>Rincian muatan (${tp})</h2><div class="g2">${F.teks('ff.commodity', 'Komoditas')}${tp === 'FCL' ? F.teks('ff.kontainer', 'Kontainer', '1 × 20ft') : tp === 'FTL' ? F.teks('ff.truk', 'Jenis dan jumlah truk') : `${F.teks('ff.koli', 'Jumlah kemasan', '0', 1)}<label class="f">Jenis kemasan<input data-p="ff.kemas" list="dl-kemas" value="${esc(f.kemas)}"><datalist id="dl-kemas">${Object.keys(APP.KEMAS_FF).map(k => `<option value="${k}">`).join('')}</datalist></label>${F.teks('ff.berat', 'Berat (KG)', '0', 1)}${F.teks('ff.volume', 'Volume (CBM)', '0', 1)}`}</div>${t ? `<div class="mu">Dihitung: ${t[0]} ${t[1]} (terbesar antara berat dan volume)</div>` : ''}
+      ${asing.length ? `<h2>Kurs (rupiah per 1 satuan)</h2><div class="g2">${asing.map(c => F.teks('ff.kurs.' + c, `1 ${c} = Rp`, 'isi kurs', 1)).join('')}</div>` : ''}<div class="g2">${F.teks('ff.top', 'TOP pembayaran (hari)', '30', 1)}</div>${F.cek('ff.total', 'Total dan subtotal tampil di PDF')}</div>`;
+  },
+  ubah(d, p) {
+    if (!/^ff\.(jenis|arah|moda|mLaut|mDarat|tIntl|tDom)$/.test(p)) return;
+    const f = d.ff;
+    if (f.jenis === 'intl' && f.moda === 'Darat') f.moda = 'Laut';
+    f.titik = null;
+    const k = ffKunci(d);
+    if (k !== f.kunci) { f.susun[f.kunci] = d.blok; f.kunci = k; d.blok = f.susun[k] || ffBlok(d); f.kurs.USD ||= '16.000'; }
+    ffSaring(d);
+  },
+  ext(b, r, i, j, p) {
+    const d = L();
+    return `<div class="ext"><label class="drp">Satuan<input data-p="${p}.sat" list="dl-satff" value="${esc(r.sat)}"></label>${APP.asingFF(ffSt(d), b.def) ? `<label class="drp">Mata uang<select data-p="${p}.cur">${Object.keys(APP.CUR_FF).map(c => `<option${(r.cur || 'IDR') === c ? ' selected' : ''}>${c}</option>`).join('')}</select></label>` : ''}<label class="drp">Qty<input data-p="${p}.qty" inputmode="numeric" value="${esc(r.qty)}" placeholder="${ffHitung(d, b, { ...r, qty: '' }).qty}"></label><label class="cek"><input type="checkbox" data-a="tog" data-x="${p}.atCost" ${r.atCost ? 'checked' : ''}> At cost</label><label class="drp">Keterangan<input data-p="${p}.ket" value="${esc(r.ket)}"></label><datalist id="dl-satff">${['Per Shipment', 'Per Container', 'Per Set', 'Per Trip', 'Per CBM', 'Per KG', 'Per Document'].map(x => `<option value="${x}">`).join('')}</datalist></div>`;
+  },
+  pdfBlok(d, { tabelX, huruf }) {
+    ffSaring(d);
+    const en = ffEn(d), T = (a, b) => en ? b : a, f = d.ff; let no = 0, total = 0; const kurs = new Set();
+    const isi = d.blok.filter(b => !b.off).map(b => ({ b, rows: b.baris.filter(r => !r.sembunyi && r.n).map(r => ({ r, h: ffHitung(d, b, r) })).filter(z => z.h.jumlah > 0 || z.r.atCost) })).filter(x => x.rows.length);
+    isi.forEach(({ b, rows }, bi) => {
+      const sub = rows.reduce((s, z) => s + z.h.jumlah, 0); total += sub;
+      const baris = rows.map(({ r, h }) => { if (h.cur !== 'IDR' && !r.atCost) kurs.add(h.cur); return [String(++no), esc(r.ket ? `${r.n} (${r.ket})` : r.n), r.atCost ? 'At cost' : `${h.cur === 'IDR' ? 'Rp' : h.cur} ${rp(h.tarif)}`, esc(r.sat || '—'), r.atCost ? '—' : String(h.qty), r.atCost ? 'At cost' : rp(h.jumlah)]; });
+      if (f.total && bi === isi.length - 1) { const t = ['', T('TOTAL BIAYA PENGIRIMAN', 'TOTAL SHIPPING COST'), '', '', '', rp(total)]; t.tot = 1; baris.push(t); }
+      tabelX(`<h3><i>${huruf()}</i>${esc(b.nama)}<small>${f.total && sub ? 'Subtotal Rp ' + rp(sub) : ''}</small></h3>`, [['No', 6], [T('Komponen biaya', 'Cost component'), 34], [T('Tarif', 'Rate'), 17, 'r'], [T('Basis', 'Basis'), 16], ['Qty', 7, 'r'], [T('Jumlah (Rp)', 'Amount (IDR)'), 20, 'r']], baris);
+    });
+    f.kursPdf = [...kurs];
+    return [];
+  },
+  /* kotak rute dan muatan di atas tabel, kurs di bawahnya */
+  awalPdf(d, taruh) {
+    const en = ffEn(d), T = (a, b) => en ? b : a, f = d.ff, st = ffSt(d), on = APP.titikFF(st), darat = st.moda === 'Darat', tp = APP.tipeFF(st);
+    const nama = [T('Pickup', 'Pickup'), st.moda === 'Udara' ? T('Bandara asal', 'Airport of loading') : T('Pelabuhan asal', 'Port of loading'), st.moda === 'Udara' ? T('Bandara tujuan', 'Airport of discharge') : T('Pelabuhan tujuan', 'Port of discharge'), 'Delivery'];
+    const moda = { Laut: T('Freight laut', 'Sea freight'), Udara: T('Freight udara', 'Air freight'), Darat: T('Darat', 'Land freight') }[st.moda];
+    const chip = [[T('Layanan', 'Service'), `${darat ? 'Door to Door' : APP.termFF(st)} · ${moda} · ${tp}`], [T('Komoditas', 'Commodity'), f.commodity], [T('Berat / volume', 'Weight / volume'), [f.berat ? f.berat + ' KG' : '', f.volume ? f.volume + ' CBM' : ''].filter(Boolean).join(' · ')], tp === 'FCL' ? [T('Kontainer', 'Container'), f.kontainer] : tp === 'FTL' ? [T('Armada', 'Truck'), f.truk] : [T('Kemasan', 'Packing'), `${f.koli} ${f.kemas}`.trim()],
+      ...(darat ? [0, 3] : [0, 1, 2, 3]).map(k => [nama[k], on[k] ? f[FF_KEY[k]] || '—' : T('Tidak termasuk', 'Not included')])].filter(z => z[1]);
+    taruh(`<div class="chips">${chip.map(z => `<span>${z[0]}: <b>${esc(z[1])}</b></span>`).join('')}</div>`);
+  },
+  tambah(d, taruh) {
+    const c = d.ff.kursPdf || [];
+    if (c.length) taruh(`<p class="isl-p">${ffEn(d) ? 'Exchange rate applied' : 'Kurs yang dipakai'}: ${c.map(x => `1 ${x} = Rp ${rp(ffKurs(d, x)) || '—'}`).join(' · ')}.</p>`);
+  },
+  sk(d) { const en = ffEn(d); APP.setTop(angkaX(d.ff.top) || 30); return APP.syaratFF({ ...ffSt(d), susun: { [ffKunci(d)]: d.blok.map(b => ({ def: b.def ?? null, rows: b.baris.filter(r => !r.sembunyi).map(r => ({ atCost: r.atCost, p: null })) })) } }).map(x => esc(en ? x.en : x.teks)); }
+};
+
+/* Sisa Distribusi, Customs Clearance, Sewa Unit, Gudang PLB, Sewa Container, Trailer */
+const SK_BODY = { 'Box Reefer': 'Suhu box reefer disepakati sebelum muat dan barang sudah pada suhu tersebut saat dimuat (contoh; teks asli dari Master Rate).', 'Wing Box': 'Pemuatan wing box membutuhkan forklift di lokasi muat dan bongkar (contoh; teks asli dari Master Rate).' };
+const ccIsi = (t, d) => t.replace(/\{PIB\}/g, d.batas.pib).replace(/\{CBM\}/g, d.batas.cbm).replace(/\{KG\}/g, d.batas.kg);
+const ccNama = d => d.blok.forEach(b => b.baris.forEach(r => { if (r.tpl) { r.n = ccIsi(r.tpl, d); r.c = ccIsi(r.tplc, d); } }));
+const ccSaring = d => d.blok.forEach(b => b.baris.forEach(r => { r.sembunyi = d.arah === 'ekspor' ? /^impor$/i.test(r.bl || '') || /\bred\b/i.test(r.n) : /^ekspor$/i.test(r.bl || ''); }));
+const CC_CTH = { 'Green line 20ft': 1500000, 'Green line 40ft': 1750000, 'Red line 20ft': 2500000, 'Red line 40ft': 2900000, 'PIB/PEB, di bawah {PIB} item': 350000, 'Adm doc charge': 150000, 'Green line, {KG} KG pertama': 900000, 'Red line, {KG} KG pertama': 1400000 };
+LX.cc = {
+  pastikan(d) {
+    if (d.batas) return;
+    d.batas = { pib: '15', cbm: '8', kg: '50' }; d.arah ||= 'impor';
+    const G = APP.CC_GRUP, utama = ['gl', 'gr', 'gag', 'gar', 'pib'].map(k => G[k]);
+    const blok = [...utama, G.lain].map(nama => {
+      const isi = APP.CC_LAYANAN.filter(l => nama === G.lain ? !utama.includes(l.grup) : l.grup === nama);
+      return { nama, sub: '', kol: ['Tarif (Rp)'], off: false, teks: nama === G.lain ? [true] : undefined, baris: isi.map(l => { const h = l.teks || rp(CC_CTH[l.n] || ''); return { tpl: l.n, tplc: l.satuan, n: ccIsi(l.n, d), c: ccIsi(l.satuan, d), bl: l.berlaku, h: [h], d: [h] }; }) };
+    });
+    pindahHarga(d, blok); ccSaring(d);
+  },
+  kartu(d) {
+    return kartuLini(d) + `<div class="card atur"><h2>Batas tarif</h2><div class="g2">${F.teks('batas.pib', 'Batas PIB (jumlah item)', '15', 1)}${F.teks('batas.cbm', 'Batas LCL (CBM)', '8', 1)}${F.teks('batas.kg', 'Batas Airport (KG)', '50', 1)}</div>${F.cek('internal', 'Tampilkan internal (biaya operasional; tidak ikut PDF)')}</div>`;
+  },
+  ext(b, r, i, j, p) { return L().internal ? `<div class="ext"><label class="drp">Biaya operasional (internal)<input data-p="${p}.modal" inputmode="numeric" value="${esc(r.modal)}"></label></div>` : ''; }
+};
+LX.unit = {
+  kartu(d) {
+    const kurang = d.tipeSewa && d.tipeSewa !== 'lepas' ? [] : d.blok.filter(b => !b.uj && !b.off).flatMap(b => b.baris.filter(r => { const s = angkaX(r.h[0]), dp = angkaX(r.h[b.kol.indexOf(DEP)]); return b.kol.includes(DEP) && s && dp < 2 * s; }).map(r => `Deposit ${r.n || 'unit'} ${angkaX(r.h[b.kol.indexOf(DEP)]) ? 'kurang dari 2 kali harga sewa' : 'belum diisi (minimum biasanya 2 kali harga sewa)'}.`));
+    return kartuLini(d) + `<div class="card atur">${kurang.map(t => `<div class="mn-t rendah" style="text-align:left">${esc(t)}</div>`).join('')}${F.cek('internal', 'Tampilkan internal (tarif minimum; tidak ikut PDF)')}${F.foto('foto', 'Lampiran foto unit (1 sampai 6)')}</div>`;
+  },
+  lampiran(d, taruh) { const f = barisFoto(d, 'foto'); if (f.length) galeri(taruh, 'Lampiran: Foto Unit', f); }
+};
+const plbState = d => { const p = d.plb, [nama = '', kota = '', alamat = ''] = d.info || []; return { ...p, sak: { sab: p.sab, ot: p.ot, mb: p.mb, md: p.md, dp: p.dp, dg: p.dg }, spek: { nama, kota, alamat }, luas: angkaX(p.luas), depNom: angkaX(p.depNom), ver: 4 }; };
+const PLB_KUNCI = { a: /administrasi/i, b: /customs/i, c: /^handling gudang/i, d: /^lift/i, e: /^storage/i, f: /^trucking$/i, i: /trucking lcl/i, g: /^lainnya/i, h: /^overtime/i };
+LX.plb = {
+  pastikan(d) { d.plb ||= { luas: '2.000', masa: '', dm: 'bln', depBln: '2', depNom: '', tr: '7', tj: '30', sab: false, ot: true, mb: true, md: true, dp: true, dg: true, foto: [] }; },
+  kartu(d) {
+    const p = d.plb;
+    return `<div class="card atur"><h2>Syarat dan ketentuan PLB</h2><div class="seg">${F.cek('plb.ot', 'Butir overtime')}${F.cek('plb.mb', 'Minimum storage 1 bulan')}${F.cek('plb.md', 'Sewa dedicated')}${F.cek('plb.dp', 'Deposit sewa')}${F.cek('plb.dg', 'Barang berbahaya (DG)')}${F.cek('plb.sab', 'Jam Sabtu')}</div>
+      <div class="g2">${p.md ? F.teks('plb.luas', 'Min. luas sewa dedicated (m²)', '2.000', 1) + F.teks('plb.masa', 'Min. masa sewa (bulan)', '3, 6, 12', 1) : ''}${p.dp ? F.pilih('plb.dm', 'Besaran deposit', [['bln', 'Sekian bulan sewa'], ['nom', 'Nominal bebas']]) + (p.dm === 'nom' ? F.teks('plb.depNom', 'Nominal deposit (Rp)', '0', 1) : F.teks('plb.depBln', 'Jumlah bulan sewa', '2', 1)) : ''}${F.teks('plb.tj', 'Termin pembayaran jasa (hari)', '30', 1)}${F.teks('plb.tr', 'Termin reimbursement (hari)', '7', 1)}</div>
+      <button type="button" data-a="plb-bawaan">Jadikan tarif ini bawaan PLB</button>${F.foto('plb.foto', 'Lampiran foto gudang PLB (maksimal 6)')}</div>`;
+  },
+  sk(d) {
+    const aktif = k => d.blok.some(b => !b.off && PLB_KUNCI[k]?.test(b.nama) && b.baris.some(berisi)), en = d.bahasa === 'en';
+    return APP.plbSk(plbState(d), aktif).map(x => esc(en ? x.en : x.teks).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>'));
+  },
+  lampiran(d, taruh) { const f = barisFoto(d, 'plb.foto'); if (f.length) galeri(taruh, 'Lampiran: Foto Gudang PLB', f); }
+};
+const SCE_TIPE = { 'Dry standard': ['10 ft', '20 ft', '21 ft', '20 HC', '40 ft', '40 HC', '45 HC'], 'Open side': ['20 ft', '40 HC'], 'Flat rack': ['20 ft', '40 ft'], 'Open top, pakai terpal': ['20 ft', '40 ft'], 'Open top, tanpa terpal': ['20 ft', '40 ft'], 'Isotank T11 / IMO 1': ['24 KL', '25 KL', '26 KL'], Reefer: ['20 ft', '40 ft'] };
+LX.sce = {
+  kartu(d) { return `<div class="card atur"><h2>Tambah container</h2><label class="f">Tipe dan ukuran<select data-p="sceTambah"><option value="">Pilih untuk menambah baris…</option>${Object.entries(SCE_TIPE).flatMap(([t, u]) => u.map(x => `<option>${t} ${x}</option>`)).join('')}</select></label>${F.cek('internal', 'Tampilkan internal (modal vendor; tidak ikut PDF)')}</div>`; },
+  ubah(d, p) {
+    if (p !== 'sceTambah' || !d.sceTambah) return;
+    const n = d.sceTambah, b = d.blok.find(z => (n.startsWith('Reefer') ? /reefer/i : n.startsWith('Isotank') ? /iso/i : /standar/i).test(z.nama)) || d.blok[0];
+    if (b) b.baris.push({ n, c: '', h: b.kol.map(() => '') });
+    d.sceTambah = '';
+  },
+  ext(b, r, i, j, p) { return L().internal ? `<div class="ext">${b.kol.map((k, h) => `<label class="drp">Modal ${esc(k.replace(' (Rp)', '').toLowerCase())}<input data-p="${p}.modal.${h}" inputmode="numeric" value="${esc(r.modal?.[h])}"></label>`).join('')}</div>` : ''; }
+};
+
+/* ---- editor bersama (app-core): bahasa dokumen, penanda tangan, entitas, TTD/cap, S&K, draf, template, Word ---- */
+const TTD_NAMA = ['', 'Nama Contoh Direktur', 'Nama Contoh Marketing'], ENTITAS = { isl: 'PT Indo Sukses Logistik', lpcl: 'PT Liani Prima Cahaya Logistik' };
+const EN_TETAP = { 'Perihal': 'Subject', 'Kepada Yth.': 'To', 'Alamat': 'Address', 'UP': 'Attn', 'Syarat dan Ketentuan': 'Terms and Conditions', 'Hormat kami,': 'Sincerely,', 'Disetujui oleh customer,': 'Approved by customer,', 'Dengan hormat,': 'Dear Sir/Madam,', 'Nama layanan': 'Service name', 'Satuan': 'Unit', 'Nama': 'Name', 'Jabatan': 'Position', 'Tanggal': 'Date', 'Tanda tangan & cap perusahaan': 'Signature & company stamp' };
+/* label statis diterjemahkan dulu, lalu kamus dokumen aplikasi; isian user tetap apa adanya */
+const keEn = el => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const t = n.nodeValue.trim(); if (t) n.nodeValue = n.nodeValue.replace(t, () => EN_TETAP[t] ?? APP.terjemah(t, false)); } };
+const kartuEditor = d => `<div class="card atur"><h2>Dokumen dan simpan (contoh)</h2>
+  <div class="g2">${F.pilih('bahasa', 'Bahasa dokumen', tab === 'ff' ? [['', 'Otomatis'], ['id', 'Indonesia'], ['en', 'English']] : [['id', 'Indonesia'], ['en', 'English']])}${F.pilih('entitas', 'Entitas penerbit', Object.entries(ENTITAS))}${F.pilih('signer', 'Penanda tangan', TTD_NAMA.map(n => [n, n || 'Belum dipilih']))}</div>
+  ${F.cek('ttd', 'Tampilkan TTD dan cap')}
+  <div class="tmb"><button type="button" class="add" data-a="sk-edit">Edit S&amp;K${d.skUbah ? ' (sudah diubah)' : ''}</button><button type="button" class="add" data-a="draf">Simpan draf</button><button type="button" class="add" data-a="tpl-simpan">Simpan sebagai template</button>${S._tpl?.[tab] ? '<button type="button" class="add" data-a="tpl-pakai">Pakai template</button>' : ''}<button type="button" class="add" data-a="word">Unduh Word</button><button type="button" class="add" data-a="lihat">Pratinjau</button></div>
+  ${d.draf ? `<div class="mu">Draf disimpan ${d.draf} (contoh).</div>` : ''}</div>`;
+/* TTD di bawah (100%), cap di atas (30%), keduanya di tengah kotak */
+const ttdSvg = d => d.ttd ? `<svg viewBox="0 0 160 110" width="160" height="110"><path d="M30 70c15-40 25-40 22-8s15-20 24-14-4 24 12 18 20-30 24-22-6 26 18 12" fill="none" stroke="#12307a" stroke-width="2.4"/><g opacity=".3" fill="none" stroke="#1E4FC0" stroke-width="3"><circle cx="80" cy="55" r="46"/><circle cx="80" cy="55" r="36"/></g><text x="80" y="59" text-anchor="middle" font-size="11" font-weight="700" fill="#1E4FC0" opacity=".3">${d.entitas === 'lpcl' ? 'LPCL' : 'ISL'} CONTOH</text></svg>` : '';
+
+/* LX-akhir */
+S = bawaanAwal();
 /* isian tidak hilang saat prototipe diterbitkan ulang */
-const hot = window.claude?.hot, mulai = d => { if (d?.S) { tab = d.tab === 'depo' || (d.v < 22 && d.tab === 'trailer') ? 'dist' : d.tab; if (d.v >= 2) { S = d.S; if (d.v < 22) { S.trailer?.blok.forEach(b => { if (b.nama === 'Domestik') b.multi = true; if (b.nama === 'Import dan Export') { b.ref = true; if (b.sub === 'Port Tanjung Priok, per trip') b.sub = 'Berlaku untuk impor dan ekspor'; } }); } if (d.v < 23) delete S.trailer; if (d.v < 21 && S.trailer && !S.trailer.blok.some(b => b.baris.some(x => x.h.some(Boolean)))) delete S.trailer; if (d.v < 20) S.trailer?.blok.forEach(b => { const i = b.kol.indexOf('45 ft (Rp)'); if (i >= 0 && !b.baris.some(x => x.h[i])) { b.kol.splice(i, 1); b.baris.forEach(x => { x.h.splice(i, 1); x.d?.splice(i, 1); }); } }); if (d.v < 19) S.depo?.blok.forEach(b => b.baris.forEach(r => { if (r.n === 'Fee administrasi' && r.c === 'per dokumen') r.c = 'per invoice'; })); Object.entries(bawaanAwal()).forEach(([k, v]) => { S[k] ||= v; }); ['plb', 'sce'].forEach(t => { const c = S[t].cust; if (Array.isArray(c)) S[t].cust = { nama: c[0], pic: c[1], alamat: c[2] }; }); if (d.v < 9) tandaiBawaan(S); if (d.v < 18) S.depo.blok.forEach(b => { b.baris = b.baris.filter(x => x.n !== 'Extra Moving (Fumigasi Area)' || (x.h || []).some(v => /[1-9]/.test(v))); }); if (d.v < 17) S.sce.blok.forEach(b => { b.baris = b.baris.filter(x => x.n !== 'Container dry 45 ft high cube' || (x.h || []).some(v => /[1-9]/.test(v))); }); if (d.v < 16) S.sce.blok.forEach(b => { const p = b.nama === 'ISO tank' ? 'ISO tank ' : b.nama === 'Container reefer' ? 'Container reefer ' : b.nama === 'Container standar' ? 'Container dry ' : ''; if (!p) return; if (b.hn === 'Ukuran' || b.hn === 'Kapasitas') b.hn = p === 'ISO tank ' ? 'Jenis tangki' : 'Jenis container'; b.baris.forEach(x => { if (/^\d/.test(x.n)) x.n = p + x.n; }); }); if (d.v < 15) S.sce.blok.forEach(b => b.baris.forEach(x => { if (x.cat === 'Kondisi cargo worthy') delete x.cat; })); if (d.v < 14) S.sce.blok = bawaanAwal().sce.blok; if (d.v < 10) S.plb.blok = bawaanAwal().plb.blok; if (d.v < 12) S.plb.blok.filter(b => b.nama === 'Trucking LCL').forEach(b => b.baris.forEach(x => { if (x.c === 'revenue ton') x.c = 'CBM'; })); if (d.v < 11) S.plb.blok = S.plb.blok.map(b => b.nama === 'Trucking LCL' ? bawaanAwal().plb.blok.find(x => x.nama === 'Trucking LCL') : b); if (d.v < 8) { keCatatan(S); S.plb.blok.forEach(b => b.baris.forEach(x => { x.c = String(x.c || '').replace(/, (in atau out|sesuai rute)$/, ''); })); } if (d.v < 7) S.plb.blok = S.plb.blok.map(b => b.nama === 'Storage' ? awal().plb.blok.find(x => x.nama === 'Storage') : b); if (d.v < 5) S.plb.blok.filter(b => /^Lift on/.test(b.nama)).forEach(b => b.baris.forEach(x => { if (x.c === 'per revenue ton') x.c = 'per container'; })); if (d.v < 4) S.plb.blok = S.plb.blok.map(b => /^Handling( gudang)?$/.test(b.nama) ? awal().plb.blok[2] : b); } else ['plb', 'sce'].forEach(t => { const c = d.S[t]?.cust; S[t].cust = Array.isArray(c) ? { nama: c[0], pic: c[1], alamat: c[2] } : c; }); } gambar(); };
-hot?.snapshot?.(() => ({ v: 23, S, tab }));
+const hot = window.claude?.hot, mulai = d => { if (d?.S) { tab = d.tab === 'depo' ? 'trailer' : d.tab; if (d.v >= 2) { S = d.S; if (d.v < 24) delete S.trailer; if (d.v < 23) S.trailer?.blok.forEach(b => { if (b.nama === 'REPO' || b.nama === 'Domestik') b.off = true; }); if (d.v < 22) { S.trailer?.blok.forEach(b => { if (b.nama === 'Domestik') b.multi = true; if (b.nama === 'Import dan Export') { b.ref = true; if (b.sub === 'Port Tanjung Priok, per trip') b.sub = 'Berlaku untuk impor dan ekspor'; } }); } if (d.v < 21 && S.trailer && !S.trailer.blok.some(b => b.baris.some(x => x.h.some(Boolean)))) delete S.trailer; if (d.v < 20) S.trailer?.blok.forEach(b => { const i = b.kol.indexOf('45 ft (Rp)'); if (i >= 0 && !b.baris.some(x => x.h[i])) { b.kol.splice(i, 1); b.baris.forEach(x => { x.h.splice(i, 1); x.d?.splice(i, 1); }); } }); if (d.v < 19) S.depo?.blok.forEach(b => b.baris.forEach(r => { if (r.n === 'Fee administrasi' && r.c === 'per dokumen') r.c = 'per invoice'; })); Object.entries(bawaanAwal()).forEach(([k, v]) => { S[k] ||= v; }); ['plb', 'sce'].forEach(t => { const c = S[t].cust; if (Array.isArray(c)) S[t].cust = { nama: c[0], pic: c[1], alamat: c[2] }; }); if (d.v < 9) tandaiBawaan(S); if (d.v < 18) S.depo.blok.forEach(b => { b.baris = b.baris.filter(x => x.n !== 'Extra Moving (Fumigasi Area)' || (x.h || []).some(v => /[1-9]/.test(v))); }); if (d.v < 17) S.sce.blok.forEach(b => { b.baris = b.baris.filter(x => x.n !== 'Container dry 45 ft high cube' || (x.h || []).some(v => /[1-9]/.test(v))); }); if (d.v < 16) S.sce.blok.forEach(b => { const p = b.nama === 'ISO tank' ? 'ISO tank ' : b.nama === 'Container reefer' ? 'Container reefer ' : b.nama === 'Container standar' ? 'Container dry ' : ''; if (!p) return; if (b.hn === 'Ukuran' || b.hn === 'Kapasitas') b.hn = p === 'ISO tank ' ? 'Jenis tangki' : 'Jenis container'; b.baris.forEach(x => { if (/^\d/.test(x.n)) x.n = p + x.n; }); }); if (d.v < 15) S.sce.blok.forEach(b => b.baris.forEach(x => { if (x.cat === 'Kondisi cargo worthy') delete x.cat; })); if (d.v < 14) S.sce.blok = bawaanAwal().sce.blok; if (d.v < 10) S.plb.blok = bawaanAwal().plb.blok; if (d.v < 12) S.plb.blok.filter(b => b.nama === 'Trucking LCL').forEach(b => b.baris.forEach(x => { if (x.c === 'revenue ton') x.c = 'CBM'; })); if (d.v < 11) S.plb.blok = S.plb.blok.map(b => b.nama === 'Trucking LCL' ? bawaanAwal().plb.blok.find(x => x.nama === 'Trucking LCL') : b); if (d.v < 8) { keCatatan(S); S.plb.blok.forEach(b => b.baris.forEach(x => { x.c = String(x.c || '').replace(/, (in atau out|sesuai rute)$/, ''); })); } if (d.v < 7) S.plb.blok = S.plb.blok.map(b => b.nama === 'Storage' ? awal().plb.blok.find(x => x.nama === 'Storage') : b); if (d.v < 5) S.plb.blok.filter(b => /^Lift on/.test(b.nama)).forEach(b => b.baris.forEach(x => { if (x.c === 'per revenue ton') x.c = 'per container'; })); if (d.v < 4) S.plb.blok = S.plb.blok.map(b => /^Handling( gudang)?$/.test(b.nama) ? awal().plb.blok[2] : b); } else ['plb', 'sce'].forEach(t => { const c = d.S[t]?.cust; S[t].cust = Array.isArray(c) ? { nama: c[0], pic: c[1], alamat: c[2] } : c; }); } gambar(); };
+hot?.snapshot?.(() => ({ v: 24, S, tab }));
 hot?.ready ? hot.ready(mulai) : mulai(hot?.data);
 /* pilih tampilan Desktop/HP: HP = halaman yang sama di bingkai 390 px; isian dikirim bolak-balik lewat pesan (bingkai boleh beda asal) */
-const DI_HP = window.name === 'pratinjau-hp', isiKini = () => JSON.parse(JSON.stringify({ v: 23, S, tab }));
+const DI_HP = window.name === 'pratinjau-hp', isiKini = () => JSON.parse(JSON.stringify({ v: 24, S, tab }));
 if (DI_HP) {
   $('.pilih-layar').hidden = true;
   addEventListener('message', e => { if (e.source === parent && e.data?.jenis === 'isi') mulai(e.data.data); });
