@@ -32,3 +32,5 @@ Acuan: tab Trailer prototipe saat ini (menggantikan tabel di atas bila berbeda).
 
 ## Dibuka kembali (2 Jan 2027)
 Pemilik meminta prinsip Distribusi diterapkan di prototipe Trailer: tiga langkah, tanda "contoh" dan konfirmasi, tombol Lihat PDF, tabel tipis, kotak centang (duplikat/hapus massal), aksi baris di menu ⋯, kartu port dan sasis bisa dilipat. **Menunggu persetujuan**; belum dibangun di aplikasi (PR 293 memuat desain J yang sudah disetujui).
+
+- "Tampilkan internal" dan kalkulator dihapus juga dari Trailer (komentar pemilik 2 Jan 2027); saat dibangun ikut dihapus.
