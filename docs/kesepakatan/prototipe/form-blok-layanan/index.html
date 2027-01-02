@@ -476,8 +476,8 @@ const aksi = {
   'kirim-email': () => {
     const c = L().cust || {};
     if (!emailSah(c.email)) { L().statusKirim = 'Isi Email PIC dulu (Alamat, NPWP, dan PIC).'; return; }
-    const cc = ccAkun.split(',').map(x => x.trim()).filter(emailSah);
-    tanya('Kirim penawaran lewat email?', `<div style="display:grid;gap:8px"><div><b>Dari:</b> email sistem ISL (balasan ke email Anda)</div><div><b>Kepada:</b> ${esc(c.email)}</div><div><b>CC:</b> ${esc(cc.join(', ') || 'tidak ada')}</div><div><b>Subjek:</b> Surat Penawaran - ${esc(c.judul || JUDUL[tab])}</div><div><b>Lampiran:</b> PDF penawaran</div></div>`, 'Kirim', () => { L().statusKirim = `Contoh: email ke ${c.email} (CC ${cc.length}) belum benar-benar dikirim.`; });
+    const cc = CC_MANAJEMEN;
+    tanya('Kirim penawaran lewat email?', `<div style="display:grid;gap:8px"><div><b>Dari:</b> email sistem ISL (balasan ke email Anda)</div><div><b>Kepada:</b> ${esc(c.email)}</div><div><b>CC:</b> ${esc(cc.join(', '))}</div><div><b>Subjek:</b> Surat Penawaran - ${esc(c.judul || JUDUL[tab])}</div><div><b>Lampiran:</b> PDF penawaran</div></div>`, 'Kirim', () => { L().statusKirim = `Contoh: email ke ${c.email} (CC ${cc.length}) belum benar-benar dikirim.`; });
     return false;
   },
   'kirim-wa': () => {
@@ -510,12 +510,12 @@ document.addEventListener('click', e => {
   if (t && aksi[t.dataset.a](t.dataset.x) !== false) gambar();
 });
 /* contoh alur kirim; belum mengirim apa pun */
-let ccAkun = 'kepala.marketing@contoh.co.id, admin@contoh.co.id';
+const CC_MANAJEMEN = ['direktur@contoh.co.id', 'kepala.marketing@contoh.co.id']; // satu daftar tetap, diatur admin
 const emailSah = x => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x || ''), waNo = x => String(x || '').replace(/\D/g, '').replace(/^0/, '62');
 function kartuKirim(d) {
   const c = d.cust || {};
   return `<div class="card"><h2>Terbitkan dan kirim (contoh)</h2>
-    <details class="cs"><summary>Pengaturan akun: CC email penawaran</summary><label class="f" style="margin-top:8px">Email internal, pisahkan dengan koma<input id="cc-akun" value="${esc(ccAkun)}" inputmode="email"></label></details>
+    <div class="mu">CC manajemen (diatur admin, selalu ikut): ${CC_MANAJEMEN.map(esc).join(', ')}</div>
     ${d.terbit ? `<div class="mu" style="margin:8px 0">Terbit. Kirim ke customer:</div><div class="foot"><button type="button" class="pr" data-a="kirim-email">Kirim email${c.email ? ' ke ' + esc(c.email) : ''}</button><button type="button" data-a="kirim-wa">Kirim WhatsApp${c.telp ? ' ke ' + esc(c.telp) : ''}</button></div>` : '<div class="foot" style="margin-top:8px"><button type="button" class="pr" data-a="terbitkan">Terbitkan penawaran</button></div>'}
     ${d.statusKirim ? `<div class="mu" role="status" style="margin-top:8px">${esc(d.statusKirim)}</div>` : ''}</div>`;
 }
@@ -523,7 +523,6 @@ function pilihVarian() {
   const n = Object.keys(SK_APP[tab]); if (n.length < 2) return '';
   return `<label class="vsk">Varian S&amp;K (sesuai pilihan di form aplikasi)<select id="vsk">${n.map(x => `<option${x === varian[tab] ? ' selected' : ''}>${x}</option>`).join('')}</select></label>`;
 }
-document.addEventListener('input', e => { if (e.target.id === 'cc-akun') ccAkun = e.target.value; });
 document.addEventListener('change', e => { if (e.target.id === 'vsk') { varian[tab] = e.target.value; gambar(); } });
 document.addEventListener('toggle', e => { if (e.target.matches('details.cs')) bukaCust = e.target.open; }, true);
 document.addEventListener('input', e => {
