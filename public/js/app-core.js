@@ -3731,8 +3731,14 @@ async function renderDok(m, aset, o = {}) {
     const judul = simpul.find(n => n.classList.contains('isl-h4'));
     let h, panel;
     const buka = () => { h = judul.cloneNode(true); panel = htmlEl('<div class="isl-skp"></div>'); body.append(h, panel); };
-    buka();
-    simpul.filter(n => n !== judul).forEach(n => {
+    const butir = simpul.filter(n => n !== judul);
+    /* utuh (pilihan pemilik 2 Jan 2027): tidak muat = seluruh panel pindah lembar; hanya yang lebih tinggi dari satu lembar dipecah */
+    buka(); panel.append(...butir);
+    if (!lewat()) return;
+    h.remove(); panel.remove(); halamanBaru(); buka(); panel.append(...butir);
+    if (!lewat()) return;
+    butir.forEach(n => n.remove());
+    butir.forEach(n => {
       panel.appendChild(n);
       if (!lewat()) return;
       n.remove(); if (!panel.children.length) { h.remove(); panel.remove(); }
