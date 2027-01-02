@@ -37,4 +37,4 @@ Status: **menunggu persetujuan pemilik** (31 Des 2026). Belum dibangun. Prototip
 - Tab **Pengingat** di Legal dan bagian Legal di lonceng.
 - Akun Legal hanya menerima pemberitahuan Legal; admin dan master menerima semua.
 - Sumber: kontrak (60/30 hari, berakhir), dokumen perusahaan, tugas MOM, berkas final belum diunggah.
-- Terbuka: akses kontrak untuk akun Legal (kini `lg_kontrak` hanya master/admin), batas hari berkas final.
+- **Diputuskan (2 Jan 2027):** akun Legal boleh melihat dan mengelola kontrak, dokumen perusahaan, dan dokumen (penuh). Keempat sumber pengingat dipakai; berkas final diingatkan setelah 7 hari.
