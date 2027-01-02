@@ -231,6 +231,10 @@ dialog .foot{justify-content:flex-end;margin-top:14px}
 #pdfh .badan{font-size:11.8px;line-height:1.5}
 #pdfh .isl-ttd .rA{white-space:nowrap}
 #pdfh .hal-ke+.isl-p{margin-top:14px}
+/* S&K: panel biru dua kolom */
+#pdfh .panel{background:#EFF7FD;border-left:5px solid #1E8BC3;border-radius:10px;padding:10px 16px 6px;columns:2;column-gap:24px}
+#pdfh .badan .panel .isl-ti{break-inside:avoid;font-size:10px;margin-bottom:5px;text-align:left}
+#pdfh .badan .panel .n{color:#0E5A82;font:800 10px ISLPJS,Arial;width:16px}
 </style>
 </head>
 <body>
@@ -367,7 +371,18 @@ const gambarPdf = () => {
     const cat = daftarCatatan(b); if (cat) taruh(`<ol class="cttn">${cat}</ol>`);
   });
   const sk = [...app.sk, ...d.blok.filter(b => !b.off && b.sk?.trim()).map(b => esc(b.sk))];
-  sk.forEach((x, i) => taruh(`${i ? '' : `<div class="isl-h4">${en ? 'Terms and Conditions' : 'Syarat dan Ketentuan'}</div>`}<div class="isl-ti"><span class="n">${i + 1}.</span><span>${x}</span></div>`));
+  // panel biru dua kolom; butir yang tidak muat pindah ke panel di lembar berikutnya
+  let panel;
+  const panelBaru = () => { taruh(`<div class="isl-h4">${en ? 'Terms and Conditions' : 'Syarat dan Ketentuan'}</div><div class="panel"></div>`); panel = badan.lastElementChild.lastElementChild; };
+  sk.forEach((x, i) => {
+    const butir = `<div class="isl-ti"><span class="n">${i + 1}.</span><span>${x}</span></div>`;
+    if (!i) panelBaru();
+    panel.insertAdjacentHTML('beforeend', butir);
+    if (muat()) return;
+    panel.lastElementChild.remove();
+    if (!panel.children.length) panel.parentElement.remove();
+    baru(); panelBaru(); panel.insertAdjacentHTML('beforeend', butir);
+  });
   const sah = new Date((c.berlaku ?? sebulan()) + 'T00:00:00'), sampai = c.berlaku === '' ? '—' : sah.toLocaleDateString(en ? 'en-GB' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' }), cust = esc(nama);
   const isian = (l, w = '') => `<div class="f${w}"><i></i><span>${l}</span></div>`;
   taruh(`<p class="isl-p" style="margin-top:14px">${esc(sapa(app.tutup)).replace('{tgl}', `<b>${sampai}</b>`)}</p><div class="isl-ttd"><div class="col"><div class="lbl"><b>${en ? 'Sincerely,' : 'Hormat kami,'}</b><br>PT Indo Sukses Logistik</div><div class="sg"></div><div class="rA">(${en ? 'Signatory name' : 'Nama penanda tangan'})</div><div class="rB">Marketing</div></div><div class="col tc tcB"><div class="lbl"><b>${en ? 'Approved by customer,' : 'Disetujui oleh customer,'}</b><br>${cust}</div><div class="bx"><div class="sg">${en ? 'Signature &amp; company stamp' : 'Tanda tangan &amp; cap perusahaan'}</div><div class="gr">${isian(en ? 'Name' : 'Nama', ' w')}${isian(en ? 'Position/Title' : 'Jabatan')}${isian(en ? 'Date' : 'Tanggal')}</div></div></div></div>`);
