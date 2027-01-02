@@ -7,10 +7,11 @@ Status: **belum dibangun**. Dibangun bersama quotation Distribusi. **Ingatkan pe
 - Klaster: Jabodetabek, Jawa Barat, Jawa Tengah, Jawa Timur, Bali. Nama klaster jadi nama template.
 - Tiap template berisi tujuan beserta tarif per kelas armada.
 - Template diatur di Pengaturan.
+- Yang boleh mengubah template: **admin dan master** (jawaban pemilik 2 Jan 2027); akun lain hanya memakai.
 - Bila template klaster belum diisi, sistem mengarahkan pengguna untuk mengisinya.
 
 ## Belum diputuskan (tanyakan sebelum membangun)
-- Siapa yang boleh mengubah template (master saja atau Marketing).
+
 - Daftar tujuan dan tarif asli tiap klaster (diisi lewat aplikasi, **tidak** disimpan di repo).
 
 ## Dihapus dari Distribusi saat dibangun (2 Jan 2027)
