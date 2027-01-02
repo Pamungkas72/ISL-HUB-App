@@ -516,13 +516,13 @@ const kartuAtur = d => {
   return `<div class="card atur"><h2>${trl ? 'Jenis pengiriman dan sasis' : 'Unit kendaraan'}</h2>
     ${trl ? `<label class="f">Port berlaku (menentukan tarif impor dan ekspor)<input data-p="port" list="dl-port" value="${esc(d.port ?? 'Tanjung Priok, Jakarta')}"><datalist id="dl-port"><option value="Tanjung Priok, Jakarta"><option value="Patimban, Subang"><option value="Tanjung Perak, Surabaya"></datalist></label>` : ''}
     ${trl ? '' : `<div class="seg"><b>Kelas di tabel dan PDF</b>${KOL_TAB[tab].map(chip).join('')}</div>`}
-    ${trl ? '<div class="mu">Sasis Skeleton standar dan tidak ditulis di PDF; hanya Head Tronton, Flatbed, Lowbed, Dolly yang tampil.</div>' : `<div class="g2">${KOL_TAB.dist.filter(adaKol).map(k => `<label class="f">Kapasitas ${esc(k.replace(' (Rp)', ''))}<input data-p="kap.${k}" value="${esc(d.kap?.[k] ?? KAP[k])}"></label>`).join('')}</div>`}
+    ${trl ? '<div class="mu">Sasis Skeleton standar dan tidak ditulis di PDF; hanya Tronton, Flatbed, Lowbed, Dolly yang tampil.</div>' : `<div class="g2">${KOL_TAB.dist.filter(adaKol).map(k => `<label class="f">Kapasitas ${esc(k.replace(' (Rp)', ''))}<input data-p="kap.${k}" value="${esc(d.kap?.[k] ?? KAP[k])}"></label>`).join('')}</div>`}
     ${adaDrop(d) ? `<label class="f">Tarif titik drop mulai titik ke-2 (Rp per titik, tampil di S&amp;K)<input inputmode="numeric" class="n" data-p="dropTarif" value="${esc(d.dropTarif)}" placeholder="0"></label>` : ''}
     <label class="cek"><input type="checkbox" data-a="internal" ${d.internal ? 'checked' : ''}> Tampilkan internal (tarif minimum, kalkulator; tidak ikut PDF)</label>${d.internal ? '<button type="button" data-a="kalk">Kalkulator biaya rute (internal)</button>' : ''}</div>`;
 };
 /* isian tambahan di bawah baris: sasis (Trailer), layanan (Distribusi), titik drop */
 /* head dan sasis (desain I, disetujui pemilik 2 Jan 2027): Engkel + Skeleton bawaan, tidak dicetak */
-const labelTruk = g => [g.hd ? 'Head Tronton' : '', g.bnt || ''].filter(Boolean).join(' · ');
+const labelTruk = g => [g.hd ? 'Tronton' : '', g.bnt || ''].filter(Boolean).join(' · ');
 const svgTruk = (w, t) => `<svg width="${w}" height="${Math.round(w * .82)}" viewBox="0 0 44 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M9 28V9c0-3 2-5 5-5h16c3 0 5 2 5 5v19z"/><path d="M13 9h18v8H13z"/><path d="M9 22h26M14 25h3M27 25h3"/><path d="M9 13H6v5M35 13h3v5"/><path d="M12 28v5h5v-5M27 28v5h5v-5"/>${t ? '<path d="M7 29v4M37 29v4"/>' : ''}</svg>`;
 const svgSasis = k => `<svg width="54" height="22" viewBox="0 0 54 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${{ Skeleton: '<path d="M3 9h48M3 13h48M10 9v4M20 9v4M32 9v4M44 9v4"/>', Flatbed: '<path d="M3 8h48v5H3z"/>', Lowbed: '<path d="M3 7h9v7h30V7h9"/>', Dolly: '<path d="M3 11h14M17 8h26v6H17z"/>' }[k]}<circle cx="${k === 'Dolly' ? 26 : 9}" cy="18" r="2.6"/><circle cx="${k === 'Dolly' ? 36 : 46}" cy="18" r="2.6"/></svg>`;
 const tombolTruk = (x, g) => `<button type="button" class="ic truk${labelTruk(g) ? ' ada' : ''}" data-a="truk" data-x="${x}" title="Head dan sasis" aria-label="Head dan sasis${labelTruk(g) ? ': ' + esc(labelTruk(g)) : ''}">${svgTruk(24, g.hd)}</button>`;
@@ -1137,7 +1137,7 @@ const namaPdf = (b, r) => {
   if (tab === 'trailer') {
     const ch = [...String(r.n).split(/→/).map(x => x.trim()).filter(Boolean), ...(r.drop || []).filter(Boolean)];
     const via = b.multi && ch.length > 2 ? `<small>via ${esc(ch.slice(1, -1).join(', '))}</small>` : '';
-    const lb = [r.hd ? 'Head Tronton' : '', r.bnt || ''].filter(Boolean).join(' · ');
+    const lb = [r.hd ? 'Tronton' : '', r.bnt || ''].filter(Boolean).join(' · ');
     return { nama: esc(b.multi && ch.length > 1 ? `${ch[0]} → ${ch.at(-1)}` : r.n || 'Layanan') + (lb ? `<small class="lbl">${lb}</small>` : '') + via };
   }
   if (tab === 'dist') {
