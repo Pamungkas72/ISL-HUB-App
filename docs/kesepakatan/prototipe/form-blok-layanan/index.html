@@ -422,13 +422,45 @@ const adaKol = k => L().blok.some(b => b.kol.includes(k));
 const kolPasang = k => {
   const urut = KOL_TAB[tab], mati = adaKol(k);
   if (mati && L().blok.some(b => b.kol.length === 1 && b.kol[0] === k)) { lalu = null; toast('Minimal satu ukuran harus aktif.'); return; }
-  L().blok.forEach(b => {
-    const j = b.kol.indexOf(k);
-    if (mati && j >= 0) { b.kol.splice(j, 1); b.baris.forEach(r => garis(r).forEach(g => { (g.simpan ||= {})[k] = g.h.splice(j, 1)[0]; g.d?.splice(j, 1); })); }
-    if (!mati && j < 0) { let p = b.kol.findIndex(x => urut.indexOf(x) > urut.indexOf(k)); if (p < 0) p = b.kol.length; b.kol.splice(p, 0, k); b.baris.forEach(r => garis(r).forEach(g => { g.h.splice(p, 0, g.simpan?.[k] || ''); g.d?.splice(p, 0, ''); })); }
-  });
+  L().blok.forEach(b => setKol(b, k, !mati, urut));
+};
+const setKol = (b, k, pasang, urut) => {
+  const j = b.kol.indexOf(k);
+  if (!pasang && j >= 0) { b.kol.splice(j, 1); b.baris.forEach(r => garis(r).forEach(g => { (g.simpan ||= {})[k] = g.h.splice(j, 1)[0]; g.d?.splice(j, 1); })); }
+  if (pasang && j < 0) { let p = urut ? b.kol.findIndex(x => urut.indexOf(x) > urut.indexOf(k)) : -1; if (p < 0) p = b.kol.length; b.kol.splice(p, 0, k); b.baris.forEach(r => garis(r).forEach(g => { g.h.splice(p, 0, g.simpan?.[k] || ''); g.d?.splice(p, 0, ''); })); }
+};
+/* Sewa Unit: tipe sewa menentukan kolom, blok uang jalan, dan S&K */
+const TIPE_SEWA = { lepas: 'Lepas kunci', driver: 'Dengan driver', operasional: 'Driver + operasional' };
+const SPEK_UNIT = [['nopol', 'Nopol'], ['tahun', 'Tahun'], ['model', 'Tipe box'], ['kub', 'Kubikasi'], ['tonase', 'Tonase'], ['jumlah', 'Jumlah driver']];
+const DEP = 'Deposit (Rp)', DRV = 'Driver / orang / bulan (Rp)';
+const aturTipeSewa = d => {
+  const t = d.tipeSewa || 'lepas', uj = d.blok.find(b => b.uj);
+  d.blok.filter(b => !b.uj).forEach(b => { setKol(b, DEP, t === 'lepas'); setKol(b, DRV, t !== 'lepas'); });
+  if (uj) uj.off = t !== 'operasional';
+  else if (t === 'operasional') d.blok.push({ uj: true, nama: 'Uang jalan per rute', sub: 'Variable Cost, per rit', hn: 'Rute', kol: ['Tarif per rit (Rp)'], off: false, baris: [{ n: '', c: '', h: [''] }] });
+};
+const skUnit = (d, dasar) => {
+  if (tab !== 'unit') return dasar;
+  const t = d.tipeSewa || 'lepas', book = d.booking === 'ya', nom = rp(d.bookingNom) || '500.000';
+  let sk = (book && t === 'lepas' ? SK_APP.unit['Lepas kunci + booking fee'] : dasar).map(x => x.replace('masa sewa 12 bulan', `masa sewa ${esc(d.masa || '12 bulan')}`).replace('di wilayah yang disepakati', `di wilayah ${esc(d.area || 'yang disepakati')}`).replace(/(Booking fee sebesar Rp )[\d.]+/, `$1${nom}`));
+  if (book && t !== 'lepas') sk.splice(3, 0, `Booking fee sebesar Rp ${nom} per unit dibayar saat pemesanan dan diperhitungkan sebagai bagian dari pembayaran sewa; apabila penyewa tidak jadi menyewa (batal), booking fee hangus.`);
+  if (d.asuransi === 'include') sk = [...sk.filter(x => !x.startsWith('Asuransi kendaraan')), 'Asuransi unit sudah termasuk dalam tarif sewa.'];
+  return sk;
+};
+/* Customs Clearance: arah Impor/Ekspor dan bagian Pelabuhan/Bandara */
+const CC_BAGIAN = { Pelabuhan: /Line Container/, Bandara: /Airport/ };
+const aturCc = (d, laut, udara) => d.blok.forEach(b => { const mau = CC_BAGIAN.Pelabuhan.test(b.nama) ? laut : CC_BAGIAN.Bandara.test(b.nama) ? udara : null; if (mau !== null) b.off = !mau || (d.arah === 'ekspor' && /Red Line/.test(b.nama)); });
+const bagianAktif = (d, k) => d.blok.some(b => !b.off && CC_BAGIAN[k].test(b.nama));
+const infoPdf = d => tab === 'unit' ? [`Tipe sewa: ${TIPE_SEWA[d.tipeSewa || 'lepas']}`, `Masa sewa: ${d.masa || '12 bulan'}`, d.area ? `Area pemakaian: ${d.area}` : ''] : tab === 'cc' ? [bagianAktif(d, 'Pelabuhan') ? `Pelabuhan: ${d.port ?? 'Tanjung Priok, Jakarta'}` : '', bagianAktif(d, 'Bandara') ? `Bandara: ${d.bandara ?? 'Soekarno-Hatta (CGK)'}` : ''] : d.info || [];
+const kartuLini = d => {
+  const isi = (k, l, ph, v = d[k]) => `<label class="f">${l}<input data-p="${k}" value="${esc(v ?? '')}" placeholder="${ph}"></label>`;
+  const pilih = (k, l, o) => `<label class="f">${l}<select data-p="${k}">${Object.entries(o).map(([v, t]) => `<option value="${v}"${d[k] === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
+  if (tab === 'unit') return `<div class="card atur"><h2>Tipe dan ketentuan sewa</h2><div class="g2">${pilih('tipeSewa', 'Tipe sewa (satu per quotation)', TIPE_SEWA)}${isi('masa', 'Masa sewa', '12 bulan')}${pilih('asuransi', 'Asuransi unit', { exclude: 'Exclude (belum termasuk)', include: 'Include (sudah termasuk)' })}${isi('area', 'Batas wilayah pemakaian', 'Mis. Jabodetabek')}${pilih('booking', 'Booking fee', { tidak: 'Tidak dipakai', ya: 'Dipakai' })}${d.booking === 'ya' ? isi('bookingNom', 'Booking fee per unit (Rp)', '500.000') : ''}</div></div>`;
+  const chip = (a, x, on) => `<button type="button" class="chip" data-a="${a}" data-x="${x}" aria-pressed="${on}">${x}</button>`;
+  return `<div class="card atur"><h2>Template</h2><div class="seg">${['Impor', 'Ekspor'].map(v => chip('cc-arah', v, (d.arah || 'impor') === v.toLowerCase())).join('')}</div><div class="seg"><b>Bagian di tabel dan PDF</b>${Object.keys(CC_BAGIAN).map(k => chip('cc-bagian', k, bagianAktif(d, k))).join('')}</div><div class="g2">${isi('port', 'Pelabuhan', 'Tanjung Priok, Jakarta', d.port ?? 'Tanjung Priok, Jakarta')}${isi('bandara', 'Bandara', 'Soekarno-Hatta (CGK)', d.bandara ?? 'Soekarno-Hatta (CGK)')}</div></div>`;
 };
 const kartuAtur = d => {
+  if (tab === 'unit' || tab === 'cc') return kartuLini(d);
   if (!KOL_TAB[tab]) return '';
   d.kap ||= {};
   const trl = tab === 'trailer', chip = k => `<button type="button" class="chip" data-a="unit" data-x="${k}" aria-pressed="${adaKol(k)}">${esc(k.replace(' (Rp)', ''))}</button>`;
@@ -446,6 +478,7 @@ const kendali = (r, i, j, s) => {
 };
 const barisExt = (b, r, i, j) => {
   const dist = tab === 'dist', trl = tab === 'trailer', drop = dist || b.multi, x = `${i}.${j}`, p = `blok.${i}.baris.${j}`;
+  if (tab === 'unit' && !b.uj) return `<div class="ext">${SPEK_UNIT.filter(([f]) => f !== 'jumlah' || L().tipeSewa && L().tipeSewa !== 'lepas').map(([f, t]) => `<label class="drp">${t}<input data-p="${p}.${f}" value="${esc(r[f])}"></label>`).join('')}</div>`;
   if (!dist && !trl) return '';
   const titik = drop ? (r.drop || []).map((t, n) => `<label class="drp">Titik drop ${n + 2}<input data-p="${p}.drop.${n}" value="${esc(t)}" placeholder="Kota titik drop"><button type="button" class="ic" data-a="drop-hapus" data-x="${x}.${n}" aria-label="Hapus titik drop ${n + 2}">✕</button></label>`).join('') : '';
   return `<div class="ext">${trl ? kendali(r, i, j, -1) : ''}${dist && b.skema === 'pasangan' ? `<label class="drp">Asal<input data-p="${p}.asal" value="${esc(r.asal)}" placeholder="Kota asal"></label>` : ''}${dist ? `<div class="seg" role="group" aria-label="Service">${['Reguler', 'Express'].map(v => `<button type="button" data-a="svc" data-x="${x}.${v}" aria-pressed="${(r.svc || 'Reguler') === v}" ${v === 'Express' && r.drop?.length ? 'disabled title="Express tidak tersedia untuk multi drop"' : ''}>${v}</button>`).join('')}</div>${[['tkbm', 'TKBM termasuk'], ['asr', 'Asuransi termasuk']].map(([f, t]) => `<label><input type="checkbox" data-a="cek" data-x="${x}.${f}" ${r[f] ? 'checked' : ''}> ${t}</label>`).join('')}` : ''}${titik}${trl ? `<button type="button" class="chip" data-a="sas-tambah" data-x="${x}">+ Sasis lain</button>` : ''}${drop ? `<button type="button" class="chip" data-a="drop-tambah" data-x="${x}">+ Titik drop</button>` : ''}</div>`;
@@ -501,7 +534,8 @@ const namaPdf = (b, r) => {
     const lb = [r.svc === 'Express' ? 'Express' : '', r.tkbm ? 'TKBM termasuk' : '', r.asr ? 'Asuransi termasuk' : ''].filter(Boolean).join(' · ');
     return { nama: esc(nm) + (lb ? `<small class="lbl">${lb}</small>` : '') + (dr.length ? `<small>drop: ${esc(dr.join(', '))}</small>` : '') };
   }
-  return { nama: esc(r.n || 'Layanan') };
+  const spek = tab === 'unit' ? [r.nopol, r.tahun, r.model, r.kub, r.tonase, r.jumlah && L().tipeSewa && L().tipeSewa !== 'lepas' ? `${r.jumlah} driver` : ''].filter(Boolean).join(' · ') : '';
+  return { nama: esc(r.n || 'Layanan') + (spek ? `<small>${esc(spek)}</small>` : '') };
 };
 const gambarPdf = () => {
   const wadah = $('#pdfh'); if (!wadah) return;
@@ -521,9 +555,9 @@ const gambarPdf = () => {
   const taruh = html => { const e = document.createElement('div'); e.innerHTML = html; badan.append(e); if (!muat() && badan.children.length > 1) { baru(); badan.append(e); } };
   wadah.innerHTML = ''; wadah.style.transform = ''; wadah.className = tab; baru();
   // kotak perihal: markup dan gaya persis aplikasi (q2-kp)
-  const layanan = d.blok.filter(b => !b.off && b.baris.some(berisi)).map(b => b.nama), intro = tab === 'trailer' && layanan.length ? app.intro.replace('Import, Export, REPO, dan Domestik', layanan.length > 1 ? `${layanan.slice(0, -1).join(', ')}, dan ${layanan.at(-1)}` : layanan[0]) : app.intro;
+  const layanan = d.blok.filter(b => !b.off && b.baris.some(berisi)).map(b => b.nama), intro = tab === 'trailer' && layanan.length ? app.intro.replace('Import, Export, REPO, dan Domestik', layanan.length > 1 ? `${layanan.slice(0, -1).join(', ')}, dan ${layanan.at(-1)}` : layanan[0]) : tab === 'cc' ? app.intro.replace('(Port Tanjung Priok)', () => `(${(d.arah || 'impor') === 'ekspor' ? 'Ekspor' : 'Impor'}, ${esc(String(d.port ?? 'Tanjung Priok').split(',')[0])})`) : app.intro;
   taruh(`<div class="q2-kp"><span class="l">Perihal</span><div class="rr pnp"><b class="q2-fit q2pr">${esc(c.judul ?? JUDUL[tab])}</b><span class="u"><span class="l">NPWP</span><b class="q2-fit">${esc(c.npwp || '—')}</b></span></div><span class="l">Kepada Yth.</span><div class="rr"><b class="q2-fit nm">${esc(c.nama || '(nama customer)')}</b><span class="u"><span class="l">UP</span><b class="q2-fit">${esc(c.pic || '(nama PIC)')}</b></span></div><span class="l">Alamat</span><span class="q2-fit al">${esc(c.alamat || '—')}</span></div>
-    <p class="isl-p">${tab === 'ff' ? 'Dear Sir/Madam,' : 'Dengan hormat,'}<br>${esc(sapa(intro))}</p>${d.info ? `<p class="lok">${d.info.filter(Boolean).map(esc).join(' · ')}</p>` : ''}`);
+    <p class="isl-p">${tab === 'ff' ? 'Dear Sir/Madam,' : 'Dengan hormat,'}<br>${esc(sapa(intro))}</p>${infoPdf(d).some(Boolean) ? `<p class="lok">${infoPdf(d).filter(Boolean).map(esc).join(' · ')}</p>` : ''}`);
   let n = 0;
   d.blok.filter(b => !b.off && b.baris.length).forEach(b => {
     const h = huruf(n++), lebar = `<colgroup><col style="width:${b.kol.length > 3 ? 30 : 42}%">${b.kol.map(() => '<col>').join('')}</colgroup>`;
@@ -540,7 +574,7 @@ const gambarPdf = () => {
   const daftarVar = SK_APP[tab], dasar = daftarVar[varian[tab]] || Object.values(daftarVar)[0], polos = x => x.replace(/<[^>]*>/g, '');
   const drp = adaDrop(d) && KOL_TAB[tab] ? [`Harga rute sudah mencakup titik pertama. Multi drop dihitung mulai titik ke-2: ${d.dropTarif ? `Rp ${esc(d.dropTarif)} per titik tambahan` : 'biaya tambahan sesuai kesepakatan'}.`] : [];
   const sas = tab === 'trailer' ? SASIS.filter(n => d.blok.some(b => !b.off && b.baris.some(r => garis(r).some(g => g.bnt === n && g.h.some(Boolean))))).map(n => SK_SASIS[n]) : [];
-  const sk = [...sas, ...drp, ...dasar.map(x => tab === 'depo' && x.startsWith('Alamat depo') ? `${x} PIC depo: <b>${esc(c.picDepo?.trim() || '(nama dan WA PIC depo)')}</b> (hubungi dulu untuk cek space dan alur).` : x), ...d.blok.filter(b => !b.off && b.sk?.trim() && !dasar.some(x => polos(x).includes(b.sk.trim()))).map(b => esc(b.sk))];
+  const sk = [...sas, ...drp, ...skUnit(d, dasar).map(x => tab === 'depo' && x.startsWith('Alamat depo') ? `${x} PIC depo: <b>${esc(c.picDepo?.trim() || '(nama dan WA PIC depo)')}</b> (hubungi dulu untuk cek space dan alur).` : x), ...d.blok.filter(b => !b.off && b.sk?.trim() && !dasar.some(x => polos(x).includes(b.sk.trim()))).map(b => esc(b.sk))];
   // panel biru dua kolom, utuh (opsi A): tidak muat = seluruhnya pindah lembar; hanya yang lebih tinggi dari satu lembar dipecah per butir
   const judulSk = `<div class="isl-h4">${en ? 'Terms and Conditions' : 'Syarat dan Ketentuan'}</div>`, butir = (x, i) => `<div class="isl-ti"><span class="n">${i + 1}.</span><span>${x}</span></div>`;
   if (sk.length) taruh(`${judulSk}<div class="panel">${sk.map(butir).join('')}</div>`);
@@ -636,6 +670,8 @@ const baris = x => { const [i, j] = x.split('.'); return L().blok[i].baris[j]; }
 const garisX = x => { const [i, j, s] = x.split('.'), r = L().blok[i].baris[j]; return +s < 0 ? r : r.sas[s]; };
 const aksi = {
   unit: x => { kolPasang(x); },
+  'cc-arah': x => { const d = L(), laut = bagianAktif(d, 'Pelabuhan'), udara = bagianAktif(d, 'Bandara'); d.arah = x.toLowerCase(); aturCc(d, laut, udara); const c = d.cust ||= {}; if (!c.judul || c.judul.startsWith(JUDUL.cc)) c.judul = `${JUDUL.cc} ${x}`; },
+  'cc-bagian': x => { const d = L(), m = { Pelabuhan: bagianAktif(d, 'Pelabuhan'), Bandara: bagianAktif(d, 'Bandara') }; m[x] = !m[x]; aturCc(d, m.Pelabuhan, m.Bandara); },
   internal: () => { L().internal = !L().internal; },
   hd: x => { const g = garisX(x); g.hd = !g.hd; },
   sasis: x => { const g = garisX(x), n = x.split('.')[3]; g.bnt = g.bnt === n ? '' : n; },
@@ -708,10 +744,13 @@ function kartuKirim(d) {
     ${d.statusKirim ? `<div class="mu" role="status" style="margin-top:8px">${esc(d.statusKirim)}</div>` : ''}</div>`;
 }
 function pilihVarian() {
+  if (tab === 'unit') varian.unit = TIPE_SEWA[L().tipeSewa || 'lepas'];
+  if (tab === 'cc') varian.cc = (L().arah || 'impor') === 'ekspor' ? 'Ekspor' : 'Impor';
+  if (tab === 'unit' || tab === 'cc') return '';
   const n = Object.keys(SK_APP[tab]); if (n.length < 2) return '';
   return `<label class="vsk">Varian S&amp;K (sesuai pilihan di form aplikasi)<select id="vsk">${n.map(x => `<option${x === varian[tab] ? ' selected' : ''}>${x}</option>`).join('')}</select></label>`;
 }
-document.addEventListener('change', e => { if (/\.skema$/.test(e.target.dataset?.p || '')) gambar(); });
+document.addEventListener('change', e => { const p = e.target.dataset?.p || ''; if (p === 'tipeSewa') aturTipeSewa(L()); if (/\.skema$|^(tipeSewa|booking|asuransi)$/.test(p)) gambar(); });
 /* petunjuk harga referensi dan tarif minimum diperbarui tanpa menggambar ulang (keyboard tetap terbuka) */
 const segarHarga = () => document.querySelectorAll('input[data-p*=".h."]').forEach(el => {
   const m = el.dataset.p.match(/^blok\.(\d+)\.baris\.(\d+)(?:\.sas\.(\d+))?\.h\.(\d+)$/); if (!m) return;
