@@ -31,6 +31,6 @@ Acuan: tab Trailer prototipe saat ini (menggantikan tabel di atas bila berbeda).
 **Saat dibangun (2 Jan 2027, jawaban pemilik):** kolom 45 ft ditambah lewat "+ Tambah kolom" (judul diawali "45 ft" menjadi kolom harga); multi drop lebih dari 6 titik masuk lampiran "rute A" di bawah tabel.
 
 ## Dibuka kembali (2 Jan 2027)
-Pemilik meminta prinsip Distribusi diterapkan di prototipe Trailer: tiga langkah, tanda "contoh" dan konfirmasi, tombol Lihat PDF, tabel tipis, kotak centang (duplikat/hapus massal), aksi baris di menu ⋯, kartu port dan sasis bisa dilipat. **Menunggu persetujuan**; belum dibangun di aplikasi (PR 293 memuat desain J yang sudah disetujui).
+Pemilik meminta prinsip Distribusi diterapkan di prototipe Trailer: tiga langkah, tanda "contoh" dan konfirmasi, tombol Lihat PDF, tabel tipis, kotak centang (duplikat/hapus massal), aksi baris di menu ⋯, kartu port dan sasis bisa dilipat. **Disetujui dan dikunci lagi (2 Jan 2027, "bangun trailer dan kunci lagi")**; dibangun di aplikasi sesudah PR 293 (desain J).
 
 - "Tampilkan internal" dan kalkulator dihapus juga dari Trailer (komentar pemilik 2 Jan 2027); saat dibangun ikut dihapus.
