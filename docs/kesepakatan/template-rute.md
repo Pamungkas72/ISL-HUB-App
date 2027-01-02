@@ -23,3 +23,4 @@ Status: **belum dibangun**. Dibangun bersama quotation Distribusi. **Ingatkan pe
 - Mode pilih baris: Pilih semua, lalu duplikat atau hapus massal (bisa diurungkan).
 - Skema "berpasangan": Asal di atas, Tujuan di bawahnya, dalam satu kotak per baris (bukan di panel samping).
 - Kartu "Unit kendaraan" bisa dilipat; di HP bawaan tertutup, judulnya menampilkan kelas terpilih.
+- Kolom bawaan: CDE, CDD, Fuso, Tronton (2 Jan 2027). Tarif bawaan asli belum diberikan pemilik.
