@@ -472,7 +472,7 @@ const kartuAtur = d => {
   const trl = tab === 'trailer', chip = k => `<button type="button" class="chip" data-a="unit" data-x="${k}" aria-pressed="${adaKol(k)}">${esc(k.replace(' (Rp)', ''))}</button>`;
   return `<div class="card atur"><h2>${trl ? 'Jenis pengiriman dan sasis' : 'Unit kendaraan'}</h2>
     ${trl ? `<label class="f">Port berlaku (menentukan tarif impor dan ekspor)<input data-p="port" list="dl-port" value="${esc(d.port ?? 'Tanjung Priok, Jakarta')}"><datalist id="dl-port"><option value="Tanjung Priok, Jakarta"><option value="Patimban, Subang"><option value="Tanjung Perak, Surabaya"></datalist></label>` : ''}
-    <div class="seg"><b>${trl ? 'Ukuran di tabel dan PDF' : 'Kelas di tabel dan PDF'}</b>${KOL_TAB[tab].map(chip).join('')}</div>
+    ${trl ? '' : `<div class="seg"><b>Kelas di tabel dan PDF</b>${KOL_TAB[tab].map(chip).join('')}</div>`}
     ${trl ? '<div class="mu">Sasis Skeleton standar dan tidak ditulis di PDF; hanya Head Tronton, Flatbed, Lowbed, Dolly yang tampil.</div>' : `<div class="g2">${KOL_TAB.dist.filter(adaKol).map(k => `<label class="f">Kapasitas ${esc(k.replace(' (Rp)', ''))}<input data-p="kap.${k}" value="${esc(d.kap?.[k] ?? KAP[k])}"></label>`).join('')}</div>`}
     ${adaDrop(d) ? `<label class="f">Tarif titik drop mulai titik ke-2 (Rp per titik, tampil di S&amp;K)<input inputmode="numeric" class="n" data-p="dropTarif" value="${esc(d.dropTarif)}" placeholder="0"></label>` : ''}
     ${trl ? `<label class="cek"><input type="checkbox" data-a="internal" ${d.internal ? 'checked' : ''}> Tampilkan internal (tarif minimum, kalkulator; tidak ikut PDF)</label>${d.internal ? '<button type="button" data-a="kalk">Kalkulator biaya rute (internal)</button>' : ''}` : ''}</div>`;
