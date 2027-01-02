@@ -815,9 +815,25 @@ async function siapkan(browser, peran, pengaturan) {
     const kid = await p.evaluate(() => window.__qt._Q.edit.formLini.s.blokX[0].kol[0].id);
     for (const [b, n] of [[0, 'Fumigasi'], [1, 'Survey']]) { await p.fill(`[data-fl="blokX.${b}.rows.0.n"]`, n); await p.fill(`[data-fl="blokX.${b}.rows.0.jual"]`, '100000'); }
     await p.fill(`[data-fl="blokX.0.rows.0.x.${kid}"]`, '2000'); await p.waitForTimeout(200);
-    await p.focus('[data-geser="bx"][data-x="0"]'); await p.keyboard.press('ArrowDown'); await p.waitForTimeout(200);
+    await p.focus('[data-geser="blok"][data-x="4"]'); await p.keyboard.press('ArrowDown'); await p.waitForTimeout(200);
     d = await dokKini(); const x = d.slice(-2);
     cek(x[0].b[0][0] === 'Survey' && JSON.stringify(x[1].kol) === '["Jasa","Catatan unit","Qty","Tarif (Rp)"]' && x[1].b[0][1] === '2.000' && x[0].h + x[1].h === 'EF', 'blok tambahan Depo: judul, kolom, urutan: ' + JSON.stringify(x));
+    // blok buatan disisipkan di antara blok bawaan: formulir, huruf PDF (ID dan English) ikut; draf tanpa urutan campuran tetap
+    const urutDok = en => p.evaluate(en => { const q = window.__qt._Q.edit, d = en ? window.__qt._R.terjemahFL(window.ISLFL.dok(q), 'en') : window.ISLFL.dok(q); return d.blok.filter(b => b.jenis === 'tabel').map(b => b.huruf + ':' + b.cap).join('|'); }, en);
+    const urutForm = () => p.evaluate(() => [...document.querySelectorAll('#fl-root > [data-gsr="blok"]')].map(x => +x.dataset.gi).join());
+    const dasar = await urutDok();
+    cek(await p.evaluate(() => { const s = window.__qt._Q.edit.formLini.s; return s.urut.every(k => typeof k === 'number' || s.blokX.some(b => b.id === k)); }) && /D:[^|]+\|E:[^|]+\|F:/.test(dasar), 'blok campuran: awalnya blok buatan di bawah: ' + dasar);
+    await p.evaluate(() => { delete window.__qt._Q.edit.formLini.s.urut; window.__qt.gambar(); }); await p.waitForTimeout(200);
+    cek(await urutForm() === '0,1,2,3,4,5', 'draf tanpa urutan: blok buatan di bawah: ' + await urutForm());
+    const nb = await p.evaluate(() => window.__qt._Q.edit.formLini.s.blokX[0].judul);
+    for (let i = 0; i < 3; i++) { await p.focus('[data-geser="blok"][data-x="4"]'); await p.keyboard.press('ArrowUp'); await p.waitForTimeout(150); }
+    cek(await urutForm() === '0,4,1,2,3,5', 'blok campuran (panah): ' + await urutForm());
+    for (const en of [false, true]) { const u = await urutDok(en); cek(u.split('|')[1] === 'B:' + nb && u.split('|').map(z => z[0]).join('') === 'ABCDEF', `blok campuran: huruf PDF ${en ? 'English' : 'ID'}: ${u}`); }
+    await tarik('[data-geser="blok"][data-x="4"]', '#fl-root > [data-gsr="blok"][data-gi="2"]');
+    cek(await urutForm() === '0,1,2,4,3,5', 'blok campuran (mouse): ' + await urutForm());
+    await p.click('[data-fla="bx-hapus"][data-flx="0"]'); await p.waitForTimeout(200);
+    if (await p.isVisible('.mr-konfirm')) { await p.click('.mr-konfirm .mr-btn--utama, .mr-konfirm .mr-btn--bahaya'); await p.waitForTimeout(200); }
+    cek(await urutForm() === '0,1,2,3,4', 'blok campuran: hapus blok buatan: ' + await urutForm());
     cek(err.length === 0, 'galat konsol (14): ' + err.join(' | ')); await p.close();
   } catch (er) { gagal.push('skenario 14 berhenti: ' + er.message.split('\n')[0]); }
 
