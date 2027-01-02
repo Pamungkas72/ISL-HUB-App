@@ -254,6 +254,8 @@ dialog .foot{justify-content:flex-end;margin-top:14px}
 .nma .kotak textarea.ct{min-height:24px;padding:0 10px 6px;font-size:12px;font-style:italic;color:var(--mu)}
 .nma .kotak textarea.ct::placeholder{color:var(--mu);font-style:normal;opacity:.6}
 .nma .kotak:focus-within{border-color:var(--ac)}
+#pdfh .cat-nama{font:400 10px/14px ISLInt,Arial;color:#6b7886;margin-top:5px}
+#pdfh .badan tr:has(.cat-nama) td{height:54px}
 </style>
 </head>
 <body>
@@ -369,7 +371,7 @@ const barisPdf = (b, r) => {
   // fee satu tarif: satu sel di kanan, melintasi kolom 20 ft dan 40 ft (sama dengan aplikasi)
   const fee = n === 2 && !b.dua && r.h[0] && !r.h[1] && /^(fee|biaya) adm|^adm$/i.test(r.n);
   const isi = fee ? `<td colspan="2" style="background:linear-gradient(90deg,${warna(0)},${warna(1)})">${uang(r.h[0], 0)}</td>` : sel;
-  return `<tr class="${ada ? '' : 'kosong'}"><td>${esc(r.n || 'Layanan')}${w && !tu() ? `<small>${esc(w)}</small>` : ''}</td>${isi}</tr>`;
+  return `<tr class="${ada ? '' : 'kosong'}"><td>${esc(r.n || 'Layanan')}${w && !tu() ? `<small>${esc(w)}</small>` : ''}${tab === 'trailer' && r.cat?.trim() ? `<div class="cat-nama">${esc(r.cat)}</div>` : ''}</td>${isi}</tr>`;
 };
 const gambarPdf = () => {
   const wadah = $('#pdfh'); if (!wadah) return;
@@ -402,7 +404,7 @@ const gambarPdf = () => {
       taruh(kepala); tb = badan.lastElementChild.querySelector('table').appendChild(document.createElement('tbody')); tb.innerHTML = tr;
       if (!muat() && badan.children.length > 1) { const e = badan.lastElementChild; baru(); badan.append(e); }
     });
-    const cat = daftarCatatan(b); if (cat) taruh(`<ol class="cttn">${cat}</ol>`);
+    const cat = tab === 'trailer' ? '' : daftarCatatan(b); /* trailer: catatan di bawah nama layanan */ if (cat) taruh(`<ol class="cttn">${cat}</ol>`);
   });
   const daftarVar = SK_APP[tab], dasar = daftarVar[varian[tab]] || Object.values(daftarVar)[0], polos = x => x.replace(/<[^>]*>/g, '');
   const sk = [...dasar.map(x => tab === 'depo' && x.startsWith('Alamat depo') ? `${x} PIC depo: <b>${esc(c.picDepo?.trim() || '(nama dan WA PIC depo)')}</b> (hubungi dulu untuk cek space dan alur).` : x), ...d.blok.filter(b => !b.off && b.sk?.trim() && !dasar.some(x => polos(x).includes(b.sk.trim()))).map(b => esc(b.sk))];
@@ -453,7 +455,7 @@ const gambar = () => {
       ${b.kol.map((k, h) => `<div class="hg"><span class="lb">${esc(k)}</span>${(b.dua ? [0, 1] : [h]).map(x => `<input class="n${samar(r, x)}" inputmode="${b.teks?.[h] ? 'text' : 'numeric'}" ${b.teks?.[h] ? 'data-teks' : ''} data-p="blok.${i}.baris.${j}.h.${x}" value="${esc(r.h[x])}" placeholder="${b.teks?.[h] ? 'Isi' : '0'}" aria-label="${esc(b.dua ? r[x ? 'c2' : 'c'] : k)}">`).join('')}${h < 2 && ket(b, r, h) ? `<small>${esc(ket(b, r, h))}</small>` : ''}</div>`).join('')}
       <div class="act"><button type="button" class="ic" data-a="baris-hapus" data-x="${i}.${j}" aria-label="Hapus layanan ${esc(r.n)}">✕</button></div>
       </div>`).join('') || '<div class="mu" style="padding:10px 0">Belum ada layanan di blok ini.</div>'}
-    </div><div class="pdf" id="pdf${i}" ${daftarCatatan(b) ? '' : 'hidden'}>Di PDF, di bawah tabel:<ol>${daftarCatatan(b)}</ol></div>${b.sk === undefined ? '' : `<label class="f sk">Catatan di syarat dan ketentuan<textarea class="s" rows="2" data-p="blok.${i}.sk">${esc(b.sk)}</textarea></label>`}<div class="tmb"><button type="button" class="add" data-a="baris-tambah" data-x="${i}">+ Tambah layanan</button>${!b.dua && b.kol.length < 5 ? `<button type="button" class="add" data-a="kol-tambah" data-x="${i}">+ Tambah kolom</button>` : ''}</div>`}
+    </div><div class="pdf" id="pdf${i}" ${daftarCatatan(b) && tab !== 'trailer' ? '' : 'hidden'}>Di PDF, di bawah tabel:<ol>${daftarCatatan(b)}</ol></div>${b.sk === undefined ? '' : `<label class="f sk">Catatan di syarat dan ketentuan<textarea class="s" rows="2" data-p="blok.${i}.sk">${esc(b.sk)}</textarea></label>`}<div class="tmb"><button type="button" class="add" data-a="baris-tambah" data-x="${i}">+ Tambah layanan</button>${!b.dua && b.kol.length < 5 ? `<button type="button" class="add" data-a="kol-tambah" data-x="${i}">+ Tambah kolom</button>` : ''}</div>`}
   </section>`).join('') +
   `<div class="foot"><button type="button" class="pr" data-a="blok-tambah">+ Tambah blok</button><button type="button" data-a="bawaan">Kembalikan bawaan</button></div>` + `<div class="card"><h2>Pratinjau PDF (ikut berubah)</h2><div class="mu" style="margin-bottom:8px">Baris samar belum berharga, jadi tidak ikut tercetak.</div>${pilihVarian()}<div class="bingkai"><div id="pdfh"></div></div></div>` + kartuKirim(d);
   document.querySelectorAll('[data-a=tab]').forEach(t => t.setAttribute('aria-pressed', t.dataset.x === tab));
@@ -561,7 +563,7 @@ document.addEventListener('input', e => {
   if (k.at(-1) === 'h') e.target.classList.toggle('bw', !!samar(k.slice(0, -1).reduce((o, x) => o[x], L()), +akhir));
   gambarRail();
   
-  if (akhir === 'cat' || akhir === 'n' || k.includes('h')) { const i = k[1], isi = daftarCatatan(L().blok[i]); $('#pdf' + i).hidden = !isi; $(`#pdf${i} ol`).innerHTML = isi; }
+  if (akhir === 'cat' || akhir === 'n' || k.includes('h')) { const i = k[1], isi = daftarCatatan(L().blok[i]); $('#pdf' + i).hidden = !isi || tab === 'trailer'; $(`#pdf${i} ol`).innerHTML = isi; }
   $('#terisi').textContent = hitung();
   clearTimeout(tundaPdf); tundaPdf = setTimeout(gambarPdf, 250);
   if (akhir === 'min') e.target.closest('.rw').querySelector('.hg small').textContent = `${e.target.value || 2} ${unitMin(k.reduce((o, x) => o[x], L()))} pertama`;
