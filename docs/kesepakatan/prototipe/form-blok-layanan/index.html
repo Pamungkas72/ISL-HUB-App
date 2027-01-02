@@ -574,7 +574,7 @@ const kartuAtur = d => {
     ${trl ? '' : `<div class="seg"><b>Kelas di tabel dan PDF</b>${KOL_TAB[tab].map(chip).join('')}</div>`}
     ${trl ? '<div class="mu">Sasis Skeleton standar dan tidak ditulis di PDF; hanya Tronton, Flatbed, Lowbed, Dolly yang tampil.</div>' : `<div class="g2">${KOL_TAB.dist.filter(adaKol).map(k => `<label class="f">Kapasitas ${esc(k.replace(' (Rp)', ''))}<input data-p="kap.${k}" value="${esc(d.kap?.[k] ?? KAP[k])}"></label>`).join('')}</div>`}
     ${adaDrop(d) ? `<label class="f">Tarif titik drop mulai titik ke-2 (Rp per titik, tampil di S&amp;K)<input inputmode="numeric" class="n" data-p="dropTarif" value="${esc(d.dropTarif)}" placeholder="0"></label>` : ''}
-    <label class="cek"><input type="checkbox" data-a="internal" ${d.internal ? 'checked' : ''}> Tampilkan internal (tarif minimum, kalkulator; tidak ikut PDF)</label>${d.internal ? '<button type="button" data-a="kalk">Kalkulator biaya rute (internal)</button>' : ''}</div>`;
+    ${trl ? `<label class="cek"><input type="checkbox" data-a="internal" ${d.internal ? 'checked' : ''}> Tampilkan internal (tarif minimum, kalkulator; tidak ikut PDF)</label>${d.internal ? '<button type="button" data-a="kalk">Kalkulator biaya rute (internal)</button>' : ''}` : ''}</div>`;
 };
 /* isian tambahan di bawah baris: sasis (Trailer), layanan (Distribusi), titik drop */
 /* head dan sasis (desain I, disetujui pemilik 2 Jan 2027): Engkel + Skeleton bawaan, tidak dicetak */
