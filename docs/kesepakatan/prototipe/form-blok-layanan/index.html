@@ -410,7 +410,7 @@ const gambarPdf = () => {
   const taruh = html => { const e = document.createElement('div'); e.innerHTML = html; badan.append(e); if (!muat() && badan.children.length > 1) { baru(); badan.append(e); } };
   wadah.innerHTML = ''; wadah.style.transform = ''; wadah.className = tab; baru();
   // kotak perihal: markup dan gaya persis aplikasi (q2-kp)
-  taruh(`<div class="q2-kp"><span class="l">Perihal</span><div class="rr pnp"><b class="q2-fit q2pr">${esc(c.judul ?? JUDUL[tab])}</b><span class="u"><span class="l">NPWP</span><b class="q2-fit">${esc(c.npwp || '—')}</b></span></div><span class="l">Kepada Yth.</span><div class="rr"><b class="q2-fit nm">${esc(c.nama || '(nama customer)')}</b><span class="u"><span class="l">UP</span><b class="q2-fit">${esc(c.pic || '(nama PIC)')}${c.jabatan ? ` (${esc(c.jabatan)})` : ''}</b></span></div><span class="l">Alamat</span><span class="q2-fit al">${esc(c.alamat || '—')}</span></div>
+  taruh(`<div class="q2-kp"><span class="l">Perihal</span><div class="rr pnp"><b class="q2-fit q2pr">${esc(c.judul ?? JUDUL[tab])}</b><span class="u"><span class="l">NPWP</span><b class="q2-fit">${esc(c.npwp || '—')}</b></span></div><span class="l">Kepada Yth.</span><div class="rr"><b class="q2-fit nm">${esc(c.nama || '(nama customer)')}</b><span class="u"><span class="l">UP</span><b class="q2-fit">${esc(c.pic || '(nama PIC)')}</b></span></div><span class="l">Alamat</span><span class="q2-fit al">${esc(c.alamat || '—')}</span></div>
     <p class="isl-p">${tab === 'ff' ? 'Dear Sir/Madam,' : 'Dengan hormat,'}<br>${esc(sapa(app.intro))}</p>${d.info ? `<p class="lok">${d.info.filter(Boolean).map(esc).join(' · ')}</p>` : ''}`);
   let n = 0;
   d.blok.filter(b => !b.off && b.baris.length).forEach(b => {

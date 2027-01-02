@@ -10,6 +10,7 @@ Disetujui pemilik 2 Jan 2027 lewat `prototipe/form-blok-layanan/` (tab Depo), pe
 | Layanan punya catatan | dicetak bernomor di bawah tabel bloknya, tidak digabung dengan satuan |
 | Syarat dan Ketentuan | judul lebih besar, panel biru dua kolom, nomor rata tengah, teks rata kiri-kanan |
 | S&K tidak muat di sisa lembar | seluruhnya pindah ke lembar berikutnya; dipecah hanya bila lebih tinggi dari satu lembar (pilihan pemilik 2 Jan 2027, berlaku semua lini) |
+| Telepon, email, dan jabatan PIC diisi | tidak dicetak di PDF, semua lini (2 Jan 2027) |
 | Dokumen yang sudah terbit | tidak berubah (memakai model tersimpan) |
 
 Kotak Perihal, isi S&K, Fee administrasi (per invoice, satu tarif di kanan), dan tarif bawaan mengikuti aplikasi yang sudah ada.
