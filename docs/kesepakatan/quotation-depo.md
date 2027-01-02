@@ -14,10 +14,18 @@ Disetujui pemilik 2 Jan 2027 lewat `prototipe/form-blok-layanan/` (tab Depo), pe
 
 Kotak Perihal, isi S&K, Fee administrasi (per invoice, satu tarif di kanan), dan tarif bawaan mengikuti aplikasi yang sudah ada.
 
+## Sudah dibangun (form)
+| Jika | Maka |
+|---|---|
+| Judul kolom diketik | ikut tercetak; kosong = judul bawaan |
+| "+ Tambah kolom" (maks 3 per blok; blok tambahan maks 2) | angka diberi pemisah ribuan, boleh teks; tidak dihitung sebagai harga; kolom tanpa isi tidak tercetak |
+| Blok atau layanan digeser (pegangan atau panah atas/bawah) | urutan dan huruf blok di PDF ikut |
+
 ## Belum dibangun
-- Isian form: ganti judul kolom, tambah kolom, geser blok dan layanan.
-- Ekspor Word: disamakan setelah isian form selesai.
+- Blok tambahan ("+ Tambah blok") digeser di antara sesamanya saja, belum bisa disisipkan di antara blok bawaan.
+- Ekspor Word: disamakan setelah isian form selesai (termasuk judul dan kolom buatan).
 - Tombol kirim email/WhatsApp (`kirim-quotation.md`): dibangun setelah semua lini.
+- Geser di layar sentuh asli belum dicoba.
 
 ## Ingatkan saat membangun lini lain
 - Masa berlaku bawaan 31 Desember tahun berjalan: sudah berlaku di aplikasi; Freight Forwarding masih memakai hitungan hari (pengaturan FF).

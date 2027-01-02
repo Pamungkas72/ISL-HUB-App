@@ -3896,3 +3896,16 @@ input[data-rp]:not(.fl-ck__in *):not(.fl-minp__m *){background-image:url("data:i
 .ff-kombo:focus-within .ff-saran{display:block}
 .ff-saran button{display:block;width:100%;min-height:40px;padding:0 12px;border:0;border-radius:8px;background:none;color:var(--mr-ink);font:inherit;text-align:left;cursor:pointer;overflow-wrap:anywhere}
 .ff-saran button:hover{background:var(--mr-info-bg,#eef5fc)}
+
+/* Depo: judul kolom, kolom buatan, dan pegangan geser */
+.fl-ck__kol{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px;align-items:center;border-bottom:1px solid var(--mr-border)}
+.fl-ck__kol>input,.fl-ck__kol>.fl-bx__kx{flex:1 1 96px;min-width:0}.fl-ck__kol>input{width:96px;font-weight:700}
+.fl-ck__kol>input::placeholder{color:var(--mr-ink);opacity:.7}
+.fl-ck__kol>.fl-tambah{margin:0;flex:none}
+.fl-ck__x{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-top:8px;grid-column:1/-1}
+.fl-ck__x .fl-ck__f>span{display:block}.fl-ck__x input{width:100%;min-width:0;box-sizing:border-box}
+.fl-grip{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:28px;min-height:40px;padding:0;border:0;background:none;color:var(--mr-muted);cursor:grab;touch-action:none;user-select:none}
+.fl-grip:hover,.fl-grip:focus-visible{color:var(--mr-accent)}
+.fl-ck__h>.fl-grip{margin-left:4px}.fl-ck__h>.fl-grip+.fl-ck__t{padding-left:4px}
+[data-gsr].is-geser{position:relative;z-index:2;background:var(--mr-bg);box-shadow:0 6px 18px rgba(0,0,0,.18)}
+[data-gsr].is-geser .fl-grip{cursor:grabbing}
