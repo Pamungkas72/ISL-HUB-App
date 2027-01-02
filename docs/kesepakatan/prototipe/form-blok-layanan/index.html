@@ -433,6 +433,7 @@ details.kap>summary small span.mati{border-style:dashed;opacity:.65}
 /* 5 kolom tarif atau lebih: rapatkan agar angka satu baris; "Rp" cukup disebut di kepala blok */
 #pdfh table.rapat th,#pdfh table.rapat td{padding-left:4px!important;padding-right:6px!important}#pdfh table.rapat td:first-child,#pdfh table.rapat th:first-child{padding-left:12px!important;font-size:10.5px}#pdfh table.rapat td:not(:first-child){font-size:10.8px!important;white-space:nowrap;letter-spacing:-.1px}#pdfh table.rapat sup{display:none}#pdfh table.rapat th{letter-spacing:0!important}#pdfh table.rapat th small{letter-spacing:0;line-height:1.35}
 #pdfh td small.asal{display:block;font-weight:400;margin:0}#pdfh td small.lbl-b{display:block;margin:1px 0 0}#pdfh .rute-pj{margin:6px 0 0;font-size:9.8px;line-height:1.5}
+#pdfh td sup.ket-no{display:inline!important;color:#1E8FC0;font-weight:700;margin-left:2px}#pdfh table.rapat sup.ket-no{display:inline!important}
 </style>
 </head>
 <body>
@@ -530,7 +531,12 @@ const contohSasis = d => {
   Object.assign(b[1], { hd: true }); b[1].sas = [g('Dolly', true, 3100000, 3400000)];
 };
 const bawaanAwal = () => { const d = awal(); ['gudang', 'oy', 'ff', 'cc', 'plb'].forEach(t => LX[t]?.pastikan?.(d[t])); contohTrailer(d); contohSasis(d); keCatatan(d); tandaiBawaan(d); return d; };
-const daftarCatatan = b => b.baris.filter(r => r.cat?.trim() && berisi(r)).map(r => `<li><b>${esc(r.n || 'Layanan')}:</b> ${esc(r.cat)}</li>`).join('');
+/* Distribusi: layanan dan catatan tampil di kolom tujuan; bila kolom sempit (5 kelas atau lebih) pindah ke daftar bernomor di bawah tabel */
+const dstRapat = b => tab === 'dist' && b.kol.length > 4;
+const dstKet = r => { const dr = (r.drop || []).filter(Boolean); return [r.svc === 'Express' ? 'Express' : '', r.tkbm ? 'TKBM termasuk' : '', r.asr ? 'Asuransi termasuk' : '', dr.length && dr.length <= 6 ? `drop: ${dr.join(', ')}` : '', String(r.cat || '').trim()].filter(Boolean).join(' · '); };
+const berKet = b => b.baris.filter(r => !r.sembunyi && berisi(r) && dstKet(r));
+const daftarCatatan = b => tab === 'dist' ? (dstRapat(b) ? berKet(b).map(r => `<li><b>${esc(r.n || 'Layanan')}:</b> ${esc(dstKet(r))}</li>`).join('') : '')
+  : b.baris.filter(r => r.cat?.trim() && berisi(r)).map(r => `<li><b>${esc(r.n || 'Layanan')}:</b> ${esc(r.cat)}</li>`).join('');
 /* ---- fitur aplikasi Trailer dan Distribusi (public/js/formulir-lini.js); tarif referensi di sini contoh, bukan tarif asli ---- */
 const REF_TRL = [['Tujuan Contoh Utara', 1500000, 1600000], ['Tujuan Contoh Timur', 2100000, 2200000], ['Tujuan Contoh Selatan', 2400000, 2500000], ['Tujuan Contoh Barat', 2700000, 2800000], ['Kawasan Industri Contoh Bekasi', 2000000, 2100000]];
 const SASIS = ['Flatbed', 'Lowbed', 'Dolly'];
@@ -1281,7 +1287,8 @@ const namaPdf = (b, r) => {
     const dr = (r.drop || []).filter(Boolean), asal = b.skema === 'pasangan' && r.asal ? `<small class="asal">${esc(r.asal)} →</small>` : '';
     const panjang = dr.length > 6 ? 'ABCDEFGHIJ'[b.baris.filter(x => (x.drop || []).filter(Boolean).length > 6).indexOf(b.baris.find(x => x.n === r.n && x.asal === r.asal))] || 'A' : '';
     const lb = [r.svc === 'Express' ? 'Express' : '', r.tkbm ? 'TKBM termasuk' : '', r.asr ? 'Asuransi termasuk' : ''].filter(Boolean).join(' · ');
-    return { nama: asal + esc(r.n || 'Layanan') + (lb ? `<small class="lbl lbl-b">${lb}</small>` : '') + (dr.length ? `<small>drop: ${panjang ? `${dr.length} titik (rute ${panjang})` : esc(dr.join(', '))}</small>` : '') };
+    if (dstRapat(b)) { const n = berKet(b).findIndex(x => x.n === r.n && x.asal === r.asal) + 1; return { nama: asal + esc(r.n || 'Layanan') + (n ? `<sup class="ket-no">${n}</sup>` : '') + (panjang ? `<small>drop: ${dr.length} titik (rute ${panjang})</small>` : '') }; }
+    return { nama: asal + esc(r.n || 'Layanan') + (lb ? `<small class="lbl lbl-b">${lb}</small>` : '') + (dr.length ? `<small>drop: ${panjang ? `${dr.length} titik (rute ${panjang})` : esc(dr.join(', '))}</small>` : '') + (String(r.cat || '').trim() ? `<small>${esc(r.cat)}</small>` : '') };
   }
   const spek = tab === 'unit' ? [r.nopol, r.tahun, r.model, r.kub, r.tonase, r.jumlah && L().tipeSewa && L().tipeSewa !== 'lepas' ? `${r.jumlah} driver` : ''].filter(Boolean).join(' · ') : '';
   return { nama: esc(r.n || 'Layanan') + (spek ? `<small>${esc(spek)}</small>` : '') };
