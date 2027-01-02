@@ -52,3 +52,4 @@ Status: **menunggu persetujuan pemilik** (31 Des 2026). Belum dibangun. Prototip
 - Layar Rapat: catat cepat per agenda (Catatan, Keputusan, Tugas), HP dan desktop.
 - Dengarkan rapat: dikte peramban (gratis, audio diproses Google/Apple, tanpa pembeda pembicara); ringkasan otomatis butuh layanan berbayar dan izin pemilik.
 - Dikte: tingkat 1 disetujui (2 Jan 2027); header `Permissions-Policy` diubah ke `microphone=(self)` agar tombol dikte MOM bisa dipakai.
+- Opsi modern D (blok keputusan), E (lini masa), F (per penanggung jawab) di kanvas yang sama: pemilik menyatakan belum cocok (2 Jan 2027); menunggu contoh atau arahan.

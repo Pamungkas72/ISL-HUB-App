@@ -21,3 +21,7 @@ Aturan pemakaian ada di `CLAUDE.md` bagian "Alat bantu". Diperiksa 25 Des 2026. 
 
 ## Menaikkan versi
 Baca diff hook, skrip, dan skill dulu, ganti SHA di `pasang-plugin.sh` (atau salin ulang unslop dan perbarui `ATRIBUSI.md`), lalu PR.
+
+## Plugin akun (disetujui pemilik 2 Jan 2027, dipasang pemilik lewat claude.ai)
+- **Claude Security** (Anthropic): boros kuota dan berhak tinggi; dipakai hanya untuk hal penting atau saat ada temuan keamanan tingkat tinggi.
+- **Modern Web Guidance** (Google Chrome): referensi praktik web; aturan repo tetap menang.
