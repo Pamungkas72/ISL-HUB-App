@@ -490,7 +490,7 @@ const JUDUL = { depo: 'Penawaran Tarif Depo Container', trailer: 'Penawaran Tari
 // bawaan masa berlaku: akhir tahun berjalan (WIB), semua lini
 const akhirTahun = () => `${new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' }).slice(0, 4)}-12-31`;
 let bukaCust = false, tundaPdf;
-let S = bawaanAwal(), tab = 'dist', lalu = null, tunda;
+let S = bawaanAwal(), tab = 'trailer', lalu = null, tunda;
 const L = () => S[tab], huruf = i => String.fromCharCode(65 + i), sce = () => tab === 'sce', tu = () => sce() || !!L().tu;
 
 const gambarRail = () => {
