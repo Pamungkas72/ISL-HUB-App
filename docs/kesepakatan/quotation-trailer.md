@@ -11,6 +11,8 @@ Disetujui pemilik 2 Jan 2027 lewat `prototipe/form-blok-layanan/` (tab Trailer, 
 
 Keputusan pemilik (2 Jan 2027): **jangan dibangun dulu**. Prototipe disamakan dengan aplikasi (sasis, head Tronton, multi drop, pilihan port, harga referensi) dengan revisi pemilik dipertahankan, untuk semua lini; dibangun setelah disetujui lagi.
 
+**Dikunci pemilik 2 Jan 2027**: desain Trailer final (tab disembunyikan di prototipe; tampilkan lagi hanya bila pemilik minta).
+
 ## Disetujui untuk dibangun (2 Jan 2027, "trailer sudah cukup, bisa bangun")
 Acuan: tab Trailer prototipe saat ini (menggantikan tabel di atas bila berbeda).
 | Jika | Maka |
@@ -23,3 +25,5 @@ Acuan: tab Trailer prototipe saat ini (menggantikan tabel di atas bila berbeda).
 | HP | daftar ringkas, ketuk baris membuka lembar isian |
 | Catatan | di dalam kotak nama; di PDF di bawah nama rute |
 | Fitur aplikasi (port, harga referensi, multi drop, tarif minimum) | dipertahankan |
+| Blok REPO dan Domestik | tampil sejak awal, bentuk sama dengan Import |
+| Ukuran 45 ft | tidak ada di bawaan; ditambah lewat "+ Tambah kolom" |
