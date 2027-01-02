@@ -22,3 +22,4 @@ Status: **belum dibangun**. Dibangun bersama quotation Distribusi. **Ingatkan pe
 ## Ditambahkan ke Distribusi saat dibangun (2 Jan 2027)
 - Mode pilih baris: Pilih semua, lalu duplikat atau hapus massal (bisa diurungkan).
 - Skema "berpasangan": Asal di atas, Tujuan di bawahnya, dalam satu kotak per baris (bukan di panel samping).
+- Kartu "Unit kendaraan" bisa dilipat; di HP bawaan tertutup, judulnya menampilkan kelas terpilih.

@@ -391,6 +391,7 @@ body.mode-hp header .wrap,body.mode-hp main{display:none}
 .bar-pilih{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;margin:10px 0 2px}.bar-pilih.aktif{justify-content:flex-start;border:1px solid var(--bd);border-radius:10px;padding:6px 10px;position:sticky;top:64px;z-index:3;background:var(--card,#fff)}.bar-pilih label{display:flex;gap:8px;align-items:center;font-weight:700;min-height:36px}.bar-pilih input{width:18px;height:18px;min-height:0}.bar-pilih span{color:var(--mu);margin-right:auto}.bar-pilih button{min-height:36px}.bar-pilih button:disabled{opacity:.45}
 .rw.memilih{position:relative;padding-left:38px!important}.rw.memilih>.pl{position:absolute;left:0;top:0;bottom:0;width:38px;display:flex!important;align-items:center;justify-content:center;z-index:2;cursor:pointer}.rw .pl input{width:20px;height:20px;min-height:0;margin:0}.rw.memilih .grip{visibility:hidden}.rw.dipilih{background:rgba(247,148,29,.09);border-radius:10px}
 .nma .kotak .rute-a{display:flex;align-items:center;gap:8px;padding:5px 10px;border-bottom:1px solid var(--bd);margin:0}.nma .kotak .rute-a i,.nma .kotak .rute-t i{font:700 10px/1 inherit;font-size:10px;font-style:normal;text-transform:uppercase;color:var(--mu);width:44px;flex:none}.nma .kotak .rute-a input{flex:1;min-width:0;border:0;outline:0;box-shadow:none;background:none;padding:0;min-height:26px;font-weight:700}.nma .kotak .rute-t{padding:6px 10px 0}.nma .kotak .rute-t+.baris-nama textarea.s{padding-top:2px}
+details.lipat>summary{display:flex;align-items:center;gap:10px;list-style:none;cursor:pointer;min-height:36px}details.lipat>summary::-webkit-details-marker{display:none}details.lipat>summary h2{margin:0;flex:none}details.lipat>summary small{color:var(--mu);flex:1;min-width:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}details.lipat>summary i{font-style:normal;font-size:18px;transition:transform .15s}details.lipat[open]>summary i{transform:rotate(180deg)}details.lipat[open]>summary{margin-bottom:10px}
 </style>
 </head>
 <body>
@@ -573,12 +574,14 @@ const kartuAtur = d => {
   if (!KOL_TAB[tab]) return '';
   d.kap ||= {};
   const trl = tab === 'trailer', chip = k => `<button type="button" class="chip" data-a="unit" data-x="${k}" aria-pressed="${adaKol(k)}">${esc(k.replace(' (Rp)', ''))}</button>`;
-  return `<div class="card atur"><h2>${trl ? 'Jenis pengiriman dan sasis' : 'Unit kendaraan'}</h2>
+  /* kartu lipat: bawaan tertutup di HP agar hemat ruang */
+  const buka = unitBuka ?? innerWidth > 700, ringkas = KOL_TAB[tab].filter(adaKol).map(k => k.replace(' (Rp)', '')).join(', ');
+  return `<details class="card atur lipat" ${trl || buka ? 'open' : ''}><summary><h2>${trl ? 'Jenis pengiriman dan sasis' : 'Unit kendaraan'}</h2>${trl ? '' : `<small>${esc(ringkas || 'belum dipilih')}</small><i aria-hidden="true">⌄</i>`}</summary>
     ${trl ? `<label class="f">Port berlaku (menentukan tarif impor dan ekspor)<input data-p="port" list="dl-port" value="${esc(d.port ?? 'Tanjung Priok, Jakarta')}"><datalist id="dl-port"><option value="Tanjung Priok, Jakarta"><option value="Patimban, Subang"><option value="Tanjung Perak, Surabaya"></datalist></label>` : ''}
     ${trl ? '' : `<div class="seg"><b>Kelas di tabel dan PDF</b>${KOL_TAB[tab].map(chip).join('')}</div>`}
     ${trl ? '<div class="mu">Sasis Skeleton standar dan tidak ditulis di PDF; hanya Tronton, Flatbed, Lowbed, Dolly yang tampil.</div>' : `<div class="g2">${KOL_TAB.dist.filter(adaKol).map(k => `<label class="f">Kapasitas ${esc(k.replace(' (Rp)', ''))}<input data-p="kap.${k}" value="${esc(d.kap?.[k] ?? KAP[k])}"></label>`).join('')}</div>`}
     ${adaDrop(d) ? `<label class="f">Tarif titik drop mulai titik ke-2 (Rp per titik, tampil di S&amp;K)<input inputmode="numeric" class="n" data-p="dropTarif" value="${esc(d.dropTarif)}" placeholder="0"></label>` : ''}
-    ${trl ? `<label class="cek"><input type="checkbox" data-a="internal" ${d.internal ? 'checked' : ''}> Tampilkan internal (tarif minimum, kalkulator; tidak ikut PDF)</label>${d.internal ? '<button type="button" data-a="kalk">Kalkulator biaya rute (internal)</button>' : ''}` : ''}</div>`;
+    ${trl ? `<label class="cek"><input type="checkbox" data-a="internal" ${d.internal ? 'checked' : ''}> Tampilkan internal (tarif minimum, kalkulator; tidak ikut PDF)</label>${d.internal ? '<button type="button" data-a="kalk">Kalkulator biaya rute (internal)</button>' : ''}` : ''}</details>`;
 };
 /* isian tambahan di bawah baris: sasis (Trailer), layanan (Distribusi), titik drop */
 /* head dan sasis (desain I, disetujui pemilik 2 Jan 2027): Engkel + Skeleton bawaan, tidak dicetak */
@@ -588,7 +591,7 @@ const svgTruk = (w, t) => `<svg width="${w}" height="${Math.round(w * .82)}" vie
 const svgSasis = k => `<svg width="54" height="22" viewBox="0 0 54 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${{ Skeleton: '<path d="M3 9h48M3 13h48M10 9v4M20 9v4M32 9v4M44 9v4"/>', Flatbed: '<path d="M3 8h48v5H3z"/>', Lowbed: '<path d="M3 7h9v7h30V7h9"/>', Dolly: '<path d="M3 11h14M17 8h26v6H17z"/>' }[k]}<circle cx="${k === 'Dolly' ? 26 : 9}" cy="18" r="2.6"/><circle cx="${k === 'Dolly' ? 36 : 46}" cy="18" r="2.6"/></svg>`;
 const tombolTruk = (x, g) => { const n = tab === 'dist' ? 'Layanan' : 'Head dan sasis'; return `<button type="button" class="ic truk${labelTruk(g) ? ' ada' : ''}" data-a="truk" data-x="${x}" title="${n}" aria-label="${n}${labelTruk(g) ? ': ' + esc(labelTruk(g)) : ''}">${tab === 'dist' ? '⚙' : svgTruk(24, g.hd)}</button>`; };
 const svgSasisPlus = '<svg width="24" height="20" viewBox="0 0 30 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 12h18v4H2zM24 3v9M19.500 7.500h9"/><circle cx="6" cy="19" r="2.4"/><circle cx="16" cy="19" r="2.4"/></svg>';
-let trukBuka = null, barisBuka = null, pilih = null; /* pilih = { i: blok, s: Set baris } */
+let trukBuka = null, barisBuka = null, unitBuka = null, pilih = null; /* pilih = { i: blok, s: Set baris } */
 /* HP Trailer (desain J, dipilih pemilik 2 Jan 2027): daftar ringkas; ketuk baris membuka lembar bawah berisi isian yang sama */
 function ringkasHp(b, r, i, j) {
   const uang = h => b.kol.map((k, n) => `<span><small>${esc(k.replace(' (Rp)', '').replace(' ', ''))}</small>${esc(h[n] || '—')}</span>`).join('');
@@ -1378,6 +1381,7 @@ const pindah = (jenis, x, ke) => {
   if (ke < 0 || ke >= a.length || ke === dari) return false;
   a.splice(ke, 0, a.splice(dari, 1)[0]); gambar(); return true;
 };
+document.addEventListener('click', e => { const s = e.target.closest('details.lipat > summary'); if (s) unitBuka = !s.parentElement.open; });
 document.addEventListener('pointerdown', e => {
   const g = e.target.closest('[data-geser]'); if (!g || e.button > 0) return;
   e.preventDefault();
