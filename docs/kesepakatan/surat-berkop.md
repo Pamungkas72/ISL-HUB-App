@@ -31,6 +31,7 @@ Status: **menunggu persetujuan pemilik** (31 Des 2026). Belum dibangun. Prototip
 - Cari cepat: kata kunci (nomor, perihal, pihak) + saring entitas dan jenis.
 - Unggah berkas final (PDF/foto, maks. 4 MB, versi lama tidak ditimpa), cetak, dan bagikan.
 - Tautan bagikan: token acak, berlaku terbatas, bisa dicabut; aturan di `docs/keamanan/aturan-unggah-tautan.md`.
+- Nomor MOM baru memakai gaya 1 (diputuskan 2 Jan 2027, sudah di aplikasi).
 - Terbuka: daftar jenis final, nasib nomor MOM/BAST/quotation yang sudah ada.
 
 ## Usulan: pengingat Legal (permintaan pemilik 2 Jan 2027, belum disepakati)
@@ -52,3 +53,4 @@ Status: **menunggu persetujuan pemilik** (31 Des 2026). Belum dibangun. Prototip
 - Layar Rapat: catat cepat per agenda (Catatan, Keputusan, Tugas), HP dan desktop.
 - Dengarkan rapat: dikte peramban (gratis, audio diproses Google/Apple, tanpa pembeda pembicara); ringkasan otomatis butuh layanan berbayar dan izin pemilik.
 - Dikte: tingkat 1 disetujui (2 Jan 2027); header `Permissions-Policy` diubah ke `microphone=(self)` agar tombol dikte MOM bisa dipakai.
+- Opsi modern D (blok keputusan), E (lini masa), F (per penanggung jawab) di kanvas yang sama: pemilik menyatakan belum cocok (2 Jan 2027); menunggu contoh atau arahan.

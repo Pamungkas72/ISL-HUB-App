@@ -32,7 +32,7 @@ Status: **disepakati 7 Des 2026 ("Sepakat, bangun").** Acuan contoh pemilik: MOM
 | "TTD pimpinan dan pihak lain" mati | hanya TTD Notulen di kanan bawah (seperti contoh) |
 | Tombol "Agenda berikutnya" | jam selesai agenda aktif = jam sekarang, jam mulai agenda berikutnya = jam sekarang (bisa diubah) |
 | Pembahasan punya grup (mis. "Hasil Visit") | tabel dipecah per grup dengan judul grup (seperti "HASIL MEETING" dan "HASIL VISIT") |
-| Finalkan | pilih entitas ISL/LPCL, nomor `MOM/<ENTITAS>/<bulan romawi>/<tahun>/<urut>` terbit, isi terkunci; perubahan lewat revisi |
+| Finalkan | pilih entitas ISL/LPCL, nomor `<urut>/MOM/<ENTITAS>/<bulan romawi>/<tahun>` terbit (gaya 1, 2 Jan 2027; MOM lama tetap bernomor lama), isi terkunci; perubahan lewat revisi |
 | Bahasa dokumen English | semua judul/label tabel English (DOK_EN) |
 | Tugas tanpa tenggat saat "tenggat" nyala | peringatan di Tinjau (tidak memblokir finalkan) |
 
