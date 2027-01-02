@@ -370,7 +370,7 @@ const gambarPdf = () => {
     });
     const cat = daftarCatatan(b); if (cat) taruh(`<ol class="cttn">${cat}</ol>`);
   });
-  const sk = [...app.sk, ...d.blok.filter(b => !b.off && b.sk?.trim()).map(b => esc(b.sk))];
+  const sk = [...app.sk.map(x => tab === 'depo' && x.startsWith('Alamat depo') ? `${x} PIC depo: <b>${esc(c.picDepo?.trim() || '(nama dan WA PIC depo)')}</b> (hubungi dulu untuk cek space dan alur).` : x), ...d.blok.filter(b => !b.off && b.sk?.trim()).map(b => esc(b.sk))];
   // panel biru dua kolom; butir yang tidak muat pindah ke panel di lembar berikutnya
   let panel;
   const panelBaru = () => { taruh(`<div class="isl-h4">${en ? 'Terms and Conditions' : 'Syarat dan Ketentuan'}</div><div class="panel"></div>`); panel = badan.lastElementChild.lastElementChild; };
@@ -397,7 +397,7 @@ const gambar = () => {
   let n = 0;
   const d = L(), info = sce() ? ['Nama depo', 'Kota', 'Alamat depo'] : ['Nama gudang PLB', 'Kota', 'Alamat'];
   const c = d.cust ||= {}, isi = (k, lbl, kelas, ph = '', extra = '') => `<label class="f ${kelas}">${lbl}<input id="c-${tab}-${k}" data-p="cust.${k}" value="${esc(c[k] ?? (k === 'judul' ? JUDUL[tab] : k === 'berlaku' ? sebulan() : ''))}" placeholder="${ph}" ${extra}></label>`;
-  $('#isi').innerHTML = `<div class="card"><h2>Customer dan perihal</h2><div class="qg">${isi('nama', 'Nama customer *', 'c5', 'Pilih customer lama atau ketik nama baru')}${isi('judul', 'Perihal / subjek penawaran *', 'c4')}${isi('berlaku', 'Berlaku sampai *', 'c3', '', 'type="date"')}</div>
+  $('#isi').innerHTML = `<div class="card"><h2>Customer dan perihal</h2><div class="qg">${isi('nama', 'Nama customer *', 'c5', 'Pilih customer lama atau ketik nama baru')}${isi('judul', 'Perihal / subjek penawaran *', 'c4')}${isi('berlaku', 'Berlaku sampai *', 'c3', '', 'type="date"')}${tab === 'depo' ? isi('picDepo', 'PIC depo (tampil di S&K)', 'c6', 'Nama, WA 08xx') : ''}</div>
     <details class="cs"${bukaCust ? ' open' : ''}><summary>Alamat, NPWP, dan PIC <small>${c.pic ? 'PIC: ' + esc(c.pic) : 'PIC belum diisi'}${c.alamat ? '' : ' · alamat belum diisi'}</small></summary><div class="qg" style="margin-top:10px">
     <label class="f c6">Alamat customer<textarea id="c-${tab}-alamat" rows="2" data-p="cust.alamat" placeholder="Alamat kantor customer">${esc(c.alamat)}</textarea></label>${isi('npwp', 'NPWP customer', 'c6', '00.000.000.0-000.000', 'inputmode="numeric"')}
     <label class="f c3">Sapaan UP<select data-p="cust.sapaan">${['Bapak', 'Ibu'].map(v => `<option${c.sapaan === v ? ' selected' : ''}>${v}</option>`).join('')}</select></label>${isi('pic', 'PIC (UP)', 'c3', 'Pilih atau ketik nama')}${isi('jabatan', 'Jabatan PIC', 'c3')}${isi('telp', 'Telepon PIC', 'c3', '', 'inputmode="tel"')}${isi('email', 'Email PIC', 'c3', '', 'inputmode="email"')}</div></details><div class="mu" style="margin-top:8px"><b id="terisi">${hitung()}</b> layanan bawaan sudah berharga, siap dicetak. Tarif samar = bawaan, pekat = sudah diubah. Harga di prototipe ini contoh.</div></div>${d.info ? `<div class="card"><h2>${sce() ? 'Lokasi' : 'Gudang'}</h2><div class="g2">${info.map((t, i) => `<label class="f">${t}<input id="i-${tab}-${i}" data-p="info.${i}" value="${esc(d.info[i])}"></label>`).join('')}</div></div>` : ''}` +
