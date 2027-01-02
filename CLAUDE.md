@@ -18,6 +18,7 @@ Versi, batasan, dan risiko: `docs/alat-claude.md`. **Aturan repo ini selalu mena
 
 ## Konsistensi tampilan
 - Setiap perubahan tampilan harus berlaku dan diperiksa di **HP dan desktop**, tema **gelap dan terang**. Audit `tests/audit/audit-tema.js` (4 kombinasi) dan `audit-halaman-lain.js` **tidak dijalankan tiap perubahan**; jalankan hanya di akhir sesi saat pemilik meminta.
+- **Komentar di satu ukuran layar tidak berarti ukuran lain disalin** (aturan pemilik, 2 Jan 2027): komentar pada tampilan desktop diterapkan di HP dengan susunan yang **disesuaikan untuk HP** memakai prinsip dan skill UI (`vectorlab-ux-skills:viewports`, `unslop`), dan sebaliknya. Yang sama: maksud dan isi; yang boleh beda: letak, urutan, ukuran. Setiap revisi diperiksa dengan tangkapan HP **dan** desktop sebelum dilaporkan; yang terlihat buruk di salah satunya diperbaiki tanpa diminta.
 - Warna komponen memakai variabel tema; jangan menulis latar terang langsung. Kertas dokumen (pratinjau PDF) boleh tetap putih.
 - **Opsi desain ulang dokumen/PDF ditaruh di kanvas (artifact Design), bukan di prototipe cermin** (aturan pemilik, 25 Des 2026): 3 opsi per permintaan. Prototipe cermin PDF hanya berisi yang sesuai aplikasi.
 - **Setiap usulan desain tampilan wajib disajikan dua versi sekaligus: HP dan desktop** (aturan pemilik, 13 Nov 2026). Tiap opsi desain = gambar HP + gambar desktop; revisi dan keputusan berlaku untuk keduanya. Pemilik tidak perlu memintanya lagi.
