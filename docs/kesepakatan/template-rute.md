@@ -18,3 +18,6 @@ Status: **belum dibangun**. Dibangun bersama quotation Distribusi. **Ingatkan pe
 - Tombol "Isi kolom dari kolom lain ±%".
 - "Tampilkan internal" dan kalkulator biaya rute (cakupan lini lain belum diputuskan).
 - Tombol "Salin harga ke bawah".
+
+## Ditambahkan ke Distribusi saat dibangun (2 Jan 2027)
+- Mode pilih baris: Pilih semua, lalu duplikat atau hapus massal (bisa diurungkan).
