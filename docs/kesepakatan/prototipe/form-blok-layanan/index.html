@@ -236,7 +236,8 @@ document.addEventListener('toggle', e => { if (e.target.matches('details.cs')) b
 document.addEventListener('input', e => {
   const p = e.target.dataset.p; if (!p) return;
   const m = (e.target.dataset.p || '').match(/^blok\.(\d+)\.kol\.(\d+)$/); if (m) document.querySelectorAll('#b' + m[1] + ' .rw').forEach(x => { const l = x.querySelectorAll('.lb')[m[2]]; if (l) l.textContent = e.target.value; });
-  if (e.target.classList.contains('n') && (!e.target.hasAttribute('data-teks') || /^[\d.]*$/.test(e.target.value))) e.target.value = rp(e.target.value);
+  // kolom buatan boleh teks; angka 4 digit ke atas tetap diberi pemisah ribuan
+  if (e.target.classList.contains('n')) { const v = e.target.value, h = e.target.hasAttribute('data-teks') ? v.replace(/\d[\d.]*\d/g, x => x.replace(/\./g, '').length > 3 ? rp(x) + (x.endsWith('.') ? '.' : '') : x) : rp(v); if (h !== v) e.target.value = h; }
   const k = p.split('.'), akhir = k.pop(); k.reduce((o, x) => o[x] ??= [], L())[akhir] = e.target.value;
   if (e.target.matches('textarea')) tinggi(e.target);
   if (k.at(-1) === 'h') e.target.classList.toggle('bw', !!samar(k.slice(0, -1).reduce((o, x) => o[x], L()), +akhir));
