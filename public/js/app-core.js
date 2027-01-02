@@ -3646,7 +3646,7 @@ async function renderDok(m, aset, o = {}) {
         /* catatan tidak boleh terpisah dari tabelnya: bila tidak muat, tabelnya ikut pindah lembar */
         const ol = htmlEl(`<ol class="isl-ctn">${bk.baris.map(x => `<li><b>${esc(x.k)}:</b> ${esc(x.v)}</li>`).join('')}</ol>`), tb = body.lastElementChild;
         body.appendChild(ol);
-        if (lewat()) { ol.remove(); if (tb && tb.tagName === 'TABLE') { tb.remove(); halamanBaru(); body.append(tb, ol); } else { halamanBaru(); body.appendChild(ol); } }
+        if (lewat()) { ol.remove(); if (tb && tb.tagName === 'TABLE' && body.children.length > 2) { tb.remove();   /* tabel satu-satunya isi: jangan tinggalkan lembar kosong */ halamanBaru(); body.append(tb, ol); } else { halamanBaru(); body.appendChild(ol); } }
       }
       else if (bk.jenis === 'fn') taruh([htmlEl(`<div class="dp-fn">${esc(m.bahasa === 'en' && bk.teksEn ? bk.teksEn : bk.teks)}</div>`)]);
       else if (bk.jenis === 'chip') taruh([htmlEl(`<div class="isl-oychip">${(bk.baris || []).map(r => `<span>${esc(r.k)} <b>${esc(r.v)}</b></span>`).join('')}</div>`)]);

@@ -13,7 +13,7 @@ const CSS = `
 .isl-page .sj-dh h1{margin:0;font-size:23px;line-height:1.15;color:var(--sa);letter-spacing:.02em;font-family:ISLPJS,Arial,sans-serif}.isl-page .sj-dh h1 em{font-style:normal;color:var(--sb)}
 .isl-page .sj-jn{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.06em;color:var(--sb);border:1px solid var(--sb);border-radius:99px;padding:1px 9px;margin-left:8px;vertical-align:4px}
 .isl-page .sj-nb{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.isl-page .sj-nb small{color:#5F6E80;font-size:9.5px}.isl-page .sj-nb b{font:700 15px/1.2 ui-monospace,Menlo,monospace;color:var(--sa)}
-.isl-page .sj-gl{height:3px;background:linear-gradient(90deg,var(--sg),var(--sb));margin:12px 0 14px;border-radius:3px}
+.isl-page .sj-gl{height:3px;background:var(--sg);margin:12px 0 14px;border-radius:3px}
 .isl-page .sj-sd{display:grid;grid-template-columns:178px 1fr;gap:14px;align-items:start}
 .isl-page .sj-sb{background:#F3F6FA;border-radius:8px;padding:10px;display:grid;gap:7px;align-content:start}
 .isl-page .sj-sb .np{font:700 18px/1 ui-monospace,Menlo,monospace;color:var(--sa);background:#fff;border:2px solid var(--sa);border-radius:5px;text-align:center;padding:6px 0}
