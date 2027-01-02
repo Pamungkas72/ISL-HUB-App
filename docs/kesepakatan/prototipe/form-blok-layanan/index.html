@@ -94,6 +94,12 @@ details.mn>div button:disabled{opacity:.35}
 }
 .pdf{margin-top:8px;font-size:12px;color:var(--mu)}
 .pdf ol{margin:2px 0 0;padding-left:18px}
+.qg{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px}
+.qg .c3{grid-column:span 3}.qg .c4{grid-column:span 4}.qg .c5{grid-column:span 5}.qg .c6{grid-column:span 6}
+.qg>label{align-content:start}
+.cs{margin-top:10px}.cs summary{cursor:pointer;font-weight:700}.cs summary small{font-weight:400;color:var(--mu)}
+.qg select,.qg textarea,.qg input{width:100%;min-width:0;min-height:40px;font-family:inherit;font-size:14px;font-weight:400;text-transform:none;letter-spacing:0;color:var(--tx)}
+@media(max-width:719px){.qg>label{grid-column:1/-1!important}}
 .add{width:100%;border-style:dashed;color:var(--br);font-weight:700;margin-top:10px;background:none}
 .pr{background:var(--ac);border-color:var(--ac);color:#111;font-weight:800}
 .foot{display:flex;gap:8px;flex-wrap:wrap}
@@ -146,6 +152,9 @@ const tandaiBawaan = d => ['plb', 'sce'].forEach(t => d[t].blok.forEach(b => b.b
 const samar = (r, x) => r.h[x] && r.h[x] === r.d?.[x] ? ' bw' : '';
 const bawaanAwal = () => { const d = awal(); keCatatan(d); tandaiBawaan(d); return d; };
 const daftarCatatan = b => b.baris.filter(r => r.cat?.trim() && r.h.some(Boolean)).map(r => `<li><b>${esc(r.n || 'Layanan')}:</b> ${esc(r.cat)}</li>`).join('');
+const JUDUL = { plb: 'Penawaran Jasa Gudang PLB', sce: 'Penawaran Sewa Container' };
+const sebulan = () => { const d = new Date(Date.now() + 30 * 864e5); return d.toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' }); };
+let bukaCust = false;
 let S = bawaanAwal(), tab = 'plb', lalu = null, tunda;
 const L = () => S[tab], huruf = i => String.fromCharCode(65 + i), sce = () => tab === 'sce';
 
@@ -163,7 +172,11 @@ const hitung = () => L().blok.filter(b => !b.off).reduce((s, b) => s + b.baris.f
 const gambar = () => {
   let n = 0;
   const d = L(), info = sce() ? ['Nama depo', 'Kota', 'Alamat depo'] : ['Nama gudang PLB', 'Kota', 'Alamat'];
-  $('#isi').innerHTML = `<div class="card"><h2>Customer</h2><div class="g2">${['Nama customer', 'UP (penerima)', 'Alamat customer', 'Tujuan / lokasi kegiatan'].map((t, i) => `<label class="f">${t}<input id="c-${tab}-${i}" data-p="cust.${i}" value="${esc(d.cust?.[i])}" placeholder="Isi ${t.toLowerCase()}"></label>`).join('')}</div><div class="mu" style="margin-top:8px"><b id="terisi">${hitung()}</b> layanan bawaan sudah berharga, siap dicetak. Tarif samar = bawaan, pekat = sudah diubah. Harga di prototipe ini contoh.</div></div><div class="card"><h2>${sce() ? 'Lokasi' : 'Gudang'}</h2><div class="g2">${info.map((t, i) => `<label class="f">${t}<input id="i-${tab}-${i}" data-p="info.${i}" value="${esc(d.info[i])}"></label>`).join('')}</div></div>` +
+  const c = d.cust ||= {}, isi = (k, lbl, kelas, ph = '', extra = '') => `<label class="f ${kelas}">${lbl}<input id="c-${tab}-${k}" data-p="cust.${k}" value="${esc(c[k] ?? (k === 'judul' ? JUDUL[tab] : k === 'berlaku' ? sebulan() : ''))}" placeholder="${ph}" ${extra}></label>`;
+  $('#isi').innerHTML = `<div class="card"><h2>Customer dan perihal</h2><div class="qg">${isi('nama', 'Nama customer *', 'c5', 'Pilih customer lama atau ketik nama baru')}${isi('judul', 'Perihal / subjek penawaran *', 'c4')}${isi('berlaku', 'Berlaku sampai *', 'c3', '', 'type="date"')}</div>
+    <details class="cs"${bukaCust ? ' open' : ''}><summary>Alamat, NPWP, dan PIC <small>${c.pic ? 'PIC: ' + esc(c.pic) : 'PIC belum diisi'}${c.alamat ? '' : ' · alamat belum diisi'}</small></summary><div class="qg" style="margin-top:10px">
+    <label class="f c6">Alamat customer<textarea id="c-${tab}-alamat" rows="2" data-p="cust.alamat" placeholder="Alamat kantor customer">${esc(c.alamat)}</textarea></label>${isi('npwp', 'NPWP customer', 'c6', '00.000.000.0-000.000', 'inputmode="numeric"')}
+    <label class="f c3">Sapaan UP<select data-p="cust.sapaan">${['Bapak', 'Ibu'].map(v => `<option${c.sapaan === v ? ' selected' : ''}>${v}</option>`).join('')}</select></label>${isi('pic', 'PIC (UP)', 'c3', 'Pilih atau ketik nama')}${isi('jabatan', 'Jabatan PIC', 'c3')}${isi('telp', 'Telepon PIC', 'c3', '', 'inputmode="tel"')}${isi('email', 'Email PIC', 'c3', '', 'inputmode="email"')}</div></details><div class="mu" style="margin-top:8px"><b id="terisi">${hitung()}</b> layanan bawaan sudah berharga, siap dicetak. Tarif samar = bawaan, pekat = sudah diubah. Harga di prototipe ini contoh.</div></div><div class="card"><h2>${sce() ? 'Lokasi' : 'Gudang'}</h2><div class="g2">${info.map((t, i) => `<label class="f">${t}<input id="i-${tab}-${i}" data-p="info.${i}" value="${esc(d.info[i])}"></label>`).join('')}</div></div>` +
   d.blok.map((b, i) => `<section class="card${b.off ? ' off' : ''}" id="b${i}">
     <div class="bh"><span class="hrf">${b.off ? '–' : huruf(n++)}</span>
       <div><input class="nm" data-p="blok.${i}.nama" value="${esc(b.nama)}" placeholder="Nama blok" aria-label="Nama blok"><input class="sb" data-p="blok.${i}.sub" value="${esc(b.sub)}" placeholder="Keterangan blok (opsional)" aria-label="Keterangan blok"></div>
@@ -218,6 +231,7 @@ document.addEventListener('click', e => {
   const t = e.target.closest('[data-a]');
   if (t && aksi[t.dataset.a](t.dataset.x) !== false) gambar();
 });
+document.addEventListener('toggle', e => { if (e.target.matches('details.cs')) bukaCust = e.target.open; }, true);
 document.addEventListener('input', e => {
   const p = e.target.dataset.p; if (!p) return;
   if (e.target.classList.contains('n')) e.target.value = rp(e.target.value);
@@ -236,8 +250,8 @@ document.addEventListener('focusout', e => {
   e.target.closest('.rw').querySelector('.ada')?.classList.remove('ada'); e.target.parentElement.remove();
 });
 /* isian tidak hilang saat prototipe diterbitkan ulang */
-const hot = window.claude?.hot, mulai = d => { if (d?.S) { tab = d.tab; if (d.v >= 2) { S = d.S; if (d.v < 9) tandaiBawaan(S); if (d.v < 10) S.plb.blok = bawaanAwal().plb.blok; if (d.v < 12) S.plb.blok.filter(b => b.nama === 'Trucking LCL').forEach(b => b.baris.forEach(x => { if (x.c === 'revenue ton') x.c = 'CBM'; })); if (d.v < 11) S.plb.blok = S.plb.blok.map(b => b.nama === 'Trucking LCL' ? bawaanAwal().plb.blok.find(x => x.nama === 'Trucking LCL') : b); if (d.v < 8) { keCatatan(S); S.plb.blok.forEach(b => b.baris.forEach(x => { x.c = String(x.c || '').replace(/, (in atau out|sesuai rute)$/, ''); })); } if (d.v < 7) S.plb.blok = S.plb.blok.map(b => b.nama === 'Storage' ? awal().plb.blok.find(x => x.nama === 'Storage') : b); if (d.v < 5) S.plb.blok.filter(b => /^Lift on/.test(b.nama)).forEach(b => b.baris.forEach(x => { if (x.c === 'per revenue ton') x.c = 'per container'; })); if (d.v < 4) S.plb.blok = S.plb.blok.map(b => /^Handling( gudang)?$/.test(b.nama) ? awal().plb.blok[2] : b); } else ['plb', 'sce'].forEach(t => { S[t].cust = d.S[t]?.cust; }); } gambar(); };
-hot?.snapshot?.(() => ({ v: 12, S, tab }));
+const hot = window.claude?.hot, mulai = d => { if (d?.S) { tab = d.tab; if (d.v >= 2) { S = d.S; ['plb', 'sce'].forEach(t => { const c = S[t].cust; if (Array.isArray(c)) S[t].cust = { nama: c[0], pic: c[1], alamat: c[2] }; }); if (d.v < 9) tandaiBawaan(S); if (d.v < 10) S.plb.blok = bawaanAwal().plb.blok; if (d.v < 12) S.plb.blok.filter(b => b.nama === 'Trucking LCL').forEach(b => b.baris.forEach(x => { if (x.c === 'revenue ton') x.c = 'CBM'; })); if (d.v < 11) S.plb.blok = S.plb.blok.map(b => b.nama === 'Trucking LCL' ? bawaanAwal().plb.blok.find(x => x.nama === 'Trucking LCL') : b); if (d.v < 8) { keCatatan(S); S.plb.blok.forEach(b => b.baris.forEach(x => { x.c = String(x.c || '').replace(/, (in atau out|sesuai rute)$/, ''); })); } if (d.v < 7) S.plb.blok = S.plb.blok.map(b => b.nama === 'Storage' ? awal().plb.blok.find(x => x.nama === 'Storage') : b); if (d.v < 5) S.plb.blok.filter(b => /^Lift on/.test(b.nama)).forEach(b => b.baris.forEach(x => { if (x.c === 'per revenue ton') x.c = 'per container'; })); if (d.v < 4) S.plb.blok = S.plb.blok.map(b => /^Handling( gudang)?$/.test(b.nama) ? awal().plb.blok[2] : b); } else ['plb', 'sce'].forEach(t => { const c = d.S[t]?.cust; S[t].cust = Array.isArray(c) ? { nama: c[0], pic: c[1], alamat: c[2] } : c; }); } gambar(); };
+hot?.snapshot?.(() => ({ v: 13, S, tab }));
 hot?.ready ? hot.ready(mulai) : mulai(hot?.data);
 </script>
 </body>
