@@ -428,7 +428,7 @@ const gambar = () => {
       ${r.cat === undefined ? '' : `<div class="note"><textarea rows="1" data-p="blok.${i}.baris.${j}.cat" placeholder="Catatan (opsional)" aria-label="Catatan ${esc(r.n)}">${esc(r.cat)}</textarea></div>`}</div>`).join('') || '<div class="mu" style="padding:10px 0">Belum ada layanan di blok ini.</div>'}
     </div><div class="pdf" id="pdf${i}" ${daftarCatatan(b) ? '' : 'hidden'}>Di PDF, di bawah tabel:<ol>${daftarCatatan(b)}</ol></div>${b.sk === undefined ? '' : `<label class="f sk">Catatan di syarat dan ketentuan<textarea class="s" rows="2" data-p="blok.${i}.sk">${esc(b.sk)}</textarea></label>`}<div class="tmb"><button type="button" class="add" data-a="baris-tambah" data-x="${i}">+ Tambah layanan</button>${!b.dua && b.kol.length < 5 ? `<button type="button" class="add" data-a="kol-tambah" data-x="${i}">+ Tambah kolom</button>` : ''}</div>`}
   </section>`).join('') +
-  `<div class="foot"><button type="button" class="pr" data-a="blok-tambah">+ Tambah blok</button><button type="button" data-a="bawaan">Kembalikan bawaan</button></div>` + `<div class="card"><h2>Pratinjau PDF (ikut berubah)</h2><div class="mu" style="margin-bottom:8px">Baris samar belum berharga, jadi tidak ikut tercetak.</div>${pilihVarian()}<div class="bingkai"><div id="pdfh"></div></div></div>`;
+  `<div class="foot"><button type="button" class="pr" data-a="blok-tambah">+ Tambah blok</button><button type="button" data-a="bawaan">Kembalikan bawaan</button></div>` + `<div class="card"><h2>Pratinjau PDF (ikut berubah)</h2><div class="mu" style="margin-bottom:8px">Baris samar belum berharga, jadi tidak ikut tercetak.</div>${pilihVarian()}<div class="bingkai"><div id="pdfh"></div></div></div>` + kartuKirim(d);
   document.querySelectorAll('[data-a=tab]').forEach(t => t.setAttribute('aria-pressed', t.dataset.x === tab));
   gambarRail();
   document.querySelectorAll('textarea').forEach(tinggi);
@@ -472,6 +472,20 @@ document.addEventListener('keydown', e => {
   if (pindah(jenis, g.dataset.x, ke)) $(`[data-geser="${jenis}"][data-x="${jenis === 'blok' ? ke : i + '.' + ke}"]`)?.focus();
 });
 const aksi = {
+  terbitkan: () => { L().terbit = true; },
+  'kirim-email': () => {
+    const c = L().cust || {};
+    if (!emailSah(c.email)) { L().statusKirim = 'Isi Email PIC dulu (Alamat, NPWP, dan PIC).'; return; }
+    const cc = ccAkun.split(',').map(x => x.trim()).filter(emailSah);
+    tanya('Kirim penawaran lewat email?', `<div style="display:grid;gap:8px"><div><b>Dari:</b> email sistem ISL (balasan ke email Anda)</div><div><b>Kepada:</b> ${esc(c.email)}</div><div><b>CC:</b> ${esc(cc.join(', ') || 'tidak ada')}</div><div><b>Subjek:</b> Surat Penawaran - ${esc(c.judul || JUDUL[tab])}</div><div><b>Lampiran:</b> PDF penawaran</div></div>`, 'Kirim', () => { L().statusKirim = `Contoh: email ke ${c.email} (CC ${cc.length}) belum benar-benar dikirim.`; });
+    return false;
+  },
+  'kirim-wa': () => {
+    const c = L().cust || {};
+    if (waNo(c.telp).length < 9) { L().statusKirim = 'Isi Telepon PIC dulu (Alamat, NPWP, dan PIC).'; return; }
+    tanya('Buka WhatsApp?', `<div style="display:grid;gap:8px"><div><b>Nomor:</b> ${esc(waNo(c.telp))}</div><div><b>Pesan:</b> Yth. ${esc(c.sapaan || 'Bapak')} ${esc(c.pic || '')}, berikut penawaran kami: [tautan pendek PDF]</div><div class="mu">WhatsApp terbuka dengan pesan siap kirim; Anda menekan Kirim sendiri.</div></div>`, 'Buka', () => { L().statusKirim = 'Contoh: WhatsApp belum benar-benar dibuka.'; });
+    return false;
+  },
   tab: x => { tab = x; scrollTo(0, 0); },
   lompat: x => { $('#b' + x).scrollIntoView({ behavior: 'smooth', block: 'center' }); return false; },
   naik: x => { const a = L().blok, i = +x; [a[i - 1], a[i]] = [a[i], a[i - 1]]; },
@@ -495,10 +509,21 @@ document.addEventListener('click', e => {
   const t = e.target.closest('[data-a]');
   if (t && aksi[t.dataset.a](t.dataset.x) !== false) gambar();
 });
+/* contoh alur kirim; belum mengirim apa pun */
+let ccAkun = 'kepala.marketing@contoh.co.id, admin@contoh.co.id';
+const emailSah = x => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x || ''), waNo = x => String(x || '').replace(/\D/g, '').replace(/^0/, '62');
+function kartuKirim(d) {
+  const c = d.cust || {};
+  return `<div class="card"><h2>Terbitkan dan kirim (contoh)</h2>
+    <details class="cs"><summary>Pengaturan akun: CC email penawaran</summary><label class="f" style="margin-top:8px">Email internal, pisahkan dengan koma<input id="cc-akun" value="${esc(ccAkun)}" inputmode="email"></label></details>
+    ${d.terbit ? `<div class="mu" style="margin:8px 0">Terbit. Kirim ke customer:</div><div class="foot"><button type="button" class="pr" data-a="kirim-email">Kirim email${c.email ? ' ke ' + esc(c.email) : ''}</button><button type="button" data-a="kirim-wa">Kirim WhatsApp${c.telp ? ' ke ' + esc(c.telp) : ''}</button></div>` : '<div class="foot" style="margin-top:8px"><button type="button" class="pr" data-a="terbitkan">Terbitkan penawaran</button></div>'}
+    ${d.statusKirim ? `<div class="mu" role="status" style="margin-top:8px">${esc(d.statusKirim)}</div>` : ''}</div>`;
+}
 function pilihVarian() {
   const n = Object.keys(SK_APP[tab]); if (n.length < 2) return '';
   return `<label class="vsk">Varian S&amp;K (sesuai pilihan di form aplikasi)<select id="vsk">${n.map(x => `<option${x === varian[tab] ? ' selected' : ''}>${x}</option>`).join('')}</select></label>`;
 }
+document.addEventListener('input', e => { if (e.target.id === 'cc-akun') ccAkun = e.target.value; });
 document.addEventListener('change', e => { if (e.target.id === 'vsk') { varian[tab] = e.target.value; gambar(); } });
 document.addEventListener('toggle', e => { if (e.target.matches('details.cs')) bukaCust = e.target.open; }, true);
 document.addEventListener('input', e => {
