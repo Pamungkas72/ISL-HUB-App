@@ -45,3 +45,10 @@ Status: **menunggu persetujuan pemilik** (31 Des 2026). Belum dibangun. Prototip
 - Kop, kaki, nomor, dan tujuan terkunci.
 - Tidak setara MS Word (tanpa komentar, lacak perubahan, atur margin, gambar bebas). Pustaka editor pihak ketiga butuh izin pemilik.
 - Isi tersimpan wajib dibersihkan (`bersihkanHtml`) sebelum ditampilkan.
+
+## Usulan: notulen rapat (permintaan pemilik 2 Jan 2027, belum disepakati)
+- PDF MOM, 3 opsi di kanvas "Opsi PDF Notulen Rapat (MOM)": A tabel formal, B keputusan di atas, C narasi per agenda.
+- Wajib ada: kop, nomor, tanggal/waktu/tempat/acara, pimpinan, notulen, peserta hadir dan tidak hadir, pembahasan, keputusan, tugas (penanggung jawab, tenggat, status), rapat berikutnya, TTD, kaki halaman. Opsional: tindak lanjut sebelumnya, mengetahui pihak luar, foto.
+- Layar Rapat: catat cepat per agenda (Catatan, Keputusan, Tugas), HP dan desktop.
+- Dengarkan rapat: dikte peramban (gratis, audio diproses Google/Apple, tanpa pembeda pembicara); ringkasan otomatis butuh layanan berbayar dan izin pemilik.
+- Perlu diuji: header `Permissions-Policy: microphone=()` di `firebase.json` kemungkinan memblokir tombol dikte MOM yang sudah ada.
