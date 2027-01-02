@@ -310,6 +310,7 @@ details.fl-kartu > summary{cursor:pointer;list-style:none}
 .fl textarea{min-height:90px;resize:vertical}
 .fl input:focus,.fl select:focus,.fl textarea:focus{outline:2px solid var(--mr-accent,#2B7BBF);outline-offset:0;border-color:transparent}
 .fl input.fl-n{text-align:right;font-variant-numeric:tabular-nums}
+.fl input.fl-n[data-bawaan]:not([type="checkbox"]):not([type="radio"]):not([type="file"]){color:var(--mr-muted);font-weight:400}
 .fl-tbl{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:4px;border:1px solid var(--mr-border);border-radius:10px}
 .fl-tbl table{width:100%;border-collapse:collapse;font-size:13px;min-width:560px}
 .fl-tbl th{background:var(--mr-navy,#10233F);color:#fff;text-align:left;padding:8px;font-weight:600;white-space:nowrap;font-size:12px}
@@ -3895,3 +3896,35 @@ input[data-rp]:not(.fl-ck__in *):not(.fl-minp__m *){background-image:url("data:i
 .ff-kombo:focus-within .ff-saran{display:block}
 .ff-saran button{display:block;width:100%;min-height:40px;padding:0 12px;border:0;border-radius:8px;background:none;color:var(--mr-ink);font:inherit;text-align:left;cursor:pointer;overflow-wrap:anywhere}
 .ff-saran button:hover{background:var(--mr-info-bg,#eef5fc)}
+
+/* Depo: judul kolom, kolom buatan, dan pegangan geser */
+.fl-ck__kol{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px;align-items:center;border-bottom:1px solid var(--mr-border)}
+.fl-ck__kol>input,.fl-ck__kol>.fl-bx__kx{flex:1 1 96px;min-width:0}.fl-ck__kol>input{width:96px;font-weight:700}
+.fl-ck__kol>input::placeholder{color:var(--mr-ink);opacity:.7}
+.fl-ck__kol>.fl-tambah{margin:0;flex:none}
+.fl-ck__x{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-top:8px;grid-column:1/-1}
+.fl-ck__x .fl-ck__f>span{display:block}.fl-ck__x input{width:100%;min-width:0;box-sizing:border-box}
+.fl-grip{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:28px;min-height:40px;padding:0;border:0;background:none;color:var(--mr-muted);cursor:grab;touch-action:none;user-select:none}
+.fl-grip:hover,.fl-grip:focus-visible{color:var(--mr-accent)}
+.fl-ck__h>.fl-grip{margin-left:4px}.fl-ck__h>.fl-grip+.fl-ck__t{padding-left:4px}
+/* desktop: kolom buatan satu baris dan satu lebar dengan 20 ft dan 40 ft, judulnya tepat di atasnya; HP tetap susunan sendiri */
+@media (min-width:900px){
+  .fl-ck__r.on,.fl-ck__kol{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(calc(2 + var(--kx,0)),minmax(0,1fr));gap:0 14px}
+  .fl-ck__kol{row-gap:6px}.fl-ck__kol>input{width:100%;box-sizing:border-box}
+  .fl-ck__kol>.fl-bx__kx{display:flex;gap:4px}.fl-ck__kol>.fl-bx__kx>input{flex:1;min-width:0;width:100%}
+  .fl-ck__kol>.fl-tambah{grid-column:1/-1;justify-self:end}
+  .fl-ck__x{display:contents}.fl-ck__x .fl-ck__f>span{display:none}
+  .fl-ck__x input{height:46px}
+  .fl-ck__f2>.fl-ck__f:only-child{grid-column:span 2}
+}
+@media (max-width:899px){
+  .fl-ck__f>span{text-align:right;padding-right:12px}   /* judul tepat di atas angkanya */
+  .fl-ck__x{grid-template-columns:1fr 1fr}
+  .fl-ck__x input{text-align:right}
+  .fl-ck__kol{display:grid;grid-template-columns:1fr 1fr}
+  .fl-ck__kol>input:first-child,.fl-ck__kol>.fl-tambah{grid-column:1/-1}
+  .fl-ck__kol>input{width:100%;box-sizing:border-box}
+  .fl-ck__kol>.fl-bx__kx{display:flex;gap:4px;min-width:0}.fl-ck__kol>.fl-bx__kx>input{flex:1;min-width:0;width:100%}
+}
+[data-gsr].is-geser{position:relative;z-index:2;background:var(--mr-bg);box-shadow:0 6px 18px rgba(0,0,0,.18)}
+[data-gsr].is-geser .fl-grip{cursor:grabbing}

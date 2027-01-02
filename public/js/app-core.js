@@ -1923,7 +1923,7 @@ const PENG_AWAL = () => ({
   nomor: { reset: 'bulanan', digit: 3, prefix: 'ISL', format: '{prefix}/{jenis}/{YY}{MM}/{seq}', seri: [{ kode: 'QL-ISL', jenis: 'QL', nama: 'Umum', awal: 0 }] },
   tindakLanjutHari: 3,
   pengingat: { minggu: false, bulan: true },
-  templateLini: {}, tabelLini: {}, tabelUniversal: UNI_AWAL(), kalimatLini: {}, syaratLini: {}, presetKalimat: [], tncGabung: true,
+  templateLini: {}, plbBawaan: {}, tabelLini: {}, tabelUniversal: UNI_AWAL(), kalimatLini: {}, syaratLini: {}, presetKalimat: [], tncGabung: true,
   aset: { ttd: null, cap: null, ttdContoh: false, capContoh: false },
   pembuka: { id: kalimatBaku('', 'pembuka', 'id'), en: kalimatBaku('', 'pembuka', 'en') },
   penutup: { id: kalimatBaku('', 'penutup', 'id'), en: kalimatBaku('', 'penutup', 'en') },
@@ -2375,6 +2375,11 @@ const LINI_MIN_MATI = new Set(['customs_clearance', 'freight_forwarding']);
 Object.assign(window.__islCU, {
   tarifMinAktif: lini => { const v = (PENG.tarifMinAktif || {})[lini]; return typeof v === 'boolean' ? v : !LINI_MIN_MATI.has(lini); },
   isiCepatAtur: lini => { const v = (PENG.isiCepat || {})[lini]; return v && Array.isArray(v.rute) ? v : null; },
+  plbBawaan: () => PENG.plbBawaan,
+  simpanPlbBawaan: async t => {
+    if (!masterSaja()) throw new Error('Hanya akun master yang boleh mengatur tarif bawaan.');
+    const baru = clone(PENG); baru.plbBawaan = t; await Repo.simpanPengaturan(baru);
+  },
   rekJualAtur: (lini, kunci) => { const v = ((PENG.rekJual || {})[lini] || {})[kunci]; return Number(v) > 0 ? Number(v) : null; },
   tarifMinAtur: (lini, kunci) => { const v = ((PENG.tarifMin || {})[lini] || {})[kunci]; return Number(v) > 0 ? Number(v) : null; },
   simpanTarifMin: async (lini, kunci, nilai) => {
@@ -2602,7 +2607,7 @@ R.bangunModel0 = (q, c, opsi = {}) => {
     versi: 2, tglRingkas: true, entitas: entDari(q.entitas), bahasa: b, tipe, nomor, judulDok: L.judul, subDok: L.sub, adaKet: tipe !== 'project' && t.bagian.some(g => g.baris.some(r => r.ket)), tanggal, tanggalTeks: 'Jakarta, ' + fmtTglDok(tanggal, b),
     kop: clone(PENG.kop), kontak: R.kontakPenerbit(), q2: true, perihal: q.bahasa === 'en' && DOK_EN.get(String(q.judul || '').trim()) || q.judul,   /* perihal bawaan lini ikut bahasa dokumen; perihal ketikan sendiri tetap */
    
-    kepada: { nama: q.customerNama || (c ? c.nama : ''), alamat: q.alamat ?? (c ? c.alamat : ''), npwp: q.npwp ?? (c ? c.npwp : ''), up: q.picNama || '', jabatan: q.picJabatan || '' },
+    kepada: { nama: q.customerNama || (c ? c.nama : ''), alamat: q.alamat ?? (c ? c.alamat : ''), npwp: q.npwp ?? (c ? c.npwp : ''), up: q.picNama || '' },   /* telepon, email, dan jabatan PIC tidak dicetak (pemilik 2 Jan 2027) */
     salam: L.salam, pembuka: tebalHtml(R.pembukaEfektif(q).replace(/(Port (?:of )?)\{port\}/g, (_, x) => x + R.portQ(q).split(',')[0].trim()).replace(/\{port\}/g, () => R.portQ(q))).replace(/\{berlaku\}/g, `<b>${esc(berlaku)}</b>`).replace(/\n/g, '<br>'),
     bagian: R.terjemahBagian(t.bagian, b), subTampil: R.uniAktif(q) ? R.uniSubtotal(q) : q.subtotalBag !== 'tidak', uni: R.uniAktif(q) ? { kolom: R.uniKolom(q, b, t.bagian.some(g => g.baris.some(r => r.ket))), subtotal: R.uniSubtotal(q) } : null, fas: R.fasModel(q), valuta: R.adaAsing(q) ? { kode: q.valuta.kode, kurs: Number(q.valuta.kurs) || 0, teks: R.teksKurs(q, b) } : null, total: tipe === 'project' ? t.total : null, terbilang: tipe === 'project' ? R.terbilang(t.total, b) : null,
     totalLabel: tipe === 'project' ? L.totalProj : null,   /* PPN hanya di S&K (14 Des 2026): tidak ada catatan PPN di label total maupun di bawah tabel */
@@ -3381,7 +3386,7 @@ async function renderDok(m, aset, o = {}) {
   const halBerisi = () => body.children.length > (pages.length > 1 ? 1 : 0);
   const lewat = () => { const last = body.lastElementChild; return !!last && last.getBoundingClientRect().bottom > body.getBoundingClientRect().bottom + 0.5; };
   function halamanBaru() {
-    const pg = htmlEl(`<div class="isl-page d${o.densitas || 0}${' tema-' + (o.tema || 'b')}${ent === 'lpc' ? ' lpc' : ''}${pages.length ? ' isl-lanjut' : ''}"><div class="isl-top"></div><div class="isl-wm">${esc(o.watermark || '')}</div><div class="isl-body"></div><div class="isl-foot"></div><div class="isl-bot"></div></div>`);
+    const pg = htmlEl(`<div class="isl-page d${o.densitas || 0}${' tema-' + (o.tema || 'b')}${ent === 'lpc' ? ' lpc' : ''}${m.fl && m.fl.gaya3 ? ' gaya3' : ''}${pages.length ? ' isl-lanjut' : ''}"><div class="isl-top"></div><div class="isl-wm">${esc(o.watermark || '')}</div><div class="isl-body"></div><div class="isl-foot"></div><div class="isl-bot"></div></div>`);
     host.appendChild(pg); pages.push(pg); body = pg.querySelector('.isl-body'); tabel = null;
     body.insertAdjacentHTML('beforeend', pages.length === 1 ? kopFull : kopRingkas); if (pages.length === 1) kunciKop(pg);
   }
@@ -3637,6 +3642,12 @@ async function renderDok(m, aset, o = {}) {
       else if (bk.jenis === 'tabel') tabelFL(bk, false);
       else if (bk.jenis === 'kv') tabelFL(bk, true);
       else if (bk.jenis === 'dzn') taruh([htmlEl(`<div class="dzn">${bk.baris.map((x, i) => `<div><b>${i + 1}</b>${esc(m.bahasa === 'en' ? x.tEn : x.t)}</div>`).join('')}${bk.rute.map(x => `<div class="dzn-r">${m.bahasa === 'en' ? `<strong>Route ${esc(x.h)}</strong> (delivery order)` : `<strong>Rute ${esc(x.h)}</strong> (urutan kirim)`}: ${esc(x.v)}</div>`).join('')}</div>`)]);
+      else if (bk.jenis === 'ctn') {
+        /* catatan tidak boleh terpisah dari tabelnya: bila tidak muat, tabelnya ikut pindah lembar */
+        const ol = htmlEl(`<ol class="isl-ctn">${bk.baris.map(x => `<li><b>${esc(x.k)}:</b> ${esc(x.v)}</li>`).join('')}</ol>`), tb = body.lastElementChild;
+        body.appendChild(ol);
+        if (lewat()) { ol.remove(); if (tb && tb.tagName === 'TABLE') { tb.remove(); halamanBaru(); body.append(tb, ol); } else { halamanBaru(); body.appendChild(ol); } }
+      }
       else if (bk.jenis === 'fn') taruh([htmlEl(`<div class="dp-fn">${esc(m.bahasa === 'en' && bk.teksEn ? bk.teksEn : bk.teks)}</div>`)]);
       else if (bk.jenis === 'chip') taruh([htmlEl(`<div class="isl-oychip">${(bk.baris || []).map(r => `<span>${esc(r.k)} <b>${esc(r.v)}</b></span>`).join('')}</div>`)]);
       else if (bk.jenis === 'galeri') {
@@ -3715,8 +3726,28 @@ async function renderDok(m, aset, o = {}) {
     ${q2 ? `<div class="col tc tcB"><div class="lbl"><b>${esc(L.appr)}</b><br>${esc(m.customerNama)}</div><div class="bx"><div class="sg">${esc(L.sgF)}</div><div class="gr"><div class="f w"><i></i><span>${esc(L.fNama)}</span></div><div class="f"><i></i><span>${esc(L.fJab)}</span></div><div class="f"><i></i><span>${esc(L.fTgl)}</span></div></div></div></div>` : `<div class="col"><div class="lbl"><b>${esc(L.appr)}</b><br>${esc(m.customerNama)}</div><div class="sg kos">${esc(L.sg)}</div>
       <div class="rA">&nbsp;</div>${m.tglRingkas ? `<div class="rB rBt"><span>${esc(L.capnm)}</span><span class="tgl">${esc(L.tg)}<i></i></span></div>` : `<div class="rB">${esc(L.capnm)}</div><div class="rC">${esc(L.tg)}<i></i></div>`}</div>`}</div>`);
   const ult = blok.pop(); blok.push([...ult, ttd, ...(m.catatan ? [htmlEl(`<p class="isl-note"><b>${esc(L.note)}:</b> ${esc(m.catatan)}</p>`)] : [])]);
+  /* gaya3: S&K dalam panel dua kolom; butir yang tidak muat pindah ke panel di lembar berikutnya */
+  const taruhPanelSk = simpul => {
+    const judul = simpul.find(n => n.classList.contains('isl-h4'));
+    let h, panel;
+    const buka = () => { h = judul.cloneNode(true); panel = htmlEl('<div class="isl-skp"></div>'); body.append(h, panel); };
+    const butir = simpul.filter(n => n !== judul);
+    /* utuh (pilihan pemilik 2 Jan 2027): tidak muat = seluruh panel pindah lembar; hanya yang lebih tinggi dari satu lembar dipecah */
+    buka(); panel.append(...butir);
+    if (!lewat()) return;
+    h.remove(); panel.remove(); halamanBaru(); buka(); panel.append(...butir);
+    if (!lewat()) return;
+    butir.forEach(n => n.remove());
+    butir.forEach(n => {
+      panel.appendChild(n);
+      if (!lewat()) return;
+      n.remove(); if (!panel.children.length) { h.remove(); panel.remove(); }
+      halamanBaru(); buka(); panel.appendChild(n);
+    });
+  };
   /* skUtuh: blok S&K yang akan terbelah dipindah utuh ke halaman berikutnya; bila lebih tinggi dari satu halaman, tetap dipecah per butir */
   blok.forEach((u, i) => {
+    if (m.fl && m.fl.gaya3 && i >= awalSk && i < akhirSk) { if (i === awalSk) taruhPanelSk(blok.slice(awalSk, akhirSk).flat()); return; }
     if (m.fl && m.fl.skUtuh && i > awalSk && i < akhirSk) return;
     if (!(m.fl && m.fl.skUtuh && i === awalSk && akhirSk - awalSk > 1)) return taruh(u);
     const sk = blok.slice(awalSk, akhirSk), semua = sk.flat(), muat = () => { semua.forEach(n => body.appendChild(n)); if (!lewat()) return true; semua.forEach(n => n.remove()); return false; };
@@ -6263,6 +6294,26 @@ function enIsi(o, teksId) { const en = terjemahOtomatis(teksId); if (en) { o.en 
 /* ===== Dokumen berbahasa Inggris: SEMUA teks di dokumen harus English (aturan pemilik, 4 Nov 2026) =====
    Teks statis blok lini (judul, kolom, label, catatan, satuan) dan butir S&K dari mesin formulir diterjemahkan di sini. Isian bebas user (nama rute, lokasi, nama layanan buatan sendiri) tetap apa adanya. */
 const DOK_EN = new Map(Object.entries({
+  'Pengambilan Sampel': 'Sample collection', 'Buka pintu': 'Door opening', 'Extra Moving (Fumigasi Area)': 'Extra moving (fumigation area)',
+  "Penanganan kepabeanan per kontainer, LCL, atau breakbulk": "Customs handling per container, LCL, or breakbulk",
+  "Handling gudang": "Warehouse handling",
+  "Bongkar muat in dan out di gudang": "Loading and unloading in and out of the warehouse",
+  "Pemindahan container dan kargo": "Container and cargo movement",
+  "Indoor atau outdoor, harian atau bulanan": "Indoor or outdoor, daily or monthly",
+  "per m² / bulan": "per m² / month",
+  "2 CBM pertama": "first 2 CBM",
+  "per CBM berikutnya": "per additional CBM",
+  "1–3 revenue ton": "1–3 revenue tons",
+  "per revenue ton di atas 3": "per revenue ton above 3",
+  "per unit / trip": "per unit / trip",
+  "Per trip, pelabuhan ke gudang PLB atau sebaliknya": "Per trip, port to the PLB warehouse or vice versa",
+  "Pelabuhan ke gudang PLB": "Port to the PLB warehouse",
+  "Handling LCL in": "LCL handling in",
+  "Handling LCL out": "LCL handling out",
+  "Lartas surveyor inspection": "Restricted goods surveyor inspection",
+  "Repo Gudang PLB": "Repositioning, PLB warehouse",
+  "Import Gudang PLB": "Import, PLB warehouse",
+  "Blok baru": "New block",
   /* Sewa Unit: tiga tipe (lepas kunci, driver, driver + operasional) */
   'Tipe kendaraan': 'Vehicle type', 'Tahun': 'Year', 'Tipe box': 'Body type', 'Kubikasi': 'Volume', 'Tonase': 'Tonnage', 'Deposit (Rp)': 'Deposit (IDR)', 'Tipe sewa': 'Rental type',
   'Lepas kunci': 'Bare rental (no driver)', 'Dengan driver': 'With driver', 'Driver + operasional': 'Driver + operations',

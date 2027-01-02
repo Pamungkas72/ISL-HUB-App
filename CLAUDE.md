@@ -18,6 +18,7 @@ Versi, batasan, dan risiko: `docs/alat-claude.md`. **Aturan repo ini selalu mena
 
 ## Konsistensi tampilan
 - Setiap perubahan tampilan harus berlaku dan diperiksa di **HP dan desktop**, tema **gelap dan terang**. Audit `tests/audit/audit-tema.js` (4 kombinasi) dan `audit-halaman-lain.js` **tidak dijalankan tiap perubahan**; jalankan hanya di akhir sesi saat pemilik meminta.
+- **Komentar di satu ukuran layar tidak berarti ukuran lain disalin** (aturan pemilik, 2 Jan 2027): komentar pada tampilan desktop diterapkan di HP dengan susunan yang **disesuaikan untuk HP** memakai prinsip dan skill UI (`vectorlab-ux-skills:viewports`, `unslop`), dan sebaliknya. Yang sama: maksud dan isi; yang boleh beda: letak, urutan, ukuran. Setiap revisi diperiksa dengan tangkapan HP **dan** desktop sebelum dilaporkan; yang terlihat buruk di salah satunya diperbaiki tanpa diminta.
 - Warna komponen memakai variabel tema; jangan menulis latar terang langsung. Kertas dokumen (pratinjau PDF) boleh tetap putih.
 - **Opsi desain ulang dokumen/PDF ditaruh di kanvas (artifact Design), bukan di prototipe cermin** (aturan pemilik, 25 Des 2026): 3 opsi per permintaan. Prototipe cermin PDF hanya berisi yang sesuai aplikasi.
 - **Setiap usulan desain tampilan wajib disajikan dua versi sekaligus: HP dan desktop** (aturan pemilik, 13 Nov 2026). Tiap opsi desain = gambar HP + gambar desktop; revisi dan keputusan berlaku untuk keduanya. Pemilik tidak perlu memintanya lagi.
@@ -69,19 +70,23 @@ Berlaku untuk **fitur, konsep, menu, atau logika baru** (bukan perbaikan bug kec
 - Letak di PDF (usulan, menunggu pemilik menyetujui prototipe): daftar bernomor di bawah tabel bloknya.
 - **Agen wajib mengingatkan pemilik** bila menemukan lini, halaman, atau template yang belum memenuhi aturan ini, dan menambahkannya saat lini itu direvisi. Lini yang ada belum diaudit.
 
+## Judul bisa diketik di setiap quotation (aturan baku pemilik, 2 Jan 2027)
+- Prinsip yang sama untuk susunan (aturan pemilik, 2 Jan 2027): **setiap form quotation harus bisa menambah blok, menambah kolom, mengedit, serta menggeser dan mengubah urutan** blok dan layanan. Belum dipenuhi semua lini; rancang dan sepakati dulu sebelum dibangun.
+- Di setiap lini dan template quotation, **judul blok, judul kolom tabel (termasuk "Nama layanan"), dan nama layanan bisa diganti dengan diketik** saat diperlukan, dan ikut tercetak. Berlaku penuh di PLB (versi 4); lini lain belum: ingatkan pemilik dan tambahkan saat lini itu direvisi.
+
 ## Bahasa dokumen (aturan pemilik, 4 Nov 2026)
 - **Bila bahasa quotation diganti ke English, SEMUA yang tampil di dokumen (PDF, pratinjau, Word) harus English, di semua lini dan semua quotation yang terbit**: S&K, judul blok, label kolom, satuan, catatan, info, kalimat pembuka/penutup, judul dokumen (tanpa subjudul Indonesia). Hanya isian bebas user (nama customer, rute, lokasi, nama layanan buatan sendiri) yang boleh tetap apa adanya.
 - Teks statis lini yang baru ditambahkan di `formulir-lini.js` atau `app-core.js` **wajib punya terjemahan** di `DOK_EN` / `DOK_EN_POLA` (app-core.js) atau `FL.TNC_LINI_EN` (S&K bawaan lini). Uji asap `tests/asap/uji-asap.js` merender dokumen English tiap lini dan gagal bila masih ada teks Indonesia; tambahkan kata Indonesia baru ke pola `ID` di tes itu bila perlu.
 
 
 ## Desain PDF seragam (aturan pemilik, 5 Des 2026)
-- **Semua PDF/dokumen cetak yang dihasilkan sistem** (quotation, surat jalan/DO, berita acara, laporan tarik data, dan dokumen baru apa pun) **wajib memakai kop dan bingkai yang sama dengan quotation** sebagai ciri khas: bingkai tema-b (strip gradien kiri, pita diagonal kanan atas, aksen bawah), kop logo + garis pemisah + "PT INDO SUKSES LOGISTIK", tagline, alamat, garis gradien biru→oranye, kaki "PT Indo Sukses Logistik · <judul> No. <nomor> · Hal x/n", A4.
+- **Semua PDF/dokumen cetak yang dihasilkan sistem** (quotation, surat jalan/DO, berita acara, laporan tarik data, dan dokumen baru apa pun) **wajib memakai kop dan bingkai yang sama dengan quotation** sebagai ciri khas: bingkai tema-b (strip gradien kiri, pita diagonal kanan atas, aksen bawah), kop logo + garis pemisah + "PT INDO SUKSES LOGISTIK", tagline, alamat, garis kop biru penuh dan garis kaki biru (aturan pemilik 2 Jan 2027, semua dokumen; sebelumnya gradien biru→oranye), kaki "PT Indo Sukses Logistik · <judul> No. <nomor> · Hal x/n", A4.
 - **Kop atau aksen? Bedakan per sifat dokumen** (aturan pemilik, 5 Des 2026):
 
 | Sifat dokumen | Contoh | Tampilan |
 |---|---|---|
 | **Formal** (surat resmi ke pihak luar, mengikat, bisa dipakai sebagai bukti) | quotation, berita acara, invoice, kontrak, surat penawaran/pernyataan/kuasa | **kop surat penuh** + bingkai tema-b |
-| **Operasional / data** (dokumen kerja, rekap, tarik data) | surat jalan/DO, laporan dan rekap, daftar/manifest, tanda terima, label | **tanpa kop**: hanya aksen (garis gradien biru→oranye, aksen diagonal kecil, logo kecil, judul beraksen oranye, kaki bergaris oranye) |
+| **Operasional / data** (dokumen kerja, rekap, tarik data) | surat jalan/DO, laporan dan rekap, daftar/manifest, tanda terima, label | **tanpa kop**: hanya aksen (garis biru, aksen diagonal kecil, logo kecil, judul beraksen oranye, kaki bergaris biru) |
 
   Dokumen baru: tentukan sifatnya dulu; bila ragu, tanyakan pemilik.
 - **Dua entitas penerbit** (catatan pemilik, 7 Des 2026): ISL dan PT Liani Prima Cahaya Logistik (LPCL, anak perusahaan, biasanya untuk sewa-menyewa kendaraan). Entitas dipilih saat cetak, hanya mengganti kop/cap/kaki; berlaku untuk BAST dan nanti fitur Legal (kontrak sewa). Rincian: `docs/entitas-penerbit.md`.
