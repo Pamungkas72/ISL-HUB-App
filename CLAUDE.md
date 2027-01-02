@@ -79,13 +79,13 @@ Berlaku untuk **fitur, konsep, menu, atau logika baru** (bukan perbaikan bug kec
 
 
 ## Desain PDF seragam (aturan pemilik, 5 Des 2026)
-- **Semua PDF/dokumen cetak yang dihasilkan sistem** (quotation, surat jalan/DO, berita acara, laporan tarik data, dan dokumen baru apa pun) **wajib memakai kop dan bingkai yang sama dengan quotation** sebagai ciri khas: bingkai tema-b (strip gradien kiri, pita diagonal kanan atas, aksen bawah), kop logo + garis pemisah + "PT INDO SUKSES LOGISTIK", tagline, alamat, garis gradien biru→oranye, kaki "PT Indo Sukses Logistik · <judul> No. <nomor> · Hal x/n", A4.
+- **Semua PDF/dokumen cetak yang dihasilkan sistem** (quotation, surat jalan/DO, berita acara, laporan tarik data, dan dokumen baru apa pun) **wajib memakai kop dan bingkai yang sama dengan quotation** sebagai ciri khas: bingkai tema-b (strip gradien kiri, pita diagonal kanan atas, aksen bawah), kop logo + garis pemisah + "PT INDO SUKSES LOGISTIK", tagline, alamat, garis kop biru penuh dan garis kaki biru (aturan pemilik 2 Jan 2027, semua dokumen; sebelumnya gradien biru→oranye), kaki "PT Indo Sukses Logistik · <judul> No. <nomor> · Hal x/n", A4.
 - **Kop atau aksen? Bedakan per sifat dokumen** (aturan pemilik, 5 Des 2026):
 
 | Sifat dokumen | Contoh | Tampilan |
 |---|---|---|
 | **Formal** (surat resmi ke pihak luar, mengikat, bisa dipakai sebagai bukti) | quotation, berita acara, invoice, kontrak, surat penawaran/pernyataan/kuasa | **kop surat penuh** + bingkai tema-b |
-| **Operasional / data** (dokumen kerja, rekap, tarik data) | surat jalan/DO, laporan dan rekap, daftar/manifest, tanda terima, label | **tanpa kop**: hanya aksen (garis gradien biru→oranye, aksen diagonal kecil, logo kecil, judul beraksen oranye, kaki bergaris oranye) |
+| **Operasional / data** (dokumen kerja, rekap, tarik data) | surat jalan/DO, laporan dan rekap, daftar/manifest, tanda terima, label | **tanpa kop**: hanya aksen (garis biru, aksen diagonal kecil, logo kecil, judul beraksen oranye, kaki bergaris biru) |
 
   Dokumen baru: tentukan sifatnya dulu; bila ragu, tanyakan pemilik.
 - **Dua entitas penerbit** (catatan pemilik, 7 Des 2026): ISL dan PT Liani Prima Cahaya Logistik (LPCL, anak perusahaan, biasanya untuk sewa-menyewa kendaraan). Entitas dipilih saat cetak, hanya mengganti kop/cap/kaki; berlaku untuk BAST dan nanti fitur Legal (kontrak sewa). Rincian: `docs/entitas-penerbit.md`.

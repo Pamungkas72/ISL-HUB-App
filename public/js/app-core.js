@@ -3642,7 +3642,12 @@ async function renderDok(m, aset, o = {}) {
       else if (bk.jenis === 'tabel') tabelFL(bk, false);
       else if (bk.jenis === 'kv') tabelFL(bk, true);
       else if (bk.jenis === 'dzn') taruh([htmlEl(`<div class="dzn">${bk.baris.map((x, i) => `<div><b>${i + 1}</b>${esc(m.bahasa === 'en' ? x.tEn : x.t)}</div>`).join('')}${bk.rute.map(x => `<div class="dzn-r">${m.bahasa === 'en' ? `<strong>Route ${esc(x.h)}</strong> (delivery order)` : `<strong>Rute ${esc(x.h)}</strong> (urutan kirim)`}: ${esc(x.v)}</div>`).join('')}</div>`)]);
-      else if (bk.jenis === 'ctn') taruh([htmlEl(`<ol class="isl-ctn">${bk.baris.map(x => `<li><b>${esc(x.k)}:</b> ${esc(x.v)}</li>`).join('')}</ol>`)]);
+      else if (bk.jenis === 'ctn') {
+        /* catatan tidak boleh terpisah dari tabelnya: bila tidak muat, tabelnya ikut pindah lembar */
+        const ol = htmlEl(`<ol class="isl-ctn">${bk.baris.map(x => `<li><b>${esc(x.k)}:</b> ${esc(x.v)}</li>`).join('')}</ol>`), tb = body.lastElementChild;
+        body.appendChild(ol);
+        if (lewat()) { ol.remove(); if (tb && tb.tagName === 'TABLE') { tb.remove(); halamanBaru(); body.append(tb, ol); } else { halamanBaru(); body.appendChild(ol); } }
+      }
       else if (bk.jenis === 'fn') taruh([htmlEl(`<div class="dp-fn">${esc(m.bahasa === 'en' && bk.teksEn ? bk.teksEn : bk.teks)}</div>`)]);
       else if (bk.jenis === 'chip') taruh([htmlEl(`<div class="isl-oychip">${(bk.baris || []).map(r => `<span>${esc(r.k)} <b>${esc(r.v)}</b></span>`).join('')}</div>`)]);
       else if (bk.jenis === 'galeri') {
@@ -6283,6 +6288,7 @@ function enIsi(o, teksId) { const en = terjemahOtomatis(teksId); if (en) { o.en 
 /* ===== Dokumen berbahasa Inggris: SEMUA teks di dokumen harus English (aturan pemilik, 4 Nov 2026) =====
    Teks statis blok lini (judul, kolom, label, catatan, satuan) dan butir S&K dari mesin formulir diterjemahkan di sini. Isian bebas user (nama rute, lokasi, nama layanan buatan sendiri) tetap apa adanya. */
 const DOK_EN = new Map(Object.entries({
+  'Pengambilan Sampel': 'Sample collection', 'Buka pintu': 'Door opening', 'Extra Moving (Fumigasi Area)': 'Extra moving (fumigation area)',
   "Penanganan kepabeanan per kontainer, LCL, atau breakbulk": "Customs handling per container, LCL, or breakbulk",
   "Handling gudang": "Warehouse handling",
   "Bongkar muat in dan out di gudang": "Loading and unloading in and out of the warehouse",
