@@ -430,6 +430,8 @@ div.tb .rw.cek-pilih{position:relative;padding-left:30px}div.tb .kol.cek-pilih{p
 .ringkas{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 @media(max-width:719px){div.tb:not(.mode-pilih) .cek-pilih>.pl{display:none!important}div.tb.tipis:not(.mode-pilih) div.kol.cek-pilih,div.tb.tipis:not(.mode-pilih) div.rw.j.cek-pilih:not(.buka){padding-left:0}}
 details.kap>summary small span.mati{border-style:dashed;opacity:.65}
+/* 5 kolom tarif atau lebih: rapatkan agar angka satu baris; "Rp" cukup disebut di kepala blok */
+#pdfh table.rapat th,#pdfh table.rapat td{padding-left:4px!important;padding-right:6px!important}#pdfh table.rapat td:first-child,#pdfh table.rapat th:first-child{padding-left:12px!important;font-size:10.5px}#pdfh table.rapat td:not(:first-child){font-size:10.8px!important;white-space:nowrap;letter-spacing:-.1px}#pdfh table.rapat sup{display:none}#pdfh table.rapat th{letter-spacing:0!important}#pdfh table.rapat th small{letter-spacing:0;line-height:1.35}
 </style>
 </head>
 <body>
@@ -1320,8 +1322,8 @@ const gambarPdf = () => {
   LX[tab]?.awalPdf?.(d, taruh);
   const blokPdf = (LX[tab]?.pdfBlok ? LX[tab].pdfBlok(d, { taruh, tabelX, huruf: () => huruf(n++) }) : d.blok).filter(b => !b.off && b.baris.some(r => !r.sembunyi));
   blokPdf.forEach(b => {
-    const h = huruf(n++), lebar = `<colgroup><col style="width:${b.kol.length > 3 ? 30 : 42}%">${b.kol.map(() => '<col>').join('')}</colgroup>`;
-    const kepala = `<h3><i>${h}</i>${esc(b.nama || 'Tanpa nama')}<small>${esc([b.sub, tab === 'trailer' && b.ref ? 'port ' + String(d.port ?? 'Tanjung Priok, Jakarta').split(',')[0] : '', tab === 'dist' && b.skema === 'tetap' && b.pickup ? 'Pick up: ' + b.pickup : ''].filter(Boolean).join(' · '))}</small></h3><table>${lebar}<thead><tr><th>${esc(b.hn ?? 'Nama layanan')}</th>${b.kol.map(k => `<th>${esc(k.replace(' (Rp)', ''))}${tab === 'dist' && KAP[k] ? `<small>${esc(d.kap?.[k] ?? KAP[k])}</small>` : ''}</th>`).join('')}</tr></thead></table>`;
+    const h = huruf(n++), rapat = tab === 'dist' && b.kol.length > 4, lebar = `<colgroup><col style="width:${rapat ? 23 : b.kol.length > 3 ? 30 : 42}%">${b.kol.map(() => '<col>').join('')}</colgroup>`;
+    const kepala = `<h3><i>${h}</i>${esc(b.nama || 'Tanpa nama')}<small>${esc([b.sub, tab === 'trailer' && b.ref ? 'port ' + String(d.port ?? 'Tanjung Priok, Jakarta').split(',')[0] : '', tab === 'dist' && b.skema === 'tetap' && b.pickup ? 'Pick up: ' + b.pickup : '', rapat ? 'Tarif dalam Rupiah' : ''].filter(Boolean).join(' · '))}</small></h3><table${rapat ? ' class="rapat"' : ''}>${lebar}<thead><tr><th>${esc(b.hn ?? 'Nama layanan')}</th>${b.kol.map(k => `<th>${esc(k.replace(' (Rp)', ''))}${tab === 'dist' && KAP[k] ? `<small>${rapat ? esc(d.kap?.[k] ?? KAP[k]).replace(' · ', '<br>') : esc(d.kap?.[k] ?? KAP[k])}</small>` : ''}</th>`).join('')}</tr></thead></table>`;
     let tb;
     b.baris.filter(r => !r.sembunyi).flatMap(r => [denganRef(b, r, r), ...(r.sas || []).map(g => denganRef(b, r, { ...r, cat: '', ...g }))]).forEach((r, j) => {
       const tr = barisPdf(b, r);
