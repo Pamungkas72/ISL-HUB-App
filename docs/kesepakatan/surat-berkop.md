@@ -41,7 +41,7 @@ Status: **menunggu persetujuan pemilik** (31 Des 2026). Belum dibangun. Prototip
 
 ## Usulan: editor dokumen di aplikasi (komentar prototipe 2 Jan 2027, belum disepakati)
 - Mengubah keputusan awal "Ditulis di Word": isi bisa ditulis di aplikasi; unduh Word tetap ada.
-- Editor dasar: tebal/miring/garis bawah, gaya judul, perataan, daftar, tabel, urungkan, simpan draf, unduh PDF/Word.
+- **Diputuskan (2 Jan 2027):** editor hanya di desktop, selengkap mungkin: gaya, huruf, ukuran, warna, stabilo, perataan, daftar, indentasi, spasi, tabel (tambah/hapus baris dan kolom), gambar, garis, halaman baru, tanda tangan, simbol, margin, perbesaran, cari-ganti, hitung kata, simpan draf, unduh PDF/Word.
 - Kop, kaki, nomor, dan tujuan terkunci.
 - Tidak setara MS Word (tanpa komentar, lacak perubahan, atur margin, gambar bebas). Pustaka editor pihak ketiga butuh izin pemilik.
 - Isi tersimpan wajib dibersihkan (`bersihkanHtml`) sebelum ditampilkan.
