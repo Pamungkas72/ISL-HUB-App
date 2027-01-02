@@ -636,7 +636,8 @@ table.isl-fl{margin-top:12px}
 .isl-page.tema-b.gaya3 .isl-foot{border-top:2px solid #1E8FC0}
 .isl-page.gaya3 table.isl-kartu--dep tbody td:first-child b{display:inline!important;font-size:12.8px;line-height:16px}
 .isl-page.gaya3 table.isl-kartu--dep tbody td:first-child .isl-sat{display:inline!important;margin:0 0 0 7px!important;padding:0!important;font-size:9px!important;white-space:nowrap}
-.isl-page.gaya3 table.isl-kartu--dep tbody td{height:37px}
+.isl-page.gaya3 table.isl-kartu--dep tbody td{height:34px}
+.isl-page.gaya3 table.isl-kartu--dep thead th{padding-top:2px;padding-bottom:3px}
 .isl-page.gaya3 .isl-h4{font-size:15px}
 .isl-page.gaya3 .isl-skp{background:#EFF7FD;border-left:5px solid #1E8BC3;border-radius:10px;padding:8px 12px 4px;columns:2;column-gap:24px;column-rule:1px solid #C5D3E2}
 .isl-page.gaya3 .isl-skp .isl-ti{break-inside:avoid;font-size:10px;line-height:1.45;margin:0;padding:5px 0;border-bottom:1px solid #D3E6F5;align-items:center}
