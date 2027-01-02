@@ -322,7 +322,8 @@ const bawaanAwal = () => { const d = awal(); keCatatan(d); tandaiBawaan(d); retu
 const daftarCatatan = b => b.baris.filter(r => r.cat?.trim() && r.h.some(Boolean)).map(r => `<li><b>${esc(r.n || 'Layanan')}:</b> ${esc(r.cat)}</li>`).join('');
 const GRIP = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="9" cy="5" r="1.8"/><circle cx="15" cy="5" r="1.8"/><circle cx="9" cy="12" r="1.8"/><circle cx="15" cy="12" r="1.8"/><circle cx="9" cy="19" r="1.8"/><circle cx="15" cy="19" r="1.8"/></svg>';
 const JUDUL = { depo: 'Penawaran Tarif Depo Container', trailer: 'Penawaran Tarif Trucking Trailer', dist: 'Penawaran Tarif Trucking Distribusi', cc: 'Penawaran Tarif Customs Clearance', gudang: 'Penawaran Jasa Pergudangan', unit: 'Penawaran Sewa Unit', oy: 'Penawaran Sewa Lahan Open Yard', ff: 'Penawaran Freight Forwarding', plb: 'Penawaran Jasa Gudang PLB', sce: 'Penawaran Sewa Container' };
-const sebulan = () => { const d = new Date(Date.now() + 30 * 864e5); return d.toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' }); };
+// bawaan masa berlaku: akhir tahun berjalan (WIB), semua lini
+const akhirTahun = () => `${new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' }).slice(0, 4)}-12-31`;
 let bukaCust = false, tundaPdf;
 let S = bawaanAwal(), tab = 'plb', lalu = null, tunda;
 const L = () => S[tab], huruf = i => String.fromCharCode(65 + i), sce = () => tab === 'sce', tu = () => sce() || !!L().tu;
@@ -402,7 +403,7 @@ const gambarPdf = () => {
     if (!panel.children.length) panel.parentElement.remove();
     baru(); panelBaru(); panel.insertAdjacentHTML('beforeend', butir);
   });
-  const sah = new Date((c.berlaku ?? sebulan()) + 'T00:00:00'), sampai = c.berlaku === '' ? '—' : sah.toLocaleDateString(en ? 'en-GB' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' }), cust = esc(nama);
+  const sah = new Date((c.berlaku ?? akhirTahun()) + 'T00:00:00'), sampai = c.berlaku === '' ? '—' : sah.toLocaleDateString(en ? 'en-GB' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' }), cust = esc(nama);
   const isian = (l, w = '') => `<div class="f${w}"><i></i><span>${l}</span></div>`;
   taruh(`<p class="isl-p" style="margin-top:14px">${esc(sapa(app.tutup)).replace('{tgl}', `<b>${sampai}</b>`)}</p><div class="isl-ttd"><div class="col"><div class="lbl"><b>${en ? 'Sincerely,' : 'Hormat kami,'}</b><br>PT Indo Sukses Logistik</div><div class="sg"></div><div class="rA">(${en ? 'Signatory name' : 'Nama penanda tangan'})</div><div class="rB">Marketing</div></div><div class="col tc tcB"><div class="lbl"><b>${en ? 'Approved by customer,' : 'Disetujui oleh customer,'}</b><br>${cust}</div><div class="bx"><div class="sg">${en ? 'Signature &amp; company stamp' : 'Tanda tangan &amp; cap perusahaan'}</div><div class="gr">${isian(en ? 'Name' : 'Nama', ' w')}${isian(en ? 'Position/Title' : 'Jabatan')}${isian(en ? 'Date' : 'Tanggal')}</div></div></div></div>`);
   const hal = wadah.children;
@@ -415,7 +416,7 @@ document.fonts.ready.then(() => gambarPdf());
 const gambar = () => {
   let n = 0;
   const d = L(), info = sce() ? ['Nama depo', 'Kota', 'Alamat depo'] : ['Nama gudang PLB', 'Kota', 'Alamat'];
-  const c = d.cust ||= {}, isi = (k, lbl, kelas, ph = '', extra = '') => `<label class="f ${kelas}">${lbl}<input id="c-${tab}-${k}" data-p="cust.${k}" value="${esc(c[k] ?? (k === 'judul' ? JUDUL[tab] : k === 'berlaku' ? sebulan() : ''))}" placeholder="${ph}" ${extra}></label>`;
+  const c = d.cust ||= {}, isi = (k, lbl, kelas, ph = '', extra = '') => `<label class="f ${kelas}">${lbl}<input id="c-${tab}-${k}" data-p="cust.${k}" value="${esc(c[k] ?? (k === 'judul' ? JUDUL[tab] : k === 'berlaku' ? akhirTahun() : ''))}" placeholder="${ph}" ${extra}></label>`;
   $('#isi').innerHTML = `<div class="card"><h2>Customer dan perihal</h2><div class="qg">${isi('nama', 'Nama customer *', 'c5', 'Pilih customer lama atau ketik nama baru')}${isi('judul', 'Perihal / subjek penawaran *', 'c4')}${isi('berlaku', 'Berlaku sampai *', 'c3', '', 'type="date"')}${tab === 'depo' ? isi('picDepo', 'PIC depo (tampil di S&K)', 'c6', 'Nama, WA 08xx') : ''}</div>
     <details class="cs"${bukaCust ? ' open' : ''}><summary>Alamat, NPWP, dan PIC <small>${c.pic ? 'PIC: ' + esc(c.pic) : 'PIC belum diisi'}${c.alamat ? '' : ' · alamat belum diisi'}</small></summary><div class="qg" style="margin-top:10px">
     <label class="f c6">Alamat customer<textarea id="c-${tab}-alamat" rows="2" data-p="cust.alamat" placeholder="Alamat kantor customer">${esc(c.alamat)}</textarea></label>${isi('npwp', 'NPWP customer', 'c6', '00.000.000.0-000.000', 'inputmode="numeric"')}
