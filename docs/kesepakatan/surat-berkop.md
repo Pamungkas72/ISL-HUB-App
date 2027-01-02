@@ -31,6 +31,7 @@ Status: **menunggu persetujuan pemilik** (31 Des 2026). Belum dibangun. Prototip
 - Cari cepat: kata kunci (nomor, perihal, pihak) + saring entitas dan jenis.
 - Unggah berkas final (PDF/foto, maks. 4 MB, versi lama tidak ditimpa), cetak, dan bagikan.
 - Tautan bagikan: token acak, berlaku terbatas, bisa dicabut; aturan di `docs/keamanan/aturan-unggah-tautan.md`.
+- Nomor MOM baru memakai gaya 1 (diputuskan 2 Jan 2027, sudah di aplikasi).
 - Terbuka: daftar jenis final, nasib nomor MOM/BAST/quotation yang sudah ada.
 
 ## Usulan: pengingat Legal (permintaan pemilik 2 Jan 2027, belum disepakati)

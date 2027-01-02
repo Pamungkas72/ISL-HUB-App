@@ -1,7 +1,7 @@
 // ===========================================================
 // MOM (Minutes of Meeting) — editor 3 langkah (Siapkan, Rapat per agenda, Tinjau dan bagikan) + PDF bergaya format pemilik.
 // Kesepakatan: docs/kesepakatan/mom-editor.md. Draf tersimpan otomatis; Final terkunci (revisi = versi baru dengan nomor sama).
-// Nomor otomatis MOM/ISL/XI/2026/007 per tahun (MOM/LPCL/... bila entitas LPCL, urutan terpisah). PDF memakai window.__islDok (kop tema-b).
+// Nomor otomatis 007/MOM/ISL/XI/2026 per tahun (007/MOM/LPCL/... bila entitas LPCL, urutan terpisah). PDF memakai window.__islDok (kop tema-b).
 // ===========================================================
 import { e, $, $$, toast, konfirmasi, bukaLayer, tutupLayer } from "./ui.js";
 import { ikon } from "./ikon.js";
@@ -68,7 +68,7 @@ const namaEnt = (m) => NAMA_ENT[m.entitas === "lpc" ? "lpc" : "isl"];
 const nomorMom = async (tanggal, ent = "isl") => {
   const [th, bl] = tanggal.split("-"), lpc = ent === "lpc", ref = doc(C.db, "lg_counters", (lpc ? "momlpc-" : "mom-") + th);
   const n = await runTransaction(C.db, async (tx) => { const s = await tx.get(ref); const v = (s.exists() ? s.data().nilai : 0) + 1; tx.set(ref, { nilai: v }); return v; });
-  return `MOM/${lpc ? "LPCL" : "ISL"}/${ROMAWI[+bl]}/${th}/${String(n).padStart(3, "0")}`;
+  return `${String(n).padStart(3, "0")}/MOM/${lpc ? "LPCL" : "ISL"}/${ROMAWI[+bl]}/${th}`; // gaya 1 (pemilik, 2 Jan 2027); nomor lama tetap
 };
 const info = (m, n) => (m.pesertaInfo && m.pesertaInfo[n]) || {};
 const semuaPeserta = (m) => [...(m.isl || []), ...(m.lain || [])];
