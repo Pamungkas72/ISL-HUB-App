@@ -629,6 +629,20 @@ table.isl-fl{margin-top:12px}
 .q2fC .chip .it.x,.q2fC .chip .x{display:inline-flex;align-items:center;line-height:1}
 .q2fC .chip .it svg{transform:translateY(-.5px)}
 
+
+/* gaya3 (Depo, disetujui pemilik 2 Jan 2027): garis biru, satuan di kanan nama, S&K panel dua kolom */
+.isl-page.gaya3 .isl-kopA-garis{background:#1E8FC0}
+.isl-page.tema-b.gaya3 .isl-kop2{border-bottom-color:#1E8FC0}
+.isl-page.tema-b.gaya3 .isl-foot{border-top:2px solid #1E8FC0}
+.isl-page.gaya3 table.isl-kartu--dep tbody td:first-child b{display:inline!important;font-size:12.8px;line-height:16px}
+.isl-page.gaya3 table.isl-kartu--dep tbody td:first-child .isl-sat{display:inline!important;margin:0 0 0 7px!important;padding:0!important;font-size:9px!important;white-space:nowrap}
+.isl-page.gaya3 table.isl-kartu--dep tbody td{height:37px}
+.isl-page.gaya3 .isl-h4{font-size:15px}
+.isl-page.gaya3 .isl-skp{background:#EFF7FD;border-left:5px solid #1E8BC3;border-radius:10px;padding:8px 12px 4px;columns:2;column-gap:24px;column-rule:1px solid #C5D3E2}
+.isl-page.gaya3 .isl-skp .isl-ti{break-inside:avoid;font-size:10px;line-height:1.45;margin:0;padding:5px 0;border-bottom:1px solid #D3E6F5;align-items:center}
+.isl-page.gaya3 .isl-skp .isl-ti .n{font:800 10px/1.45 ISLPJS,Arial;color:#0E5A82;width:18px}
+.isl-page.gaya3 .isl-skp .isl-ti>span:last-child{flex:1;min-width:0}
+.isl-page .isl-ctn{margin:2px 0 6px;padding-left:18px;font-size:9.5px;color:#4a5866}
 `;
 /* kop LPCL lebih pendek (logo melebar, 50 px) dan nama di kop tidak berubah ukuran */
 const DOC_CSS_LPC = `.isl-page.lpc .isl-kopA .lg{height:50px}.isl-page.lpc .isl-kop2 .lg2{height:26px}.isl-page.lpc .isl-kop2.k2b .lg2{height:34px}.isl-page.lpc .isl-kopA .ki b{font-size:12px;letter-spacing:.7px}.isl-page.lpc .isl-kopA{gap:12px}.isl-page.lpc .isl-kopA .kk{column-gap:10px}`;

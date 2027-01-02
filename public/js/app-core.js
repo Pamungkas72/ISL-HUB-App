@@ -3386,7 +3386,7 @@ async function renderDok(m, aset, o = {}) {
   const halBerisi = () => body.children.length > (pages.length > 1 ? 1 : 0);
   const lewat = () => { const last = body.lastElementChild; return !!last && last.getBoundingClientRect().bottom > body.getBoundingClientRect().bottom + 0.5; };
   function halamanBaru() {
-    const pg = htmlEl(`<div class="isl-page d${o.densitas || 0}${' tema-' + (o.tema || 'b')}${ent === 'lpc' ? ' lpc' : ''}${pages.length ? ' isl-lanjut' : ''}"><div class="isl-top"></div><div class="isl-wm">${esc(o.watermark || '')}</div><div class="isl-body"></div><div class="isl-foot"></div><div class="isl-bot"></div></div>`);
+    const pg = htmlEl(`<div class="isl-page d${o.densitas || 0}${' tema-' + (o.tema || 'b')}${ent === 'lpc' ? ' lpc' : ''}${m.fl && m.fl.gaya3 ? ' gaya3' : ''}${pages.length ? ' isl-lanjut' : ''}"><div class="isl-top"></div><div class="isl-wm">${esc(o.watermark || '')}</div><div class="isl-body"></div><div class="isl-foot"></div><div class="isl-bot"></div></div>`);
     host.appendChild(pg); pages.push(pg); body = pg.querySelector('.isl-body'); tabel = null;
     body.insertAdjacentHTML('beforeend', pages.length === 1 ? kopFull : kopRingkas); if (pages.length === 1) kunciKop(pg);
   }
@@ -3642,6 +3642,7 @@ async function renderDok(m, aset, o = {}) {
       else if (bk.jenis === 'tabel') tabelFL(bk, false);
       else if (bk.jenis === 'kv') tabelFL(bk, true);
       else if (bk.jenis === 'dzn') taruh([htmlEl(`<div class="dzn">${bk.baris.map((x, i) => `<div><b>${i + 1}</b>${esc(m.bahasa === 'en' ? x.tEn : x.t)}</div>`).join('')}${bk.rute.map(x => `<div class="dzn-r">${m.bahasa === 'en' ? `<strong>Route ${esc(x.h)}</strong> (delivery order)` : `<strong>Rute ${esc(x.h)}</strong> (urutan kirim)`}: ${esc(x.v)}</div>`).join('')}</div>`)]);
+      else if (bk.jenis === 'ctn') taruh([htmlEl(`<ol class="isl-ctn">${bk.baris.map(x => `<li><b>${esc(x.k)}:</b> ${esc(x.v)}</li>`).join('')}</ol>`)]);
       else if (bk.jenis === 'fn') taruh([htmlEl(`<div class="dp-fn">${esc(m.bahasa === 'en' && bk.teksEn ? bk.teksEn : bk.teks)}</div>`)]);
       else if (bk.jenis === 'chip') taruh([htmlEl(`<div class="isl-oychip">${(bk.baris || []).map(r => `<span>${esc(r.k)} <b>${esc(r.v)}</b></span>`).join('')}</div>`)]);
       else if (bk.jenis === 'galeri') {
@@ -3720,8 +3721,22 @@ async function renderDok(m, aset, o = {}) {
     ${q2 ? `<div class="col tc tcB"><div class="lbl"><b>${esc(L.appr)}</b><br>${esc(m.customerNama)}</div><div class="bx"><div class="sg">${esc(L.sgF)}</div><div class="gr"><div class="f w"><i></i><span>${esc(L.fNama)}</span></div><div class="f"><i></i><span>${esc(L.fJab)}</span></div><div class="f"><i></i><span>${esc(L.fTgl)}</span></div></div></div></div>` : `<div class="col"><div class="lbl"><b>${esc(L.appr)}</b><br>${esc(m.customerNama)}</div><div class="sg kos">${esc(L.sg)}</div>
       <div class="rA">&nbsp;</div>${m.tglRingkas ? `<div class="rB rBt"><span>${esc(L.capnm)}</span><span class="tgl">${esc(L.tg)}<i></i></span></div>` : `<div class="rB">${esc(L.capnm)}</div><div class="rC">${esc(L.tg)}<i></i></div>`}</div>`}</div>`);
   const ult = blok.pop(); blok.push([...ult, ttd, ...(m.catatan ? [htmlEl(`<p class="isl-note"><b>${esc(L.note)}:</b> ${esc(m.catatan)}</p>`)] : [])]);
+  /* gaya3: S&K dalam panel dua kolom; butir yang tidak muat pindah ke panel di lembar berikutnya */
+  const taruhPanelSk = simpul => {
+    const judul = simpul.find(n => n.classList.contains('isl-h4'));
+    let h, panel;
+    const buka = () => { h = judul.cloneNode(true); panel = htmlEl('<div class="isl-skp"></div>'); body.append(h, panel); };
+    buka();
+    simpul.filter(n => n !== judul).forEach(n => {
+      panel.appendChild(n);
+      if (!lewat()) return;
+      n.remove(); if (!panel.children.length) { h.remove(); panel.remove(); }
+      halamanBaru(); buka(); panel.appendChild(n);
+    });
+  };
   /* skUtuh: blok S&K yang akan terbelah dipindah utuh ke halaman berikutnya; bila lebih tinggi dari satu halaman, tetap dipecah per butir */
   blok.forEach((u, i) => {
+    if (m.fl && m.fl.gaya3 && i >= awalSk && i < akhirSk) { if (i === awalSk) taruhPanelSk(blok.slice(awalSk, akhirSk).flat()); return; }
     if (m.fl && m.fl.skUtuh && i > awalSk && i < akhirSk) return;
     if (!(m.fl && m.fl.skUtuh && i === awalSk && akhirSk - awalSk > 1)) return taruh(u);
     const sk = blok.slice(awalSk, akhirSk), semua = sk.flat(), muat = () => { semua.forEach(n => body.appendChild(n)); if (!lewat()) return true; semua.forEach(n => n.remove()); return false; };

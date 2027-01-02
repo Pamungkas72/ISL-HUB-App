@@ -1,14 +1,20 @@
-# Quotation Depo Container (26 Des 2026)
+# Quotation Depo Container (versi prototipe)
 
-![Depo](gambar/depo.jpg)
+Disetujui pemilik 2 Jan 2027 lewat `prototipe/form-blok-layanan/` (tab Depo), perintah "bangun khusus Depo".
 
+## Sudah dibangun (PDF dan pratinjau aplikasi)
 | Jika | Maka |
 |---|---|
-| S&K Depo | alamat + PIC, keunggulan (lokasi strategis, DG, reefer, CCTV), gate 24/7 tanpa rujukan "butir berikut" |
-| PIC depo diisi di Pengaturan dokumen > Template Depo > S&K | tampil di butir alamat (ID/EN); kosong = tidak tampil. Nomor tidak ditulis di kode |
-| Quotation Depo baru | TOP layanan 14 hari, bisa diubah per quotation |
-| Extra Moving (Fumigasi Area) | tidak tercentang bawaan; bisa dicentang. Template layanan tersimpan tetap diikuti |
-| S&K tersimpan yang sudah disunting | tidak diganti |
-| TOP Depo tersimpan 30 (bawaan lama) | jadi 14, sekali |
+| Dokumen Depo baru | garis kop dan garis kaki biru penuh |
+| Baris layanan | satuan abu-abu di kanan nama, nama lebih besar, judul kolom "Nama layanan" |
+| Layanan punya catatan | dicetak bernomor di bawah tabel bloknya, tidak digabung dengan satuan |
+| Syarat dan Ketentuan | judul lebih besar, panel biru dua kolom, nomor rata tengah, teks rata kiri-kanan |
+| Dokumen yang sudah terbit | tidak berubah (memakai model tersimpan) |
 
-Keputusan: penanda keunggulan di halaman 1 tidak dipakai.
+Kotak Perihal, isi S&K, Fee administrasi (per invoice, satu tarif di kanan), dan tarif bawaan mengikuti aplikasi yang sudah ada.
+
+## Belum dibangun
+- Isian form: ganti judul kolom, tambah kolom, geser blok dan layanan.
+- Ekspor Word belum mengikuti tampilan baru.
+- Garis biru untuk lini dan dokumen lain.
+- Tombol kirim email/WhatsApp: `kirim-quotation.md`.

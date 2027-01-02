@@ -436,8 +436,11 @@ async function siapkan(browser, peran, pengaturan) {
     b = await p.evaluate(() => ({ baris: window.__qt._Q.edit.baris.map(x => x.item), isi: document.querySelector('.fl-ck__n').textContent.trim(), inputs: document.querySelectorAll('[data-fl="rows.0.1.h20"]').length }));
     cek(b.baris.length === 23 && !b.baris.some(x => /Storage Container DG/.test(x)) && b.isi === '3 / 4' && b.inputs === 0, 'centang: layanan yang dilepas centangnya tidak boleh ikut dan kotak harganya tersembunyi: ' + JSON.stringify(b));
     // PDF: hanya layanan tercentang dan berharga
-    const dok = await p.evaluate(() => window.ISLFL.dok(window.__qt._Q.edit).blok.map(x => x.baris.length));
+    const dok = await p.evaluate(() => window.ISLFL.dok(window.__qt._Q.edit).blok.filter(x => x.jenis === 'tabel').map(x => x.baris.length));
     cek(JSON.stringify(dok) === '[3,5,3,1]', 'centang: PDF memuat layanan tercentang dan berharga (rekomendasi otomatis), tanpa DG yang dilepas: ' + JSON.stringify(dok));
+    /* tampilan disetujui 2 Jan 2027: catatan terpisah dari satuan, penanda gaya3 ikut ke model */
+    const g3 = await p.evaluate(() => { const d = window.ISLFL.dok(window.__qt._Q.edit); return { g: d.gaya3, cat: d.blok.filter(x => x.jenis === 'ctn').flatMap(x => x.baris.map(r => r.k)), sat: d.blok.filter(x => x.jenis === 'tabel').flatMap(x => x.baris.map(r => r.c[0].sat)) }; });
+    cek(g3.g === true && g3.cat.join() === 'Terminal Peti Kemas / Depo' && !g3.sat.some(x => /gatepass/.test(x)), 'depo: catatan harus terpisah dari satuan: ' + JSON.stringify(g3));
     // buka kelompok B, ubah nama, tambah layanan manual dengan keterangan
     await p.evaluate(() => document.querySelector('[data-fla="grup-buka"][data-flx="1"]').click()); await p.waitForTimeout(150);
     await p.evaluate(() => document.querySelector('[data-fla="grup-ubah"][data-flx="1"]').click()); await p.waitForTimeout(150);

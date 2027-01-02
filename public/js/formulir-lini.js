@@ -488,11 +488,13 @@ LINI.depo = {
     this.bagian.forEach((b, bi) => {
       if (st.off && st.off[bi]) return;
       const rows = (st.rows[bi] || []).map(r => barisEf(this, b, r)).filter(r => barisTerisi(r, b.kolom)); if (!rows.length) return;
-      const sub = r => [r.satuan, r.ket].filter(Boolean).join(' · ');
-      blok.push({ jenis: 'tabel', q2: true, kelas: 'isl-kartu isl-kartu--dep g-b g-2', headSendiri: true, huruf: huruf(n++), cap: tanpaHuruf(judulTampil(st, bi, b)), sub: b.sub, kolom: [{ h: /REPO/.test(b.judul) ? 'Rute' : 'Layanan', hEn: /REPO/.test(b.judul) ? 'Route' : undefined, w: 280, a: 'l' }, { h: '20 ft', w: 203, a: 'r' }, { h: '40 ft', w: 203, a: 'r' }],
+      const sub = r => r.satuan || '';   /* catatan dicetak di bawah tabelnya, terpisah dari satuan (disetujui 2 Jan 2027) */
+      blok.push({ jenis: 'tabel', q2: true, kelas: 'isl-kartu isl-kartu--dep g-b g-2', headSendiri: true, huruf: huruf(n++), cap: tanpaHuruf(judulTampil(st, bi, b)), sub: b.sub, kolom: [{ h: 'Nama layanan', hEn: 'Service name', w: 280, a: 'l' }, { h: '20 ft', w: 203, a: 'r' }, { h: '40 ft', w: 203, a: 'r' }],
         baris: rows.map(r => ({ c: satuTunggal(b, r) ? [{ v: r.uraian, b: true, sat: sub(r) }, { v: hargaSel(r.h20), rp: true, rpSama: true, cs: 2, a: 'r' }, null] : [{ v: r.uraian, b: true, sat: sub(r) }, { v: hargaSel(r.h20), rp: true }, { v: hargaSel(r.h40), rp: true }] })) });
+      const cat = rows.filter(r => String(r.ket || '').trim()).map(r => ({ k: r.uraian, v: String(r.ket).trim() }));
+      if (cat.length) blok.push({ jenis: 'ctn', baris: cat });
     });
-    return { blok, catatan: [] };   /* catatan "Kolom kosong (—) ..." dihapus di semua lini (4 Nov 2026) */
+    return { blok, catatan: [], gaya3: true };   /* catatan "Kolom kosong (—) ..." dihapus di semua lini (4 Nov 2026) */
   },
   /* kalimat pembuka: daftar blok yang terbit (prototipe 14 Des: "tarif layanan depo container (storage, handling, stripping/stuffing, dan trucking REPO)") */
   rincianDok(st) {
@@ -2647,7 +2649,7 @@ FL.dok = (q) => {
   /* aturan tata letak untuk SEMUA lini: blok tabel/kv tanpa baris dibuang, dan pita jalur hanya dipakai bila tepat di atas sebuah tabel yang berisi */
   const ada2 = b => (b.jenis === 'tabel' || b.jenis === 'kv' || b.jenis === 'chip') ? (b.baris || []).length > 0 : true;
   const bersih = (d.blok || []).filter(ada2).filter((b, i, a) => b.jenis !== 'jalur' || (a[i + 1] && a[i + 1].jenis === 'tabel'));
-  return { blok: bersih.map(b => b.jenis === 'kv' ? { ...b, baris: kv(b.baris) } : b), info: kv(d.info), catatan: d.catatan || [], ...(d.ffInfo ? { ffInfo: d.ffInfo } : {}), ...(d.lampiran && d.lampiran.length ? { lampiran: d.lampiran } : {}), ...(d.infoChip ? { infoChip: true } : {}), ...(d.galLamp ? { galLamp: d.galLamp } : {}), ...(d.skUtuh ? { skUtuh: true } : {}) };
+  return { blok: bersih.map(b => b.jenis === 'kv' ? { ...b, baris: kv(b.baris) } : b), info: kv(d.info), catatan: d.catatan || [], ...(d.ffInfo ? { ffInfo: d.ffInfo } : {}), ...(d.lampiran && d.lampiran.length ? { lampiran: d.lampiran } : {}), ...(d.infoChip ? { infoChip: true } : {}), ...(d.galLamp ? { galLamp: d.galLamp } : {}), ...(d.skUtuh ? { skUtuh: true } : {}), ...(d.gaya3 ? { gaya3: true } : {}) };
 };
 /* syarat tambahan: S&K tipe body/buntut/varian dari master, ketentuan dinamis. FF: menggantikan seluruh S&K. */
 FL.rincianDok = f => { const cfg = cfgDari(f); return cfg && cfg.rincianDok ? cfg.rincianDok(f.s) : null; };
