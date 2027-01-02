@@ -5,6 +5,24 @@
   var k = Object.create(null);
   Object.assign(k, {
 /*K-MULAI*/
+    "Ubah judul kolom": "Edit column titles",
+    "Judul kolom 1": "Column 1 title",
+    "Judul kolom 2": "Column 2 title",
+    "Judul kolom 3": "Column 3 title",
+    "Keterangan blok (opsional)": "Block description (optional)",
+    "Keterangan blok": "Block description",
+    "Naikkan blok": "Move block up",
+    "Turunkan blok": "Move block down",
+    "Blok layanan": "Service blocks",
+    "+ Tambah blok satu harga": "+ Add single-price block",
+    "+ Tambah blok dua harga": "+ Add two-price block",
+    "Jadikan tarif ini bawaan PLB": "Set these rates as PLB defaults",
+    "Tarif samar = bawaan; pekat = sudah diubah.": "Faded rate = default; solid = changed.",
+    "Tarif bawaan PLB disimpan.": "PLB default rates saved.",
+    "Hanya akun master yang boleh mengatur tarif bawaan.": "Only the master account can set default rates.",
+    "Handling gudang": "Warehouse handling",
+    "Trucking LCL": "LCL trucking",
+    "Blok baru": "New block",
     /* K-FF */
     "Jenis penawaran": "Quotation type",
     "Internasional": "International",

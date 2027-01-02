@@ -69,6 +69,10 @@ Berlaku untuk **fitur, konsep, menu, atau logika baru** (bukan perbaikan bug kec
 - Letak di PDF (usulan, menunggu pemilik menyetujui prototipe): daftar bernomor di bawah tabel bloknya.
 - **Agen wajib mengingatkan pemilik** bila menemukan lini, halaman, atau template yang belum memenuhi aturan ini, dan menambahkannya saat lini itu direvisi. Lini yang ada belum diaudit.
 
+## Judul bisa diketik di setiap quotation (aturan baku pemilik, 2 Jan 2027)
+- Prinsip yang sama untuk susunan (aturan pemilik, 2 Jan 2027): **setiap form quotation harus bisa menambah blok, menambah kolom, mengedit, serta menggeser dan mengubah urutan** blok dan layanan. Belum dipenuhi semua lini; rancang dan sepakati dulu sebelum dibangun.
+- Di setiap lini dan template quotation, **judul blok, judul kolom tabel (termasuk "Nama layanan"), dan nama layanan bisa diganti dengan diketik** saat diperlukan, dan ikut tercetak. Berlaku penuh di PLB (versi 4); lini lain belum: ingatkan pemilik dan tambahkan saat lini itu direvisi.
+
 ## Bahasa dokumen (aturan pemilik, 4 Nov 2026)
 - **Bila bahasa quotation diganti ke English, SEMUA yang tampil di dokumen (PDF, pratinjau, Word) harus English, di semua lini dan semua quotation yang terbit**: S&K, judul blok, label kolom, satuan, catatan, info, kalimat pembuka/penutup, judul dokumen (tanpa subjudul Indonesia). Hanya isian bebas user (nama customer, rute, lokasi, nama layanan buatan sendiri) yang boleh tetap apa adanya.
 - Teks statis lini yang baru ditambahkan di `formulir-lini.js` atau `app-core.js` **wajib punya terjemahan** di `DOK_EN` / `DOK_EN_POLA` (app-core.js) atau `FL.TNC_LINI_EN` (S&K bawaan lini). Uji asap `tests/asap/uji-asap.js` merender dokumen English tiap lini dan gagal bila masih ada teks Indonesia; tambahkan kata Indonesia baru ke pola `ID` di tes itu bila perlu.

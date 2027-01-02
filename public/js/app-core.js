@@ -1923,7 +1923,7 @@ const PENG_AWAL = () => ({
   nomor: { reset: 'bulanan', digit: 3, prefix: 'ISL', format: '{prefix}/{jenis}/{YY}{MM}/{seq}', seri: [{ kode: 'QL-ISL', jenis: 'QL', nama: 'Umum', awal: 0 }] },
   tindakLanjutHari: 3,
   pengingat: { minggu: false, bulan: true },
-  templateLini: {}, tabelLini: {}, tabelUniversal: UNI_AWAL(), kalimatLini: {}, syaratLini: {}, presetKalimat: [], tncGabung: true,
+  templateLini: {}, plbBawaan: {}, tabelLini: {}, tabelUniversal: UNI_AWAL(), kalimatLini: {}, syaratLini: {}, presetKalimat: [], tncGabung: true,
   aset: { ttd: null, cap: null, ttdContoh: false, capContoh: false },
   pembuka: { id: kalimatBaku('', 'pembuka', 'id'), en: kalimatBaku('', 'pembuka', 'en') },
   penutup: { id: kalimatBaku('', 'penutup', 'id'), en: kalimatBaku('', 'penutup', 'en') },
@@ -2375,6 +2375,11 @@ const LINI_MIN_MATI = new Set(['customs_clearance', 'freight_forwarding']);
 Object.assign(window.__islCU, {
   tarifMinAktif: lini => { const v = (PENG.tarifMinAktif || {})[lini]; return typeof v === 'boolean' ? v : !LINI_MIN_MATI.has(lini); },
   isiCepatAtur: lini => { const v = (PENG.isiCepat || {})[lini]; return v && Array.isArray(v.rute) ? v : null; },
+  plbBawaan: () => PENG.plbBawaan,
+  simpanPlbBawaan: async t => {
+    if (!masterSaja()) throw new Error('Hanya akun master yang boleh mengatur tarif bawaan.');
+    const baru = clone(PENG); baru.plbBawaan = t; await Repo.simpanPengaturan(baru);
+  },
   rekJualAtur: (lini, kunci) => { const v = ((PENG.rekJual || {})[lini] || {})[kunci]; return Number(v) > 0 ? Number(v) : null; },
   tarifMinAtur: (lini, kunci) => { const v = ((PENG.tarifMin || {})[lini] || {})[kunci]; return Number(v) > 0 ? Number(v) : null; },
   simpanTarifMin: async (lini, kunci, nilai) => {
@@ -6263,6 +6268,25 @@ function enIsi(o, teksId) { const en = terjemahOtomatis(teksId); if (en) { o.en 
 /* ===== Dokumen berbahasa Inggris: SEMUA teks di dokumen harus English (aturan pemilik, 4 Nov 2026) =====
    Teks statis blok lini (judul, kolom, label, catatan, satuan) dan butir S&K dari mesin formulir diterjemahkan di sini. Isian bebas user (nama rute, lokasi, nama layanan buatan sendiri) tetap apa adanya. */
 const DOK_EN = new Map(Object.entries({
+  "Penanganan kepabeanan per kontainer, LCL, atau breakbulk": "Customs handling per container, LCL, or breakbulk",
+  "Handling gudang": "Warehouse handling",
+  "Bongkar muat in dan out di gudang": "Loading and unloading in and out of the warehouse",
+  "Pemindahan container dan kargo": "Container and cargo movement",
+  "Indoor atau outdoor, harian atau bulanan": "Indoor or outdoor, daily or monthly",
+  "per m² / bulan": "per m² / month",
+  "2 CBM pertama": "first 2 CBM",
+  "per CBM berikutnya": "per additional CBM",
+  "1–3 revenue ton": "1–3 revenue tons",
+  "per revenue ton di atas 3": "per revenue ton above 3",
+  "per unit / trip": "per unit / trip",
+  "Per trip, pelabuhan ke gudang PLB atau sebaliknya": "Per trip, port to the PLB warehouse or vice versa",
+  "Pelabuhan ke gudang PLB": "Port to the PLB warehouse",
+  "Handling LCL in": "LCL handling in",
+  "Handling LCL out": "LCL handling out",
+  "Lartas surveyor inspection": "Restricted goods surveyor inspection",
+  "Repo Gudang PLB": "Repositioning, PLB warehouse",
+  "Import Gudang PLB": "Import, PLB warehouse",
+  "Blok baru": "New block",
   /* Sewa Unit: tiga tipe (lepas kunci, driver, driver + operasional) */
   'Tipe kendaraan': 'Vehicle type', 'Tahun': 'Year', 'Tipe box': 'Body type', 'Kubikasi': 'Volume', 'Tonase': 'Tonnage', 'Deposit (Rp)': 'Deposit (IDR)', 'Tipe sewa': 'Rental type',
   'Lepas kunci': 'Bare rental (no driver)', 'Dengan driver': 'With driver', 'Driver + operasional': 'Driver + operations',

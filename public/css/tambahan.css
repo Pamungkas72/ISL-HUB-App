@@ -310,6 +310,7 @@ details.fl-kartu > summary{cursor:pointer;list-style:none}
 .fl textarea{min-height:90px;resize:vertical}
 .fl input:focus,.fl select:focus,.fl textarea:focus{outline:2px solid var(--mr-accent,#2B7BBF);outline-offset:0;border-color:transparent}
 .fl input.fl-n{text-align:right;font-variant-numeric:tabular-nums}
+.fl input.fl-n[data-bawaan]:not([type="checkbox"]):not([type="radio"]):not([type="file"]){color:var(--mr-muted);font-weight:400}
 .fl-tbl{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:4px;border:1px solid var(--mr-border);border-radius:10px}
 .fl-tbl table{width:100%;border-collapse:collapse;font-size:13px;min-width:560px}
 .fl-tbl th{background:var(--mr-navy,#10233F);color:#fff;text-align:left;padding:8px;font-weight:600;white-space:nowrap;font-size:12px}

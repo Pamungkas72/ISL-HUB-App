@@ -53,6 +53,10 @@ const SKENARIO = {
   minim: { ...dasar, foto: [], sak: { b: 0, d: 0, e: 0, f: 0, g: 0, h: 0, ft: 0, ot: 0, mb: 0, md: 0, dp: 0, dg: 0, sab: 0 } },
   // baris tambahan dua per blok
   tambah: { ...dasar, foto: [], x: Object.fromEntries([...'abcdefgh'].map(k => [k, [1, 2].map(i => ({ n: `Extra ${k}${i}`, k: '', u: 'per trip', t: 111000 + i, u2: 'per trip', t2: 222000 + i }))])) },
+  // template ver 4: tarif bawaan, blok diganti nama, blok buatan, catatan
+  v4: { ver: 4, spek: dasar.spek, luas: 2000, masa: null, dm: 'bln', depBln: 2, depNom: null, tr: '7', tj: 30, sak: { a: 1, b: 1, c: 1, d: 1, e: 1, f: 1, g: 1, h: 1, i: 1, ft: 0, ot: 1, mb: 1, md: 1, dp: 1, dg: 1, sab: 0 }, foto: [],
+    t: Object.fromEntries('bcIn bcOut eseal cc20a cc20b cc40a cc40b lclA lclB bbA bbB h20 h40 hIn hOut lolo20 lolo40 move sInH sInB sOutH sOutB rp20 rp40 im20 im40 tlA tlB lartas inv fisik mutasi otK otL'.split(' ').map((k, i) => [k, 100000 + i * 1000])),
+    bk: [{ id: 'z1' }], bn: { z1: { cap: 'Value added' }, a: { h0: 'Kolom Khusus X' } }, x: { z1: [{ n: 'Repacking', k: '', u: '', t: 123000 }] }, nt: { bcIn: 'H-1' } },
   // data lama (mesin pilih): harga jual eksplisit dan satu harga dari modal
   lama: { pilih: { b0: { jual: 1100000 }, b6: { jual: 400000 }, b12: { modal: 250000 } }, mk: 20, info: { luas: '2500', masaBulan: '12' }, foto: [] }
 };
@@ -109,6 +113,12 @@ async function render(p, nama, bhs) {
   const f = await p.evaluate(() => { const Q = window.__qt._Q, s = Q.edit.formLini.s, h = []; delete s.x; Object.assign(s.sak || (s.sak = {}), { b: 1, d: 1, e: 1, f: 1, g: 1, h: 1 }); window.__qt.gambar(); const klik = (a, x) => document.querySelector(`[data-fla="${a}"][data-flx="${x}"]`).click();
     for (const k of 'abcdefgh') { klik('g-tambah', k); klik('g-tambah', k); const e = document.querySelector(`[data-fl="x.${k}.1.t"]`); e.value = '12000'; e.dispatchEvent(new Event('input', { bubbles: true })); const v = window.ISLFL.validasi(Q.edit).length; klik('g-hapus', k + '|0'); h.push([s.x[k].length, s.x[k][0].t, v].join()); s.x[k][0].n = 'X'; } return h; });
   cek(f.every(x => x === '1,12000,1'), 'tambah: tombol tambah/hapus atau validasi nama salah: ' + f.join(' | '));
+  cek(hasil.v4id.hur.join('') === 'ABCDEFGHIJ' && /Handling gudang/.test(t('v4id')) && /Trucking LCL/.test(t('v4id')) && /Value added/.test(t('v4id')) && /kolom khusus x/i.test(t('v4id')) && /Repacking/.test(t('v4id')) && /H-1/.test(t('v4id')) && /luas area dikunci/.test(t('v4id')) && !/2\.000 m²/.test(t('v4id')), 'v4: blok/S&K salah ' + hasil.v4id.hur.join(''));
+  const g = await p.evaluate(() => { const Q = window.__qt._Q; Q.edit = null; window.__qt.baru('c1'); window.ISLFL.terapkanAwal(Q.edit, 'gudang_plb'); const s = () => Q.edit.formLini.s; s().t0 = { bcIn: 5000 }; s().t.bcIn = 5000; window.__qt.gambar();
+    const klik = (a, x) => document.querySelector(`[data-fla="${a}"]${x === undefined ? '' : `[data-flx="${x}"]`}`).click(), samar = () => document.querySelector('[data-fl="t.bcIn"]').hasAttribute('data-bawaan'), a = samar();
+    const e = document.querySelector('[data-fl="t.bcIn"]'); e.value = '6000'; e.dispatchEvent(new Event('input', { bubbles: true })); const b = samar();
+    klik('p-btambah', '1'); const n = s().bk.length; klik('p-geser', 'b|-1'); const u = s().urut.slice(0, 2).join(); klik('p-bhapus', s().bk[0].id); return [s().ver, a, b, n, u, s().bk.length].join(); });
+  cek(g === '4,true,false,1,b,a,0', 'v4: tombol blok atau tarif samar salah: ' + g);
   // data lama bermigrasi: harga jual, harga dari modal, S&K tetap tampil
   cek(/1\.100\.000/.test(t('lamaid')) && /400\.000/.test(t('lamaid')) && hasil.lamaid.baris.length >= 3, 'lama: harga data lama tidak bermigrasi: ' + hasil.lamaid.baris.join('; '));
   cek(err.length === 0, 'galat konsol: ' + err.slice(0, 3).join(' | '));
