@@ -27,3 +27,5 @@ Acuan: tab Trailer prototipe saat ini (menggantikan tabel di atas bila berbeda).
 | Fitur aplikasi (port, harga referensi, multi drop, tarif minimum) | dipertahankan |
 | Blok REPO dan Domestik | tampil sejak awal, bentuk sama dengan Import |
 | Ukuran 45 ft | tidak ada di bawaan; ditambah lewat "+ Tambah kolom" |
+
+**Saat dibangun (2 Jan 2027, jawaban pemilik):** kolom 45 ft ditambah lewat "+ Tambah kolom" (judul diawali "45 ft" menjadi kolom harga); multi drop lebih dari 6 titik masuk lampiran "rute A" di bawah tabel.

@@ -118,6 +118,12 @@ const renderRt = (p, m) => p.evaluate(async m => {
     const lihat = u => { st.ukr = u; window.ISLFL.sinkron(e); const t = window.__qt._R.bangunModel(e, window.__islCU.S.customers[0]).fl.blok.find(b => b.jenis === 'tabel'); return [t.kolom.slice(1).map(k => k.h).join(), t.baris[0].c.slice(1).map(x => x.v).join()]; };
     return { awal: lihat(undefined), semua: lihat({ h45: true }), hanya45: lihat({ h20: false, h40: false, h45: true }) };
   });
+  const md7 = await p.evaluate(() => {
+    const e = window.__qt._Q.edit, st = e.formLini.s; st.ukr = undefined; st.off = {}; st.rows = { 2: [{ g: 'm', rute: 'Jakarta - Bali', drop: ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7'], h20: 9000000, h40: 0, bnt: '' }] };
+    window.ISLFL.sinkron(e); const b = window.__qt._R.bangunModel(e, window.__islCU.S.customers[0]).fl.blok;
+    return [b.find(x => x.jenis === 'tabel').baris[0].c[0].via, (b.find(x => x.jenis === 'dzn') || { rute: [] }).rute.map(x => x.h + ':' + x.v.split(' → ').length)];
+  });
+  cek(md7[0] === '7 titik (rute A)' && md7[1][0] === 'A:9', 'multi drop lebih dari 6 titik harus pindah ke lampiran: ' + JSON.stringify(md7));
   cek(uk.awal.join('/') === '20 FT,40 FT/2.000.000,—' && uk.semua.join('/') === '20 FT,40 FT,45 FT/2.000.000,—,2.600.000' && uk.hanya45.join('/') === '45 FT/2.600.000', 'saklar ukuran: ' + JSON.stringify(uk));
   // multi drop: titik di luar paket hanya di S&K, tanpa luapan, English tanpa kata Indonesia
   const md = await p.evaluate(async () => {
