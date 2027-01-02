@@ -316,6 +316,21 @@ body.mode-hp header .wrap,body.mode-hp main{display:none}
 .badan table.x .r{text-align:right}.badan table.x tr.tot td{font:800 11px ISLPJS,Arial;background:#EFF7FD}
 .badan .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.badan .chips span{background:#EFF7FD;border-radius:8px;padding:4px 10px;font-size:10px}
 .badan .gal{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0}.badan .gal figure{margin:0}.badan .gal img{width:100%;height:190px;object-fit:cover;border-radius:10px;display:block}.badan .gal figcaption{font-size:10px;color:#5D7085}
+/* desain I: tombol kepala truk dan pop-up head/sasis */
+.ic.truk{color:var(--mu);display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--bd);border-radius:9px;min-width:36px}
+.ic.truk.ada{color:#1E8FC0;border-color:#1E8FC0;background:var(--soft)}
+.tag-truk{padding:0 10px 2px;font-size:11.5px;font-weight:800;color:#1E8FC0}
+#truk-pop .lapis{position:fixed;inset:0;z-index:40}
+#truk-pop .pop{position:fixed;z-index:41;width:400px;max-width:100vw;max-height:calc(100vh - 16px);overflow:auto;background:var(--sf);border:1px solid var(--bd);border-radius:14px;box-shadow:0 14px 36px rgba(16,35,63,.28);padding:14px}
+#truk-pop .jdl{display:flex;justify-content:space-between;align-items:baseline;gap:8px}#truk-pop small{color:var(--mu);font-size:11px;font-weight:400}
+#truk-pop .lbl2{font-size:10.5px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--mu);margin:10px 0 6px}
+#truk-pop .dua{display:grid;grid-template-columns:1fr 1fr;gap:8px}#truk-pop .empat{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#truk-pop .op{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 4px;border:1.5px solid var(--bd);border-radius:11px;background:var(--sf);color:var(--mu);font-size:12px;font-weight:700;min-height:74px}
+#truk-pop .op[aria-pressed=true]{border-color:#F7941D;background:rgba(247,148,29,.12);color:var(--tx)}
+#truk-pop .lain{display:flex;gap:8px}#truk-pop .lain input{flex:1;min-width:0}
+#truk-pop .kep{margin-top:8px;border:1.5px solid #F7941D;border-radius:999px}
+#truk-pop .kaki2{display:flex;justify-content:space-between;margin-top:12px;gap:8px}
+@media(max-width:719px){#truk-pop .lapis{background:rgba(0,0,0,.4)}#truk-pop .pop{left:0;right:0;bottom:0;width:auto;border-radius:20px 20px 0 0;max-height:85vh}#truk-pop .empat{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -506,20 +521,38 @@ const kartuAtur = d => {
     <label class="cek"><input type="checkbox" data-a="internal" ${d.internal ? 'checked' : ''}> Tampilkan internal (tarif minimum, kalkulator; tidak ikut PDF)</label>${d.internal ? '<button type="button" data-a="kalk">Kalkulator biaya rute (internal)</button>' : ''}</div>`;
 };
 /* isian tambahan di bawah baris: sasis (Trailer), layanan (Distribusi), titik drop */
-const kendali = (r, i, j, s) => {
-  const g = s < 0 ? r : r.sas[s], x = `${i}.${j}.${s}`;
-  return `<label><input type="checkbox" data-a="hd" data-x="${x}" ${g.hd ? 'checked' : ''}> Head Tronton</label><div class="seg" role="group" aria-label="Sasis berat">Sasis berat ${SASIS.map(n => `<button type="button" data-a="sasis" data-x="${x}.${n}" aria-pressed="${g.bnt === n}">${n}</button>`).join('')}</div>`;
-};
+/* head dan sasis (desain I, disetujui pemilik 2 Jan 2027): Engkel + Skeleton bawaan, tidak dicetak */
+const labelTruk = g => [g.hd ? 'Head Tronton' : '', g.bnt || ''].filter(Boolean).join(' · ');
+const svgTruk = (w, t) => `<svg width="${w}" height="${Math.round(w * .82)}" viewBox="0 0 44 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M9 28V9c0-3 2-5 5-5h16c3 0 5 2 5 5v19z"/><path d="M13 9h18v8H13z"/><path d="M9 22h26M14 25h3M27 25h3"/><path d="M9 13H6v5M35 13h3v5"/><path d="M12 28v5h5v-5M27 28v5h5v-5"/>${t ? '<path d="M7 29v4M37 29v4"/>' : ''}</svg>`;
+const svgSasis = k => `<svg width="54" height="22" viewBox="0 0 54 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${{ Skeleton: '<path d="M3 9h48M3 13h48M10 9v4M20 9v4M32 9v4M44 9v4"/>', Flatbed: '<path d="M3 8h48v5H3z"/>', Lowbed: '<path d="M3 7h9v7h30V7h9"/>', Dolly: '<path d="M3 11h14M17 8h26v6H17z"/>' }[k]}<circle cx="${k === 'Dolly' ? 26 : 9}" cy="18" r="2.6"/><circle cx="${k === 'Dolly' ? 36 : 46}" cy="18" r="2.6"/></svg>`;
+const tombolTruk = (x, g) => `<button type="button" class="ic truk${labelTruk(g) ? ' ada' : ''}" data-a="truk" data-x="${x}" title="Head dan sasis" aria-label="Head dan sasis${labelTruk(g) ? ': ' + esc(labelTruk(g)) : ''}">${svgTruk(24, g.hd)}</button>`;
+let trukBuka = null;
+function gambarTruk() {
+  let w = $('#truk-pop');
+  if (!trukBuka || tab !== 'trailer') { w?.remove(); trukBuka = null; return; }
+  if (!w) { w = document.createElement('div'); w.id = 'truk-pop'; document.body.append(w); }
+  const g = garisX(trukBuka), op = (a, v, on, gbr, nama, ket) => `<button type="button" class="op" data-a="${a}" data-x="${esc(v)}" aria-pressed="${on}">${gbr}${nama}${ket ? `<small>${ket}</small>` : ''}</button>`;
+  w.innerHTML = `<div class="lapis" data-a="truk-tutup"></div><div class="pop" role="dialog" aria-label="Head dan sasis"><div class="jdl"><b>Head dan sasis</b><small>Bawaan tidak tercetak</small></div>
+    <div class="lbl2">Head truk</div><div class="dua">${op('truk-head', '', !g.hd, svgTruk(40), 'Engkel', 'bawaan')}${op('truk-head', '1', !!g.hd, svgTruk(40, 1), 'Tronton', '')}</div>
+    <div class="lbl2">Sasis</div><div class="empat">${['Skeleton', ...SASIS].map(k => op('truk-sasis', k === 'Skeleton' ? '' : k, (g.bnt || 'Skeleton') === k, svgSasis(k), k, k === 'Skeleton' ? 'bawaan' : '')).join('')}</div>
+    <div class="lbl2">Sasis lain (ketik sendiri)</div><div class="lain"><input id="truk-lain" placeholder="mis. Car carrier" aria-label="Sasis lain"><button type="button" class="pr" data-a="truk-lain">Tambah</button></div>
+    ${g.bnt && !SASIS.includes(g.bnt) ? `<button type="button" class="kep" data-a="truk-sasis" data-x="">${esc(g.bnt)} ✕</button>` : ''}
+    <div class="kaki2"><button type="button" data-a="truk-awal">Kembalikan bawaan</button><button type="button" class="pr" data-a="truk-tutup">Selesai</button></div></div>`;
+  // desktop: di bawah tombolnya; HP: lembar dari bawah (CSS)
+  const t = $(`[data-a="truk"][data-x="${trukBuka}"]`), kotak = w.querySelector('.pop');
+  if (t && innerWidth >= 720) { const q = t.getBoundingClientRect(); kotak.style.left = Math.max(8, Math.min(q.left - 180, innerWidth - kotak.offsetWidth - 8)) + 'px'; kotak.style.top = Math.max(8, Math.min(q.bottom + 6, innerHeight - kotak.offsetHeight - 8)) + 'px'; }
+}
+document.addEventListener('keydown', e => { if (trukBuka && e.key === 'Escape') { trukBuka = null; gambarTruk(); } else if (e.target.id === 'truk-lain' && e.key === 'Enter') { e.preventDefault(); $('[data-a="truk-lain"]').click(); } });
 const barisExt = (b, r, i, j) => {
   if (LX[tab]?.ext) return LX[tab].ext(b, r, i, j, `blok.${i}.baris.${j}`);
   const dist = tab === 'dist', trl = tab === 'trailer', drop = dist || b.multi, x = `${i}.${j}`, p = `blok.${i}.baris.${j}`;
   if (tab === 'unit' && !b.uj) return `<div class="ext">${SPEK_UNIT.filter(([f]) => f !== 'jumlah' || L().tipeSewa && L().tipeSewa !== 'lepas').map(([f, t]) => `<label class="drp">${t}<input data-p="${p}.${f}" value="${esc(r[f])}"></label>`).join('')}</div>`;
   if (!dist && !trl) return '';
   const titik = drop ? (r.drop || []).map((t, n) => `<label class="drp">Titik drop ${n + 2}<input data-p="${p}.drop.${n}" value="${esc(t)}" placeholder="Kota titik drop"><button type="button" class="ic" data-a="drop-hapus" data-x="${x}.${n}" aria-label="Hapus titik drop ${n + 2}">✕</button></label>`).join('') : '';
-  return `<div class="ext">${trl ? kendali(r, i, j, -1) : ''}${dist && b.skema === 'pasangan' ? `<label class="drp">Asal<input data-p="${p}.asal" value="${esc(r.asal)}" placeholder="Kota asal"></label>` : ''}${dist ? `<div class="seg" role="group" aria-label="Service">${['Reguler', 'Express'].map(v => `<button type="button" data-a="svc" data-x="${x}.${v}" aria-pressed="${(r.svc || 'Reguler') === v}" ${v === 'Express' && r.drop?.length ? 'disabled title="Express tidak tersedia untuk multi drop"' : ''}>${v}</button>`).join('')}</div>${[['tkbm', 'TKBM termasuk'], ['asr', 'Asuransi termasuk']].map(([f, t]) => `<label><input type="checkbox" data-a="cek" data-x="${x}.${f}" ${r[f] ? 'checked' : ''}> ${t}</label>`).join('')}` : ''}${titik}${trl ? `<button type="button" class="chip" data-a="sas-tambah" data-x="${x}">+ Sasis lain</button>` : ''}${drop ? `<button type="button" class="chip" data-a="drop-tambah" data-x="${x}">+ Titik drop</button>` : ''}</div>`;
+  return `<div class="ext">${dist && b.skema === 'pasangan' ? `<label class="drp">Asal<input data-p="${p}.asal" value="${esc(r.asal)}" placeholder="Kota asal"></label>` : ''}${dist ? `<div class="seg" role="group" aria-label="Service">${['Reguler', 'Express'].map(v => `<button type="button" data-a="svc" data-x="${x}.${v}" aria-pressed="${(r.svc || 'Reguler') === v}" ${v === 'Express' && r.drop?.length ? 'disabled title="Express tidak tersedia untuk multi drop"' : ''}>${v}</button>`).join('')}</div>${[['tkbm', 'TKBM termasuk'], ['asr', 'Asuransi termasuk']].map(([f, t]) => `<label><input type="checkbox" data-a="cek" data-x="${x}.${f}" ${r[f] ? 'checked' : ''}> ${t}</label>`).join('')}` : ''}${titik}${trl ? `<button type="button" class="chip" data-a="sas-tambah" data-x="${x}">+ Harga sasis lain</button>` : ''}${drop ? `<button type="button" class="chip" data-a="drop-tambah" data-x="${x}">+ Titik drop</button>` : ''}</div>`;
 };
 const hargaSel = (b, r, g, i, j, s) => b.kol.map((k, h) => `<div class="hg"><span class="lb">${esc(k)}</span><input class="n" inputmode="${b.teks?.[h] ? 'text' : 'numeric'}" ${b.teks?.[h] ? 'data-teks' : ''} data-p="blok.${i}.baris.${j}.sas.${s}.h.${h}" value="${esc(g.h[h])}" placeholder="${refNilai(b, r, g, h) || '0'}" aria-label="${esc(k)}">${petunjukMin(b, r, g, i, j, h)}</div>`).join('');
-const barisSas = (b, r, i, j) => (r.sas || []).map((g, s) => `<div class="sas"><span class="sas-l">Sasis lain</span>${hargaSel(b, r, g, i, j, s)}<div class="act"><button type="button" class="ic" data-a="sas-hapus" data-x="${i}.${j}.${s}" aria-label="Hapus baris sasis">✕</button></div></div><div class="ext">${kendali(r, i, j, s)}</div>`).join('');
+const barisSas = (b, r, i, j) => (r.sas || []).map((g, s) => `<div class="sas"><span class="sas-l">${esc(labelTruk(g) || 'Skeleton')}</span>${hargaSel(b, r, g, i, j, s)}<div class="act"><button type="button" class="ic" data-a="sas-hapus" data-x="${i}.${j}.${s}" aria-label="Hapus baris sasis">✕</button>${tombolTruk(`${i}.${j}.${s}`, g)}</div></div>`).join('');
 /* APP-SALIN mulai (dibuat alat/salin-app-form.py, jangan diedit) */
 const APP = (() => {
 const num = v => typeof v === 'number' ? v : Number(String(v ?? '').replace(/\./g, '').replace(',', '.').replace(/[^0-9.-]/g, '')) || 0;
@@ -1213,17 +1246,17 @@ const gambar = () => {
     ${b.off || tab !== 'dist' ? '' : `<div class="g2" style="margin-top:8px"><label class="f">Skema pick up<select data-p="blok.${i}.skema">${SKEMA.map(([v, t]) => `<option value="${v}"${(b.skema || '') === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>${b.skema === 'tetap' ? `<label class="f">Pick up (semua tujuan)<input data-p="blok.${i}.pickup" value="${esc(b.pickup)}" placeholder="Jakarta (Gudang Contoh)"></label>` : ''}</div>`}
     ${b.off ? '' : `<div class="tb${tu() ? ' tu' : ''}" style="--n:${b.kol.length}"><div class="kol k${b.kol.length}"><input data-p="blok.${i}.hn" value="${esc(b.hn ?? 'Nama layanan')}" aria-label="Judul kolom layanan">${tu() ? '' : `<input data-p="blok.${i}.hs" value="${esc(b.hs ?? 'Satuan')}" aria-label="Judul kolom satuan">`}${b.kol.map((k, j) => `<div class="hk"><input data-p="blok.${i}.kol.${j}" value="${esc(k)}" placeholder="Judul kolom" aria-label="Judul kolom ${j + 1}">${b.kol.length > 1 && !b.dua ? `<button type="button" data-a="kol-hapus" data-x="${i}.${j}" aria-label="Hapus kolom ${esc(k)}">✕</button>` : ''}</div>`).join('')}<span></span></div>
     ${b.baris.map((r, j) => `<div class="rw${b.kol.length > 1 ? ' multi' : ''}${r.sembunyi ? ' sembunyi' : ''}">
-      <div class="nma"><button type="button" class="grip" data-geser="baris" data-x="${i}.${j}" title="Tekan lalu geser untuk mengurutkan" aria-label="Geser layanan ${esc(r.n)} (atau panah atas, bawah)">${GRIP}</button><div class="kotak"><textarea class="s" rows="1" data-p="blok.${i}.baris.${j}.n" placeholder="Nama layanan" aria-label="Nama layanan">${esc(r.n)}</textarea><textarea class="ct" rows="1" data-p="blok.${i}.baris.${j}.cat" placeholder="+ catatan (opsional)" aria-label="Catatan ${esc(r.n)}">${esc(r.cat)}</textarea></div></div>
+      <div class="nma"><button type="button" class="grip" data-geser="baris" data-x="${i}.${j}" title="Tekan lalu geser untuk mengurutkan" aria-label="Geser layanan ${esc(r.n)} (atau panah atas, bawah)">${GRIP}</button><div class="kotak"><textarea class="s" rows="1" data-p="blok.${i}.baris.${j}.n" placeholder="Nama layanan" aria-label="Nama layanan">${esc(r.n)}</textarea>${tab === 'trailer' && labelTruk(r) ? `<div class="tag-truk">${esc(labelTruk(r))}</div>` : ''}<textarea class="ct" rows="1" data-p="blok.${i}.baris.${j}.cat" placeholder="+ catatan (opsional)" aria-label="Catatan ${esc(r.n)}">${esc(r.cat)}</textarea></div></div>
       ${tu() ? '' : `<div class="cat">${bertingkat(b) && lcl(r) ? `<label class="min">Minimum<input inputmode="numeric" data-p="blok.${i}.baris.${j}.min" value="${esc(r.min ?? 2)}" aria-label="Minimum ${unitMin(r)}">${unitMin(r)}</label>` : (b.dua ? ['c', 'c2'] : ['c']).map(f => `<input data-p="blok.${i}.baris.${j}.${f}" value="${esc(r[f])}" placeholder="Satuan, mis. per dokumen" aria-label="Satuan">`).join('')}</div>`}
       ${b.kol.map((k, h) => `<div class="hg"><span class="lb">${esc(k)}</span>${(b.dua ? [0, 1] : [h]).map(x => `<input class="n${samar(r, x)}" inputmode="${b.teks?.[h] ? 'text' : 'numeric'}" ${b.teks?.[h] ? 'data-teks' : ''} data-p="blok.${i}.baris.${j}.h.${x}" value="${esc(r.h[x])}" placeholder="${b.teks?.[h] ? 'Isi' : refNilai(b, r, r, h) || '0'}" aria-label="${esc(b.dua ? r[x ? 'c2' : 'c'] : k)}">`).join('')}${h < 2 && ket(b, r, h) ? `<small>${esc(ket(b, r, h))}</small>` : ''}${petunjukMin(b, r, r, i, j, h)}</div>`).join('')}
-      <div class="act"><button type="button" class="ic" data-a="baris-hapus" data-x="${i}.${j}" aria-label="Hapus layanan ${esc(r.n)}">✕</button><button type="button" class="ic pensil" data-a="cat-buka" data-x="${i}.${j}" title="Tambah catatan" aria-label="Catatan ${esc(r.n)}">✎</button></div>
+      <div class="act"><button type="button" class="ic" data-a="baris-hapus" data-x="${i}.${j}" aria-label="Hapus layanan ${esc(r.n)}">✕</button>${tab === 'trailer' ? tombolTruk(`${i}.${j}.-1`, r) : ''}<button type="button" class="ic pensil" data-a="cat-buka" data-x="${i}.${j}" title="Tambah catatan" aria-label="Catatan ${esc(r.n)}">✎</button></div>
       ${barisExt(b, r, i, j)}${barisSas(b, r, i, j)}
       </div>`).join('') || '<div class="mu" style="padding:10px 0">Belum ada layanan di blok ini.</div>'}
     </div><div class="pdf" id="pdf${i}" ${daftarCatatan(b) && tab !== 'trailer' ? '' : 'hidden'}>Di PDF, di bawah tabel:<ol>${daftarCatatan(b)}</ol></div>${b.sk === undefined ? '' : `<label class="f sk">Catatan di syarat dan ketentuan<textarea class="s" rows="2" data-p="blok.${i}.sk">${esc(b.sk)}</textarea></label>`}<div class="tmb"><button type="button" class="add" data-a="baris-tambah" data-x="${i}">+ Tambah layanan</button>${S._kat?.[tab]?.length ? `<button type="button" class="add" data-a="kat-pakai" data-x="${i}">+ Dari katalog</button>` : ''}${!b.dua && b.kol.length < 5 ? `<button type="button" class="add" data-a="kol-tambah" data-x="${i}">+ Tambah kolom</button>` : ''}${tab === 'dist' ? `<button type="button" class="add" data-a="tpl" data-x="${i}">⚡ Isi rute dari template</button><button type="button" class="add" data-a="salin-bawah" data-x="${i}">Salin harga ke bawah ↓</button><button type="button" class="add" data-a="isi-persen" data-x="${i}">Isi kolom dari kolom lain ±%</button><button type="button" class="add" data-a="hapus-kosong" data-x="${i}">Hapus baris kosong</button>` : ''}${b.ref && tab === 'trailer' ? `<button type="button" class="add" data-a="isi-ref" data-x="${i}">Isi semua tujuan gudang (rekomendasi)</button>` : ''}</div>`}
   </section>`).join('') +
   `<div class="foot"><button type="button" class="pr" data-a="blok-tambah">+ Tambah blok</button><button type="button" data-a="bawaan">Kembalikan bawaan</button></div>` + `<div class="card"><h2>Pratinjau PDF (ikut berubah)</h2><div class="mu" style="margin-bottom:8px">Baris samar belum berharga, jadi tidak ikut tercetak.</div>${pilihVarian()}<div class="bingkai"><div id="pdfh"></div></div></div>` + kartuEditor(d) + kartuKirim(d);
   document.querySelectorAll('[data-a=tab]').forEach(t => t.setAttribute('aria-pressed', t.dataset.x === tab));
-  gambarRail();
+  gambarRail(); gambarTruk();
   document.querySelectorAll('textarea').forEach(tinggi);
   gambarPdf();
 };
@@ -1274,8 +1307,12 @@ const aksi = {
   'cc-arah': x => { const d = L(), laut = bagianAktif(d, 'Pelabuhan'), udara = bagianAktif(d, 'Bandara'); d.arah = x.toLowerCase(); aturCc(d, laut, udara); ccSaring(d); const c = d.cust ||= {}; if (!c.judul || c.judul.startsWith(JUDUL.cc)) c.judul = `${JUDUL.cc} ${x}`; },
   'cc-bagian': x => { const d = L(), m = { Pelabuhan: bagianAktif(d, 'Pelabuhan'), Bandara: bagianAktif(d, 'Bandara') }; m[x] = !m[x]; aturCc(d, m.Pelabuhan, m.Bandara); },
   internal: () => { L().internal = !L().internal; },
-  hd: x => { const g = garisX(x); g.hd = !g.hd; },
-  sasis: x => { const g = garisX(x), n = x.split('.')[3]; g.bnt = g.bnt === n ? '' : n; },
+  truk: x => { trukBuka = x; },
+  'truk-tutup': () => { trukBuka = null; },
+  'truk-head': x => { garisX(trukBuka).hd = !!x; },
+  'truk-sasis': x => { garisX(trukBuka).bnt = x; },
+  'truk-lain': () => { const v = $('#truk-lain').value.trim().slice(0, 40); if (v) garisX(trukBuka).bnt = v; },
+  'truk-awal': () => { Object.assign(garisX(trukBuka), { hd: false, bnt: '' }); },
   'sas-tambah': x => { const [i] = x.split('.'), r = baris(x), dipakai = garis(r).map(g => g.bnt); (r.sas ||= []).push({ h: L().blok[i].kol.map(() => ''), hd: r.hd, bnt: SASIS.find(n => !dipakai.includes(n)) || '' }); },
   'sas-hapus': x => { const [, , s] = x.split('.'), r = baris(x), g = r.sas.splice(s, 1)[0]; lalu = () => r.sas.splice(s, 0, g); toast('Baris sasis dihapus'); },
   'drop-tambah': x => { const r = baris(x); (r.drop ||= []).push(''); r.svc = 'Reguler'; },
