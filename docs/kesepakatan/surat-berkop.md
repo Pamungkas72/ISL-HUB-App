@@ -38,3 +38,10 @@ Status: **menunggu persetujuan pemilik** (31 Des 2026). Belum dibangun. Prototip
 - Akun Legal hanya menerima pemberitahuan Legal; admin dan master menerima semua.
 - Sumber: kontrak (60/30 hari, berakhir), dokumen perusahaan, tugas MOM, berkas final belum diunggah.
 - **Diputuskan (2 Jan 2027):** akun Legal boleh melihat dan mengelola kontrak, dokumen perusahaan, dan dokumen (penuh). Keempat sumber pengingat dipakai; berkas final diingatkan setelah 7 hari.
+
+## Usulan: editor dokumen di aplikasi (komentar prototipe 2 Jan 2027, belum disepakati)
+- Mengubah keputusan awal "Ditulis di Word": isi bisa ditulis di aplikasi; unduh Word tetap ada.
+- Editor dasar: tebal/miring/garis bawah, gaya judul, perataan, daftar, tabel, urungkan, simpan draf, unduh PDF/Word.
+- Kop, kaki, nomor, dan tujuan terkunci.
+- Tidak setara MS Word (tanpa komentar, lacak perubahan, atur margin, gambar bebas). Pustaka editor pihak ketiga butuh izin pemilik.
+- Isi tersimpan wajib dibersihkan (`bersihkanHtml`) sebelum ditampilkan.
