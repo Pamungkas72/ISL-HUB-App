@@ -30,3 +30,4 @@ Status: **belum dibangun**. Dibangun bersama quotation Distribusi. **Ingatkan pe
 - Tombol "Pratinjau" di kartu Dokumen dihapus di Distribusi dan Trailer (diganti tombol "Lihat PDF").
 - Kapasitas armada memuat varian long walau kelasnya belum dipakai; CDE Long 12 cbm, CDD Long 22 cbm (pemilik, 2 Jan 2027). Aplikasi masih 14 cbm untuk CDE Long: samakan saat dibangun.
 - PDF dengan 5 kelas atau lebih: tabel dirapatkan (angka satu baris, "Rp" pindah ke kepala blok, kapasitas dua baris); 7 kelas muat di A4.
+- PDF: rute berpasangan menampilkan asal di atas tujuan, judul kolom "Rute"; multi drop lebih dari 6 titik masuk lampiran "Rute A"; Express/TKBM/Asuransi di baris sendiri.
