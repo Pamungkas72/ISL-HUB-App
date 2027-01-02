@@ -1010,6 +1010,7 @@
     "Bawaan Anda tersimpan. Berlaku untuk MOM baru.": "Your default is saved. It applies to new MOMs.",
     "Mengunggah foto…": "Uploading photo…",
     "Dikte tidak berhasil. Coba lagi atau ketik.": "Dictation failed. Try again or type.",
+    "Mikrofon belum diizinkan. Izinkan di pengaturan peramban, lalu coba lagi.": "Microphone is not allowed. Allow it in your browser settings, then try again.",
     "Tersimpan di perangkat": "Saved on this device",
     "Belum disimpan: isi judul": "Not saved yet: fill in the title",
     "Gagal menyimpan": "Save failed",

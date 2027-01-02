@@ -76,6 +76,8 @@ const tombol = (p, t) => p.getByRole('button', { name: t });
   // CSP dan Permissions-Policy: callable (cloudfunctions/run.app) boleh, lokasi boleh untuk halaman sendiri.
   for (const f of ['firebase.json', 'public/_headers']) { const h = fs.readFileSync(path.join(__dirname, '..', '..', f), 'utf8'); cek(`${f}: CSP mengizinkan functions`, /connect-src[^;]*cloudfunctions\.net[^;]*run\.app/.test(h)); cek(`${f}: lokasi diizinkan untuk halaman sendiri`, h.includes('geolocation=(self)')); }
 
+  for (const f of ['firebase.json', 'public/_headers']) cek(`${f}: mikrofon untuk dikte notulen`, /microphone=\(self\)/.test(fs.readFileSync(path.join(__dirname, '..', '..', f), 'utf8')));
+
   // ---- HP terang: alur penuh ----
   const { ctx, p } = await halaman(browser, port, { lebar: 390, tinggi: 844, skema: 'light' });
   await p.goto(url('driver.html', TOKEN)); await p.waitForSelector('.dr-judul');
