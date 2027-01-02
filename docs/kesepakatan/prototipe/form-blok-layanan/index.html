@@ -344,7 +344,10 @@ const barisPdf = (b, r) => {
   const n = b.kol.length, ada = r.h.some(Boolean), w = tu() || !b.dua ? r.c : '';
   const uang = (v, x) => !v ? '<span>—</span>' : b.teks?.[x] ? esc(v) : `<sup>Rp</sup> ${esc(v)}`;
   const sel = b.kol.map((k, j) => `<td style="background:linear-gradient(90deg,${warna(j / n)},${warna((j + 1) / n)})">${b.dua ? [0, 1].map(x => `${uang(r.h[x], j)}<small>${esc(r[x ? 'c2' : 'c'])}</small>`).join('') : uang(r.h[j], j) + (ket(b, r, j) ? `<small>${esc(ket(b, r, j))}</small>` : '')}</td>`).join('');
-  return `<tr class="${ada ? '' : 'kosong'}"><td>${esc(r.n || 'Layanan')}${w && !tu() ? `<small>${esc(w)}</small>` : ''}</td>${sel}</tr>`;
+  // fee satu tarif: satu sel di kanan, melintasi kolom 20 ft dan 40 ft (sama dengan aplikasi)
+  const fee = n === 2 && !b.dua && r.h[0] && !r.h[1] && /^(fee|biaya) adm|^adm$/i.test(r.n);
+  const isi = fee ? `<td colspan="2" style="background:linear-gradient(90deg,${warna(0)},${warna(1)})">${uang(r.h[0], 0)}</td>` : sel;
+  return `<tr class="${ada ? '' : 'kosong'}"><td>${esc(r.n || 'Layanan')}${w && !tu() ? `<small>${esc(w)}</small>` : ''}</td>${isi}</tr>`;
 };
 const gambarPdf = () => {
   const wadah = $('#pdfh'); if (!wadah) return;
