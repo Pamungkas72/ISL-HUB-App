@@ -467,6 +467,8 @@
     "Tarif per revenue ton": "Rate per revenue ton",
     "Harian · per revenue ton / hari": "Daily · per revenue ton / day",
     "Bulanan · per revenue ton / bulan": "Monthly · per revenue ton / month",
+    "Bulanan · per m² / bulan": "Monthly · per m² / month",
+    "Monthly · per m² / bulan": "Monthly · per m² / month",
     "Tarif per kegiatan": "Rate per activity",
     "Tarif per bulan": "Rate per month",
     "Tarif per laporan": "Rate per report",
